@@ -547,3 +547,21 @@ footer p {
     border-radius: 12px;
   }
 } 
+/* شارة قريبًا للأقسام الجديدة */
+.category-image-wrap {
+  position: relative;
+}
+
+.category-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: #f97316;
+  color: #ffffff;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  z-index: 2;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+}

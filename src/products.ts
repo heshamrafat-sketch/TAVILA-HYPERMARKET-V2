@@ -20,6 +20,7 @@ export type TavilaProduct = {
   currency: 'EGP';
   priceUpdatedAt: string | null;
   isPromotion: boolean;
+  manualPriceLocked: boolean;
   availability: ProductAvailability;
 };
 
@@ -57,17 +58,14 @@ const p = (
       : Number((cairoPrice + pricingSettings.cairoToPortSaidIncrease).toFixed(2)),
   wholesalePrice: null,
   currency: 'EGP',
-  priceUpdatedAt: cairoPrice === null ? null : '2026-11-30',
+  priceUpdatedAt: null,
   isPromotion,
+  manualPriceLocked: false,
   availability: cairoPrice === null ? 'price_pending' : 'available',
 });
 
 export const products: TavilaProduct[] = [
-
-  // =====================================================
-  // الألبان والجبن - الحفاظ على المنتجات الـ27 الأصلية
-  // =====================================================
-
+  // الألبان والجبن
   p('milk-juhayna-1l','الألبان والجبن','الألبان','لبن جهينة كامل الدسم','جهينة','كامل الدسم','1 لتر'),
   p('milk-almarai-1l','الألبان والجبن','الألبان','لبن المراعي كامل الدسم','المراعي','كامل الدسم','1 لتر'),
   p('milk-bekhero-500','الألبان والجبن','الألبان','لبن بخيره كامل الدسم','بخيره','كامل الدسم','500 مل'),
@@ -100,10 +98,7 @@ export const products: TavilaProduct[] = [
   p('eggs-healthy-white','الألبان والجبن','البيض','بيض هيلثي تشويس أبيض','هيلثي تشويس','أبيض','30 بيضة'),
   p('eggs-healthy-brown','الألبان والجبن','البيض','بيض هيلثي تشويس بني','هيلثي تشويس','بني','30 بيضة'),
 
-  // =====================================================
   // اللحوم والدواجن
-  // =====================================================
-
   p('beef-minced-500','اللحوم والدواجن','اللحوم الحمراء','لحم بقري مفروم بلدي','','','500 جم',215),
   p('beef-cubes-500','اللحوم والدواجن','اللحوم الحمراء','مكعبات لحم بقري بلدي','','','500 جم',220),
   p('beef-lean-cubes-500','اللحوم والدواجن','اللحوم الحمراء','مكعبات لحم بقري قليلة الدسم','','','500 جم',277.50),
@@ -144,10 +139,7 @@ export const products: TavilaProduct[] = [
   p('ostrich-sausage-500','اللحوم والدواجن','المصنعات','سجق نعام','','','500 جم',166.99,true),
   p('ostrich-kofta-500','اللحوم والدواجن','المصنعات','كفتة نعام','','','500 جم',199.99),
 
-  // =====================================================
   // الأسماك والمأكولات البحرية
-  // =====================================================
-
   p('fish-tilapia-medium','الأسماك والمأكولات البحرية','الأسماك الطازجة','سمك بلطي وسط','','','500 جم',44),
   p('fish-herring-super','الأسماك والمأكولات البحرية','الأسماك المملحة','رنجة سوبر جامبو','','','500 جم',105),
   p('fish-mackerel-frozen','الأسماك والمأكولات البحرية','الأسماك المجمدة','ماكريل ممتاز مجمد','','','500 جم',125),
@@ -179,10 +171,7 @@ export const products: TavilaProduct[] = [
   p('fish-smoked-herring','الأسماك والمأكولات البحرية','الأسماك المملحة','رنجة مدخنة','','','500 جم',175),
   p('fish-mackerel-salted','الأسماك والمأكولات البحرية','الأسماك المملحة','ماكريل مملح فاكيوم','','','عبوة',null),
 
-  // =====================================================
   // الأرز والمكرونة والحبوب والبقوليات
-  // =====================================================
-
   p('rice-mezaj-1kg','البقالة والحبوب','الأرز','أرز المزاج أبيض مصري','المزاج','أبيض مصري','1 كجم',24.99,true),
   p('rice-clock-1kg','البقالة والحبوب','الأرز','أرز الساعة أبيض','الساعة','أبيض','1 كجم',47.99),
   p('rice-clock-5kg','البقالة والحبوب','الأرز','أرز الساعة أبيض','الساعة','أبيض','5 كجم',179.99,true),
@@ -232,10 +221,7 @@ export const products: TavilaProduct[] = [
   p('bulgur-duha','البقالة والحبوب','الحبوب','برغل الضحى','الضحى','برغل','500 جم',63.99),
   p('fava-zaeem','البقالة والحبوب','البقوليات','فول تدميس الزعيم','الزعيم','فول تدميس','500 جم',41.99),
 
-  // =====================================================
-  // البقالة - السكر والزيوت والمعلبات والصلصات
-  // =====================================================
-
+  // السكر والزيوت والمعلبات والصلصات
   p('sugar-mezaj-1kg','البقالة والحبوب','السكر','سكر أبيض المزاج','المزاج','أبيض','1 كجم',27.99),
   p('jam-vitrac-strawberry','البقالة والحبوب','المربى','مربى فيتراك فراولة','فيتراك','فراولة','850 جم',62.99),
   p('peanutbutter-hero','البقالة والحبوب','زبدة المكسرات','زبدة فول سوداني هيرو ديليسيا','هيرو ديليسيا','كرنشي','300 جم',94.99),
@@ -254,10 +240,7 @@ export const products: TavilaProduct[] = [
   p('noodles-yami','البقالة والحبوب','النودلز','يامي نودلز','يامي','نكهة متنوعة','70 جم',5.50),
   p('coffee-carrefour-200','البقالة والحبوب','القهوة','قهوة سريعة الذوبان كارفور','كارفور','سريعة الذوبان','200 جم',229.99),
 
-  // =====================================================
   // المجمدات
-  // =====================================================
-
   p('molokhia-montana','المجمدات','الخضروات المجمدة','ملوخية مفرومة مجمدة','مونتانا','','400 جم',18.99),
   p('sausage-atyab','المجمدات','المصنعات المجمدة','سجق شرقي','أطياب','','350 جم',146.25),
   p('peas-sunbulah-carrot','المجمدات','الخضروات المجمدة','بسلة بالجزر','السنبلة','','400 جم',39.95),
@@ -269,10 +252,7 @@ export const products: TavilaProduct[] = [
   p('potato-wedges','المجمدات','البطاطس والمقبلات','بطاطس ويدجز','','','عبوة',null),
   p('mixed-vegetables-frozen','المجمدات','الخضروات المجمدة','خضار مشكل مجمد','','','عبوة',null),
 
-  // =====================================================
   // المنظفات والعناية المنزلية
-  // =====================================================
-
   p('detergent-shiny-8kg','المنظفات والمنزل','مساحيق الغسيل','مسحوق شايني أوتوماتيك','شايني','أوتوماتيك','8 كجم',279.99),
   p('detergent-bahe-2-8','المنظفات والمنزل','مساحيق الغسيل','مسحوق باهي أوتوماتيك','باهي','أوتوماتيك','2.5 كجم + 300 جم',159.99,true),
   p('detergent-bahe-lavender','المنظفات والمنزل','مساحيق الغسيل','مسحوق باهي لافندر','باهي','لافندر','2.5 كجم + 300 جم',159.99),
@@ -305,17 +285,14 @@ export const products: TavilaProduct[] = [
   p('detergent-pyrol-black','المنظفات والمنزل','مساحيق الغسيل','بيرول بلاك','بيرول','أسود','2.5 كجم',159.99),
   p('detergent-pyrol-colors','المنظفات والمنزل','مساحيق الغسيل','بيرول ألوان','بيرول','ألوان','900 جم',79.99),
 
-  // =====================================================
-  // منتجات أخرى سبق رصد أسعارها
-  // =====================================================
-
+  // منتجات أخرى
   p('chocolate-cadbury-minis','الحلويات والآيس كريم','الشوكولاتة','كادبوري ديري ميلك مينيز','كادبوري','ديري ميلك مينيز','156 جم',185.99),
   p('diapers-fine-size5','مستلزمات الأطفال والرضع','الحفاضات','حفاضات فاين مقاس 5','فاين','مقاس 5','76 حفاضة',499.99),
   p('diapers-pampers-pants','مستلزمات الأطفال والرضع','الحفاضات','بامبرز بانتس','بامبرز','بانتس','عبوة',null),
   p('chicken-shahd-whole','اللحوم والدواجن','الدواجن','دجاجة كاملة شهد','شهد','كاملة','1.1–1.2 كجم',169.99,true),
   p('milk-juhayna-15l','الألبان والجبن','الألبان','لبن جهينة كامل الدسم','جهينة','كامل الدسم','1.5 لتر',62.99,true),
 
-  // الخضروات والفاكهة - أسعار وحدات نصف كجم
+  // الخضروات والفاكهة - وحدة البيع 500 جم
   p('veg-tomato-500','الخضروات والفاكهة','الخضروات الطازجة','طماطم','','','500 جم',13.75),
   p('veg-potato-frying-500','الخضروات والفاكهة','الخضروات الطازجة','بطاطس تحمير','','','500 جم',20),
   p('veg-sweet-potato-500','الخضروات والفاكهة','الخضروات الطازجة','بطاطا','','','500 جم',7.50),
@@ -335,31 +312,75 @@ export const products: TavilaProduct[] = [
 export const calculatePortSaidPrice = (
   cairoPrice: number,
   increase = pricingSettings.cairoToPortSaidIncrease,
-): number => Number((cairoPrice + increase).toFixed(2));
+): number => {
+  if (!Number.isFinite(cairoPrice) || cairoPrice < 0) {
+    throw new Error('سعر القاهرة غير صالح');
+  }
+
+  if (!Number.isFinite(increase) || increase < 0) {
+    throw new Error('قيمة الزيادة غير صالحة');
+  }
+
+  return Number((cairoPrice + increase).toFixed(2));
+};
 
 export const updateProductPrice = (
   product: TavilaProduct,
   cairoPrice: number | null,
   increase = pricingSettings.cairoToPortSaidIncrease,
-): TavilaProduct => ({
-  ...product,
-  cairoReferencePrice: cairoPrice,
-  retailPrice:
-    cairoPrice === null
-      ? null
-      : calculatePortSaidPrice(cairoPrice, increase),
-  priceUpdatedAt: cairoPrice === null ? null : new Date().toISOString().slice(0, 10),
-  availability: cairoPrice === null ? 'price_pending' : 'available',
-});
+): TavilaProduct => {
+  // لا تغيّر السعر المثبت يدويًا
+  if (product.manualPriceLocked || cairoPrice === null) {
+    return product;
+  }
+
+  return {
+    ...product,
+    cairoReferencePrice: cairoPrice,
+    retailPrice: calculatePortSaidPrice(cairoPrice, increase),
+    priceUpdatedAt: new Date().toISOString().slice(0, 10),
+    availability: 'available',
+  };
+};
 
 export const setManualProductPrice = (
   product: TavilaProduct,
   portSaidPrice: number,
-): TavilaProduct => ({
-  ...product,
-  retailPrice: portSaidPrice,
-  availability: 'available',
-});
+): TavilaProduct => {
+  if (!Number.isFinite(portSaidPrice) || portSaidPrice < 0) {
+    throw new Error('سعر البيع اليدوي غير صالح');
+  }
+
+  return {
+    ...product,
+    retailPrice: Number(portSaidPrice.toFixed(2)),
+    manualPriceLocked: true,
+    availability: 'available',
+  };
+};
+
+export const clearManualPriceLock = (
+  product: TavilaProduct,
+  increase = pricingSettings.cairoToPortSaidIncrease,
+): TavilaProduct => {
+  if (product.cairoReferencePrice === null) {
+    return {
+      ...product,
+      manualPriceLocked: false,
+      retailPrice: null,
+      availability: 'price_pending',
+    };
+  }
+
+  return {
+    ...product,
+    manualPriceLocked: false,
+    retailPrice: calculatePortSaidPrice(
+      product.cairoReferencePrice,
+      increase,
+    ),
+  };
+};
 
 export const calculateOrder = (
   productsSubtotal: number,
@@ -367,14 +388,29 @@ export const calculateOrder = (
   deliveryFee: number,
   commissionRate = 15,
 ) => {
-  const commission = productsSubtotal * commissionRate / 100;
+  const values = [
+    productsSubtotal,
+    taxAmount,
+    deliveryFee,
+    commissionRate,
+  ];
+
+  if (values.some(value => !Number.isFinite(value) || value < 0)) {
+    throw new Error('قيم الطلب غير صالحة');
+  }
+
+  const commission = Number(
+    (productsSubtotal * commissionRate / 100).toFixed(2)
+  );
 
   return {
     productsSubtotal,
     taxAmount,
     deliveryFee,
-    customerTotal: productsSubtotal + taxAmount + deliveryFee,
+    customerTotal: Number(
+      (productsSubtotal + taxAmount + deliveryFee).toFixed(2)
+    ),
     siteCommission: commission,
-    supplierNet: productsSubtotal - commission,
+    supplierNet: Number((productsSubtotal - commission).toFixed(2)),
   };
 };

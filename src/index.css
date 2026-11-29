@@ -1,0 +1,282 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  font-family: 'Alexandria', sans-serif;
+  color: #183b2a;
+  background: #f8faf7;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --green: #14532d;
+  --green-light: #166534;
+  --orange: #f97316;
+  --background: #f8faf7;
+  --white: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-width: 320px;
+  background: var(--background);
+}
+
+button, input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+}
+
+.app {
+  width: 100%;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 6%;
+  background: var(--white);
+  box-shadow: 0 3px 15px #00000008;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-mark {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: var(--green);
+  color: white;
+  font-size: 32px;
+  font-weight: 800;
+  border-bottom: 5px solid var(--orange);
+}
+
+.logo h1 {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--green);
+  letter-spacing: 1px;
+}
+
+.logo p {
+  font-size: 11px;
+  color: #777;
+}
+
+.location {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--green);
+  font-size: 13px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.header-actions button {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: #edf5ee;
+  color: var(--green);
+  border-radius: 12px;
+}
+
+.hero {
+  margin: 28px 5%;
+  padding: 65px 7%;
+  min-height: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  border-radius: 25px;
+  background: linear-gradient(120deg, #14532d, #166534);
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::after {
+  content: 'T';
+  position: absolute;
+  left: 8%;
+  top: -75px;
+  font-size: 350px;
+  font-weight: 800;
+  color: #ffffff0c;
+}
+
+.eyebrow {
+  color: #fed7aa;
+  font-size: 14px;
+  margin-bottom: 15px;
+}
+
+.hero h2 {
+  font-size: clamp(30px, 5vw, 52px);
+  line-height: 1.5;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.hero p {
+  font-size: 15px;
+  color: #e5eee7;
+  margin-bottom: 25px;
+}
+
+.shop-button {
+  padding: 13px 28px;
+  border-radius: 10px;
+  background: var(--orange);
+  color: white;
+  font-weight: 700;
+  transition: 0.2s;
+}
+
+.shop-button:hover {
+  background: #ea580c;
+  transform: translateY(-2px);
+}
+
+.search-section,
+.categories {
+  margin: 40px 6%;
+}
+
+.search-section h2,
+.categories h2 {
+  color: var(--green);
+  font-size: 22px;
+  margin-bottom: 20px;
+  font-weight: 800;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 20px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  color: var(--green);
+}
+
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+}
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.category-card {
+  padding: 28px 15px;
+  background: white;
+  border-radius: 18px;
+  text-align: center;
+  border: 1px solid #edf0ec;
+  transition: 0.2s;
+}
+
+.category-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--orange);
+  box-shadow: 0 8px 20px #14532d12;
+}
+
+.category-card span {
+  font-size: 35px;
+}
+
+.category-card h3 {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--green);
+}
+
+footer {
+  margin-top: 60px;
+  padding: 25px;
+  background: var(--green);
+  color: white;
+  text-align: center;
+  font-size: 13px;
+}
+
+@media (max-width: 650px) {
+  .header {
+    padding: 13px 4%;
+    gap: 8px;
+  }
+
+  .logo-mark {
+    width: 42px;
+    height: 42px;
+    font-size: 25px;
+  }
+
+  .logo h1 {
+    font-size: 17px;
+  }
+
+  .location {
+    font-size: 10px;
+  }
+
+  .header-actions {
+    gap: 5px;
+  }
+
+  .header-actions button {
+    width: 35px;
+    height: 35px;
+  }
+
+  .hero {
+    margin: 18px 3%;
+    padding: 40px 6%;
+    min-height: 300px;
+  }
+
+  .category-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .category-card {
+    padding: 22px 8px;
+  }
+}

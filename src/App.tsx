@@ -5,6 +5,7 @@ import {
   Truck, ShieldCheck, Headset, Plus, Minus, Trash2, Tag, X
 } from 'lucide-react';
 import { catalog } from './catalog';
+import { products as catalogProducts } from './products';
 
 type Category = {
   name: string;
@@ -48,18 +49,51 @@ const categories: Category[] = [
   { name: 'منتجات المصانع والموردين', subtitle: 'من المنتج إلى التاجر', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=700&q=85' }
 ];
 
-const products = [
-  { id: 1, name: 'زيت عباد الشمس', description: 'زيت نقي للاستخدام اليومي', price: 85, oldPrice: 95, category: 'البقالة والحبوب', image: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=500&q=85' },
-  { id: 2, name: 'أرز مصري فاخر', description: 'أرز عالي الجودة', price: 32, oldPrice: 38, category: 'البقالة والحبوب', image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=500&q=85' },
-  { id: 3, name: 'لبن طازج', description: 'لبن كامل الدسم', price: 40, oldPrice: 45, category: 'الألبان والجبن', image: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=500&q=85' },
-  { id: 4, name: 'سكر أبيض', description: 'سكر ناعم عالي الجودة', price: 30, oldPrice: 35, category: 'البقالة والحبوب', image: 'https://images.unsplash.com/photo-1581441363689-1f3c3c414635?auto=format&fit=crop&w=500&q=85' }
+type StoreProduct = {
+  id: string;
+  name: string;
+  description: string;
+  price: number | null;
+  oldPrice?: number;
+  category: string;
+  image: string | null;
+  brand: string;
+  variant: string;
+  packSize: string;
+  wholesalePrice: number | null;
+  availability: 'available' | 'out_of_stock' | 'coming_soon' | 'price_pending';
+};
+
+const demoProducts: StoreProduct[] = [
+  { id: 'demo-1', name: 'زيت عباد الشمس', description: 'عينة تجريبية', price: 85, oldPrice: 95, category: 'البقالة والحبوب', image: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=500&q=85', brand: 'عينة تجريبية', variant: 'زيت عباد الشمس', packSize: 'عبوة تجريبية', wholesalePrice: null, availability: 'available' },
+  { id: 'demo-2', name: 'أرز مصري فاخر', description: 'عينة تجريبية', price: 32, oldPrice: 38, category: 'البقالة والحبوب', image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=500&q=85', brand: 'عينة تجريبية', variant: 'أرز مصري', packSize: 'عبوة تجريبية', wholesalePrice: null, availability: 'available' },
+  { id: 'demo-3', name: 'لبن طازج', description: 'عينة تجريبية', price: 40, oldPrice: 45, category: 'الألبان والجبن', image: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=500&q=85', brand: 'عينة تجريبية', variant: 'كامل الدسم', packSize: 'عبوة تجريبية', wholesalePrice: null, availability: 'available' },
+  { id: 'demo-4', name: 'سكر أبيض', description: 'عينة تجريبية', price: 30, oldPrice: 35, category: 'البقالة والحبوب', image: 'https://images.unsplash.com/photo-1581441363689-1f3c3c414635?auto=format&fit=crop&w=500&q=85', brand: 'عينة تجريبية', variant: 'سكر أبيض', packSize: 'عبوة تجريبية', wholesalePrice: null, availability: 'available' }
 ];
 
-const money = (value: number) => `${value.toLocaleString('ar-EG')} جنيه`;
+const products: StoreProduct[] = catalogProducts.length
+  ? catalogProducts.map(item => ({
+      id: item.id,
+      name: item.name,
+      description: item.variant,
+      price: item.retailPrice,
+      category: item.category,
+      image: item.imageUrl,
+      brand: item.brand,
+      variant: item.variant,
+      packSize: item.packSize,
+      wholesalePrice: item.wholesalePrice,
+      availability: item.availability
+    }))
+  : demoProducts;
+
+const money = (value: number | null) =>
+  value === null ? 'السعر غير متاح' : `${value.toLocaleString('ar-EG')} جنيه`;
 
 export default function App() {
   const [search, setSearch] = useState('');
-  const [cart, setCart] = useState<Record<number, number>>({});
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [selectedProduct, setSelectedProduct] = useState<StoreProduct | null>(null);
   const [showCart, setShowCart] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
@@ -76,14 +110,17 @@ export default function App() {
 
   const filteredProducts = useMemo(
     () => products.filter(item =>
-      `${item.name} ${item.category}`.includes(search.trim())
+      `${item.name} ${item.brand} ${item.variant} ${item.packSize} ${item.category}`.includes(search.trim())
     ),
     [search]
   );
 
   const cartItems = products.filter(item => (cart[item.id] || 0) > 0);
   const cartCount = Object.values(cart).reduce((sum, count) => sum + count, 0);
-  const total = cartItems.reduce((sum, item) => sum + item.price * cart[item.id], 0);
+  const total = cartItems.reduce(
+    (sum, item) => sum + (item.price ?? 0) * cart[item.id],
+    0
+  );
 
   useEffect(() => {
     if (showCart) {
@@ -103,12 +140,12 @@ export default function App() {
     }
   }, [selectedCategory]);
 
-  const addToCart = (id: number) => {
+  const addToCart = (id: string) => {
     setCart(old => ({ ...old, [id]: (old[id] || 0) + 1 }));
     setShowCart(true);
   };
 
-  const changeQuantity = (id: number, amount: number) => {
+  const changeQuantity = (id: string, amount: number) => {
     setCart(old => {
       const next = { ...old };
       const value = (next[id] || 0) + amount;
@@ -381,27 +418,68 @@ export default function App() {
               overflow: 'hidden',
               paddingBottom: 14
             }}>
-              <img
-                src={item.image}
-                alt={item.name}
-                loading="lazy"
-                style={{ width: '100%', height: 145, objectFit: 'cover' }}
-              />
+              {item.image ? (
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  loading="lazy"
+                  style={{ width: '100%', height: 145, objectFit: 'contain', background: '#fff' }}
+                />
+              ) : (
+                <div style={{
+                  height: 145,
+                  display: 'grid',
+                  placeItems: 'center',
+                  background: '#f7f7f7',
+                  color: '#777',
+                  fontSize: 13
+                }}>
+                  صورة المنتج قيد الإضافة
+                </div>
+              )}
+
               <div style={{ padding: 12 }}>
                 <h3 style={{ fontSize: 14, marginBottom: 7 }}>{item.name}</h3>
                 <p style={{ color: '#777', fontSize: 11 }}>{item.description}</p>
+                <p style={{ color: '#666', fontSize: 11 }}>{item.brand} • {item.packSize}</p>
                 <strong style={{ color: '#14532d' }}>{money(item.price)}</strong>
-                <del style={{ color: '#999', fontSize: 11, marginRight: 8 }}>
-                  {money(item.oldPrice)}
-                </del>
+
+                {item.oldPrice && !catalogProducts.length && (
+                  <del style={{ color: '#999', fontSize: 11, marginRight: 8 }}>
+                    {money(item.oldPrice)}
+                  </del>
+                )}
+
+                {!catalogProducts.length && (
+                  <p style={{ color: '#b45309', fontSize: 10, marginTop: 4 }}>
+                    سعر وصورة تجريبيان وليسا عرض بيع فعلي
+                  </p>
+                )}
+
                 <button
+                  onClick={() => setSelectedProduct(item)}
+                  style={{
+                    width: '100%',
+                    marginTop: 10,
+                    padding: 9,
+                    borderRadius: 9,
+                    background: '#14532d',
+                    color: 'white',
+                    fontWeight: 700
+                  }}
+                >
+                  تفاصيل المنتج
+                </button>
+
+                <button
+                  disabled={item.price === null || item.availability !== 'available'}
                   onClick={() => addToCart(item.id)}
                   style={{
                     width: '100%',
-                    marginTop: 12,
+                    marginTop: 8,
                     padding: 10,
                     borderRadius: 9,
-                    background: '#f97316',
+                    background: item.price === null || item.availability !== 'available' ? '#aaa' : '#f97316',
                     color: 'white',
                     fontWeight: 700
                   }}
@@ -414,6 +492,115 @@ export default function App() {
           {filteredProducts.length === 0 && <p>لا توجد منتجات مطابقة للبحث.</p>}
         </div>
       </section>
+
+      {selectedProduct && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="تفاصيل المنتج"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 1000,
+            background: '#0008',
+            display: 'grid',
+            placeItems: 'center',
+            padding: 18
+          }}
+        >
+          <div style={{
+            width: '100%',
+            maxWidth: 430,
+            maxHeight: '90vh',
+            overflowY: 'auto',
+            background: '#fff',
+            borderRadius: 18,
+            padding: 20
+          }}>
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: 14
+            }}>
+              <h2 style={{ color: '#14532d', fontSize: 20 }}>تفاصيل المنتج</h2>
+              <button onClick={() => setSelectedProduct(null)} aria-label="إغلاق التفاصيل">
+                <X />
+              </button>
+            </div>
+
+            {selectedProduct.image ? (
+              <img
+                src={selectedProduct.image}
+                alt={selectedProduct.name}
+                style={{
+                  width: '100%',
+                  height: 190,
+                  objectFit: 'contain',
+                  background: '#fafafa',
+                  borderRadius: 12
+                }}
+              />
+            ) : (
+              <div style={{
+                height: 150,
+                display: 'grid',
+                placeItems: 'center',
+                background: '#f7f7f7',
+                borderRadius: 12,
+                color: '#777'
+              }}>
+                الصورة الحقيقية قيد الإضافة
+              </div>
+            )}
+
+            <h3 style={{ marginTop: 14 }}>{selectedProduct.name}</h3>
+            <p style={{ color: '#666', marginTop: 8 }}>
+              العلامة التجارية: {selectedProduct.brand || 'غير محددة'}
+            </p>
+            <p style={{ color: '#666', marginTop: 6 }}>
+              النوع / المواصفة: {selectedProduct.variant || 'غير محدد'}
+            </p>
+            <p style={{ color: '#666', marginTop: 6 }}>
+              العبوة / الوزن: {selectedProduct.packSize || 'غير محدد'}
+            </p>
+            <p style={{ color: '#14532d', fontWeight: 800, marginTop: 12 }}>
+              سعر العميل: {money(selectedProduct.price)}
+            </p>
+            <p style={{ color: '#666', marginTop: 6 }}>
+              سعر الجملة: {money(selectedProduct.wholesalePrice)}
+            </p>
+            <p style={{ color: '#777', fontSize: 12, marginTop: 8 }}>
+              {selectedProduct.availability === 'available'
+                ? 'متاح'
+                : selectedProduct.availability === 'out_of_stock'
+                  ? 'غير متاح حاليًا'
+                  : selectedProduct.availability === 'coming_soon'
+                    ? 'قريبًا'
+                    : 'السعر قيد التحديث'}
+            </p>
+
+            <button
+              disabled={selectedProduct.price === null || selectedProduct.availability !== 'available'}
+              onClick={() => {
+                addToCart(selectedProduct.id);
+                setSelectedProduct(null);
+              }}
+              style={{
+                width: '100%',
+                marginTop: 16,
+                padding: 12,
+                borderRadius: 10,
+                background: selectedProduct.price === null || selectedProduct.availability !== 'available' ? '#aaa' : '#f97316',
+                color: '#fff',
+                fontWeight: 800
+              }}
+            >
+              أضف للسلة
+            </button>
+          </div>
+        </div>
+      )}
 
       {showCart && (
         <section id="cart" style={{
@@ -445,7 +632,7 @@ export default function App() {
                   <div>
                     <strong>{item.name}</strong>
                     <p style={{ color: '#14532d', fontSize: 13 }}>
-                      {money(item.price * cart[item.id])}
+                      {money(item.price === null ? null : item.price * cart[item.id])}
                     </p>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

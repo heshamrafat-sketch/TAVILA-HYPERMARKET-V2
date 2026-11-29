@@ -71,7 +71,11 @@ export default function App() {
 
       <header className="header">
         <div className="logo">
-          <span className="logo-mark">T</span>
+          <img
+  src="/IMG_٢٠٢٦١١٢٩_٠٧١٧٥٨.png"
+  alt="TAVILA"
+  className="logo-image"
+/>
           <div>
             <h1>TAVILA</h1>
             <p>تافيلا - كل احتياجاتك في مكان واحد</p>

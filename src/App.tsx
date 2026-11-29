@@ -101,7 +101,7 @@ export default function App() {
 <section className="hero">
   <div className="hero-banner">
     <img
-      src="/tavila-banner.jpg"
+      src="/file_000000007f1c81f49c9c06c7c3d3cf9b.png"
       alt="TAVILA Hypermarket"
       className="hero-banner-image"
     />

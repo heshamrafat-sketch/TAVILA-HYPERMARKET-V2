@@ -5,7 +5,14 @@ import {
   Truck, ShieldCheck, Headset, Plus, Minus, Trash2, Tag, X
 } from 'lucide-react';
 
-const categories = [
+type Category = {
+  name: string;
+  subtitle: string;
+  image: string;
+  badge?: string;
+};
+
+const categories: Category[] = [
   { name: 'الخضروات والفاكهة', subtitle: 'طازجة كل يوم', image: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=700&q=85' },
   { name: 'اللحوم والدواجن', subtitle: 'جودة تختارها', image: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=700&q=85' },
   { name: 'الأسماك والمأكولات البحرية', subtitle: 'اختيارات بحرية طازجة', image: 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=700&q=85' },

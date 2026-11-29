@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ShoppingCart, Search, User, MapPin, ArrowLeft, Sparkles,
   Truck, ShieldCheck, Headset, Plus, Minus, Trash2, Tag, X

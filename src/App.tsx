@@ -4,6 +4,7 @@ import {
   ShoppingCart, Search, User, MapPin, ArrowLeft, Sparkles,
   Truck, ShieldCheck, Headset, Plus, Minus, Trash2, Tag, X
 } from 'lucide-react';
+import { catalog } from './catalog';
 
 type Category = {
   name: string;
@@ -60,6 +61,11 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState<Record<number, number>>({});
   const [showCart, setShowCart] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  const selectedCatalogCategory = catalog.find(
+    category => category.name === selectedCategory
+  );
 
   const filteredCategories = useMemo(
     () => categories.filter(item =>
@@ -76,21 +82,31 @@ export default function App() {
   );
 
   const cartItems = products.filter(item => (cart[item.id] || 0) > 0);
-  useEffect(() => {
-  if (showCart) {
-    document.getElementById('cart')?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start'
-    });
-  }
-}, [showCart]);
   const cartCount = Object.values(cart).reduce((sum, count) => sum + count, 0);
   const total = cartItems.reduce((sum, item) => sum + item.price * cart[item.id], 0);
 
+  useEffect(() => {
+    if (showCart) {
+      document.getElementById('cart')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }
+  }, [showCart, cart]);
+
+  useEffect(() => {
+    if (selectedCategory) {
+      document.getElementById('subcategory-panel')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }
+  }, [selectedCategory]);
+
   const addToCart = (id: number) => {
-  setCart(old => ({ ...old, [id]: (old[id] || 0) + 1 }));
-  setShowCart(true);
-};
+    setCart(old => ({ ...old, [id]: (old[id] || 0) + 1 }));
+    setShowCart(true);
+  };
 
   const changeQuantity = (id: number, amount: number) => {
     setCart(old => {
@@ -175,14 +191,31 @@ export default function App() {
             <h2>كل الأقسام الرئيسية</h2>
             <p>تسوق احتياجاتك اليومية والتجارية من مكان واحد</p>
           </div>
-          <button className="view-all" onClick={() => setSearch('')}>
+          <button className="view-all" onClick={() => {
+            setSearch('');
+            setSelectedCategory(null);
+          }}>
             كل الأقسام <ArrowLeft size={16} />
           </button>
         </div>
 
         <div className="category-grid">
           {filteredCategories.map(item => (
-            <article className="category-card" key={item.name}>
+            <article
+              className="category-card"
+              key={item.name}
+              role="button"
+              tabIndex={0}
+              aria-label={`افتح قسم ${item.name}`}
+              onClick={() => setSelectedCategory(item.name)}
+              onKeyDown={event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  setSelectedCategory(item.name);
+                }
+              }}
+              style={{ cursor: 'pointer' }}
+            >
               <div className="category-image-wrap" style={{ position: 'relative' }}>
                 <img
                   src={item.image}
@@ -216,6 +249,100 @@ export default function App() {
           {filteredCategories.length === 0 && <p>لا توجد أقسام مطابقة للبحث.</p>}
         </div>
       </section>
+
+      {selectedCategory && (
+        <section
+          id="subcategory-panel"
+          style={{
+            margin: '35px 6%',
+            padding: 22,
+            background: '#fff',
+            border: '1px solid #f1e5dc',
+            borderRadius: 18,
+            boxShadow: '0 8px 25px #0000000b'
+          }}
+        >
+          <div className="section-heading">
+            <div>
+              <span className="section-label">تصفح المنتجات</span>
+              <h2>{selectedCategory}</h2>
+              <p>اختر القسم الفرعي للوصول إلى المنتجات المتاحة به</p>
+            </div>
+            <button
+              className="view-all"
+              onClick={() => setSelectedCategory(null)}
+            >
+              إغلاق <X size={16} />
+            </button>
+          </div>
+
+          {categories.find(item => item.name === selectedCategory)?.badge && (
+            <p style={{
+              background: '#fff0e5',
+              color: '#9a3412',
+              padding: 12,
+              borderRadius: 10,
+              lineHeight: 1.8,
+              marginBottom: 18
+            }}>
+              هذا القسم قيد التجهيز وسيتم تفعيله قريبًا. تم تجهيز أقسامه الفرعية وقائمة المنتجات لتسهيل إضافتها مستقبلًا.
+            </p>
+          )}
+
+          {selectedCatalogCategory ? (
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: 14
+            }}>
+              {selectedCatalogCategory.subcategories.map(subcategory => (
+                <div
+                  key={subcategory.name}
+                  style={{
+                    border: '1px solid #eee',
+                    borderRadius: 13,
+                    padding: 15,
+                    background: '#fffaf6'
+                  }}
+                >
+                  <h3 style={{
+                    color: '#14532d',
+                    fontSize: 16,
+                    marginBottom: 10
+                  }}>
+                    {subcategory.name}
+                  </h3>
+                  <div style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 7
+                  }}>
+                    {subcategory.products.map(product => (
+                      <span
+                        key={product}
+                        style={{
+                          background: '#fff',
+                          border: '1px solid #f1e5dc',
+                          borderRadius: 20,
+                          padding: '6px 10px',
+                          fontSize: 12,
+                          color: '#444'
+                        }}
+                      >
+                        {product}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p style={{ color: '#b91c1c' }}>
+              لم يتم العثور على بيانات هذا القسم في ملف الكتالوج.
+            </p>
+          )}
+        </section>
+      )}
 
       <section id="offers" style={{ margin: '45px 6%', padding: 25, background: '#fff0e5', borderRadius: 20 }}>
         <div className="section-heading">

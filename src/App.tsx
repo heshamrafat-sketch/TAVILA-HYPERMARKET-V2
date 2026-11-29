@@ -88,8 +88,9 @@ export default function App() {
   const total = cartItems.reduce((sum, item) => sum + item.price * cart[item.id], 0);
 
   const addToCart = (id: number) => {
-    setCart(old => ({ ...old, [id]: (old[id] || 0) + 1 }));
-  };
+  setCart(old => ({ ...old, [id]: (old[id] || 0) + 1 }));
+  setShowCart(true);
+};
 
   const changeQuantity = (id: number, amount: number) => {
     setCart(old => {

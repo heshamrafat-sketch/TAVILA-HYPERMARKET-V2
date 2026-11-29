@@ -12,6 +12,7 @@ import {
   Headset
 } from 'lucide-react';
 
+
 const categories = [
   {
     name: 'الخضروات والفاكهة',
@@ -45,25 +46,14 @@ const categories = [
   },
   {
     name: 'المجمدات',
-  subtitle: 'سهولة وسرعة التحضير',
-  image: '/1795931586770.jpg'
+    subtitle: 'سهولة وسرعة التحضير',
+    image: '/1795931586770.jpg'
   },
   {
     name: 'المنظفات والمنزل',
     subtitle: 'نظافة وراحة لبيتك',
     image: 'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85'
   },
-  {
-    name: 'العناية الشخصية',
-    subtitle: 'اهتمامك يبدأ من هنا',
-    image: 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=700&q=85'
-  },
-  {
-    name: 'مستلزمات المطاعم',
-    subtitle: 'حلول للأعمال والتجار',
-    image: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=700&q=85'
-  }
-  
   {
     name: 'العناية الشخصية',
     subtitle: 'اهتمامك يبدأ من هنا',
@@ -89,8 +79,7 @@ const categories = [
     subtitle: 'قريبًا في TAVILA',
     badge: 'قريبًا',
     image: 'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=700&q=85'
-  }, 
-
+  }
 ];
 
 export default function App() {

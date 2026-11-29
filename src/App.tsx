@@ -76,6 +76,14 @@ export default function App() {
   );
 
   const cartItems = products.filter(item => (cart[item.id] || 0) > 0);
+  useEffect(() => {
+  if (showCart) {
+    document.getElementById('cart')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    });
+  }
+}, [showCart]);
   const cartCount = Object.values(cart).reduce((sum, count) => sum + count, 0);
   const total = cartItems.reduce((sum, item) => sum + item.price * cart[item.id], 0);
 

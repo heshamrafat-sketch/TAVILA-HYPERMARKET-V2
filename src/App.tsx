@@ -182,13 +182,19 @@ export default function App() {
           {categories.map((item) => (
             <article className="category-card" key={item.name}>
               <div className="category-image-wrap">
-                <img
-                  src={item.image}
-                  alt={item.name}
-                  className="category-image"
-                  loading="lazy"
-                />
-              </div>
+  <img
+    src={item.image}
+    alt={item.name}
+    className="category-image"
+    loading="lazy"
+  />
+
+  {item.badge && (
+    <span className="category-badge">
+      {item.badge}
+    </span>
+  )}
+</div>
 
               <div className="category-info">
                 <h3>{item.name}</h3>

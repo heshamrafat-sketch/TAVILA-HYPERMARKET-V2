@@ -97,29 +97,43 @@ export default function App() {
         </div>
       </header>
 
-      <section className="hero">
-        <span className="eyebrow">
-          <Sparkles size={16} />
-          أهلاً بك في TAVILA
-        </span>
+      
+<section className="hero">
+  <div className="hero-banner">
+    <img
+      src="/tavila-banner.jpg"
+      alt="TAVILA Hypermarket"
+      className="hero-banner-image"
+    />
+  </div>
 
-        <h2>
-          كل احتياجاتك
-          <br />
-          في مكان واحد
-        </h2>
+  <div className="hero-content">
+    <span className="eyebrow">
+      <Sparkles size={16} />
+      أهلاً بك في TAVILA
+    </span>
 
-        <p>
-          تسوق أذكى، اختيارات أكثر، وأسعار تناسب الجميع.
-          <br />
-          من احتياجات البيت إلى طلبات الأعمال والتجار.
-        </p>
+    <h2>
+      كل احتياجاتك
+      <br />
+      في مكان واحد
+    </h2>
 
-        <button className="shop-button">
-          ابدأ التسوق الآن
-          <ArrowLeft size={18} />
-        </button>
-      </section>
+    <p>
+      من أجود المنتجات إلى باب بيتك...
+      <br />
+      تسوق أسهل، اختيارات أكثر، وأسعار تناسبك.
+      <br />
+      وجهتك المثالية للبيت والتجارة والأعمال.
+    </p>
+
+    <button className="shop-button">
+      ابدأ التسوق الآن
+      <ArrowLeft size={18} />
+    </button>
+  </div>
+</section>
+
 
       <section className="search-section">
         <h2>ابحث عن كل ما تحتاجه</h2>

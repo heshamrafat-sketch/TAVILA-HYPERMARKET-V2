@@ -74,6 +74,15 @@ button {
   gap: 12px;
 }
 
+.logo-image {
+  width: 65px;
+  height: 65px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+  background: transparent;
+} 
+
 .logo-mark {
   width: 52px;
   height: 52px;

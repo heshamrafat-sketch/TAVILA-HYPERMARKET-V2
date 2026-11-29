@@ -1,5 +1,4 @@
-
-import {
+import  {
   ShoppingCart,
   Search,
   Menu,
@@ -64,8 +63,7 @@ const categories = [
     subtitle: 'حلول للأعمال والتجار',
     image: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=700&q=85'
   },
-  {
-    name: 'مستحضرات التجميل والعناية الشخصية',
+  {name: 'مستحضرات التجميل والعناية بالبشرة',
     subtitle: 'جمالك وعنايتك في مكان واحد',
     image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=85'
   },

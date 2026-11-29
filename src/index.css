@@ -3,16 +3,23 @@
 
 :root {
   font-family: 'Alexandria', sans-serif;
-  color: #183b2a;
-  background: #f8faf7;
+  color: #252525;
+  background: #fffaf6;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+
+  --orange: #f97316;
+  --orange-dark: #ea580c;
+  --orange-light: #fff0e5;
   --green: #14532d;
   --green-light: #166534;
-  --orange: #f97316;
-  --background: #f8faf7;
+  --background: #fffaf6;
   --white: #ffffff;
+  --text: #252525;
+  --muted: #777777;
+  --border: #f1e5dc;
+  --shadow: 0 8px 25px rgba(80, 45, 20, 0.07);
 }
 
 * {
@@ -21,9 +28,14 @@
   padding: 0;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   min-width: 320px;
   background: var(--background);
+  color: var(--text);
 }
 
 button, input {
@@ -39,6 +51,7 @@ button {
   width: 100%;
   min-height: 100vh;
   overflow: hidden;
+  background: var(--background);
 }
 
 .header {
@@ -49,6 +62,8 @@ button {
   padding: 18px 6%;
   background: var(--white);
   box-shadow: 0 3px 15px #00000008;
+  position: relative;
+  z-index: 10;
 }
 
 .logo {
@@ -63,30 +78,30 @@ button {
   display: grid;
   place-items: center;
   border-radius: 15px;
-  background: var(--green);
+  background: var(--orange);
   color: white;
   font-size: 32px;
   font-weight: 800;
-  border-bottom: 5px solid var(--orange);
+  border-bottom: 5px solid var(--green);
 }
 
 .logo h1 {
   font-size: 22px;
   font-weight: 800;
-  color: var(--green);
+  color: var(--orange-dark);
   letter-spacing: 1px;
 }
 
 .logo p {
   font-size: 11px;
-  color: #777;
+  color: var(--muted);
 }
 
 .location {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--green);
+  color: var(--orange-dark);
   font-size: 13px;
 }
 
@@ -100,9 +115,15 @@ button {
   height: 42px;
   display: grid;
   place-items: center;
-  background: #edf5ee;
-  color: var(--green);
+  background: var(--orange-light);
+  color: var(--orange-dark);
   border-radius: 12px;
+  transition: 0.2s;
+}
+
+.header-actions button:hover {
+  background: var(--orange);
+  color: white;
 }
 
 .hero {
@@ -114,7 +135,7 @@ button {
   align-items: flex-start;
   justify-content: center;
   border-radius: 25px;
-  background: linear-gradient(120deg, #14532d, #166534);
+  background: linear-gradient(120deg, #ea580c, #f97316, #fb923c);
   color: white;
   position: relative;
   overflow: hidden;
@@ -127,11 +148,12 @@ button {
   top: -75px;
   font-size: 350px;
   font-weight: 800;
-  color: #ffffff0c;
+  color: #ffffff18;
+  pointer-events: none;
 }
 
 .eyebrow {
-  color: #fed7aa;
+  color: #fff0df;
   font-size: 14px;
   margin-bottom: 15px;
 }
@@ -145,21 +167,22 @@ button {
 
 .hero p {
   font-size: 15px;
-  color: #e5eee7;
+  color: #fff7ed;
   margin-bottom: 25px;
 }
 
 .shop-button {
   padding: 13px 28px;
   border-radius: 10px;
-  background: var(--orange);
-  color: white;
+  background: white;
+  color: var(--orange-dark);
   font-weight: 700;
   transition: 0.2s;
+  box-shadow: 0 5px 15px #9a341233;
 }
 
 .shop-button:hover {
-  background: #ea580c;
+  background: #fff0e5;
   transform: translateY(-2px);
 }
 
@@ -170,7 +193,7 @@ button {
 
 .search-section h2,
 .categories h2 {
-  color: var(--green);
+  color: var(--orange-dark);
   font-size: 22px;
   margin-bottom: 20px;
   font-weight: 800;
@@ -182,9 +205,10 @@ button {
   gap: 12px;
   padding: 15px 20px;
   background: white;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 14px;
-  color: var(--green);
+  color: var(--orange-dark);
+  box-shadow: var(--shadow);
 }
 
 .search-box input {
@@ -194,6 +218,10 @@ button {
   border: none;
   background: transparent;
   font-size: 14px;
+}
+
+.search-box input:focus {
+  outline: none;
 }
 
 .category-grid {
@@ -207,14 +235,15 @@ button {
   background: white;
   border-radius: 18px;
   text-align: center;
-  border: 1px solid #edf0ec;
+  border: 1px solid var(--border);
   transition: 0.2s;
+  box-shadow: 0 4px 15px #00000005;
 }
 
 .category-card:hover {
   transform: translateY(-5px);
   border-color: var(--orange);
-  box-shadow: 0 8px 20px #14532d12;
+  box-shadow: 0 8px 20px #f9731620;
 }
 
 .category-card span {
@@ -224,16 +253,17 @@ button {
 .category-card h3 {
   margin-top: 12px;
   font-size: 14px;
-  color: var(--green);
+  color: var(--text);
 }
 
 footer {
   margin-top: 60px;
   padding: 25px;
-  background: var(--green);
+  background: #252525;
   color: white;
   text-align: center;
   font-size: 13px;
+  border-top: 4px solid var(--orange);
 }
 
 @media (max-width: 650px) {

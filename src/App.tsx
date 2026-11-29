@@ -45,8 +45,8 @@ const categories = [
   },
   {
     name: 'المجمدات',
-    subtitle: 'سهولة وسرعة التحضير',
-    image: 'https://images.unsplash.com/photo- frozen-foods?auto=format&fit=crop&w=700&q=85'
+  subtitle: 'سهولة وسرعة التحضير',
+  image: '/1795931586770.jpg'
   },
   {
     name: 'المنظفات والمنزل',

@@ -75,8 +75,8 @@ button {
 }
 
 .logo-image {
-  width: 65px;
-  height: 65px;
+  width: 42px;
+  height: 42px;
   object-fit: contain;
   display: block;
   flex-shrink: 0;

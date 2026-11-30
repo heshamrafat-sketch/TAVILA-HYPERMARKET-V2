@@ -403,6 +403,31 @@ export default function App() {
     });
   };
 
+  if (currentPath === '/checkout') {
+    return (
+      <div className="app" dir="rtl">
+        <Checkout
+          items={cartItems.map(item => ({
+            id: item.id,
+            name: item.name,
+            price: item.price,
+            quantity: cart[item.id]
+          }))}
+          onBackToCart={() => {
+            window.history.pushState({}, '', '/');
+            setCurrentPath('/');
+            setShowCart(true);
+          }}
+          onSubmitOrder={() => {
+            window.alert(
+              'تم التحقق من البيانات محليًا، لكن لم يتم إرسال طلب فعلي حتى الآن.'
+            );
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="app" dir="rtl">
       <header className="header">

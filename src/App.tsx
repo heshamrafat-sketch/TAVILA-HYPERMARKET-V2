@@ -349,7 +349,17 @@ export default function App() {
       });
     }
   }, [selectedCategory]);
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(window.location.pathname);
+    };
 
+    window.addEventListener('popstate', handlePopState);
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
   const addToCart = (id: string) => {
     const item = products.find(product => product.id === id);
 

@@ -552,7 +552,7 @@ export default function App() {
       </section>
 
             <section className="search-section">
-        <h2>ابحث عن أي منتج في تافيلا</h2>
+    <h2>{language === 'ar' ? 'ابحث عن أي منتج في تافيلا' : 'Search for any product at TAVILA'}</h2>
 
         <GlobalProductSearch
           products={products}

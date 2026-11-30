@@ -121,7 +121,7 @@ button {
   gap: 12px;
 }
 
-.header-actions button {
+.header-actions > button {
   width: 42px;
   height: 42px;
   display: grid;
@@ -132,7 +132,7 @@ button {
   transition: 0.2s;
 }
 
-.header-actions button:hover {
+.header-actions > button:hover {
   background: var(--orange);
   color: white;
 }

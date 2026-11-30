@@ -348,7 +348,8 @@ export default function App() {
     setSelectedSubcategory(null);
   };
 
-  const selectSubcategory = (subcategory: string) => {
+    const selectSubcategory = (subcategory: string) => {
+    saveNavigationState();
     setSelectedSubcategory(subcategory);
   };
 

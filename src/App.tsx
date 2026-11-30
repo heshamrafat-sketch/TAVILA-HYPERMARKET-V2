@@ -1,7 +1,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ShoppingCart, Search, User, MapPin, ArrowLeft, Sparkles,
+  ShoppingCart, Search, User, ArrowLeft, Sparkles,
   Truck, ShieldCheck, Headset, Plus, Minus, Trash2, Tag, X
 } from 'lucide-react';
 import { catalog } from './catalog';

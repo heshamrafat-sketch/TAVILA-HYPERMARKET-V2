@@ -666,7 +666,9 @@ export default function App() {
         >
                     <div className="section-heading">
             <div>
-            {language === 'ar' ? 'تصفح المنتجات' : 'Browse Products'}
+            <span className="section-label">
+  {language === 'ar' ? 'تصفح المنتجات' : 'Browse Products'}
+</span>
               <h2>{selectedCategory}</h2>
             {language === 'ar' ? 'اختر القسم الفرعي لعرض منتجاته' : 'Choose a subcategory to view products'}
             </div>

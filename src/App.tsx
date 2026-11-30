@@ -605,12 +605,14 @@ export default function App() {
             boxShadow: '0 8px 25px #0000000b'
           }}
         >
-          <div className="section-heading">
+                    <div className="section-heading">
             <div>
               <span className="section-label">تصفح المنتجات</span>
               <h2>{selectedCategory}</h2>
               <p>اختر القسم الفرعي لعرض منتجاته</p>
-                        <div style={{ display: 'flex', gap: 8 }}>
+            </div>
+
+            <div style={{ display: 'flex', gap: 8 }}>
               <button className="view-all" onClick={goBack}>
                 رجوع
               </button>
@@ -619,6 +621,7 @@ export default function App() {
                 الرئيسية
               </button>
             </div>
+          </div>
           <div style={{ margin: '18px 0' }}>
             <h3 style={{
               fontSize: 14,

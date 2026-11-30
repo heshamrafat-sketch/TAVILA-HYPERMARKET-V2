@@ -89,9 +89,9 @@ export default function GlobalProductSearch({
           display: 'flex',
           alignItems: 'center',
           gap: 8,
-          background: compact ? '#f97316' : '#fff',
+          background: compact ? '#fff7ed' : '#fff',
           border: compact
-            ? '2px solid #ea580c'
+            ? '2px solid #fed7aa'
             : '1px solid #e5e7eb',
           borderRadius: 14,
           padding: compact ? '2px 8px' : '4px 14px',
@@ -101,7 +101,7 @@ export default function GlobalProductSearch({
       >
         <Search
           size={compact ? 19 : 21}
-          color={compact ? '#fff' : '#14532d'}
+          color={compact ? '#c2410c' : '#14532d'}
         />
 
         <input
@@ -120,7 +120,7 @@ export default function GlobalProductSearch({
             background: 'transparent',
             fontSize: compact ? 12 : 14,
             fontWeight: compact ? 800 : 400,
-            color: compact ? '#fff' : '#222'
+            color: compact ? '#9a3412' : '#222'
           }}
         />
 

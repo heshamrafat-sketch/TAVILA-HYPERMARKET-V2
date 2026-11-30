@@ -224,6 +224,9 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState<StoreProduct | null>(null);
   const [showCart, setShowCart] = useState(false);
   const [showCheckout, setShowCheckout] = useState(false);
+  const [currentPath, setCurrentPath] = useState(
+  window.location.pathname
+);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
 

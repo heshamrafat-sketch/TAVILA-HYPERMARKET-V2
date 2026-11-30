@@ -525,6 +525,7 @@ export default function App() {
               item => item.id === product.id
             );
             if (fullProduct) openProductDetails(fullProduct);
+         }}
           placeholder="اكتب اسم المنتج أو العلامة التجارية..."
         />
       </section>

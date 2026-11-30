@@ -19,7 +19,7 @@ type GlobalProductSearchProps = {
   value: string;
   onChange: (value: string) => void;
   onSelect: (product: SearchableProduct) => void;
-  placeholder?: string;
+  placeholder?: string;  compact?: boolean;
 };
 
 const normalize = (value: string) =>
@@ -33,7 +33,8 @@ export default function GlobalProductSearch({
   value,
   onChange,
   onSelect,
-  placeholder = 'ابحث عن أي منتج في تافيلا...'
+    placeholder = 'ابحث عن أي منتج في تافيلا...',
+  compact = false
 }: GlobalProductSearchProps) {
   const results = useMemo(() => {
     const query = normalize(value);
@@ -78,7 +79,8 @@ export default function GlobalProductSearch({
       style={{
         position: 'relative',
         width: '100%',
-        maxWidth: 650,
+                maxWidth: compact ? 'none' : 650,
+        flex: compact ? 1 : undefined,
         margin: '0 auto',
         zIndex: 20
       }}
@@ -88,8 +90,8 @@ export default function GlobalProductSearch({
           display: 'flex',
           alignItems: 'center',
           gap: 10,
-          background: '#fff',
-          border: '1px solid #e5e7eb',
+                    background: compact ? '#f97316' : '#fff',
+          border: compact ? '2px solid #ea580c' : '1px solid #e5e7eb',
           borderRadius: 14,
           padding: '4px 14px',
           boxShadow: '0 4px 15px #0000000a'

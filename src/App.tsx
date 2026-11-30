@@ -101,6 +101,17 @@ export default function App() {
   const selectedCatalogCategory = catalog.find(
     category => category.name === selectedCategory
   );
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
+
+const availableSubcategories = useMemo(
+  () => [...new Set(
+    products
+      .filter(item => item.category === selectedCategory)
+      .map(item => item.subcategory)
+      .filter(Boolean)
+  )],
+  [selectedCategory]
+);
 
   const filteredCategories = useMemo(
     () => categories.filter(item =>

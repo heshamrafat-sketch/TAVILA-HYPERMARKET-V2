@@ -114,7 +114,8 @@ export default function GlobalProductSearch({
             outline: 'none',
             background: 'transparent',
             fontSize: 14,
-            color: '#222'
+fontWeight: compact ? 800 : 400,
+color: compact ? '#fff' : '#222'
           }}
         />
 

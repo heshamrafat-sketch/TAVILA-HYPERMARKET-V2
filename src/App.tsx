@@ -56,6 +56,7 @@ type StoreProduct = {
   price: number | null;
   oldPrice?: number;
   category: string;
+  subcategory: string;
   image: string | null;
   brand: string;
   variant: string;
@@ -78,7 +79,7 @@ const products: StoreProduct[] = catalogProducts.length
       description: item.variant,
       price: item.retailPrice,
       category: item.category,
-    subcategory: item.subcategory,
+      subcategory: item.subcategory,
       image: item.imageUrl,
       brand: item.brand,
       variant: item.variant,
@@ -97,21 +98,21 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState<StoreProduct | null>(null);
   const [showCart, setShowCart] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
 
   const selectedCatalogCategory = catalog.find(
     category => category.name === selectedCategory
   );
-  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
 
-const availableSubcategories = useMemo(
-  () => [...new Set(
-    products
-      .filter(item => item.category === selectedCategory)
-      .map(item => item.subcategory)
-      .filter(Boolean)
-  )],
-  [selectedCategory]
-);
+  const availableSubcategories = useMemo(
+    () => Array.from(new Set(
+      products
+        .filter(item => item.category === selectedCategory)
+        .map(item => item.subcategory)
+        .filter((name): name is string => Boolean(name && name.trim()))
+    )),
+    [selectedCategory]
+  );
 
   const filteredCategories = useMemo(
     () => categories.filter(item =>
@@ -121,20 +122,43 @@ const availableSubcategories = useMemo(
   );
 
   const filteredProducts = useMemo(
-  () => products.filter(item =>
-    (!selectedCategory || item.category === selectedCategory) &&
-    (!selectedSubcategory || item.subcategory === selectedSubcategory) &&
-    `${item.name} ${item.brand} ${item.variant} ${item.packSize} ${item.category} ${item.subcategory}`.includes(search.trim())
-  ),
-  [search, selectedCategory, selectedSubcategory]
-);
+    () => products.filter(item =>
+      (!selectedCategory || item.category === selectedCategory) &&
+      (!selectedSubcategory || item.subcategory === selectedSubcategory) &&
+      `${item.name} ${item.brand} ${item.variant} ${item.packSize} ${item.category} ${item.subcategory}`
+        .toLowerCase()
+        .includes(search.trim().toLowerCase())
+    ),
+    [search, selectedCategory, selectedSubcategory]
+  );
 
   const cartItems = products.filter(item => (cart[item.id] || 0) > 0);
   const cartCount = Object.values(cart).reduce((sum, count) => sum + count, 0);
+
   const total = cartItems.reduce(
     (sum, item) => sum + (item.price ?? 0) * cart[item.id],
     0
   );
+
+  const openCategory = (categoryName: string) => {
+    setSelectedCategory(categoryName);
+    setSelectedSubcategory(null);
+  };
+
+  const closeCategory = () => {
+    setSelectedCategory(null);
+    setSelectedSubcategory(null);
+  };
+
+  const showAllCategoryProducts = () => {
+    setSelectedSubcategory(null);
+    document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const selectSubcategory = (subcategory: string) => {
+    setSelectedSubcategory(subcategory);
+    document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   useEffect(() => {
     if (showCart) {
@@ -244,7 +268,7 @@ const availableSubcategories = useMemo(
           </div>
           <button className="view-all" onClick={() => {
             setSearch('');
-            setSelectedCategory(null);
+            closeCategory();
           }}>
             كل الأقسام <ArrowLeft size={16} />
           </button>
@@ -258,11 +282,11 @@ const availableSubcategories = useMemo(
               role="button"
               tabIndex={0}
               aria-label={`افتح قسم ${item.name}`}
-              onClick={() => setSelectedCategory(item.name)}
+              onClick={() => openCategory(item.name)}
               onKeyDown={event => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault();
-                  setSelectedCategory(item.name);
+                  openCategory(item.name);
                 }
               }}
               style={{ cursor: 'pointer' }}
@@ -317,12 +341,9 @@ const availableSubcategories = useMemo(
             <div>
               <span className="section-label">تصفح المنتجات</span>
               <h2>{selectedCategory}</h2>
-              <p>اختر القسم الفرعي للوصول إلى المنتجات المتاحة به</p>
+              <p>اختر القسم الفرعي لعرض منتجاته</p>
             </div>
-            <button
-              className="view-all"
-              onClick={() => setSelectedCategory(null)}
-            >
+            <button className="view-all" onClick={closeCategory}>
               إغلاق <X size={16} />
             </button>
           </div>
@@ -336,60 +357,69 @@ const availableSubcategories = useMemo(
               lineHeight: 1.8,
               marginBottom: 18
             }}>
-              هذا القسم قيد التجهيز وسيتم تفعيله قريبًا. تم تجهيز أقسامه الفرعية وقائمة المنتجات لتسهيل إضافتها مستقبلًا.
+              هذا القسم قيد التجهيز، وقد لا تتوفر به منتجات للبيع حاليًا.
             </p>
           )}
 
-          {selectedCatalogCategory ? (
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: 14
+          <div style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 9,
+            margin: '18px 0'
+          }}>
+            <button
+              onClick={showAllCategoryProducts}
+              style={{
+                border: '1px solid #14532d',
+                background: selectedSubcategory ? '#fff' : '#14532d',
+                color: selectedSubcategory ? '#14532d' : '#fff',
+                borderRadius: 22,
+                padding: '10px 17px',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+            >
+              كل منتجات القسم
+            </button>
+
+            {availableSubcategories.map(subcategory => (
+              <button
+                key={subcategory}
+                onClick={() => selectSubcategory(subcategory)}
+                aria-pressed={selectedSubcategory === subcategory}
+                style={{
+                  border: '1px solid #14532d',
+                  background: selectedSubcategory === subcategory ? '#14532d' : '#fff',
+                  color: selectedSubcategory === subcategory ? '#fff' : '#14532d',
+                  borderRadius: 22,
+                  padding: '10px 17px',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                {subcategory}
+              </button>
+            ))}
+          </div>
+
+          {availableSubcategories.length === 0 && (
+            <p style={{
+              background: '#fffaf6',
+              border: '1px solid #f1e5dc',
+              borderRadius: 10,
+              padding: 14,
+              color: '#777',
+              lineHeight: 1.8
             }}>
-              {selectedCatalogCategory.subcategories.map(subcategory => (
-                <div
-                  key={subcategory.name}
-                  style={{
-                    border: '1px solid #eee',
-                    borderRadius: 13,
-                    padding: 15,
-                    background: '#fffaf6'
-                  }}
-                >
-                  <h3 style={{
-                    color: '#14532d',
-                    fontSize: 16,
-                    marginBottom: 10
-                  }}>
-                    {subcategory.name}
-                  </h3>
-                  <div style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: 7
-                  }}>
-                    {subcategory.products.map(product => (
-                      <span
-                        key={product}
-                        style={{
-                          background: '#fff',
-                          border: '1px solid #f1e5dc',
-                          borderRadius: 20,
-                          padding: '6px 10px',
-                          fontSize: 12,
-                          color: '#444'
-                        }}
-                      >
-                        {product}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p style={{ color: '#b91c1c' }}>
-              لم يتم العثور على بيانات هذا القسم في ملف الكتالوج.
+              {selectedCatalogCategory
+                ? 'تم تجهيز بيانات هذا القسم في الكتالوج، لكن لا توجد منتجات مسجلة به حاليًا.'
+                : 'لا توجد بيانات لهذا القسم في الكتالوج حتى الآن.'}
+            </p>
+          )}
+
+          {selectedSubcategory && (
+            <p style={{ color: '#14532d', fontWeight: 700, marginTop: 12 }}>
+              القسم الفرعي المختار: {selectedSubcategory}
             </p>
           )}
         </section>
@@ -415,8 +445,24 @@ const availableSubcategories = useMemo(
         <div className="section-heading">
           <div>
             <span className="section-label">اختيارات تافيلا</span>
-            <h2>منتجات مختارة لك</h2>
+            <h2>
+              {selectedSubcategory
+                ? selectedSubcategory
+                : selectedCategory
+                  ? `منتجات ${selectedCategory}`
+                  : 'منتجات مختارة لك'}
+            </h2>
+            <p>
+              {filteredProducts.length.toLocaleString('ar-EG')} منتج
+            </p>
           </div>
+          {(selectedCategory || selectedSubcategory) && (
+            <button className="view-all" onClick={() => {
+              closeCategory();
+            }}>
+              عرض الكل <X size={16} />
+            </button>
+          )}
         </div>
 
         <div style={{
@@ -503,7 +549,11 @@ const availableSubcategories = useMemo(
               </div>
             </article>
           ))}
-          {filteredProducts.length === 0 && <p>لا توجد منتجات مطابقة للبحث.</p>}
+          {filteredProducts.length === 0 && (
+            <p style={{ color: '#777', gridColumn: '1 / -1', lineHeight: 1.8 }}>
+              لا توجد منتجات مطابقة للاختيار أو البحث الحالي.
+            </p>
+          )}
         </div>
       </section>
 
@@ -570,6 +620,12 @@ const availableSubcategories = useMemo(
 
             <h3 style={{ marginTop: 14 }}>{selectedProduct.name}</h3>
             <p style={{ color: '#666', marginTop: 8 }}>
+              القسم: {selectedProduct.category}
+            </p>
+            <p style={{ color: '#666', marginTop: 6 }}>
+              القسم الفرعي: {selectedProduct.subcategory || 'غير محدد'}
+            </p>
+            <p style={{ color: '#666', marginTop: 6 }}>
               العلامة التجارية: {selectedProduct.brand || 'غير محددة'}
             </p>
             <p style={{ color: '#666', marginTop: 6 }}>

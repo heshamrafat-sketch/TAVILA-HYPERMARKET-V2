@@ -60,7 +60,7 @@ export default function Checkout({
     (sum, item) => sum + (item.price ?? 0) * item.quantity,
     0
   );
-
+const pendingItems = items.filter(item => item.price === null);
   const hasPendingPrices = pendingItems.length > 0;
 
   const handleSubmit = () => {

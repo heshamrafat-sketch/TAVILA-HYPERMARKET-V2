@@ -65,29 +65,69 @@ type StoreProduct = {
   availability: 'available' | 'out_of_stock' | 'coming_soon' | 'price_pending';
 };
 
-const demoProducts: StoreProduct[] = [
-  { id: 'demo-1', name: 'زيت عباد الشمس', description: 'عينة تجريبية', price: 85, oldPrice: 95, category: 'البقالة والحبوب', subcategory: 'الزيوت والسمن', image: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=500&q=85', brand: 'عينة تجريبية', variant: 'زيت عباد الشمس', packSize: 'عبوة تجريبية', wholesalePrice: null, availability: 'available' },
-  { id: 'demo-2', name: 'أرز مصري فاخر', description: 'عينة تجريبية', price: 32, oldPrice: 38, category: 'البقالة والحبوب', subcategory: 'الأرز والحبوب', image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=500&q=85', brand: 'عينة تجريبية', variant: 'أرز مصري', packSize: 'عبوة تجريبية', wholesalePrice: null, availability: 'available' },
-  { id: 'demo-3', name: 'لبن طازج', description: 'عينة تجريبية', price: 40, oldPrice: 45, category: 'الألبان والجبن', subcategory: 'الألبان', image: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=500&q=85', brand: 'عينة تجريبية', variant: 'كامل الدسم', packSize: 'عبوة تجريبية', wholesalePrice: null, availability: 'available' },
-  { id: 'demo-4', name: 'سكر أبيض', description: 'عينة تجريبية', price: 30, oldPrice: 35, category: 'البقالة والحبوب', subcategory: 'السكر والمحليات', image: 'https://images.unsplash.com/photo-1581441363689-1f3c3c414635?auto=format&fit=crop&w=500&q=85', brand: 'عينة تجريبية', variant: 'سكر أبيض', packSize: 'عبوة تجريبية', wholesalePrice: null, availability: 'available' }
-];
+const categoryImageFor = (categoryName: string): string => {
+  const category = categories.find(item => item.name === categoryName);
+  return category?.image || categories[0].image;
+};
 
-const products: StoreProduct[] = catalogProducts.length
-  ? catalogProducts.map(item => ({
-      id: item.id,
-      name: item.name,
-      description: item.variant,
-      price: item.retailPrice,
-      category: item.category,
-      subcategory: item.subcategory,
-      image: item.imageUrl,
-      brand: item.brand,
-      variant: item.variant,
-      packSize: item.packSize,
-      wholesalePrice: item.wholesalePrice,
-      availability: item.availability
-    }))
-  : demoProducts;
+const detailedProducts: StoreProduct[] = catalogProducts.map(item => ({
+  id: item.id,
+  name: item.name,
+  description: item.variant,
+  price: item.retailPrice,
+  category: item.category,
+  subcategory: item.subcategory,
+  image: item.imageUrl || categoryImageFor(item.category),
+  brand: item.brand,
+  variant: item.variant,
+  packSize: item.packSize,
+  wholesalePrice: item.wholesalePrice,
+  availability: item.availability
+}));
+
+const existingProductKeys = new Set(
+  detailedProducts.map(item =>
+    `${item.category}|${item.subcategory}|${item.name}`.trim().toLowerCase()
+  )
+);
+
+const additionalCatalogProducts: StoreProduct[] = catalog.flatMap(
+  (category, categoryIndex) =>
+    category.subcategories.flatMap((subcategory, subcategoryIndex) =>
+      subcategory.products
+        .map((productName, productIndex) => {
+          const key =
+            `${category.name}|${subcategory.name}|${productName}`
+              .trim()
+              .toLowerCase();
+
+          if (existingProductKeys.has(key)) return null;
+
+          existingProductKeys.add(key);
+
+          return {
+            id: `catalog-${categoryIndex}-${subcategoryIndex}-${productIndex}`,
+            name: productName,
+            description: 'صنف من كتالوج تافيلا',
+            price: null,
+            category: category.name,
+            subcategory: subcategory.name,
+            image: categoryImageFor(category.name),
+            brand: '',
+            variant: productName,
+            packSize: '',
+            wholesalePrice: null,
+            availability: 'price_pending' as const
+          };
+        })
+        .filter((item): item is StoreProduct => item !== null)
+    )
+);
+
+const products: StoreProduct[] = [
+  ...detailedProducts,
+  ...additionalCatalogProducts
+];
 
 const money = (value: number | null) =>
   value === null ? 'السعر غير متاح' : `${value.toLocaleString('ar-EG')} جنيه`;
@@ -503,18 +543,6 @@ export default function App() {
                 <p style={{ color: '#777', fontSize: 11 }}>{item.description}</p>
                 <p style={{ color: '#666', fontSize: 11 }}>{item.brand} • {item.packSize}</p>
                 <strong style={{ color: '#14532d' }}>{money(item.price)}</strong>
-
-                {item.oldPrice && !catalogProducts.length && (
-                  <del style={{ color: '#999', fontSize: 11, marginRight: 8 }}>
-                    {money(item.oldPrice)}
-                  </del>
-                )}
-
-                {!catalogProducts.length && (
-                  <p style={{ color: '#b45309', fontSize: 10, marginTop: 4 }}>
-                    سعر وصورة تجريبيان وليسا عرض بيع فعلي
-                  </p>
-                )}
 
                 <button
                   onClick={() => setSelectedProduct(item)}

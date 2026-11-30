@@ -1093,7 +1093,8 @@ useEffect(() => {
 
       {showCart && (
         <section
-          id="cart"
+  ref={cartSectionRef}
+  id="cart"
           style={{
             margin: '35px 6%',
             padding: 22,

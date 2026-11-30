@@ -778,11 +778,13 @@ export default function App() {
                     alt={item.name}
                     loading="lazy"
                     style={{
-                      width: '100%',
-                      height: 145,
-                      objectFit: 'contain',
-                      background: '#fff'
-                    }}
+  width: '100%',
+  height: 135,
+  objectFit: 'contain',
+  background: '#fff',
+  display: 'block',
+  padding: 8
+}}
                   />
                 ) : (
                   <div style={{

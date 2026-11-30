@@ -332,13 +332,21 @@ export default function App() {
     setSelectedSubcategory(null);
   };
 
-    const showAllCategoryProducts = () => {
+      const showAllCategoryProducts = () => {
     setSelectedSubcategory(null);
   };
 
   const selectSubcategory = (subcategory: string) => {
     setSelectedSubcategory(subcategory);
   };
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(window.location.pathname);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };

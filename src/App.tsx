@@ -567,6 +567,7 @@ useEffect(() => {
     placeholder="ابحث عن منتج..."
   />
 </div>
+            )}
         </div>
       </header>
 

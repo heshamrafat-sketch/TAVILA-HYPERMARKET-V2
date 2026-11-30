@@ -1040,7 +1040,26 @@ export default function App() {
                   غير محسوب حتى يتم تحديد أسعارها.
                 </p>
               )}
-
+<button
+  type="button"
+  onClick={() => {
+    setShowCart(false);
+    setShowCheckout(true);
+  }}
+  style={{
+    width: '100%',
+    padding: 14,
+    marginTop: 18,
+    background: '#14532d',
+    color: '#fff',
+    border: 'none',
+    borderRadius: 10,
+    cursor: 'pointer',
+    fontWeight: 'bold'
+  }}
+>
+  استكمال بيانات الطلب
+</button>
               <p style={{
                 color: '#777',
                 fontSize: 12,

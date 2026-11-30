@@ -232,7 +232,8 @@ export default function App() {
 });
   const [selectedProduct, setSelectedProduct] = useState<StoreProduct | null>(null);
   const [showCart, setShowCart] = useState(false);
-    const productScrollPosition = useRef<number | null>(null);
+const cartSectionRef = useRef<HTMLElement | null>(null);   
+  const productScrollPosition = useRef<number | null>(null);
 
   const openProductDetails = (product: StoreProduct) => {
     productScrollPosition.current = window.scrollY;
@@ -403,7 +404,14 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('tavila-cart', JSON.stringify(cart));
   }, [cart]);
-
+useEffect(() => {
+  if (showCart) {
+    cartSectionRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    });
+  }
+}, [showCart]);
   const addToCart = (id: string) => {
     const item = products.find(product => product.id === id);
 

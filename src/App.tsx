@@ -375,9 +375,7 @@ export default function App() {
       ...old,
       [id]: (old[id] || 0) + 1
     }));
-      useEffect(() => {
-    localStorage.setItem('tavila-cart', JSON.stringify(cart));
-  }, [cart]);
+      
 
     setShowCart(true);
   };

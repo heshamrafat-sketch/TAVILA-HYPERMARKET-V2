@@ -799,12 +799,12 @@ export default function App() {
                   </div>
                 )}
 
-                <div style={{ padding: 12 }}>
-                  <h3 style={{ fontSize: 14, marginBottom: 7 }}>
+                <div style={{ padding: 9 }}>
+                  <h3 style={{ fontSize: 12, marginBottom: 7 }}>
                     {item.name}
                   </h3>
 
-                  <p style={{ color: '#777', fontSize: 11 }}>
+                  <p style={{ color: '#777', fontSize: 10 }}>
                     {item.description}
                   </p>
 

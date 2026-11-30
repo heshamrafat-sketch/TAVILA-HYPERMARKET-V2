@@ -326,7 +326,14 @@ export default function App() {
     (sum, item) => sum + cart[item.id],
     0
   );
-
+  const saveNavigationState = () => {
+    navigationHistory.current.push({
+      selectedCategory,
+      selectedSubcategory,
+      search,
+      scrollY: window.scrollY
+    });
+  };
   const openCategory = (categoryName: string) => {
     setSelectedCategory(categoryName);
     setSelectedSubcategory(null);

@@ -333,34 +333,13 @@ export default function App() {
   };
 
   const showAllCategoryProducts = () => {
+    const showAllCategoryProducts = () => {
     setSelectedSubcategory(null);
-    document.getElementById('products')?.scrollIntoView({
-      behavior: 'smooth'
-    });
   };
 
   const selectSubcategory = (subcategory: string) => {
     setSelectedSubcategory(subcategory);
-    document.getElementById('products')?.scrollIntoView({
-      behavior: 'smooth'
-    });
   };
-
-  useEffect(() => {
-    if (showCart) {
-      document.getElementById('cart')?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start'
-      });
-    }
-  }, [showCart, cart]);
-
-  useEffect(() => {
-    if (selectedCategory) {
-      document.getElementById('subcategory-panel')?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start'
-      });
     }
   }, [selectedCategory]);
   useEffect(() => {

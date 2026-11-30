@@ -476,7 +476,7 @@ export default function App() {
           />
           <div>
             <h1>TAVILA</h1>
-            <p>تافيلا - كل احتياجاتك في مكان واحد</p>
+          <p>{language === 'ar' ? 'تافيلا - كل احتياجاتك في مكان واحد' : 'TAVILA - Everything you need in one place'}</p>
           </div>
         </div>
 <CustomerLocation />

@@ -237,7 +237,12 @@ export default function App() {
 );
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
-
+  const navigationHistory = useRef<Array<{
+    selectedCategory: string | null;
+    selectedSubcategory: string | null;
+    search: string;
+    scrollY: number;
+  }>>([]);
   const selectedCatalogCategory = catalog.find(
     category => category.name === selectedCategory
   );

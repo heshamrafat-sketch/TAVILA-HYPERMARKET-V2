@@ -125,7 +125,97 @@ const products: StoreProduct[] = [
 ];
 
 const money = (value: number | null) =>
-  value === null ? 'السعر غير متاح' : `${value.toLocaleString('ar-EG')} جنيه`;
+  value === null ? 'السعر غير محدد' : `${value.toLocaleString('ar-EG')} جنيه`;
+
+/**
+ * تحديد المنتجات الغذائية والمشروبات.
+ * نعتمد على القسم والقسم الفرعي واسم المنتج والعلامة التجارية.
+ */
+const isFoodOrDrink = (item: StoreProduct): boolean => {
+  const text = [
+    item.category,
+    item.subcategory,
+    item.name,
+    item.brand,
+    item.variant
+  ].join(' ').toLowerCase();
+
+  const foodKeywords = [
+    'خضروات', 'الخضروات', 'فاكهة', 'الفاكهة', 'فواكه',
+    'لحوم', 'اللحوم', 'لحوم بقري', 'بقري', 'دواجن', 'فراخ',
+    'دجاج', 'بط', 'رومي', 'أسماك', 'اسماك', 'سمك',
+    'مأكولات بحرية', 'جمبري', 'سبيط', 'كابوريا',
+    'ألبان', 'الالبان', 'لبن', 'حليب', 'جبن', 'الجبن',
+    'زبدة', 'قشطة', 'زبادي', 'زبادي',
+    'بقالة', 'حبوب', 'أرز', 'ارز', 'مكرونة',
+    'بقوليات', 'عدس', 'فول', 'حمص', 'فاصوليا',
+    'زيوت', 'زيت', 'سمن', 'سكر', 'دقيق',
+    'شاي', 'قهوة', 'بن', 'نسكافيه', 'مشروبات',
+    'عصائر', 'عصير', 'مياه', 'مياه معدنية',
+    'مشروب', 'كولا', 'بيبسي', 'سفن', 'فيروز',
+    'مجمدات', 'مجمد', 'بطاطس', 'خضار مجمد',
+    'مخبوزات', 'معجنات', 'خبز', 'عيش', 'فطائر',
+    'حلويات', 'آيس كريم', 'ايس كريم', 'بسكويت',
+    'شوكولاتة', 'شيكولاتة', 'مربى', 'عسل',
+    'مطاعم', 'وجبات', 'بيتزا', 'كافيهات',
+    'أغذية', 'اغذية', 'مواد غذائية', 'طعام',
+    'أطعمة', 'اطعمة', 'توابل', 'بهارات',
+    'صلصة', 'كاتشب', 'مايونيز', 'خل'
+  ];
+
+  return foodKeywords.some(keyword => text.includes(keyword));
+};
+
+/**
+ * الغذاء والمشروبات يمكن إضافتها حتى لو السعر قيد التحديد.
+ * المنتجات غير الغذائية لا تضاف قبل تفعيلها وتحديد سعرها.
+ */
+const canAddToCart = (item: StoreProduct): boolean => {
+  if (item.availability === 'out_of_stock' ||
+      item.availability === 'coming_soon') {
+    return false;
+  }
+
+  if (isFoodOrDrink(item)) {
+    return item.availability === 'available' ||
+      item.availability === 'price_pending';
+  }
+
+  return item.price !== null && item.availability === 'available';
+};
+
+const ProductPrice = ({ item }: { item: StoreProduct }) => {
+  if (isFoodOrDrink(item)) {
+    return (
+      <strong style={{ color: '#14532d', display: 'block', marginTop: 8 }}>
+        {item.price === null
+          ? 'السعر يحدد عند الطلب'
+          : money(item.price)}
+      </strong>
+    );
+  }
+
+  return (
+    <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: 8,
+      marginTop: 8,
+      flexWrap: 'wrap'
+    }}>
+      {item.price !== null && (
+        <span style={{
+          color: '#888',
+          textDecoration: 'line-through',
+          textDecorationThickness: '2px'
+        }}>
+          {money(item.price)}
+        </span>
+      )}
+      <strong style={{ color: '#f97316' }}>قريبًا</strong>
+    </div>
+  );
+};
 
 export default function App() {
   const [search, setSearch] = useState('');
@@ -170,8 +260,14 @@ export default function App() {
   const cartItems = products.filter(item => (cart[item.id] || 0) > 0);
   const cartCount = Object.values(cart).reduce((sum, count) => sum + count, 0);
 
-  const total = cartItems.reduce(
+  const knownTotal = cartItems.reduce(
     (sum, item) => sum + (item.price ?? 0) * cart[item.id],
+    0
+  );
+
+  const pendingPriceItems = cartItems.filter(item => item.price === null);
+  const pendingPriceCount = pendingPriceItems.reduce(
+    (sum, item) => sum + cart[item.id],
     0
   );
 
@@ -214,6 +310,9 @@ export default function App() {
   }, [selectedCategory]);
 
   const addToCart = (id: string) => {
+    const item = products.find(product => product.id === id);
+    if (!item || !canAddToCart(item)) return;
+
     setCart(old => ({ ...old, [id]: (old[id] || 0) + 1 }));
     setShowCart(true);
   };
@@ -501,73 +600,87 @@ export default function App() {
           gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))',
           gap: 16
         }}>
-          {filteredProducts.map(item => (
-            <article key={item.id} style={{
-              background: '#fff',
-              border: '1px solid #f1e5dc',
-              borderRadius: 16,
-              overflow: 'hidden',
-              paddingBottom: 14
-            }}>
-              {item.image ? (
-                <img
-                  src={item.image}
-                  alt={item.name}
-                  loading="lazy"
-                  style={{ width: '100%', height: 145, objectFit: 'contain', background: '#fff' }}
-                />
-              ) : (
-                <div style={{
-                  height: 145,
-                  display: 'grid',
-                  placeItems: 'center',
-                  background: '#f7f7f7',
-                  color: '#777',
-                  fontSize: 13
-                }}>
-                  صورة المنتج قيد الإضافة
+          {filteredProducts.map(item => {
+            const canAdd = canAddToCart(item);
+
+            return (
+              <article key={item.id} style={{
+                background: '#fff',
+                border: '1px solid #f1e5dc',
+                borderRadius: 16,
+                overflow: 'hidden',
+                paddingBottom: 14
+              }}>
+                {item.image ? (
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    loading="lazy"
+                    style={{ width: '100%', height: 145, objectFit: 'contain', background: '#fff' }}
+                  />
+                ) : (
+                  <div style={{
+                    height: 145,
+                    display: 'grid',
+                    placeItems: 'center',
+                    background: '#f7f7f7',
+                    color: '#777',
+                    fontSize: 13
+                  }}>
+                    صورة المنتج قيد الإضافة
+                  </div>
+                )}
+
+                <div style={{ padding: 12 }}>
+                  <h3 style={{ fontSize: 14, marginBottom: 7 }}>{item.name}</h3>
+                  <p style={{ color: '#777', fontSize: 11 }}>{item.description}</p>
+                  <p style={{ color: '#666', fontSize: 11 }}>{item.brand} • {item.packSize}</p>
+
+                  <ProductPrice item={item} />
+
+                  <button
+                    onClick={() => setSelectedProduct(item)}
+                    style={{
+                      width: '100%',
+                      marginTop: 10,
+                      padding: 9,
+                      borderRadius: 9,
+                      background: '#14532d',
+                      color: 'white',
+                      fontWeight: 700
+                    }}
+                  >
+                    تفاصيل المنتج
+                  </button>
+
+                  <button
+                    disabled={!canAdd}
+                    onClick={() => addToCart(item.id)}
+                    style={{
+                      width: '100%',
+                      marginTop: 8,
+                      padding: 10,
+                      borderRadius: 9,
+                      background: canAdd ? '#f97316' : '#aaa',
+                      color: 'white',
+                      fontWeight: 700,
+                      cursor: canAdd ? 'pointer' : 'not-allowed'
+                    }}
+                  >
+                    <Plus size={15} style={{ verticalAlign: 'middle' }} />{' '}
+                    {canAdd
+                      ? 'أضف للسلة'
+                      : item.availability === 'out_of_stock'
+                        ? 'غير متاح حاليًا'
+                        : item.availability === 'coming_soon'
+                          ? 'قريبًا'
+                          : 'غير متاح حاليًا'}
+                  </button>
                 </div>
-              )}
+              </article>
+            );
+          })}
 
-              <div style={{ padding: 12 }}>
-                <h3 style={{ fontSize: 14, marginBottom: 7 }}>{item.name}</h3>
-                <p style={{ color: '#777', fontSize: 11 }}>{item.description}</p>
-                <p style={{ color: '#666', fontSize: 11 }}>{item.brand} • {item.packSize}</p>
-                <strong style={{ color: '#14532d' }}>{money(item.price)}</strong>
-
-                <button
-                  onClick={() => setSelectedProduct(item)}
-                  style={{
-                    width: '100%',
-                    marginTop: 10,
-                    padding: 9,
-                    borderRadius: 9,
-                    background: '#14532d',
-                    color: 'white',
-                    fontWeight: 700
-                  }}
-                >
-                  تفاصيل المنتج
-                </button>
-
-                <button
-                  disabled={item.price === null || item.availability !== 'available'}
-                  onClick={() => addToCart(item.id)}
-                  style={{
-                    width: '100%',
-                    marginTop: 8,
-                    padding: 10,
-                    borderRadius: 9,
-                    background: item.price === null || item.availability !== 'available' ? '#aaa' : '#f97316',
-                    color: 'white',
-                    fontWeight: 700
-                  }}
-                >
-                  <Plus size={15} style={{ verticalAlign: 'middle' }} /> أضف للسلة
-                </button>
-              </div>
-            </article>
-          ))}
           {filteredProducts.length === 0 && (
             <p style={{ color: '#777', gridColumn: '1 / -1', lineHeight: 1.8 }}>
               لا توجد منتجات مطابقة للاختيار أو البحث الحالي.
@@ -653,9 +766,14 @@ export default function App() {
             <p style={{ color: '#666', marginTop: 6 }}>
               العبوة / الوزن: {selectedProduct.packSize || 'غير محدد'}
             </p>
-            <p style={{ color: '#14532d', fontWeight: 800, marginTop: 12 }}>
-              سعر العميل: {money(selectedProduct.price)}
-            </p>
+
+            <div style={{ marginTop: 12 }}>
+              <span style={{ color: '#14532d', fontWeight: 800 }}>
+                سعر العميل:
+              </span>
+              <ProductPrice item={selectedProduct} />
+            </div>
+
             <p style={{ color: '#777', fontSize: 12, marginTop: 8 }}>
               {selectedProduct.availability === 'available'
                 ? 'متاح'
@@ -663,11 +781,13 @@ export default function App() {
                   ? 'غير متاح حاليًا'
                   : selectedProduct.availability === 'coming_soon'
                     ? 'قريبًا'
-                    : 'السعر قيد التحديث'}
+                    : isFoodOrDrink(selectedProduct)
+                      ? 'متاح - السعر يحدد عند الطلب'
+                      : 'قريبًا'}
             </p>
 
             <button
-              disabled={selectedProduct.price === null || selectedProduct.availability !== 'available'}
+              disabled={!canAddToCart(selectedProduct)}
               onClick={() => {
                 addToCart(selectedProduct.id);
                 setSelectedProduct(null);
@@ -677,12 +797,15 @@ export default function App() {
                 marginTop: 16,
                 padding: 12,
                 borderRadius: 10,
-                background: selectedProduct.price === null || selectedProduct.availability !== 'available' ? '#aaa' : '#f97316',
+                background: canAddToCart(selectedProduct) ? '#f97316' : '#aaa',
                 color: '#fff',
-                fontWeight: 800
+                fontWeight: 800,
+                cursor: canAddToCart(selectedProduct) ? 'pointer' : 'not-allowed'
               }}
             >
-              أضف للسلة
+              {canAddToCart(selectedProduct)
+                ? 'أضف للسلة'
+                : 'غير متاح حاليًا'}
             </button>
           </div>
         </div>
@@ -718,7 +841,9 @@ export default function App() {
                   <div>
                     <strong>{item.name}</strong>
                     <p style={{ color: '#14532d', fontSize: 13 }}>
-                      {money(item.price === null ? null : item.price * cart[item.id])}
+                      {item.price === null
+                        ? 'السعر يحدد عند الطلب'
+                        : money(item.price * cart[item.id])}
                     </p>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -742,9 +867,26 @@ export default function App() {
                   </div>
                 </div>
               ))}
+
               <h3 style={{ marginTop: 18, color: '#14532d' }}>
-                الإجمالي: {money(total)}
+                إجمالي المنتجات محددة السعر: {money(knownTotal)}
               </h3>
+
+              {pendingPriceCount > 0 && (
+                <p style={{
+                  color: '#9a3412',
+                  background: '#fff0e5',
+                  padding: 12,
+                  borderRadius: 10,
+                  marginTop: 10,
+                  lineHeight: 1.8
+                }}>
+                  يوجد {pendingPriceCount.toLocaleString('ar-EG')} قطعة من المنتجات
+                  الغذائية بانتظار تحديد السعر. الإجمالي النهائي غير محسوب حتى
+                  يتم تحديد أسعارها.
+                </p>
+              )}
+
               <p style={{ color: '#777', fontSize: 12, marginTop: 8 }}>
                 هذه سلة تجريبية داخل الموقع، ولم يتم تفعيل الدفع أو الطلب الفعلي بعد.
               </p>

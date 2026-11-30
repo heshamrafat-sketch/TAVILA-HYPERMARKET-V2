@@ -1074,7 +1074,7 @@ export default function App() {
               }}
             >
               {canAddToCart(selectedProduct)
-        {canAddToCart(selectedProduct)
+      
   ? (language === 'ar' ? 'أضف للسلة' : 'Add to Cart')
   : (language === 'ar' ? 'غير متاح حاليًا' : 'Currently unavailable')}
               

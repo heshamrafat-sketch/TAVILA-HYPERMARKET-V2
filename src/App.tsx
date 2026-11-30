@@ -546,7 +546,7 @@ export default function App() {
     : 'Quality products delivered to your door. Enjoy easier shopping, more choices and great prices.'}
 </p>
           <button className="shop-button" onClick={goToProducts}>
-            ابدأ التسوق الآن <ArrowLeft size={18} />
+        {language === 'ar' ? 'ابدأ التسوق الآن' : 'Start Shopping'} <ArrowLeft size={18} />
           </button>
         </div>
       </section>

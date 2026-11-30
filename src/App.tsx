@@ -7,6 +7,7 @@ import {
 import { catalog } from './catalog';
 import { products as catalogProducts } from './products';
 import CustomerLocation from './CustomerLocation';
+import Checkout from './Checkout';
 
 type Category = {
   name: string;

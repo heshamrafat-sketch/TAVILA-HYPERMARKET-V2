@@ -78,6 +78,7 @@ const products: StoreProduct[] = catalogProducts.length
       description: item.variant,
       price: item.retailPrice,
       category: item.category,
+    subcategory: item.subcategory,
       image: item.imageUrl,
       brand: item.brand,
       variant: item.variant,

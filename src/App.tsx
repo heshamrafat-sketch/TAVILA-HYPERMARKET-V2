@@ -1042,14 +1042,14 @@ export default function App() {
 
             <p style={{ color: '#777', fontSize: 12, marginTop: 8 }}>
               {selectedProduct.availability === 'out_of_stock'
-                ? 'غير متاح حاليًا'
-                : isFoodOrDrink(selectedProduct)
-                  ? selectedProduct.price === null
-                    ? 'متاح - السعر يحدد عند الطلب'
-                    : 'متاح'
-                  : selectedProduct.availability === 'available'
-                    ? 'متاح'
-                    : 'قريبًا'}
+  ? (language === 'ar' ? 'غير متاح حاليًا' : 'Currently unavailable')
+  : isFoodOrDrink(selectedProduct)
+    ? selectedProduct.price === null
+      ? (language === 'ar' ? 'متاح - السعر يحدد عند الطلب' : 'Available - Price on request')
+      : (language === 'ar' ? 'متاح' : 'Available')
+    : selectedProduct.availability === 'available'
+      ? (language === 'ar' ? 'متاح' : 'Available')
+      : (language === 'ar' ? 'قريبًا' : 'Coming Soon')}
             </p>
 
             <button

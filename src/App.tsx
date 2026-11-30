@@ -761,11 +761,9 @@ export default function App() {
           )}
         </div>
 
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))',
-          gap: 16
-        }}>
+        
+<div className="product-grid">
+
           {filteredProducts.map(item => {
             const canAdd = canAddToCart(item);
 

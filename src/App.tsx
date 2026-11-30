@@ -542,7 +542,6 @@ useEffect(() => {
   <ShoppingCart size={24} />
   <span>{cartCount}</span>
 </button>
-      {showFloatingSearch && (
       
         </div>
       </header>
@@ -578,8 +577,6 @@ useEffect(() => {
 
       <section className="hero">
 
-
-      <section className="hero">
         <div className="hero-banner">
           <img
             src="/file_000000007f1c81f49c9c06c7c3d3cf9b.png"

@@ -1014,28 +1014,28 @@ export default function App() {
             </h3>
 
             <p style={{ color: '#666', marginTop: 8 }}>
-              القسم: {selectedProduct.category}
+          {language === 'ar' ? 'القسم: ' : 'Category: '}{selectedProduct.category}
             </p>
 
             <p style={{ color: '#666', marginTop: 6 }}>
-              القسم الفرعي: {selectedProduct.subcategory || 'غير محدد'}
+          {language === 'ar' ? 'القسم الفرعي: ' : 'Subcategory: '}{selectedProduct.subcategory || (language === 'ar' ? 'غير محدد' : 'Not specified')}
             </p>
 
             <p style={{ color: '#666', marginTop: 6 }}>
-              العلامة التجارية: {selectedProduct.brand || 'غير محددة'}
+          {language === 'ar' ? 'العلامة التجارية: ' : 'Brand: '}{selectedProduct.brand || (language === 'ar' ? 'غير محددة' : 'Not specified')}
             </p>
 
             <p style={{ color: '#666', marginTop: 6 }}>
-              النوع / المواصفة: {selectedProduct.variant || 'غير محدد'}
+          {language === 'ar' ? 'النوع / المواصفة: ' : 'Type / Specification: '}{selectedProduct.variant || (language === 'ar' ? 'غير محدد' : 'Not specified')}
             </p>
 
             <p style={{ color: '#666', marginTop: 6 }}>
-              العبوة / الوزن: {selectedProduct.packSize || 'غير محدد'}
+           {language === 'ar' ? 'العبوة / الوزن: ' : 'Pack / Weight: '}{selectedProduct.packSize || (language === 'ar' ? 'غير محدد' : 'Not specified')}
             </p>
 
             <div style={{ marginTop: 12 }}>
               <span style={{ color: '#14532d', fontWeight: 800 }}>
-                سعر العميل:
+              {language === 'ar' ? 'سعر العميل:' : 'Customer Price:'}
               </span>
               <ProductPrice item={selectedProduct} />
             </div>

@@ -19,7 +19,8 @@ type GlobalProductSearchProps = {
   value: string;
   onChange: (value: string) => void;
   onSelect: (product: SearchableProduct) => void;
-  placeholder?: string;  compact?: boolean;
+    placeholder?: string;
+  compact?: boolean;
 };
 
 const normalize = (value: string) =>

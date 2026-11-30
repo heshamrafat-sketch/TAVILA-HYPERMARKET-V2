@@ -564,7 +564,7 @@ export default function App() {
             );
             if (fullProduct) openProductDetails(fullProduct);
          }}
-          placeholder="اكتب اسم المنتج أو العلامة التجارية..."
+      placeholder={language === 'ar' ? 'اكتب اسم المنتج أو العلامة التجارية...' : 'Enter product name or brand...'}
         />
       </section>
 

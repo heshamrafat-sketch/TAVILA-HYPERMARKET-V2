@@ -22,11 +22,11 @@ const categories: Category[] = [
   { name: 'البقالة والحبوب', subtitle: 'كل أساسيات البيت', image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85' },
   { name: 'المشروبات والعصائر', subtitle: 'انتعاش في كل وقت', image: 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=700&q=85' },
   { name: 'المجمدات', subtitle: 'سهولة وسرعة التحضير', image: '/1795931586770.jpg' },
-  { name: 'المخبوزات والمعجنات', subtitle: 'طازجة وشهية', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85' },
-  { name: 'الحلويات والآيس كريم', subtitle: 'حلاوة كل يوم', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=85' },
-  { name: 'المطاعم والوجبات الجاهزة', subtitle: 'وجباتك المفضلة', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=700&q=85' },
-  { name: 'البيتزا والفطائر', subtitle: 'اختيارات ساخنة', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1579751626657-72bc17010498?auto=format&fit=crop&w=700&q=85' },
-  { name: 'الكافيهات والمشروبات الساخنة', subtitle: 'قهوة ومشروبات', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=85' },
+  { name: 'المخبوزات والمعجنات', subtitle: 'طازجة وشهية', image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85' },
+  { name: 'الحلويات والآيس كريم', subtitle: 'حلاوة كل يوم', image: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=85' },
+  { name: 'المطاعم والوجبات الجاهزة', subtitle: 'وجباتك المفضلة', image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=700&q=85' },
+  { name: 'البيتزا والفطائر', subtitle: 'اختيارات ساخنة', image: 'https://images.unsplash.com/photo-1579751626657-72bc17010498?auto=format&fit=crop&w=700&q=85' },
+  { name: 'الكافيهات والمشروبات الساخنة', subtitle: 'قهوة ومشروبات', image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=85' },
   { name: 'المنظفات والمنزل', subtitle: 'نظافة وراحة لبيتك', image: 'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85' },
   { name: 'العناية الشخصية', subtitle: 'اهتمامك يبدأ من هنا', image: 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=700&q=85' },
   { name: 'مستحضرات التجميل والعناية بالبشرة', subtitle: 'جمالك وعنايتك', image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=85' },
@@ -54,14 +54,12 @@ type StoreProduct = {
   name: string;
   description: string;
   price: number | null;
-  oldPrice?: number;
   category: string;
   subcategory: string;
   image: string | null;
   brand: string;
   variant: string;
   packSize: string;
-  wholesalePrice: number | null;
   availability: 'available' | 'out_of_stock' | 'coming_soon' | 'price_pending';
 };
 
@@ -76,13 +74,37 @@ const detailedProducts: StoreProduct[] = catalogProducts.map(item => ({
   brand: item.brand,
   variant: item.variant,
   packSize: item.packSize,
-  wholesalePrice: item.wholesalePrice,
   availability: item.availability
 }));
 
+/*
+ * توحيد أسماء الأقسام الفرعية المختلفة بين catalog.ts و products.ts.
+ * لا نغيّر بيانات المنتجات الأصلية، بل نسمح بعرضها تحت الاسم المناسب.
+ */
+const subcategoryAliases: Record<string, string[]> = {
+  'الأرز والمكرونة': ['الأرز', 'المكرونة'],
+  'الزيوت والسمن': ['الزيوت', 'الزيوت والسمن'],
+  'السكر والمحليات': ['السكر', 'السكر والمحليات'],
+  'المصنعات واللحوم الجاهزة': ['المصنعات', 'المصنعات واللحوم الجاهزة'],
+  'الأحشاء ومستلزمات الطبخ': ['الأحشاء', 'الأحشاء ومستلزمات الطبخ'],
+  'البقوليات والحبوب': ['البقوليات', 'الحبوب', 'البقوليات والحبوب'],
+  'التوابل والصلصات': ['التوابل والصلصات', 'الصلصات'],
+  'الشاي والقهوة والمشروبات الساخنة': [
+    'الشاي والقهوة والمشروبات الساخنة',
+    'القهوة'
+  ],
+  'الأسماك المملحة والمدخنة': ['الأسماك المملحة', 'الأسماك المملحة والمدخنة']
+};
+
+const getSubcategoryMatches = (subcategory: string): string[] =>
+  subcategoryAliases[subcategory] || [subcategory];
+
+const normalizeText = (value: string): string =>
+  value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
+
 const existingProductKeys = new Set(
   detailedProducts.map(item =>
-    `${item.category}|${item.subcategory}|${item.name}`.trim().toLowerCase()
+    `${item.category}|${normalizeText(item.subcategory)}|${normalizeText(item.name)}`
   )
 );
 
@@ -92,9 +114,7 @@ const additionalCatalogProducts: StoreProduct[] = catalog.flatMap(
       subcategory.products
         .map((productName, productIndex) => {
           const key =
-            `${category.name}|${subcategory.name}|${productName}`
-              .trim()
-              .toLowerCase();
+            `${category.name}|${normalizeText(subcategory.name)}|${normalizeText(productName)}`;
 
           if (existingProductKeys.has(key)) return null;
 
@@ -111,7 +131,6 @@ const additionalCatalogProducts: StoreProduct[] = catalog.flatMap(
             brand: '',
             variant: productName,
             packSize: '',
-            wholesalePrice: null,
             availability: 'price_pending' as const
           };
         })
@@ -124,64 +143,44 @@ const products: StoreProduct[] = [
   ...additionalCatalogProducts
 ];
 
-const money = (value: number | null) =>
-  value === null ? 'السعر غير محدد' : `${value.toLocaleString('ar-EG')} جنيه`;
+const money = (value: number | null): string =>
+  value === null
+    ? 'السعر غير محدد'
+    : `${value.toLocaleString('ar-EG')} جنيه`;
 
-/**
- * تحديد المنتجات الغذائية والمشروبات.
- * نعتمد على القسم والقسم الفرعي واسم المنتج والعلامة التجارية.
+/*
+ * تحديد الغذاء والمشروبات من اسم القسم نفسه، وليس من كلمات عامة
+ * مثل "مياه" أو "طعام" حتى لا تصنّف مياه السيارات أو طعام الحيوانات خطأً.
  */
-const isFoodOrDrink = (item: StoreProduct): boolean => {
-  const text = [
-    item.category,
-    item.subcategory,
-    item.name,
-    item.brand,
-    item.variant
-  ].join(' ').toLowerCase();
+const foodCategories = new Set([
+  'الخضروات والفاكهة',
+  'اللحوم والدواجن',
+  'الأسماك والمأكولات البحرية',
+  'الألبان والجبن',
+  'البقالة والحبوب',
+  'المشروبات والعصائر',
+  'المجمدات',
+  'المخبوزات والمعجنات',
+  'الحلويات والآيس كريم',
+  'المطاعم والوجبات الجاهزة',
+  'البيتزا والفطائر',
+  'الكافيهات والمشروبات الساخنة'
+]);
 
-  const foodKeywords = [
-    'خضروات', 'الخضروات', 'فاكهة', 'الفاكهة', 'فواكه',
-    'لحوم', 'اللحوم', 'لحوم بقري', 'بقري', 'دواجن', 'فراخ',
-    'دجاج', 'بط', 'رومي', 'أسماك', 'اسماك', 'سمك',
-    'مأكولات بحرية', 'جمبري', 'سبيط', 'كابوريا',
-    'ألبان', 'الالبان', 'لبن', 'حليب', 'جبن', 'الجبن',
-    'زبدة', 'قشطة', 'زبادي', 'زبادي',
-    'بقالة', 'حبوب', 'أرز', 'ارز', 'مكرونة',
-    'بقوليات', 'عدس', 'فول', 'حمص', 'فاصوليا',
-    'زيوت', 'زيت', 'سمن', 'سكر', 'دقيق',
-    'شاي', 'قهوة', 'بن', 'نسكافيه', 'مشروبات',
-    'عصائر', 'عصير', 'مياه', 'مياه معدنية',
-    'مشروب', 'كولا', 'بيبسي', 'سفن', 'فيروز',
-    'مجمدات', 'مجمد', 'بطاطس', 'خضار مجمد',
-    'مخبوزات', 'معجنات', 'خبز', 'عيش', 'فطائر',
-    'حلويات', 'آيس كريم', 'ايس كريم', 'بسكويت',
-    'شوكولاتة', 'شيكولاتة', 'مربى', 'عسل',
-    'مطاعم', 'وجبات', 'بيتزا', 'كافيهات',
-    'أغذية', 'اغذية', 'مواد غذائية', 'طعام',
-    'أطعمة', 'اطعمة', 'توابل', 'بهارات',
-    'صلصة', 'كاتشب', 'مايونيز', 'خل'
-  ];
+const isFoodOrDrink = (item: StoreProduct): boolean =>
+  foodCategories.has(item.category);
 
-  return foodKeywords.some(keyword => text.includes(keyword));
-};
-
-/**
- * الغذاء والمشروبات يمكن إضافتها حتى لو السعر قيد التحديد.
- * المنتجات غير الغذائية لا تضاف قبل تفعيلها وتحديد سعرها.
+/*
+ * الأغذية والمشروبات متاحة حتى لو لم يُحدد سعرها بعد.
+ * نحتفظ بحالة "غير متاح" الصريحة فقط.
+ * المنتجات غير الغذائية لا تدخل السلة قبل تفعيلها وتحديد سعرها.
  */
 const canAddToCart = (item: StoreProduct): boolean => {
-  if (item.availability === 'out_of_stock' ||
-      item.availability === 'coming_soon') {
-    return false;
-  }
+  if (item.availability === 'out_of_stock') return false;
 
-  if (isFoodOrDrink(item)) {
-    return item.availability === 'available' ||
-      item.availability === 'price_pending';
-  }
+  if (isFoodOrDrink(item)) return true;
 
-  return item.price !== null && item.availability === 'available';
+  return item.availability === 'available' && item.price !== null;
 };
 
 const ProductPrice = ({ item }: { item: StoreProduct }) => {
@@ -229,36 +228,67 @@ export default function App() {
     category => category.name === selectedCategory
   );
 
-  const availableSubcategories = useMemo(
-    () => Array.from(new Set(
-      products
-        .filter(item => item.category === selectedCategory)
-        .map(item => item.subcategory)
-        .filter((name): name is string => Boolean(name && name.trim()))
-    )),
-    [selectedCategory]
-  );
+  const availableSubcategories = useMemo(() => {
+    const productSubcategories = products
+      .filter(item => item.category === selectedCategory)
+      .map(item => item.subcategory)
+      .filter(Boolean);
+
+    const catalogSubcategories = selectedCatalogCategory
+      ? selectedCatalogCategory.subcategories.map(item => item.name)
+      : [];
+
+    return Array.from(new Set([
+      ...catalogSubcategories,
+      ...productSubcategories
+    ]));
+  }, [selectedCategory, selectedCatalogCategory]);
 
   const filteredCategories = useMemo(
     () => categories.filter(item =>
-      `${item.name} ${item.subtitle}`.includes(search.trim())
+      `${item.name} ${item.subtitle}`
+        .toLocaleLowerCase('ar')
+        .includes(search.trim().toLocaleLowerCase('ar'))
     ),
     [search]
   );
 
   const filteredProducts = useMemo(
-    () => products.filter(item =>
-      (!selectedCategory || item.category === selectedCategory) &&
-      (!selectedSubcategory || item.subcategory === selectedSubcategory) &&
-      `${item.name} ${item.brand} ${item.variant} ${item.packSize} ${item.category} ${item.subcategory}`
-        .toLowerCase()
-        .includes(search.trim().toLowerCase())
-    ),
+    () => products.filter(item => {
+      const matchesCategory =
+        !selectedCategory || item.category === selectedCategory;
+
+      const matchingSubcategories = selectedSubcategory
+        ? getSubcategoryMatches(selectedSubcategory)
+        : [];
+
+      const matchesSubcategory =
+        !selectedSubcategory ||
+        matchingSubcategories.includes(item.subcategory);
+
+      const searchableText = [
+        item.name,
+        item.brand,
+        item.variant,
+        item.packSize,
+        item.category,
+        item.subcategory
+      ].join(' ');
+
+      const matchesSearch = normalizeText(searchableText)
+        .includes(normalizeText(search));
+
+      return matchesCategory && matchesSubcategory && matchesSearch;
+    }),
     [search, selectedCategory, selectedSubcategory]
   );
 
   const cartItems = products.filter(item => (cart[item.id] || 0) > 0);
-  const cartCount = Object.values(cart).reduce((sum, count) => sum + count, 0);
+
+  const cartCount = Object.values(cart).reduce(
+    (sum, count) => sum + count,
+    0
+  );
 
   const knownTotal = cartItems.reduce(
     (sum, item) => sum + (item.price ?? 0) * cart[item.id],
@@ -266,6 +296,7 @@ export default function App() {
   );
 
   const pendingPriceItems = cartItems.filter(item => item.price === null);
+
   const pendingPriceCount = pendingPriceItems.reduce(
     (sum, item) => sum + cart[item.id],
     0
@@ -283,12 +314,16 @@ export default function App() {
 
   const showAllCategoryProducts = () => {
     setSelectedSubcategory(null);
-    document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('products')?.scrollIntoView({
+      behavior: 'smooth'
+    });
   };
 
   const selectSubcategory = (subcategory: string) => {
     setSelectedSubcategory(subcategory);
-    document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('products')?.scrollIntoView({
+      behavior: 'smooth'
+    });
   };
 
   useEffect(() => {
@@ -311,9 +346,14 @@ export default function App() {
 
   const addToCart = (id: string) => {
     const item = products.find(product => product.id === id);
+
     if (!item || !canAddToCart(item)) return;
 
-    setCart(old => ({ ...old, [id]: (old[id] || 0) + 1 }));
+    setCart(old => ({
+      ...old,
+      [id]: (old[id] || 0) + 1
+    }));
+
     setShowCart(true);
   };
 
@@ -321,21 +361,29 @@ export default function App() {
     setCart(old => {
       const next = { ...old };
       const value = (next[id] || 0) + amount;
+
       if (value <= 0) delete next[id];
       else next[id] = value;
+
       return next;
     });
   };
 
   const goToProducts = () => {
-    document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('products')?.scrollIntoView({
+      behavior: 'smooth'
+    });
   };
 
   return (
     <div className="app" dir="rtl">
       <header className="header">
         <div className="logo">
-          <img src="/IMG_٢٠٢٦١١٢٩_٠٧١٧٥٨.png" alt="TAVILA" className="logo-image" />
+          <img
+            src="/IMG_٢٠٢٦١١٢٩_٠٧١٧٥٨.png"
+            alt="TAVILA"
+            className="logo-image"
+          />
           <div>
             <h1>TAVILA</h1>
             <p>تافيلا - كل احتياجاتك في مكان واحد</p>
@@ -348,8 +396,13 @@ export default function App() {
         </div>
 
         <div className="header-actions">
-          <button aria-label="حسابي"><User /></button>
-          <button aria-label="سلة المشتريات" onClick={() => setShowCart(!showCart)}>
+          <button aria-label="حسابي">
+            <User />
+          </button>
+          <button
+            aria-label="سلة المشتريات"
+            onClick={() => setShowCart(!showCart)}
+          >
             <ShoppingCart />
             <span>{cartCount}</span>
           </button>
@@ -364,10 +417,15 @@ export default function App() {
             className="hero-banner-image"
           />
         </div>
+
         <div className="hero-content">
-          <span className="eyebrow"><Sparkles size={16} /> أهلاً بك في TAVILA</span>
+          <span className="eyebrow">
+            <Sparkles size={16} /> أهلاً بك في TAVILA
+          </span>
           <h2>كل احتياجاتك<br />في مكان واحد</h2>
-          <p>من أجود المنتجات إلى باب بيتك. تسوق أسهل واختيارات أكثر وأسعار تناسبك.</p>
+          <p>
+            من أجود المنتجات إلى باب بيتك. تسوق أسهل واختيارات أكثر وأسعار تناسبك.
+          </p>
           <button className="shop-button" onClick={goToProducts}>
             ابدأ التسوق الآن <ArrowLeft size={18} />
           </button>
@@ -376,6 +434,7 @@ export default function App() {
 
       <section className="search-section">
         <h2>ابحث عن كل ما تحتاجه</h2>
+
         <div className="search-box">
           <Search />
           <input
@@ -386,7 +445,10 @@ export default function App() {
             aria-label="البحث"
           />
           {search && (
-            <button onClick={() => setSearch('')} aria-label="مسح البحث">
+            <button
+              onClick={() => setSearch('')}
+              aria-label="مسح البحث"
+            >
               <X size={18} />
             </button>
           )}
@@ -400,10 +462,14 @@ export default function App() {
             <h2>كل الأقسام الرئيسية</h2>
             <p>تسوق احتياجاتك اليومية والتجارية من مكان واحد</p>
           </div>
-          <button className="view-all" onClick={() => {
-            setSearch('');
-            closeCategory();
-          }}>
+
+          <button
+            className="view-all"
+            onClick={() => {
+              setSearch('');
+              closeCategory();
+            }}
+          >
             كل الأقسام <ArrowLeft size={16} />
           </button>
         </div>
@@ -425,13 +491,17 @@ export default function App() {
               }}
               style={{ cursor: 'pointer' }}
             >
-              <div className="category-image-wrap" style={{ position: 'relative' }}>
+              <div
+                className="category-image-wrap"
+                style={{ position: 'relative' }}
+              >
                 <img
                   src={item.image}
                   alt={item.name}
                   className="category-image"
                   loading="lazy"
                 />
+
                 {item.badge && (
                   <span style={{
                     position: 'absolute',
@@ -449,13 +519,17 @@ export default function App() {
                   </span>
                 )}
               </div>
+
               <div className="category-info">
                 <h3>{item.name}</h3>
                 <p>{item.subtitle}</p>
               </div>
             </article>
           ))}
-          {filteredCategories.length === 0 && <p>لا توجد أقسام مطابقة للبحث.</p>}
+
+          {filteredCategories.length === 0 && (
+            <p>لا توجد أقسام مطابقة للبحث.</p>
+          )}
         </div>
       </section>
 
@@ -477,6 +551,7 @@ export default function App() {
               <h2>{selectedCategory}</h2>
               <p>اختر القسم الفرعي لعرض منتجاته</p>
             </div>
+
             <button className="view-all" onClick={closeCategory}>
               إغلاق <X size={16} />
             </button>
@@ -523,8 +598,12 @@ export default function App() {
                 aria-pressed={selectedSubcategory === subcategory}
                 style={{
                   border: '1px solid #14532d',
-                  background: selectedSubcategory === subcategory ? '#14532d' : '#fff',
-                  color: selectedSubcategory === subcategory ? '#fff' : '#14532d',
+                  background: selectedSubcategory === subcategory
+                    ? '#14532d'
+                    : '#fff',
+                  color: selectedSubcategory === subcategory
+                    ? '#fff'
+                    : '#14532d',
                   borderRadius: 22,
                   padding: '10px 17px',
                   fontWeight: 700,
@@ -552,14 +631,26 @@ export default function App() {
           )}
 
           {selectedSubcategory && (
-            <p style={{ color: '#14532d', fontWeight: 700, marginTop: 12 }}>
+            <p style={{
+              color: '#14532d',
+              fontWeight: 700,
+              marginTop: 12
+            }}>
               القسم الفرعي المختار: {selectedSubcategory}
             </p>
           )}
         </section>
       )}
 
-      <section id="offers" style={{ margin: '45px 6%', padding: 25, background: '#fff0e5', borderRadius: 20 }}>
+      <section
+        id="offers"
+        style={{
+          margin: '45px 6%',
+          padding: 25,
+          background: '#fff0e5',
+          borderRadius: 20
+        }}
+      >
         <div className="section-heading">
           <div>
             <span className="section-label">فرصتك للتوفير</span>
@@ -567,9 +658,11 @@ export default function App() {
           </div>
           <Tag color="#ea580c" size={28} />
         </div>
+
         <p style={{ color: '#666', lineHeight: 2 }}>
           تابع أحدث العروض والاختيارات المميزة من تافيلا.
         </p>
+
         <button className="shop-button" onClick={goToProducts}>
           اكتشف المنتجات <ArrowLeft size={18} />
         </button>
@@ -588,6 +681,7 @@ export default function App() {
             </h2>
             <p>{filteredProducts.length.toLocaleString('ar-EG')} منتج</p>
           </div>
+
           {(selectedCategory || selectedSubcategory) && (
             <button className="view-all" onClick={closeCategory}>
               عرض الكل <X size={16} />
@@ -604,19 +698,27 @@ export default function App() {
             const canAdd = canAddToCart(item);
 
             return (
-              <article key={item.id} style={{
-                background: '#fff',
-                border: '1px solid #f1e5dc',
-                borderRadius: 16,
-                overflow: 'hidden',
-                paddingBottom: 14
-              }}>
+              <article
+                key={item.id}
+                style={{
+                  background: '#fff',
+                  border: '1px solid #f1e5dc',
+                  borderRadius: 16,
+                  overflow: 'hidden',
+                  paddingBottom: 14
+                }}
+              >
                 {item.image ? (
                   <img
                     src={item.image}
                     alt={item.name}
                     loading="lazy"
-                    style={{ width: '100%', height: 145, objectFit: 'contain', background: '#fff' }}
+                    style={{
+                      width: '100%',
+                      height: 145,
+                      objectFit: 'contain',
+                      background: '#fff'
+                    }}
                   />
                 ) : (
                   <div style={{
@@ -632,9 +734,17 @@ export default function App() {
                 )}
 
                 <div style={{ padding: 12 }}>
-                  <h3 style={{ fontSize: 14, marginBottom: 7 }}>{item.name}</h3>
-                  <p style={{ color: '#777', fontSize: 11 }}>{item.description}</p>
-                  <p style={{ color: '#666', fontSize: 11 }}>{item.brand} • {item.packSize}</p>
+                  <h3 style={{ fontSize: 14, marginBottom: 7 }}>
+                    {item.name}
+                  </h3>
+
+                  <p style={{ color: '#777', fontSize: 11 }}>
+                    {item.description}
+                  </p>
+
+                  <p style={{ color: '#666', fontSize: 11 }}>
+                    {item.brand} • {item.packSize}
+                  </p>
 
                   <ProductPrice item={item} />
 
@@ -672,9 +782,7 @@ export default function App() {
                       ? 'أضف للسلة'
                       : item.availability === 'out_of_stock'
                         ? 'غير متاح حاليًا'
-                        : item.availability === 'coming_soon'
-                          ? 'قريبًا'
-                          : 'غير متاح حاليًا'}
+                        : 'قريبًا'}
                   </button>
                 </div>
               </article>
@@ -682,7 +790,11 @@ export default function App() {
           })}
 
           {filteredProducts.length === 0 && (
-            <p style={{ color: '#777', gridColumn: '1 / -1', lineHeight: 1.8 }}>
+            <p style={{
+              color: '#777',
+              gridColumn: '1 / -1',
+              lineHeight: 1.8
+            }}>
               لا توجد منتجات مطابقة للاختيار أو البحث الحالي.
             </p>
           )}
@@ -719,8 +831,13 @@ export default function App() {
               alignItems: 'center',
               marginBottom: 14
             }}>
-              <h2 style={{ color: '#14532d', fontSize: 20 }}>تفاصيل المنتج</h2>
-              <button onClick={() => setSelectedProduct(null)} aria-label="إغلاق التفاصيل">
+              <h2 style={{ color: '#14532d', fontSize: 20 }}>
+                تفاصيل المنتج
+              </h2>
+              <button
+                onClick={() => setSelectedProduct(null)}
+                aria-label="إغلاق التفاصيل"
+              >
                 <X />
               </button>
             </div>
@@ -750,19 +867,26 @@ export default function App() {
               </div>
             )}
 
-            <h3 style={{ marginTop: 14 }}>{selectedProduct.name}</h3>
+            <h3 style={{ marginTop: 14 }}>
+              {selectedProduct.name}
+            </h3>
+
             <p style={{ color: '#666', marginTop: 8 }}>
               القسم: {selectedProduct.category}
             </p>
+
             <p style={{ color: '#666', marginTop: 6 }}>
               القسم الفرعي: {selectedProduct.subcategory || 'غير محدد'}
             </p>
+
             <p style={{ color: '#666', marginTop: 6 }}>
               العلامة التجارية: {selectedProduct.brand || 'غير محددة'}
             </p>
+
             <p style={{ color: '#666', marginTop: 6 }}>
               النوع / المواصفة: {selectedProduct.variant || 'غير محدد'}
             </p>
+
             <p style={{ color: '#666', marginTop: 6 }}>
               العبوة / الوزن: {selectedProduct.packSize || 'غير محدد'}
             </p>
@@ -775,15 +899,15 @@ export default function App() {
             </div>
 
             <p style={{ color: '#777', fontSize: 12, marginTop: 8 }}>
-              {selectedProduct.availability === 'available'
-                ? 'متاح'
-                : selectedProduct.availability === 'out_of_stock'
-                  ? 'غير متاح حاليًا'
-                  : selectedProduct.availability === 'coming_soon'
-                    ? 'قريبًا'
-                    : isFoodOrDrink(selectedProduct)
-                      ? 'متاح - السعر يحدد عند الطلب'
-                      : 'قريبًا'}
+              {selectedProduct.availability === 'out_of_stock'
+                ? 'غير متاح حاليًا'
+                : isFoodOrDrink(selectedProduct)
+                  ? selectedProduct.price === null
+                    ? 'متاح - السعر يحدد عند الطلب'
+                    : 'متاح'
+                  : selectedProduct.availability === 'available'
+                    ? 'متاح'
+                    : 'قريبًا'}
             </p>
 
             <button
@@ -797,10 +921,14 @@ export default function App() {
                 marginTop: 16,
                 padding: 12,
                 borderRadius: 10,
-                background: canAddToCart(selectedProduct) ? '#f97316' : '#aaa',
+                background: canAddToCart(selectedProduct)
+                  ? '#f97316'
+                  : '#aaa',
                 color: '#fff',
                 fontWeight: 800,
-                cursor: canAddToCart(selectedProduct) ? 'pointer' : 'not-allowed'
+                cursor: canAddToCart(selectedProduct)
+                  ? 'pointer'
+                  : 'not-allowed'
               }}
             >
               {canAddToCart(selectedProduct)
@@ -812,32 +940,45 @@ export default function App() {
       )}
 
       {showCart && (
-        <section id="cart" style={{
-          margin: '35px 6%',
-          padding: 22,
-          background: '#fff',
-          border: '1px solid #f1e5dc',
-          borderRadius: 18,
-          boxShadow: '0 8px 25px #0000000b'
-        }}>
+        <section
+          id="cart"
+          style={{
+            margin: '35px 6%',
+            padding: 22,
+            background: '#fff',
+            border: '1px solid #f1e5dc',
+            borderRadius: 18,
+            boxShadow: '0 8px 25px #0000000b'
+          }}
+        >
           <div className="section-heading">
             <h2>سلة مشترياتك</h2>
-            <button className="view-all" onClick={() => setShowCart(false)}>إغلاق</button>
+            <button
+              className="view-all"
+              onClick={() => setShowCart(false)}
+            >
+              إغلاق
+            </button>
           </div>
 
           {cartItems.length === 0 ? (
-            <p>السلة فارغة حاليًا. أضف بعض المنتجات لتبدأ التسوق.</p>
+            <p>
+              السلة فارغة حاليًا. أضف بعض المنتجات لتبدأ التسوق.
+            </p>
           ) : (
             <>
               {cartItems.map(item => (
-                <div key={item.id} style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 10,
-                  padding: '13px 0',
-                  borderBottom: '1px solid #eee'
-                }}>
+                <div
+                  key={item.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    padding: '13px 0',
+                    borderBottom: '1px solid #eee'
+                  }}
+                >
                   <div>
                     <strong>{item.name}</strong>
                     <p style={{ color: '#14532d', fontSize: 13 }}>
@@ -846,14 +987,28 @@ export default function App() {
                         : money(item.price * cart[item.id])}
                     </p>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <button onClick={() => changeQuantity(item.id, -1)} aria-label="تقليل الكمية">
+
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10
+                  }}>
+                    <button
+                      onClick={() => changeQuantity(item.id, -1)}
+                      aria-label="تقليل الكمية"
+                    >
                       <Minus size={17} />
                     </button>
+
                     <strong>{cart[item.id]}</strong>
-                    <button onClick={() => changeQuantity(item.id, 1)} aria-label="زيادة الكمية">
+
+                    <button
+                      onClick={() => changeQuantity(item.id, 1)}
+                      aria-label="زيادة الكمية"
+                    >
                       <Plus size={17} />
                     </button>
+
                     <button
                       onClick={() => setCart(old => {
                         const next = { ...old };
@@ -881,14 +1036,19 @@ export default function App() {
                   marginTop: 10,
                   lineHeight: 1.8
                 }}>
-                  يوجد {pendingPriceCount.toLocaleString('ar-EG')} قطعة من المنتجات
-                  الغذائية بانتظار تحديد السعر. الإجمالي النهائي غير محسوب حتى
-                  يتم تحديد أسعارها.
+                  يوجد {pendingPriceCount.toLocaleString('ar-EG')} قطعة من
+                  المنتجات الغذائية بانتظار تحديد السعر. الإجمالي النهائي
+                  غير محسوب حتى يتم تحديد أسعارها.
                 </p>
               )}
 
-              <p style={{ color: '#777', fontSize: 12, marginTop: 8 }}>
-                هذه سلة تجريبية داخل الموقع، ولم يتم تفعيل الدفع أو الطلب الفعلي بعد.
+              <p style={{
+                color: '#777',
+                fontSize: 12,
+                marginTop: 8
+              }}>
+                هذه سلة تجريبية داخل الموقع، ولم يتم تفعيل الدفع أو الطلب
+                الفعلي بعد.
               </p>
             </>
           )}
@@ -898,15 +1058,26 @@ export default function App() {
       <section className="benefits">
         <div className="benefit-item">
           <Truck size={25} />
-          <div><h3>توصيل سهل</h3><p>إلى عنوانك</p></div>
+          <div>
+            <h3>توصيل سهل</h3>
+            <p>إلى عنوانك</p>
+          </div>
         </div>
+
         <div className="benefit-item">
           <ShieldCheck size={25} />
-          <div><h3>تسوق بثقة</h3><p>تجربة آمنة</p></div>
+          <div>
+            <h3>تسوق بثقة</h3>
+            <p>تجربة آمنة</p>
+          </div>
         </div>
+
         <div className="benefit-item">
           <Headset size={25} />
-          <div><h3>خدمة العملاء</h3><p>دعم ومساعدة</p></div>
+          <div>
+            <h3>خدمة العملاء</h3>
+            <p>دعم ومساعدة</p>
+          </div>
         </div>
       </section>
 

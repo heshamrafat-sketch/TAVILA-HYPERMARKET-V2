@@ -788,7 +788,7 @@ export default function App() {
                   />
                 ) : (
                   <div style={{
-                    height: 145,
+                    height: 135,
                     display: 'grid',
                     placeItems: 'center',
                     background: '#f7f7f7',

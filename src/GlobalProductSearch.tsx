@@ -98,8 +98,7 @@ export default function GlobalProductSearch({
           boxShadow: '0 4px 15px #0000000a'
         }}
       >
-        <Search size={21} color="#14532d" />
-
+        <Search size={21} color={compact ? "#fff" : "#14532d"} />
         <input
           type="search"
           value={value}

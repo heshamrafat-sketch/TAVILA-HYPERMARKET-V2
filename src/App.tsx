@@ -65,11 +65,6 @@ type StoreProduct = {
   availability: 'available' | 'out_of_stock' | 'coming_soon' | 'price_pending';
 };
 
-const categoryImageFor = (categoryName: string): string => {
-  const category = categories.find(item => item.name === categoryName);
-  return category?.image || categories[0].image;
-};
-
 const detailedProducts: StoreProduct[] = catalogProducts.map(item => ({
   id: item.id,
   name: item.name,
@@ -77,7 +72,7 @@ const detailedProducts: StoreProduct[] = catalogProducts.map(item => ({
   price: item.retailPrice,
   category: item.category,
   subcategory: item.subcategory,
-  image: item.imageUrl || categoryImageFor(item.category),
+  image: item.imageUrl,
   brand: item.brand,
   variant: item.variant,
   packSize: item.packSize,
@@ -112,7 +107,7 @@ const additionalCatalogProducts: StoreProduct[] = catalog.flatMap(
             price: null,
             category: category.name,
             subcategory: subcategory.name,
-            image: categoryImageFor(category.name),
+            image: null,
             brand: '',
             variant: productName,
             packSize: '',
@@ -492,14 +487,10 @@ export default function App() {
                   ? `منتجات ${selectedCategory}`
                   : 'منتجات مختارة لك'}
             </h2>
-            <p>
-              {filteredProducts.length.toLocaleString('ar-EG')} منتج
-            </p>
+            <p>{filteredProducts.length.toLocaleString('ar-EG')} منتج</p>
           </div>
           {(selectedCategory || selectedSubcategory) && (
-            <button className="view-all" onClick={() => {
-              closeCategory();
-            }}>
+            <button className="view-all" onClick={closeCategory}>
               عرض الكل <X size={16} />
             </button>
           )}
@@ -664,9 +655,6 @@ export default function App() {
             </p>
             <p style={{ color: '#14532d', fontWeight: 800, marginTop: 12 }}>
               سعر العميل: {money(selectedProduct.price)}
-            </p>
-            <p style={{ color: '#666', marginTop: 6 }}>
-              سعر الجملة: {money(selectedProduct.wholesalePrice)}
             </p>
             <p style={{ color: '#777', fontSize: 12, marginTop: 8 }}>
               {selectedProduct.availability === 'available'

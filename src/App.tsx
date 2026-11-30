@@ -546,7 +546,7 @@ useEffect(() => {
           <div
   style={{
     position: 'fixed',
-    top: 65,
+    top: 95,
     left: 82,
     width: 'calc(100vw - 160px)',
     maxWidth: 360,

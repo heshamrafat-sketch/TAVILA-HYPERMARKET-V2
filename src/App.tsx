@@ -382,10 +382,10 @@ export default function App() {
     });
   };
 
-  const goToProducts = () => {
-    document.getElementById('products')?.scrollIntoView({
-      behavior: 'smooth'
-    });
+    const goToProducts = () => {
+    setSelectedCategory(null);
+    setSelectedSubcategory(null);
+    setSearch('');
   };
 
   if (currentPath === '/checkout') {

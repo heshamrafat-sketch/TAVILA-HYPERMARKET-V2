@@ -769,15 +769,9 @@ export default function App() {
 
             return (
               <article
-                key={item.id}
-                style={{
-                  background: '#fff',
-                  border: '1px solid #f1e5dc',
-                  borderRadius: 16,
-                  overflow: 'hidden',
-                  paddingBottom: 14
-                }}
-              >
+  key={item.id}
+  className="product-card"
+>
                 {item.image ? (
                   <img
                     src={item.image}

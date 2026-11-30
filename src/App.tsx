@@ -222,6 +222,17 @@ const ProductPrice = ({ item }: { item: StoreProduct }) => {
 
 export default function App() {
   const [search, setSearch] = useState('');
+  const [showFloatingSearch, setShowFloatingSearch] = useState(false);
+
+useEffect(() => {
+  const handleScroll = () => {
+    setShowFloatingSearch(window.scrollY > 120);
+  };
+
+  window.addEventListener('scroll', handleScroll, { passive: true });
+
+  return () => window.removeEventListener('scroll', handleScroll);
+}, []);
   const [language, setLanguage] = useState<'ar' | 'en'>('ar');
   const [cart, setCart] = useState<Record<string, number>>(() => {
   try {

@@ -1072,7 +1072,25 @@ export default function App() {
           )}
         </section>
       )}
-
+{showCheckout && (
+  <Checkout
+    items={cartItems.map(item => ({
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      quantity: cart[item.id]
+    }))}
+    onBackToCart={() => {
+      setShowCheckout(false);
+      setShowCart(true);
+    }}
+    onSubmitOrder={() => {
+      window.alert(
+        'تم التحقق من البيانات محليًا، لكن لم يتم إرسال طلب فعلي حتى الآن.'
+      );
+    }}
+  />
+)}
       <section className="benefits">
         <div className="benefit-item">
           <Truck size={25} />

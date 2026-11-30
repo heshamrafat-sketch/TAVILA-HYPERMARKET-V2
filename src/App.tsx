@@ -1,8 +1,9 @@
 
-import { useEffect, useMemo, useState } from 'react';
 import {
-  ShoppingCart, Search, User, ArrowLeft, Sparkles,
+  ShoppingCart, User, ArrowLeft, Sparkles,
   Truck, ShieldCheck, Headset, Plus, Minus, Trash2, Tag, X
+} from 'lucide-react';
+import GlobalProductSearch from './GlobalProductSearch';
 } from 'lucide-react';
 import { catalog } from './catalog';
 import { products as catalogProducts } from './products';

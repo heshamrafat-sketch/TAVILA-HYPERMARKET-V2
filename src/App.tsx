@@ -476,7 +476,21 @@ export default function App() {
           </div>
         </div>
 <CustomerLocation />
-
+        
+<button
+  type="button"
+  onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
+  style={{
+    padding: '8px 12px',
+    border: '1px solid #ddd',
+    borderRadius: 8,
+    background: '#fff',
+    cursor: 'pointer',
+    fontWeight: 'bold'
+  }}
+>
+  {language === 'ar' ? 'English' : 'العربية'}
+</button>
         <div className="header-actions">
           <button aria-label="حسابي">
             <User />

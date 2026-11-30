@@ -543,6 +543,11 @@ useEffect(() => {
   <span>{cartCount}</span>
 </button>
       {showFloatingSearch && (
+      
+        </div>
+      </header>
+
+      {showFloatingSearch && (
         <div
           style={{
             position: 'fixed',
@@ -570,7 +575,9 @@ useEffect(() => {
           />
         </div>
       )}
-      </header>
+
+      <section className="hero">
+
 
       <section className="hero">
         <div className="hero-banner">

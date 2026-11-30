@@ -220,7 +220,13 @@ const ProductPrice = ({ item }: { item: StoreProduct }) => {
 
 export default function App() {
   const [search, setSearch] = useState('');
-  const [cart, setCart] = useState<Record<string, number>>({});
+  const [cart, setCart] = useState<Record<string, number>>(() => {
+  try {
+    return JSON.parse(localStorage.getItem('tavila-cart') || '{}');
+  } catch {
+    return {};
+  }
+});
   const [selectedProduct, setSelectedProduct] = useState<StoreProduct | null>(null);
   const [showCart, setShowCart] = useState(false);
   const [showCheckout, setShowCheckout] = useState(false);

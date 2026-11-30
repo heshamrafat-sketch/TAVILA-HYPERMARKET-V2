@@ -1,0 +1,252 @@
+
+import { useMemo } from 'react';
+import { Search, X, Package } from 'lucide-react';
+
+export type SearchableProduct = {
+  id: string;
+  name: string;
+  category: string;
+  subcategory: string;
+  description: string;
+  price: number | null;
+  image: string | null;
+  brand: string;
+  packSize: string;
+};
+
+type GlobalProductSearchProps = {
+  products: SearchableProduct[];
+  value: string;
+  onChange: (value: string) => void;
+  onSelect: (product: SearchableProduct) => void;
+  placeholder?: string;
+};
+
+const normalize = (value: string) =>
+  value
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLocaleLowerCase('ar');
+
+export default function GlobalProductSearch({
+  products,
+  value,
+  onChange,
+  onSelect,
+  placeholder = 'ابحث عن أي منتج في تافيلا...'
+}: GlobalProductSearchProps) {
+  const results = useMemo(() => {
+    const query = normalize(value);
+
+    if (query.length < 2) return [];
+
+    return products
+      .map(product => {
+        const searchableText = normalize([
+          product.name,
+          product.category,
+          product.subcategory,
+          product.description,
+          product.brand,
+          product.packSize
+        ].join(' '));
+
+        const words = query.split(' ').filter(Boolean);
+
+        const score = words.reduce((total, word) => {
+          if (normalize(product.name).includes(word)) return total + 4;
+          if (searchableText.includes(word)) return total + 1;
+          return total;
+        }, 0);
+
+        return { product, score };
+      })
+      .filter(item => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 10)
+      .map(item => item.product);
+  }, [products, value]);
+
+  const formatPrice = (price: number | null) =>
+    price === null
+      ? 'السعر يحدد عند الطلب'
+      : `${price.toLocaleString('ar-EG')} جنيه`;
+
+  return (
+    <div
+      dir="rtl"
+      style={{
+        position: 'relative',
+        width: '100%',
+        maxWidth: 650,
+        margin: '0 auto',
+        zIndex: 20
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          background: '#fff',
+          border: '1px solid #e5e7eb',
+          borderRadius: 14,
+          padding: '4px 14px',
+          boxShadow: '0 4px 15px #0000000a'
+        }}
+      >
+        <Search size={21} color="#14532d" />
+
+        <input
+          type="search"
+          value={value}
+          onChange={event => onChange(event.target.value)}
+          placeholder={placeholder}
+          aria-label="البحث العام عن المنتجات"
+          autoComplete="off"
+          style={{
+            flex: 1,
+            minWidth: 0,
+            height: 46,
+            border: 'none',
+            outline: 'none',
+            background: 'transparent',
+            fontSize: 14,
+            color: '#222'
+          }}
+        />
+
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            aria-label="مسح البحث"
+            style={{
+              border: 'none',
+              background: 'transparent',
+              color: '#777',
+              cursor: 'pointer',
+              display: 'grid',
+              placeItems: 'center'
+            }}
+          >
+            <X size={19} />
+          </button>
+        )}
+      </div>
+
+      {normalize(value).length >= 2 && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 'calc(100% + 7px)',
+            right: 0,
+            left: 0,
+            maxHeight: 360,
+            overflowY: 'auto',
+            background: '#fff',
+            border: '1px solid #e5e7eb',
+            borderRadius: 14,
+            boxShadow: '0 12px 30px #00000018',
+            padding: 8
+          }}
+        >
+          {results.length > 0 ? (
+            results.map(product => (
+              <button
+                key={product.id}
+                type="button"
+                onClick={() => onSelect(product)}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 11,
+                  padding: 9,
+                  border: 'none',
+                  borderBottom: '1px solid #f1f1f1',
+                  background: '#fff',
+                  textAlign: 'right',
+                  cursor: 'pointer',
+                  color: '#222'
+                }}
+              >
+                <div
+                  style={{
+                    width: 54,
+                    height: 54,
+                    flexShrink: 0,
+                    borderRadius: 9,
+                    overflow: 'hidden',
+                    background: '#f7f7f7',
+                    display: 'grid',
+                    placeItems: 'center'
+                  }}
+                >
+                  {product.image ? (
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                      loading="lazy"
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'contain'
+                      }}
+                    />
+                  ) : (
+                    <Package size={23} color="#999" />
+                  )}
+                </div>
+
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <strong
+                    style={{
+                      display: 'block',
+                      fontSize: 13,
+                      marginBottom: 4
+                    }}
+                  >
+                    {product.name}
+                  </strong>
+
+                  <small
+                    style={{
+                      display: 'block',
+                      color: '#777',
+                      fontSize: 11
+                    }}
+                  >
+                    {product.category} • {product.subcategory}
+                  </small>
+
+                  <small
+                    style={{
+                      display: 'block',
+                      color: '#14532d',
+                      fontWeight: 700,
+                      marginTop: 4
+                    }}
+                  >
+                    {formatPrice(product.price)}
+                  </small>
+                </span>
+              </button>
+            ))
+          ) : (
+            <p
+              style={{
+                padding: 15,
+                textAlign: 'center',
+                color: '#777',
+                fontSize: 13
+              }}
+            >
+              لا توجد منتجات مطابقة. جرّب اسمًا آخر أو جزءًا من الاسم.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

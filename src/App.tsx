@@ -480,13 +480,30 @@ export default function App() {
           <button aria-label="حسابي">
             <User />
           </button>
-          <button
-            aria-label="سلة المشتريات"
-            onClick={() => setShowCart(!showCart)}
-          >
-            <ShoppingCart />
-            <span>{cartCount}</span>
-          </button>
+      <button
+  aria-label="سلة المشتريات"
+  onClick={() => setShowCart(!showCart)}
+  style={{
+    position: 'fixed',
+    top: 12,
+    left: 12,
+    zIndex: 10000,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    padding: '12px 15px',
+    border: 'none',
+    borderRadius: 14,
+    background: '#f97316',
+    color: '#fff',
+    boxShadow: '0 4px 12px #0003',
+    cursor: 'pointer'
+  }}
+>
+  <ShoppingCart size={24} />
+  <span>{cartCount}</span>
+</button>
         </div>
       </header>
 

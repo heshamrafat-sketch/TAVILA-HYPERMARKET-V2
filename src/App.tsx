@@ -121,11 +121,13 @@ const availableSubcategories = useMemo(
   );
 
   const filteredProducts = useMemo(
-    () => products.filter(item =>
-      `${item.name} ${item.brand} ${item.variant} ${item.packSize} ${item.category}`.includes(search.trim())
-    ),
-    [search]
-  );
+  () => products.filter(item =>
+    (!selectedCategory || item.category === selectedCategory) &&
+    (!selectedSubcategory || item.subcategory === selectedSubcategory) &&
+    `${item.name} ${item.brand} ${item.variant} ${item.packSize} ${item.category} ${item.subcategory}`.includes(search.trim())
+  ),
+  [search, selectedCategory, selectedSubcategory]
+);
 
   const cartItems = products.filter(item => (cart[item.id] || 0) > 0);
   const cartCount = Object.values(cart).reduce((sum, count) => sum + count, 0);

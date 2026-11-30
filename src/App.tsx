@@ -524,8 +524,7 @@ export default function App() {
             const fullProduct = products.find(
               item => item.id === product.id
             );
-            if (fullProduct) setSelectedProduct(fullProduct);
-          }}
+            if (fullProduct) openProductDetails(fullProduct);
           placeholder="اكتب اسم المنتج أو العلامة التجارية..."
         />
       </section>
@@ -654,7 +653,7 @@ export default function App() {
                 const fullProduct = products.find(
                   item => item.id === product.id
                 );
-                if (fullProduct) setSelectedProduct(fullProduct);
+                if (fullProduct) openProductDetails(fullProduct);
               }}
               placeholder="ابحث هنا في كل منتجات التطبيق..."
             />

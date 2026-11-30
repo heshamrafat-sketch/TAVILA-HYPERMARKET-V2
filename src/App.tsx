@@ -482,27 +482,21 @@ export default function App() {
         </div>
       </section>
 
-      <section className="search-section">
-        <h2>ابحث عن كل ما تحتاجه</h2>
+            <section className="search-section">
+        <h2>ابحث عن أي منتج في تافيلا</h2>
 
-        <div className="search-box">
-          <Search />
-          <input
-            type="search"
-            value={search}
-            onChange={event => setSearch(event.target.value)}
-            placeholder="ابحث عن قسم أو منتج..."
-            aria-label="البحث"
-          />
-          {search && (
-            <button
-              onClick={() => setSearch('')}
-              aria-label="مسح البحث"
-            >
-              <X size={18} />
-            </button>
-          )}
-        </div>
+        <GlobalProductSearch
+          products={products}
+          value={search}
+          onChange={setSearch}
+          onSelect={product => {
+            const fullProduct = products.find(
+              item => item.id === product.id
+            );
+            if (fullProduct) setSelectedProduct(fullProduct);
+          }}
+          placeholder="اكتب اسم المنتج أو العلامة التجارية..."
+        />
       </section>
 
       <section className="categories" id="categories">

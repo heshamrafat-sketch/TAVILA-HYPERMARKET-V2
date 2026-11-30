@@ -542,7 +542,6 @@ useEffect(() => {
   <ShoppingCart size={24} />
   <span>{cartCount}</span>
 </button>
-                    
       {showFloatingSearch && (
         <div
           style={{
@@ -571,8 +570,6 @@ useEffect(() => {
           />
         </div>
       )}
-
-        </div>
       </header>
 
       <section className="hero">

@@ -235,21 +235,84 @@ color: compact ? '#fff' : '#222'
                   </small>
                 </span>
               </button>
+      {normalize(value).length >= 2 && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 'calc(100% + 6px)',
+            right: 0,
+            left: 0,
+            maxHeight: compact ? 210 : 300,
+            overflowY: 'auto',
+            background: '#fff',
+            border: '1px solid #e5e7eb',
+            borderRadius: 12,
+            boxShadow: '0 6px 18px #00000018',
+            padding: 4,
+            zIndex: 10002,
+            boxSizing: 'border-box'
+          }}
+        >
+          {results.length > 0 ? (
+            results.map(product => (
+              <button
+                key={product.id}
+                type="button"
+                onClick={() => onSelect(product)}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  padding: '10px 12px',
+                  border: 'none',
+                  borderBottom: '1px solid #f3f4f6',
+                  borderRadius: 8,
+                  background: '#fff',
+                  textAlign: 'right',
+                  cursor: 'pointer',
+                  color: '#222',
+                  fontSize: 14,
+                  fontWeight: 600,
+                  boxSizing: 'border-box'
+                }}
+              >
+                <span
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    textAlign: 'right',
+                    direction: 'rtl'
+                  }}
+                >
+                  {product.name}
+                </span>
+
+                <span
+                  style={{
+                    color: '#f97316',
+                    fontSize: 12,
+                    flexShrink: 0
+                  }}
+                >
+                  ›
+                </span>
+              </button>
             ))
           ) : (
             <p
               style={{
-                padding: 15,
+                margin: 0,
+                padding: 14,
                 textAlign: 'center',
-                color: '#777',
+                color: '#666',
                 fontSize: 13
               }}
             >
-              لا توجد منتجات مطابقة. جرّب اسمًا آخر أو جزءًا من الاسم.
+              لا توجد اقتراحات مطابقة
             </p>
-          )}
-        </div>
-      )}
+           )}
     </div>
   );
 }

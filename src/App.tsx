@@ -1072,7 +1072,7 @@ export default function App() {
           )}
         </section>
       )}
-
+const pendingItems = items.filter(item => item.price === null);
       <section className="benefits">
         <div className="benefit-item">
           <Truck size={25} />

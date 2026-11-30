@@ -9,11 +9,24 @@ export type CatalogCategory = {
   subcategories: CatalogSubcategory[];
 };
 
-const makeSubcategories = (groups: Record<string, string>): CatalogSubcategory[] =>
-  Object.entries(groups).map(([name, products]) => ({
-    name,
-    products: products.split('|').map(item => item.trim()).filter(Boolean)
-  }));
+const makeSubcategories = (
+  groups: Record<string, string>
+): CatalogSubcategory[] =>
+  Object.entries(groups).map(([name, products]) => {
+    const uniqueProducts = [
+      ...new Set(
+        products
+          .split('|')
+          .map(item => item.trim().replace(/\s+/g, ' '))
+          .filter(Boolean)
+      )
+    ];
+
+    return {
+      name: name.trim(),
+      products: uniqueProducts
+    };
+  });
 
 export const catalog: CatalogCategory[] = [
   {
@@ -337,20 +350,54 @@ export const defaultPricing: ProductPricing = {
   deliveryFee: null
 };
 
+const roundMoney = (value: number): number =>
+  Math.round((value + Number.EPSILON) * 100) / 100;
+
+const validateNonNegativeNumber = (
+  value: number,
+  fieldName: string
+): void => {
+  if (!Number.isFinite(value) || value < 0) {
+    throw new RangeError(`${fieldName} يجب أن يكون رقمًا صحيحًا غير سالب`);
+  }
+};
+
 export const calculateOrder = (
   productsSubtotal: number,
   taxAmount: number,
   deliveryFee: number,
-  commissionRate = 15
+  commissionRate = defaultPricing.siteCommissionRate
 ) => {
-  const commission = productsSubtotal * commissionRate / 100;
+  validateNonNegativeNumber(productsSubtotal, 'إجمالي المنتجات');
+  validateNonNegativeNumber(taxAmount, 'قيمة الضريبة');
+  validateNonNegativeNumber(deliveryFee, 'رسوم التوصيل');
+
+  if (
+    !Number.isFinite(commissionRate) ||
+    commissionRate < 0 ||
+    commissionRate > 100
+  ) {
+    throw new RangeError('نسبة العمولة يجب أن تكون بين 0 و100');
+  }
+
+  const commission = roundMoney(
+    productsSubtotal * commissionRate / 100
+  );
+
+  const roundedSubtotal = roundMoney(productsSubtotal);
+  const roundedTax = roundMoney(taxAmount);
+  const roundedDelivery = roundMoney(deliveryFee);
 
   return {
-    productsSubtotal,
-    taxAmount,
-    deliveryFee,
-    customerTotal: productsSubtotal + taxAmount + deliveryFee,
+    productsSubtotal: roundedSubtotal,
+    taxAmount: roundedTax,
+    deliveryFee: roundedDelivery,
+    customerTotal: roundMoney(
+      roundedSubtotal + roundedTax + roundedDelivery
+    ),
     siteCommission: commission,
-    supplierNet: productsSubtotal - commission
+    supplierNet: roundMoney(
+      roundedSubtotal - commission
+    )
   };
 };

@@ -542,32 +542,36 @@ useEffect(() => {
   <ShoppingCart size={24} />
   <span>{cartCount}</span>
 </button>
-                    {showFloatingSearch && (
-          <div
-  style={{
-    position: 'fixed',
-    top: 95,
-    left: 82,
-    width: 'calc(100vw - 160px)',
-    maxWidth: 360,
-    zIndex: 10001
-  }}
->
-  <GlobalProductSearch
-    products={products}
-    value={search}
-    onChange={setSearch}
-    compact
-    onSelect={product => {
-      const fullProduct = products.find(
-        item => item.id === product.id
-      );
-      if (fullProduct) openProductDetails(fullProduct);
-    }}
-    placeholder="ابحث عن منتج..."
-  />
-</div>
-            )}
+                    
+      {showFloatingSearch && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 72,
+            left: 64,
+            right: 64,
+            width: 'auto',
+            maxWidth: 320,
+            margin: '0 auto',
+            zIndex: 10020
+          }}
+        >
+          <GlobalProductSearch
+            products={products}
+            value={search}
+            onChange={setSearch}
+            compact
+            onSelect={product => {
+              const fullProduct = products.find(
+                item => item.id === product.id
+              );
+              if (fullProduct) openProductDetails(fullProduct);
+            }}
+            placeholder="ابحث عن منتج..."
+          />
+        </div>
+      )}
+
         </div>
       </header>
 

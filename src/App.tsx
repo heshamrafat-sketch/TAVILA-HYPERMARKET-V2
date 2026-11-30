@@ -222,6 +222,7 @@ const ProductPrice = ({ item }: { item: StoreProduct }) => {
 
 export default function App() {
   const [search, setSearch] = useState('');
+  const [language, setLanguage] = useState<'ar' | 'en'>('ar');
   const [cart, setCart] = useState<Record<string, number>>(() => {
   try {
     return JSON.parse(localStorage.getItem('tavila-cart') || '{}');

@@ -574,7 +574,7 @@ export default function App() {
           <span className="section-label">
   {language === 'ar' ? 'اكتشف عالم تافيلا' : 'Discover TAVILA'}
 </span>
-            <h2>كل الأقسام الرئيسية</h2>
+      <h2>{language === 'ar' ? 'كل الأقسام الرئيسية' : 'All Main Categories'}</h2>
             <p>تسوق احتياجاتك اليومية والتجارية من مكان واحد</p>
           </div>
 

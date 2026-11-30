@@ -610,12 +610,15 @@ export default function App() {
               <span className="section-label">تصفح المنتجات</span>
               <h2>{selectedCategory}</h2>
               <p>اختر القسم الفرعي لعرض منتجاته</p>
-            </div>
+                        <div style={{ display: 'flex', gap: 8 }}>
+              <button className="view-all" onClick={goBack}>
+                رجوع
+              </button>
 
-                        <button className="view-all" onClick={goHome}>
-              الرئيسية
-            </button>
-          </div>
+              <button className="view-all" onClick={goHome}>
+                الرئيسية
+              </button>
+            </div>
           <div style={{ margin: '18px 0' }}>
             <h3 style={{
               fontSize: 14,

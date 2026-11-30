@@ -334,11 +334,11 @@ export default function App() {
       scrollY: window.scrollY
     });
   };
-  const openCategory = (categoryName: string) => {
+    const openCategory = (categoryName: string) => {
+    saveNavigationState();
     setSelectedCategory(categoryName);
     setSelectedSubcategory(null);
   };
-
   const closeCategory = () => {
     setSelectedCategory(null);
     setSelectedSubcategory(null);

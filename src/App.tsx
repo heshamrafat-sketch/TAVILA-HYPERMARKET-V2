@@ -541,8 +541,10 @@ export default function App() {
           </span>
        <h2>{language === 'ar' ? <>كل احتياجاتك<br />في مكان واحد</> : <>Everything You Need<br />In One Place</>}</h2>
           <p>
-            من أجود المنتجات إلى باب بيتك. تسوق أسهل واختيارات أكثر وأسعار تناسبك.
-          </p>
+  {language === 'ar'
+    ? 'من أجود المنتجات إلى باب بيتك. تسوق أسهل واختيارات أكثر وأسعار تناسبك.'
+    : 'Quality products delivered to your door. Enjoy easier shopping, more choices and great prices.'}
+</p>
           <button className="shop-button" onClick={goToProducts}>
             ابدأ التسوق الآن <ArrowLeft size={18} />
           </button>

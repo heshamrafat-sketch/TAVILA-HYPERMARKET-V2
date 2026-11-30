@@ -644,3 +644,26 @@ footer p {
   z-index: 2;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
 }
+
+/* شبكة المنتجات - تصميم تافيلا */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 600px) {
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+

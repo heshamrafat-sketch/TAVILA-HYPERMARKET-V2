@@ -808,7 +808,7 @@ export default function App() {
                     {item.description}
                   </p>
 
-                  <p style={{ color: '#666', fontSize: 11 }}>
+                  <p style={{ color: '#666', fontSize: 10 }}>
                     {item.brand} • {item.packSize}
                   </p>
 

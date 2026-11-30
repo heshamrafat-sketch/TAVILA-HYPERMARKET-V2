@@ -127,7 +127,7 @@ color: compact ? '#fff' : '#222'
             style={{
               border: 'none',
               background: 'transparent',
-              color: '#777',
+              color: compact ? '#fff' : '#777',
               cursor: 'pointer',
               display: 'grid',
               placeItems: 'center'

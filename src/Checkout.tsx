@@ -159,23 +159,7 @@ const pendingItems = items.filter(item => item.price === null);
   </button>
 </div>
 
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          padding: '10px 16px',
-          border: '1px solid #14532d',
-          borderRadius: 10,
-          color: '#14532d',
-          background: '#fff',
-          fontWeight: 700,
-          cursor: 'pointer',
-          marginBottom: 20
-        }}
-      >
-        <ArrowRight size={18} />
-        العودة إلى السلة
-      </button>
+        
 
       <h2 style={{ color: '#14532d', marginBottom: 8 }}>
         مراجعة الطلب وتأكيد البيانات

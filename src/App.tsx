@@ -575,18 +575,22 @@ export default function App() {
   {language === 'ar' ? 'اكتشف عالم تافيلا' : 'Discover TAVILA'}
 </span>
       <h2>{language === 'ar' ? 'كل الأقسام الرئيسية' : 'All Main Categories'}</h2>
-            <p>تسوق احتياجاتك اليومية والتجارية من مكان واحد</p>
-          </div>
+         <p>
+  {language === 'ar'
+    ? 'تسوق احتياجاتك اليومية والتجارية من مكان واحد'
+    : 'Shop for all your daily and business needs in one place'}
+</p>
+</div>
 
-          <button
-            className="view-all"
-            onClick={() => {
-              setSearch('');
-              closeCategory();
-            }}
-          >
-            كل الأقسام <ArrowLeft size={16} />
-          </button>
+<button
+  className="view-all"
+  onClick={() => {
+    setSearch('');
+    closeCategory();
+  }}
+>
+  {language === 'ar' ? 'كل الأقسام' : 'All Categories'} <ArrowLeft size={16} />
+</button>
         </div>
 
         <div className="category-grid">

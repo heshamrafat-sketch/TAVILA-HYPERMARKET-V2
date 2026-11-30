@@ -670,7 +670,7 @@ export default function App() {
   {language === 'ar' ? 'تصفح المنتجات' : 'Browse Products'}
 </span>
               <h2>{selectedCategory}</h2>
-            {language === 'ar' ? 'اختر القسم الفرعي لعرض منتجاته' : 'Choose a subcategory to view products'}
+        <p>{language === 'ar' ? 'اختر القسم الفرعي لعرض منتجاته' : 'Choose a subcategory to view products'}</p> 
             </div>
 
             <div style={{ display: 'flex', gap: 8 }}>
@@ -702,7 +702,7 @@ export default function App() {
                 );
                 if (fullProduct) openProductDetails(fullProduct);
               }}
-            {language === 'ar' ? 'ابحث هنا في كل منتجات التطبيق...' : 'Search all products...'}
+        placeholder={language === 'ar' ? 'ابحث هنا في كل منتجات التطبيق...' : 'Search all products...'}
             />
           </div>
           {categories.find(item => item.name === selectedCategory)?.badge && (

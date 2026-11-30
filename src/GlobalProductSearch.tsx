@@ -94,7 +94,7 @@ export default function GlobalProductSearch({
                     background: compact ? '#f97316' : '#fff',
           border: compact ? '2px solid #ea580c' : '1px solid #e5e7eb',
           borderRadius: 14,
-          padding: '4px 14px',
+          padding: compact ? '2px 8px' : '4px 14px',
           boxShadow: '0 4px 15px #0000000a'
         }}
       >
@@ -109,11 +109,11 @@ export default function GlobalProductSearch({
           style={{
             flex: 1,
             minWidth: 0,
-            height: 46,
+            height: compact ? 40 : 46,
             border: 'none',
             outline: 'none',
             background: 'transparent',
-            fontSize: 14,
+            fontSize: compact ? 12 : 14,
 fontWeight: compact ? 800 : 400,
 color: compact ? '#fff' : '#222'
           }}

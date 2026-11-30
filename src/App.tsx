@@ -612,8 +612,8 @@ export default function App() {
               <p>اختر القسم الفرعي لعرض منتجاته</p>
             </div>
 
-            <button className="view-all" onClick={closeCategory}>
-              إغلاق <X size={16} />
+                        <button className="view-all" onClick={goHome}>
+              الرئيسية
             </button>
           </div>
           <div style={{ margin: '18px 0' }}>

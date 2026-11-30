@@ -1170,6 +1170,29 @@ onClick={() => {
           )}
         </section>
       )}
+            <button
+        type="button"
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        style={{
+          position: 'fixed',
+          bottom: 20,
+          right: 15,
+          zIndex: 9999,
+          width: 48,
+          height: 48,
+          borderRadius: '50%',
+          border: 'none',
+          background: '#f97316',
+          color: 'white',
+          fontSize: 26,
+          fontWeight: 'bold',
+          cursor: 'pointer',
+          boxShadow: '0 3px 10px #0003'
+        }}
+        aria-label="لأعلى"
+      >
+        ↑
+      </button>
         <section className="benefits">
         <div className="benefit-item">
           <Truck size={25} />

@@ -606,7 +606,28 @@ export default function App() {
               إغلاق <X size={16} />
             </button>
           </div>
+          <div style={{ margin: '18px 0' }}>
+            <h3 style={{
+              fontSize: 14,
+              marginBottom: 10,
+              color: '#14532d'
+            }}>
+              البحث عن منتج في جميع أقسام تافيلا
+            </h3>
 
+            <GlobalProductSearch
+              products={products}
+              value={search}
+              onChange={setSearch}
+              onSelect={product => {
+                const fullProduct = products.find(
+                  item => item.id === product.id
+                );
+                if (fullProduct) setSelectedProduct(fullProduct);
+              }}
+              placeholder="ابحث هنا في كل منتجات التطبيق..."
+            />
+          </div>
           {categories.find(item => item.name === selectedCategory)?.badge && (
             <p style={{
               background: '#fff0e5',

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { catalog } from './catalog';
 import { products as catalogProducts } from './products';
+import CustomerLocation from './CustomerLocation';
 
 type Category = {
   name: string;
@@ -389,11 +390,7 @@ export default function App() {
             <p>تافيلا - كل احتياجاتك في مكان واحد</p>
           </div>
         </div>
-
-        <div className="location">
-          <MapPin size={18} />
-          <span>حدد عنوان التوصيل</span>
-        </div>
+<CustomerLocation />
 
         <div className="header-actions">
           <button aria-label="حسابي">

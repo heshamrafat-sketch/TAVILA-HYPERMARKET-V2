@@ -268,14 +268,19 @@ export default function App() {
 
   const filteredProducts = useMemo(
     () => products.filter(item => {
+      const hasGlobalSearch = normalizeText(search).length > 0;
+
       const matchesCategory =
-        !selectedCategory || item.category === selectedCategory;
+        hasGlobalSearch ||
+        !selectedCategory ||
+        item.category === selectedCategory;
 
       const matchingSubcategories = selectedSubcategory
         ? getSubcategoryMatches(selectedSubcategory)
         : [];
 
       const matchesSubcategory =
+        hasGlobalSearch ||
         !selectedSubcategory ||
         matchingSubcategories.includes(item.subcategory);
 
@@ -285,7 +290,8 @@ export default function App() {
         item.variant,
         item.packSize,
         item.category,
-        item.subcategory
+        item.subcategory,
+        item.description
       ].join(' ');
 
       const matchesSearch = normalizeText(searchableText)

@@ -4,7 +4,7 @@ import {
   Truck, ShieldCheck, Headset, Plus, Minus, Trash2, Tag, X
 } from 'lucide-react';
 import GlobalProductSearch from './GlobalProductSearch';
-} from 'lucide-react';
+
 import { catalog } from './catalog';
 import { products as catalogProducts } from './products';
 import CustomerLocation from './CustomerLocation';

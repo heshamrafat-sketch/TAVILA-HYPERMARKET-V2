@@ -231,7 +231,22 @@ export default function App() {
 });
   const [selectedProduct, setSelectedProduct] = useState<StoreProduct | null>(null);
   const [showCart, setShowCart] = useState(false);
-  
+    const productScrollPosition = useRef<number | null>(null);
+
+  const openProductDetails = (product: StoreProduct) => {
+    productScrollPosition.current = window.scrollY;
+    setSelectedProduct(product);
+  };
+
+  const closeProductDetails = () => {
+    setSelectedProduct(null);
+
+    if (productScrollPosition.current !== null) {
+      const previousScroll = productScrollPosition.current;
+      productScrollPosition.current = null;
+      window.scrollTo(0, previousScroll);
+    }
+  };
   const [currentPath, setCurrentPath] = useState(
   window.location.pathname
 );

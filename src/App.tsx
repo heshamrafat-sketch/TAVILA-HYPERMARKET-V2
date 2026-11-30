@@ -414,7 +414,7 @@ export default function App() {
   }
 
   return (
-    <div className="app" dir="rtl">
+    <div className={`app ${selectedCategory ? 'category-open' : ''}`} dir="rtl">
       <header className="header">
         <div className="logo">
           <img

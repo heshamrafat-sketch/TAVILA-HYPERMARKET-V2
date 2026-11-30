@@ -1092,10 +1092,11 @@ export default function App() {
               )}
 <button
   type="button"
-  onClick={() => {
-    setShowCart(false);
-    setShowCheckout(true);
-  }}
+onClick={() => {
+  window.history.pushState({}, '', '/checkout');
+  setCurrentPath('/checkout');
+  setShowCart(false);
+}}
   style={{
     width: '100%',
     padding: 14,

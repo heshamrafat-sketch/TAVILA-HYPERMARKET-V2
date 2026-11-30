@@ -539,7 +539,7 @@ export default function App() {
           <span className="eyebrow">
         <Sparkles size={16} /> {language === 'ar' ? 'أهلاً بك في TAVILA' : 'Welcome to TAVILA'}
           </span>
-          <h2>كل احتياجاتك<br />في مكان واحد</h2>
+       <h2>{language === 'ar' ? <>كل احتياجاتك<br />في مكان واحد</> : <>Everything You Need<br />In One Place</>}</h2>
           <p>
             من أجود المنتجات إلى باب بيتك. تسوق أسهل واختيارات أكثر وأسعار تناسبك.
           </p>

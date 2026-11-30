@@ -352,7 +352,17 @@ export default function App() {
     saveNavigationState();
     setSelectedSubcategory(subcategory);
   };
+  const goBack = () => {
+    const previousState = navigationHistory.current.pop();
 
+    if (!previousState) return;
+
+    setSelectedCategory(previousState.selectedCategory);
+    setSelectedSubcategory(previousState.selectedSubcategory);
+    setSearch(previousState.search);
+
+    window.scrollTo(0, previousState.scrollY);
+  };
   useEffect(() => {
     const handlePopState = () => {
       setCurrentPath(window.location.pathname);

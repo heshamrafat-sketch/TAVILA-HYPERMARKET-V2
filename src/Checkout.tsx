@@ -119,9 +119,46 @@ const pendingItems = items.filter(item => item.price === null);
         color: '#292929'
       }}
     >
-      <button
-        type="button"
-        onClick={onBackToCart}
+      
+<div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
+  <button
+    type="button"
+    onClick={onBackToCart}
+    style={{
+      flex: '1 1 140px',
+      padding: 12,
+      border: '1px solid #14532d',
+      borderRadius: 10,
+      color: '#14532d',
+      background: '#fff',
+      fontWeight: 700,
+      cursor: 'pointer'
+    }}
+  >
+    <ArrowRight size={17} style={{ verticalAlign: 'middle' }} /> العودة إلى السلة
+  </button>
+  <button
+    type="button"
+    onClick={() => {
+      window.history.pushState({}, '', '/');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }}
+    style={{
+      flex: '1 1 140px',
+      padding: 12,
+      border: '1px solid #f97316',
+      borderRadius: 10,
+      color: '#ea580c',
+      background: '#fff7ed',
+      fontWeight: 700,
+      cursor: 'pointer'
+    }}
+  >
+    القائمة الرئيسية
+  </button>
+</div>
+
         style={{
           display: 'flex',
           alignItems: 'center',

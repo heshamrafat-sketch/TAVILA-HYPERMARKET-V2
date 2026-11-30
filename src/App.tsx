@@ -666,18 +666,18 @@ export default function App() {
         >
                     <div className="section-heading">
             <div>
-              <span className="section-label">تصفح المنتجات</span>
+            {language === 'ar' ? 'تصفح المنتجات' : 'Browse Products'}
               <h2>{selectedCategory}</h2>
-              <p>اختر القسم الفرعي لعرض منتجاته</p>
+            {language === 'ar' ? 'اختر القسم الفرعي لعرض منتجاته' : 'Choose a subcategory to view products'}
             </div>
 
             <div style={{ display: 'flex', gap: 8 }}>
               <button className="view-all" onClick={goBack}>
-                رجوع
+                {language === 'ar' ? 'رجوع' : 'Back'}
               </button>
 
               <button className="view-all" onClick={goHome}>
-                الرئيسية
+            {language === 'ar' ? 'الرئيسية' : 'Home'}
               </button>
             </div>
           </div>
@@ -687,7 +687,7 @@ export default function App() {
               marginBottom: 10,
               color: '#14532d'
             }}>
-              البحث عن منتج في جميع أقسام تافيلا
+          {language === 'ar' ? 'البحث عن منتج في جميع أقسام تافيلا' : 'Search all TAVILA categories'}
             </h3>
 
             <GlobalProductSearch
@@ -700,7 +700,7 @@ export default function App() {
                 );
                 if (fullProduct) openProductDetails(fullProduct);
               }}
-              placeholder="ابحث هنا في كل منتجات التطبيق..."
+            {language === 'ar' ? 'ابحث هنا في كل منتجات التطبيق...' : 'Search all products...'}
             />
           </div>
           {categories.find(item => item.name === selectedCategory)?.badge && (
@@ -734,7 +734,7 @@ export default function App() {
                 cursor: 'pointer'
               }}
             >
-              كل منتجات القسم
+          {language === 'ar' ? 'كل منتجات القسم' : 'All Category Products'}
             </button>
 
             {availableSubcategories.map(subcategory => (

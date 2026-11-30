@@ -462,7 +462,11 @@ export default function App() {
   }
 
   return (
-    <div className={`app ${selectedCategory ? 'category-open' : ''}`} dir="rtl">
+    <div
+  className={`app ${selectedCategory ? 'category-open' : ''}`}
+  dir={language === 'ar' ? 'rtl' : 'ltr'}
+  lang={language}
+>
       <header className="header">
         <div className="logo">
           <img

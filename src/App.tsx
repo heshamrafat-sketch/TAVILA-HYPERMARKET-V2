@@ -537,7 +537,7 @@ export default function App() {
 
         <div className="hero-content">
           <span className="eyebrow">
-            <Sparkles size={16} /> أهلاً بك في TAVILA
+        <Sparkles size={16} /> {language === 'ar' ? 'أهلاً بك في TAVILA' : 'Welcome to TAVILA'}
           </span>
           <h2>كل احتياجاتك<br />في مكان واحد</h2>
           <p>

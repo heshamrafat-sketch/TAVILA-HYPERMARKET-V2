@@ -947,7 +947,7 @@ export default function App() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="تفاصيل المنتج"
+        aria-label={language === 'ar' ? 'تفاصيل المنتج' : 'Product Details'}
           style={{
             position: 'fixed',
             inset: 0,
@@ -974,11 +974,11 @@ export default function App() {
               marginBottom: 14
             }}>
               <h2 style={{ color: '#14532d', fontSize: 20 }}>
-                تفاصيل المنتج
+                {language === 'ar' ? 'تفاصيل المنتج' : 'Product Details'}
               </h2>
               <button
                 onClick={closeProductDetails}
-                aria-label="إغلاق التفاصيل"
+            aria-label={language === 'ar' ? 'إغلاق التفاصيل' : 'Close details'}
               >
                 <X />
               </button>

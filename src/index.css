@@ -685,3 +685,18 @@ footer p {
 }
 
 
+
+
+/* عرض صفحة القسم وحدها عند فتحه */
+.category-open .hero,
+.category-open .search-section,
+.category-open .categories,
+.category-open #offers,
+.category-open footer {
+  display: none;
+}
+
+/* تثبيت واجهة القسم والمنتجات أسفل الشريط العلوي */
+.category-open #subcategory-panel {
+  margin-top: 20px !important;
+}

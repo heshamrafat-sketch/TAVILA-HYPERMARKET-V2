@@ -667,3 +667,21 @@ footer p {
   }
 }
 
+/* بطاقات المنتجات */
+.product-card {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 12px;
+  overflow: hidden;
+  padding-bottom: 10px;
+  box-shadow: 0 2px 8px #00000008;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.product-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 5px 14px #00000012;
+}
+
+

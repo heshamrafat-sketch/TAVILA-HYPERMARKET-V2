@@ -844,7 +844,7 @@ export default function App() {
                   <ProductPrice item={item} />
 
                   <button
-                    onClick={() => setSelectedProduct(item)}
+                    onClick={() => openProductDetails(item)}
                     style={{
                       width: '100%',
                       marginTop: 10,
@@ -930,7 +930,7 @@ export default function App() {
                 تفاصيل المنتج
               </h2>
               <button
-                onClick={() => setSelectedProduct(null)}
+                onClick={closeProductDetails}
                 aria-label="إغلاق التفاصيل"
               >
                 <X />
@@ -1009,7 +1009,7 @@ export default function App() {
               disabled={!canAddToCart(selectedProduct)}
               onClick={() => {
                 addToCart(selectedProduct.id);
-                setSelectedProduct(null);
+                closeProductDetails();
               }}
               style={{
                 width: '100%',

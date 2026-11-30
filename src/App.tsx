@@ -571,7 +571,9 @@ export default function App() {
       <section className="categories" id="categories">
         <div className="section-heading">
           <div>
-            <span className="section-label">اكتشف عالم تافيلا</span>
+          <span className="section-label">
+  {language === 'ar' ? 'اكتشف عالم تافيلا' : 'Discover TAVILA'}
+</span>
             <h2>كل الأقسام الرئيسية</h2>
             <p>تسوق احتياجاتك اليومية والتجارية من مكان واحد</p>
           </div>

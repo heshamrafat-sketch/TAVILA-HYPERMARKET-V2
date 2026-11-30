@@ -593,6 +593,7 @@ useEffect(() => {
         {language === 'ar' ? 'ابدأ التسوق الآن' : 'Start Shopping'} <ArrowLeft size={18} />
           </button>
         </div>
+  )} 
       </section>
 
             <section className="search-section">

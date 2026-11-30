@@ -366,13 +366,11 @@ export default function App() {
       window.removeEventListener('popstate', handlePopState);
     };
   }, []);
-    }, []);
 
   useEffect(() => {
     localStorage.setItem('tavila-cart', JSON.stringify(cart));
   }, [cart]);
 
-  const addToCart = (id: string) => {
   const addToCart = (id: string) => {
     const item = products.find(product => product.id === id);
 

@@ -363,11 +363,20 @@ export default function App() {
 
     window.scrollTo(0, previousState.scrollY);
   };
+    const goHome = () => {
+    navigationHistory.current = [];
+    setSelectedCategory(null);
+    setSelectedSubcategory(null);
+    setSelectedProduct(null);
+    setSearch('');
+    setShowCart(false);
+    window.scrollTo(0, 0);
+  };
+
   useEffect(() => {
     const handlePopState = () => {
       setCurrentPath(window.location.pathname);
     };
-
     window.addEventListener('popstate', handlePopState);
 
     return () => {

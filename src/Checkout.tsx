@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react';
-import { ArrowRight, MapPin, ShoppingBag, User, Phone, Truck } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { ArrowRight, MapPin, ShoppingBag, User, Truck } from 'lucide-react';
 
 export type CheckoutItem = {
   id: string;
@@ -28,19 +29,112 @@ type CheckoutProps = {
   }) => void;
 };
 
-const money = (value: number) =>
-  `${value.toLocaleString('ar-EG')} جنيه`;
+type Language = 'ar' | 'en';
+
+const translations = {
+  ar: {
+    back: 'العودة إلى السلة',
+    home: 'القائمة الرئيسية',
+    title: 'مراجعة الطلب وتأكيد البيانات',
+    intro: 'راجع المنتجات وأدخل بيانات الاستلام قبل اعتماد الطلب.',
+    customer: 'بيانات العميل',
+    recipient: 'اسم المستلم',
+    fullName: 'الاسم بالكامل',
+    phone: 'رقم الهاتف',
+    addressTitle: 'عنوان التوصيل',
+    detailedAddress: 'العنوان بالتفصيل',
+    addressPlaceholder: 'المدينة والحي والشارع ورقم العقار والعلامة المميزة',
+    locationSaved: 'تم حفظ إحداثيات موقع التوصيل.',
+    locationMissing: 'لم يتم حفظ إحداثيات الموقع بعد. يمكن إدخال العنوان يدويًا، وسيتم استكمال ربط الخريطة في مرحلة التكامل.',
+    products: 'تفاصيل المنتجات',
+    quantity: 'الكمية',
+    pricePending: 'السعر يحدد عند الطلب',
+    invoice: 'ملخص الفاتورة',
+    productsTotal: 'إجمالي المنتجات محددة السعر',
+    pendingWarning: 'توجد منتجات لم يحدد سعرها بعد. لن يمكن اعتماد إجمالي نهائي قبل تأكيد أسعارها.',
+    tax: 'ضريبة القيمة المضافة',
+    taxDetails: 'تحدد حسب المعاملة الضريبية لكل منتج',
+    delivery: 'رسوم التوصيل',
+    deliveryDetails: 'تحدد حسب عنوان التوصيل',
+    finalNote: 'الإجمالي النهائي سيظهر بعد تحديد الأسعار والضريبة ورسوم التوصيل. لا يتم احتساب ضريبة أو رسوم تقديرية بشكل عشوائي.',
+    nameError: 'من فضلك اكتب اسم المستلم.',
+    phoneError: 'من فضلك اكتب رقم هاتف مصري صحيح مكونًا من 11 رقمًا.',
+    addressError: 'من فضلك اكتب عنوان التوصيل بالتفصيل.',
+    submit: 'اعتماد وإرسال الطلب',
+    submitNote: 'زر الاعتماد جاهز للربط بمرحلة تسجيل الطلب في قاعدة البيانات. الطلب الفعلي لن يُرسل قبل تنفيذ هذا الربط.',
+    currency: 'جنيه',
+    lang: 'ar-EG'
+  },
+  en: {
+    back: 'Back to Cart',
+    home: 'Home',
+    title: 'Review Order & Confirm Details',
+    intro: 'Review your products and enter delivery details before confirming your order.',
+    customer: 'Customer Information',
+    recipient: 'Recipient Name',
+    fullName: 'Full name',
+    phone: 'Phone Number',
+    addressTitle: 'Delivery Address',
+    detailedAddress: 'Full Address',
+    addressPlaceholder: 'City, district, street, building number and landmark',
+    locationSaved: 'Delivery location coordinates have been saved.',
+    locationMissing: 'Location coordinates have not been saved. You can enter the address manually; map integration will be completed in a later stage.',
+    products: 'Product Details',
+    quantity: 'Quantity',
+    pricePending: 'Price to be confirmed',
+    invoice: 'Order Summary',
+    productsTotal: 'Total of Priced Products',
+    pendingWarning: 'Some products do not have confirmed prices. A final total cannot be approved until their prices are confirmed.',
+    tax: 'Value Added Tax',
+    taxDetails: 'Determined according to the tax treatment of each product',
+    delivery: 'Delivery Fees',
+    deliveryDetails: 'Determined according to the delivery address',
+    finalNote: 'The final total will appear after prices, taxes and delivery fees are determined. No estimated taxes or fees are added arbitrarily.',
+    nameError: 'Please enter the recipient name.',
+    phoneError: 'Please enter a valid Egyptian phone number containing 11 digits.',
+    addressError: 'Please enter the full delivery address.',
+    submit: 'Confirm & Submit Order',
+    submitNote: 'The confirmation button is ready to be connected to order registration in the database. No actual order will be submitted before this integration is completed.',
+    currency: 'EGP',
+    lang: 'en-EG'
+  }
+};
+
+const money = (value: number, language: Language) =>
+  `${value.toLocaleString(translations[language].lang)} ${translations[language].currency}`;
 
 export default function Checkout({
   items,
   onBackToCart,
   onSubmitOrder
 }: CheckoutProps) {
+  const [language, setLanguage] = useState<Language>(() =>
+    document.documentElement.lang === 'en' ? 'en' : 'ar'
+  );
+
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [location, setLocation] = useState<CustomerLocation | null>(null);
   const [error, setError] = useState('');
+
+  const t = translations[language];
+
+  useEffect(() => {
+    const updateLanguage = () => {
+      setLanguage(document.documentElement.lang === 'en' ? 'en' : 'ar');
+    };
+
+    updateLanguage();
+
+    const observer = new MutationObserver(updateLanguage);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['lang']
+    });
+
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     try {
@@ -60,24 +154,25 @@ export default function Checkout({
     (sum, item) => sum + (item.price ?? 0) * item.quantity,
     0
   );
-const pendingItems = items.filter(item => item.price === null);
+
+  const pendingItems = items.filter(item => item.price === null);
   const hasPendingPrices = pendingItems.length > 0;
 
   const handleSubmit = () => {
     setError('');
 
     if (!customerName.trim()) {
-      setError('من فضلك اكتب اسم المستلم.');
+      setError(t.nameError);
       return;
     }
 
     if (!/^01[0125][0-9]{8}$/.test(phone.trim())) {
-      setError('من فضلك اكتب رقم هاتف مصري صحيح مكونًا من 11 رقمًا.');
+      setError(t.phoneError);
       return;
     }
 
     if (!address.trim()) {
-      setError('من فضلك اكتب عنوان التوصيل بالتفصيل.');
+      setError(t.addressError);
       return;
     }
 
@@ -90,7 +185,7 @@ const pendingItems = items.filter(item => item.price === null);
     });
   };
 
-  const fieldStyle: React.CSSProperties = {
+  const fieldStyle: CSSProperties = {
     width: '100%',
     padding: 13,
     border: '1px solid #ddd',
@@ -100,7 +195,7 @@ const pendingItems = items.filter(item => item.price === null);
     marginTop: 7
   };
 
-  const sectionStyle: React.CSSProperties = {
+  const sectionStyle: CSSProperties = {
     background: '#fff',
     border: '1px solid #eee',
     borderRadius: 15,
@@ -108,10 +203,13 @@ const pendingItems = items.filter(item => item.price === null);
     marginBottom: 16
   };
 
+  const isRTL = language === 'ar';
+
   return (
     <section
       id="checkout"
-      dir="rtl"
+      dir={isRTL ? 'rtl' : 'ltr'}
+      lang={language}
       style={{
         margin: '30px auto',
         padding: 16,
@@ -119,75 +217,85 @@ const pendingItems = items.filter(item => item.price === null);
         color: '#292929'
       }}
     >
-      
-<div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
-  <button
-    type="button"
-    onClick={onBackToCart}
-    style={{
-      flex: '1 1 140px',
-      padding: 12,
-      border: '1px solid #14532d',
-      borderRadius: 10,
-      color: '#14532d',
-      background: '#fff',
-      fontWeight: 700,
-      cursor: 'pointer'
-    }}
-  >
-    <ArrowRight size={17} style={{ verticalAlign: 'middle' }} /> العودة إلى السلة
-  </button>
-  <button
-    type="button"
-    onClick={() => {
-      window.history.pushState({}, '', '/');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }}
-    style={{
-      flex: '1 1 140px',
-      padding: 12,
-      border: '1px solid #f97316',
-      borderRadius: 10,
-      color: '#ea580c',
-      background: '#fff7ed',
-      fontWeight: 700,
-      cursor: 'pointer'
-    }}
-  >
-    القائمة الرئيسية
-  </button>
-</div>
+      <div style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: 8,
+        marginBottom: 20
+      }}>
+        <button
+          type="button"
+          onClick={onBackToCart}
+          style={{
+            flex: '1 1 140px',
+            padding: 12,
+            border: '1px solid #14532d',
+            borderRadius: 10,
+            color: '#14532d',
+            background: '#fff',
+            fontWeight: 700,
+            cursor: 'pointer'
+          }}
+        >
+          <ArrowRight
+            size={17}
+            style={{
+              verticalAlign: 'middle',
+              transform: isRTL ? 'none' : 'rotate(180deg)'
+            }}
+          />{' '}
+          {t.back}
+        </button>
 
-        
+        <button
+          type="button"
+          onClick={() => {
+            window.history.pushState({}, '', '/');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          style={{
+            flex: '1 1 140px',
+            padding: 12,
+            border: '1px solid #f97316',
+            borderRadius: 10,
+            color: '#ea580c',
+            background: '#fff7ed',
+            fontWeight: 700,
+            cursor: 'pointer'
+          }}
+        >
+          {t.home}
+        </button>
+      </div>
 
       <h2 style={{ color: '#14532d', marginBottom: 8 }}>
-        مراجعة الطلب وتأكيد البيانات
+        {t.title}
       </h2>
 
       <p style={{ color: '#777', lineHeight: 1.8, marginBottom: 20 }}>
-        راجع المنتجات وأدخل بيانات الاستلام قبل اعتماد الطلب.
+        {t.intro}
       </p>
 
       <div style={sectionStyle}>
         <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <User size={20} color="#14532d" />
-          بيانات العميل
+          {t.customer}
         </h3>
 
         <label style={{ display: 'block', marginTop: 15 }}>
-          اسم المستلم
+          {t.recipient}
           <input
             value={customerName}
             onChange={e => setCustomerName(e.target.value)}
-            placeholder="الاسم بالكامل"
+            placeholder={t.fullName}
             autoComplete="name"
             style={fieldStyle}
           />
         </label>
 
         <label style={{ display: 'block', marginTop: 14 }}>
-          رقم الهاتف
+          {t.phone}
           <input
             type="tel"
             inputMode="numeric"
@@ -203,24 +311,24 @@ const pendingItems = items.filter(item => item.price === null);
       <div style={sectionStyle}>
         <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <MapPin size={20} color="#14532d" />
-          عنوان التوصيل
+          {t.addressTitle}
         </h3>
 
         <label style={{ display: 'block', marginTop: 15 }}>
-          العنوان بالتفصيل
+          {t.detailedAddress}
           <textarea
             value={address}
             onChange={e => setAddress(e.target.value)}
-            placeholder="المدينة والحي والشارع ورقم العقار والعلامة المميزة"
+            placeholder={t.addressPlaceholder}
             rows={3}
             style={{ ...fieldStyle, resize: 'vertical' }}
           />
         </label>
 
         {location?.latitude !== null &&
-          location?.latitude !== undefined &&
-          location?.longitude !== null &&
-          location?.longitude !== undefined ? (
+        location?.latitude !== undefined &&
+        location?.longitude !== null &&
+        location?.longitude !== undefined ? (
           <p style={{
             color: '#14532d',
             background: '#f0fdf4',
@@ -229,8 +337,8 @@ const pendingItems = items.filter(item => item.price === null);
             marginTop: 12,
             fontSize: 13
           }}>
-            <MapPin size={15} style={{ verticalAlign: 'middle' }} />
-            تم حفظ إحداثيات موقع التوصيل.
+            <MapPin size={15} style={{ verticalAlign: 'middle' }} />{' '}
+            {t.locationSaved}
           </p>
         ) : (
           <p style={{
@@ -242,8 +350,7 @@ const pendingItems = items.filter(item => item.price === null);
             fontSize: 13,
             lineHeight: 1.8
           }}>
-            لم يتم حفظ إحداثيات الموقع بعد. يمكن إدخال العنوان يدويًا،
-            وسيتم استكمال ربط الخريطة في مرحلة التكامل.
+            {t.locationMissing}
           </p>
         )}
       </div>
@@ -251,7 +358,7 @@ const pendingItems = items.filter(item => item.price === null);
       <div style={sectionStyle}>
         <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <ShoppingBag size={20} color="#14532d" />
-          تفاصيل المنتجات
+          {t.products}
         </h3>
 
         {items.map(item => (
@@ -268,29 +375,30 @@ const pendingItems = items.filter(item => item.price === null);
             <div>
               <strong>{item.name}</strong>
               <p style={{ color: '#777', fontSize: 13, marginTop: 5 }}>
-                الكمية: {item.quantity.toLocaleString('ar-EG')}
+                {t.quantity}: {item.quantity.toLocaleString(t.lang)}
               </p>
             </div>
 
             <strong style={{ color: '#14532d', whiteSpace: 'nowrap' }}>
               {item.price === null
-                ? 'السعر يحدد عند الطلب'
-                : money(item.price * item.quantity)}
+                ? t.pricePending
+                : money(item.price * item.quantity, language)}
             </strong>
           </div>
         ))}
       </div>
 
       <div style={sectionStyle}>
-        <h3>ملخص الفاتورة</h3>
+        <h3>{t.invoice}</h3>
 
         <div style={{
           display: 'flex',
           justifyContent: 'space-between',
+          gap: 10,
           marginTop: 16
         }}>
-          <span>إجمالي المنتجات محددة السعر</span>
-          <strong>{money(knownTotal)}</strong>
+          <span>{t.productsTotal}</span>
+          <strong>{money(knownTotal, language)}</strong>
         </div>
 
         {hasPendingPrices && (
@@ -302,40 +410,45 @@ const pendingItems = items.filter(item => item.price === null);
             lineHeight: 1.8,
             marginTop: 12
           }}>
-            توجد منتجات لم يحدد سعرها بعد. لن يمكن اعتماد إجمالي نهائي
-            قبل تأكيد أسعارها.
+            {t.pendingWarning}
           </p>
         )}
 
         <div style={{
           display: 'flex',
           justifyContent: 'space-between',
+          gap: 10,
           marginTop: 15
         }}>
-          <span>ضريبة القيمة المضافة</span>
-          <strong>تحدد حسب المعاملة الضريبية لكل منتج</strong>
+          <span>{t.tax}</span>
+          <strong>{t.taxDetails}</strong>
         </div>
 
         <div style={{
           display: 'flex',
           justifyContent: 'space-between',
+          gap: 10,
           marginTop: 15
         }}>
           <span>
-            <Truck size={17} style={{ verticalAlign: 'middle' }} /> رسوم التوصيل
+            <Truck size={17} style={{ verticalAlign: 'middle' }} />{' '}
+            {t.delivery}
           </span>
-          <strong>تحدد حسب عنوان التوصيل</strong>
+          <strong>{t.deliveryDetails}</strong>
         </div>
 
-        <hr style={{ border: 0, borderTop: '1px solid #ddd', margin: '18px 0' }} />
+        <hr style={{
+          border: 0,
+          borderTop: '1px solid #ddd',
+          margin: '18px 0'
+        }} />
 
         <p style={{
           color: '#9a3412',
           fontSize: 13,
           lineHeight: 1.8
         }}>
-          الإجمالي النهائي سيظهر بعد تحديد الأسعار والضريبة ورسوم التوصيل.
-          لا يتم احتساب ضريبة أو رسوم تقديرية بشكل عشوائي.
+          {t.finalNote}
         </p>
       </div>
 
@@ -371,7 +484,7 @@ const pendingItems = items.filter(item => item.price === null);
             : 'pointer'
         }}
       >
-        اعتماد وإرسال الطلب
+        {t.submit}
       </button>
 
       <p style={{
@@ -381,10 +494,8 @@ const pendingItems = items.filter(item => item.price === null);
         lineHeight: 1.8,
         marginTop: 12
       }}>
-        زر الاعتماد جاهز للربط بمرحلة تسجيل الطلب في قاعدة البيانات.
-        الطلب الفعلي لن يُرسل قبل تنفيذ هذا الربط.
+        {t.submitNote}
       </p>
     </section>
   );
 }
-

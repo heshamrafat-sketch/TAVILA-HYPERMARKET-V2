@@ -660,15 +660,17 @@ useEffect(() => {
 
       {showFloatingSearch && (
         <div
-          style={{
-            position: 'fixed',
-            top: 105,
-            left: 64,
-            right: 64,
-            width: 'auto',
-            maxWidth: 320,
-            margin: '0 auto',
-            zIndex: 10020
+          
+style={{
+  position: 'fixed',
+  bottom: 20,
+  left: 12,
+  right: 'auto',
+  width: 'calc(100% - 24px)',
+  maxWidth: 320,
+  margin: 0,
+  zIndex: 10020
+
           }}
         >
           <GlobalProductSearch

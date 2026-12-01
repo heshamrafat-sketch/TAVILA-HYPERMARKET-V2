@@ -1,7 +1,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ShoppingCart, User, ArrowLeft, Sparkles,
+  ShoppingCart, User, ArrowLeft, Sparkles, Search,
   Truck, ShieldCheck, Headset, Plus, Minus, Trash2, Tag, X
 } from 'lucide-react';
 import GlobalProductSearch from './GlobalProductSearch';
@@ -268,14 +268,18 @@ const ProductPrice = ({ item }: { item: StoreProduct }) => {
 
 export default function App() {
   const [search, setSearch] = useState('');
-  const [showFloatingSearch, setShowFloatingSearch] = useState(false);
+const [showSearchIcon, setShowSearchIcon] = useState(false);
+const [showFloatingSearch, setShowFloatingSearch] = useState(false);
 
 useEffect(() => {
   const handleScroll = () => {
-    setShowFloatingSearch(window.scrollY > 120);
+    const scrolled = window.scrollY > 120;
+    setShowSearchIcon(scrolled);
+    if (!scrolled) setShowFloatingSearch(false);
   };
 
   window.addEventListener('scroll', handleScroll, { passive: true });
+  handleScroll();
 
   return () => window.removeEventListener('scroll', handleScroll);
 }, []);

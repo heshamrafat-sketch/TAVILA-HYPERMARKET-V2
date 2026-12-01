@@ -649,9 +649,7 @@ useEffect(() => {
     </span>
   )}
 </button>
-  <ShoppingCart size={24} />
-  <span>{cartCount}</span>
-</button>
+
     
 <button
   aria-label="حسابي والتسجيل"

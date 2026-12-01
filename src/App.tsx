@@ -662,36 +662,58 @@ useEffect(() => {
         </div>
       </header>
 
-      {showFloatingSearch && (
-        <div
-          
-style={{
-  position: 'fixed',
-  bottom: 20,
-  left: 12,
-  right: 'auto',
-  width: 'calc(100% - 24px)',
-  maxWidth: 320,
-  margin: 0,
-  zIndex: 10020
+      {showSearchIcon && (
+  <button
+    type="button"
+    aria-label="فتح البحث عن المنتجات"
+    aria-expanded={showFloatingSearch}
+    onClick={() => setShowFloatingSearch(value => !value)}
+    style={{
+      position: 'fixed',
+      top: 88,
+      right: 12,
+      zIndex: 10030,
+      width: 46,
+      height: 46,
+      display: 'grid',
+      placeItems: 'center',
+      border: 'none',
+      borderRadius: 14,
+      background: '#fff7ed',
+      color: '#c2410c',
+      boxShadow: '0 4px 12px #0003',
+      cursor: 'pointer'
+    }}
+  >
+    <Search size={23} />
+  </button>
+)}
 
-          }}
-        >
-          <GlobalProductSearch
-            products={products}
-            value={search}
-            onChange={setSearch}
-            compact
-            onSelect={product => {
-              const fullProduct = products.find(
-                item => item.id === product.id
-              );
-              if (fullProduct) openProductDetails(fullProduct);
-            }}
-            placeholder="ابحث عن منتج..."
-          />
-        </div>
-      )}
+{showFloatingSearch && showSearchIcon && (
+  <div style={{
+    position: 'fixed',
+    top: 142,
+    right: 12,
+    width: 'calc(100% - 24px)',
+    maxWidth: 320,
+    zIndex: 10030
+  }}>
+    <GlobalProductSearch
+      products={products}
+      value={search}
+      onChange={setSearch}
+      compact
+      onSelect={product => {
+        const fullProduct = products.find(item => item.id === product.id);
+        if (fullProduct) {
+          openProductDetails(fullProduct);
+          setShowFloatingSearch(false);
+        }
+      }}
+      placeholder="ابحث عن منتج..."
+    />
+  </div>
+)}
 
       <section className="hero" style={{ display: currentPath === '/products' ? 'none' : undefined }}>
 

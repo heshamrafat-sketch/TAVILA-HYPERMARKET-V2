@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ShoppingCart, User, ArrowLeft, Sparkles,
@@ -141,10 +142,56 @@ const additionalCatalogProducts: StoreProduct[] = catalog.flatMap(
     )
 );
 
+// صور تمثيلية تلقائية حسب اسم المنتج وقسمه؛ لا تترك بطاقة المنتج فارغة.
+const productImageRules: Array<{ keywords: string[]; image: string }> = [
+  { keywords: ['بيض'], image: 'https://images.unsplash.com/photo-1518569656558-1f25e69d93d7?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['لبن','زبادي','جبن','جبنة','قشطة','كريمة','زبدة','سمن'], image: 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['لحم','لحوم','بقري','ضاني','كفتة','برجر','سجق','كبد'], image: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['دجاج','فراخ','دواجن','أوراك','صدور','بانيه','بط','رومي'], image: 'https://images.unsplash.com/photo-1604503468506-a8da13d82791?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['سمك','أسماك','جمبري','سلمون','بلطي','بوري','رنجة','سردين','كاليماري','حبار','فسيخ','ماكريل'], image: 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['أرز','رز','حبوب','عدس','فول','فاصوليا'], image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['مكرونة','اسباجيتي','شعرية'], image: 'https://images.unsplash.com/photo-1551462147-ff29053bfc14?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['بطاطس','طماطم','خيار','بصل','جزر','فلفل','خضروات','خضار'], image: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['فاكهة','فواكه','تفاح','موز','برتقال','عنب','مانجو','فراولة'], image: 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['عصير','مشروبات','مياه'], image: 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['خبز','عيش','مخبوزات','معجنات','كرواسون','توست','دقيق'], image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['حلويات','شوكولاتة','بسكويت','كيك','آيس كريم'], image: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['قهوة','بن','شاي','نسكافيه'], image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['منظف','منظفات','مطهر','مسحوق','صابون','مناديل'], image: 'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['شامبو','عناية','كريم','غسول','مكياج','عطر'], image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['قطط','كلاب','حيوانات'], image: 'https://images.unsplash.com/photo-1450778869180-41d0601e046e?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['قلم','كراسة','كشكول','ورق','دفتر','كتاب'], image: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['ملابس','قميص','تيشيرت','بنطلون','حذاء','شنطة'], image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['هدية','هدايا','إكسسوارات','ساعة','نظارة'], image: 'https://images.unsplash.com/photo-1513201099705-a9746e1e201f?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['لعبة','ألعاب','دمية','عرائس'], image: 'https://images.unsplash.com/photo-1558060370-d644479cb6f7?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['مطبخ','حلل','طاسات','أطباق','أكواب'], image: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['أثاث','كنب','كراسي','مفروشات','ستائر','سجاد','ديكور'], image: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['موبايل','هاتف','شاحن','كابل','سماعة','إلكترونيات'], image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['مفك','شاكوش','شنيور','عدة','أدوات صيانة'], image: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['سيارة','سيارات','زيت محرك','إطارات'], image: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['ورد','زهور','نبات'], image: 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=85' }
+];
+const categoryImageFallback = (category: string): string => {
+  const c = category || '';
+  if (/سمك|بحر/.test(c)) return 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=700&q=85';
+  if (/لحوم|دواجن/.test(c)) return 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=700&q=85';
+  if (/ألبان|جبن/.test(c)) return 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=700&q=85';
+  if (/فاكهة/.test(c)) return 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=700&q=85';
+  if (/خضار/.test(c)) return 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=700&q=85';
+  if (/مخبوزات/.test(c)) return 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85';
+  if (/مشروبات|عصائر/.test(c)) return 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=700&q=85';
+  return 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85';
+};
+const resolveProductImage = (item: StoreProduct): string => {
+  if (item.image) return item.image;
+  const text = `${item.name} ${item.subcategory} ${item.category}`;
+  const match = productImageRules.find(rule => rule.keywords.some(word => text.includes(word)));
+  return match?.image || categoryImageFallback(item.category);
+};
 const products: StoreProduct[] = [
   ...detailedProducts,
   ...additionalCatalogProducts
-];
+].map(item => ({ ...item, image: resolveProductImage(item) }));
 
 const money = (value: number | null): string =>
   value === null
@@ -431,7 +478,7 @@ useEffect(() => {
       ...old,
       [id]: (old[id] || 0) + 1
     }));
-
+      
 
     setShowCart(true);
   };
@@ -452,6 +499,24 @@ useEffect(() => {
     setSelectedCategory(null);
     setSelectedSubcategory(null);
     setSearch('');
+    setSelectedProduct(null);
+    setShowCart(false);
+    if (window.location.pathname !== '/products') {
+      window.history.pushState({}, '', '/products');
+    }
+    setCurrentPath('/products');
+    window.scrollTo(0, 0);
+  };
+
+  const goToHomePage = () => {
+    if (window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+    }
+    setCurrentPath('/');
+    setSelectedCategory(null);
+    setSelectedSubcategory(null);
+    setSearch('');
+    window.scrollTo(0, 0);
   };
 
   if (currentPath === '/checkout') {
@@ -467,7 +532,7 @@ useEffect(() => {
           onBackToCart={() => {
             window.history.pushState({}, '', '/');
             setCurrentPath('/');
-                        setShowCart(true);
+            setShowCart(true);
           }}
           onSubmitOrder={() => {
             window.alert(
@@ -498,7 +563,7 @@ useEffect(() => {
           </div>
         </div>
 <CustomerLocation />
-
+        
 <button
   type="button"
   onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
@@ -547,7 +612,7 @@ useEffect(() => {
   <ShoppingCart size={24} />
   <span>{cartCount}</span>
 </button>
-
+      
         </div>
       </header>
 
@@ -580,7 +645,7 @@ useEffect(() => {
         </div>
       )}
 
-      <section className="hero">
+      <section className="hero" style={{ display: currentPath === '/products' ? 'none' : undefined }}>
 
         <div className="hero-banner">
           <img
@@ -606,7 +671,7 @@ useEffect(() => {
         </div>
       </section>
 
-            <section className="search-section">
+            <section className="search-section" style={{ display: currentPath === '/products' ? 'none' : undefined }}>
     <h2>{language === 'ar' ? 'ابحث عن أي منتج في تافيلا' : 'Search for any product at TAVILA'}</h2>
 
         <GlobalProductSearch
@@ -623,7 +688,7 @@ useEffect(() => {
         />
       </section>
 
-      <section className="categories" id="categories">
+      <section className="categories" id="categories" style={{ display: currentPath === '/products' ? 'none' : undefined }}>
         <div className="section-heading">
           <div>
           <span className="section-label">
@@ -679,50 +744,30 @@ useEffect(() => {
                 }
               }}
               dir="rtl"
-              style={{
-                cursor: 'pointer',
-                width: 118,
-                minWidth: 118,
-                height: 142,
-                padding: 8,
-                boxSizing: 'border-box',
-                overflow: 'hidden',
-                scrollSnapAlign: 'start',
-                borderRadius: 14
-              }}
+              style={{ cursor: 'pointer', width: 118, minWidth: 118, height: 142, padding: 8, boxSizing: 'border-box', overflow: 'hidden', scrollSnapAlign: 'start', borderRadius: 14 }}
             >
               <div
                 className="category-image-wrap"
-                style={{
-                  position: 'relative',
-                  height: 76,
-                  minHeight: 76,
-                  borderRadius: 10,
-                  overflow: 'hidden'
-                }}
+                style={{ position: 'relative', height: 76, minHeight: 76, borderRadius: 10, overflow: 'hidden' }}
               >
                 <img
                   src={item.image}
                   alt={item.name}
                   className="category-image"
                   loading="lazy"
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    display: 'block'
-                  }}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                 />
+
                 {item.badge && (
                   <span style={{
                     position: 'absolute',
-                    top: 5,
-                    right: 5,
+                    top: 10,
+                    right: 10,
                     background: '#f97316',
                     color: '#fff',
-                    padding: '3px 7px',
+                    padding: '6px 12px',
                     borderRadius: 20,
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: 800,
                     boxShadow: '0 2px 8px #0002'
                   }}>
@@ -730,44 +775,21 @@ useEffect(() => {
                   </span>
                 )}
               </div>
-              <div
-                className="category-info"
-                style={{
-                  padding: '6px 2px 0',
-                  textAlign: 'center'
-                }}
-              >
-                <h3 style={{
-                  fontSize: 12,
-                  lineHeight: 1.4,
-                  margin: '0 0 3px',
-                  maxHeight: 34,
-                  overflow: 'hidden'
-                }}>
-                  {item.name}
-                </h3>
-                <p style={{
-                  fontSize: 10,
-                  lineHeight: 1.3,
-                  margin: 0,
-                  maxHeight: 26,
-                  overflow: 'hidden'
-                }}>
-                  {item.subtitle}
-                </p>
+
+              <div className="category-info" style={{ padding: '6px 2px 0', textAlign: 'center' }}>
+                <h3>{item.name}</h3>
+                <p>{item.subtitle}</p>
               </div>
             </article>
           ))}
 
           {filteredCategories.length === 0 && (
-            <p style={{ gridRow: '1 / -1', direction: 'rtl' }}>
-              لا توجد أقسام مطابقة للبحث.
-            </p>
+            <p>لا توجد أقسام مطابقة للبحث.</p>
           )}
         </div>
       </section>
 
-      {selectedCategory && (
+      {selectedCategory && currentPath !== '/products' && (
         <section
           id="subcategory-panel"
           style={{
@@ -908,6 +930,7 @@ useEffect(() => {
       <section
         id="offers"
         style={{
+          display: currentPath === '/products' ? 'none' : undefined,
           margin: '45px 6%',
           padding: 25,
           background: '#fff0e5',
@@ -931,16 +954,30 @@ useEffect(() => {
         </button>
       </section>
 
-      <section id="products" style={{ margin: '45px 6%' }}>
+      <section id="products" style={{ margin: '45px 6%', minHeight: '70vh' }}>
+        {currentPath === '/products' && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 22 }}>
+            <div>
+              <span className="section-label">TAVILA HYPERMARKET</span>
+              <h2 style={{ color: '#14532d', margin: '8px 0' }}>{language === 'ar' ? 'كل المنتجات' : 'All Products'}</h2>
+              <p style={{ color: '#777' }}>{language === 'ar' ? 'تصفح جميع منتجات تافيلا في صفحة واحدة' : 'Browse all TAVILA products in one place'}</p>
+            </div>
+            <button className="view-all" onClick={goToHomePage}>
+              {language === 'ar' ? 'العودة للرئيسية' : 'Back to Home'} <ArrowLeft size={16} />
+            </button>
+          </div>
+        )}
         <div className="section-heading">
           <div>
             <span className="section-label">اختيارات تافيلا</span>
             <h2>
-              {selectedSubcategory
-                                ? selectedSubcategory
-                : selectedCategory
-                  ? `منتجات ${selectedCategory}`
-                  : 'منتجات مختارة لك'}
+              {currentPath === '/products'
+                ? (language === 'ar' ? 'جميع المنتجات' : 'All Products')
+                : selectedSubcategory
+                  ? selectedSubcategory
+                  : selectedCategory
+                    ? `منتجات ${selectedCategory}`
+                    : 'منتجات مختارة لك'}
             </h2>
             <p>{filteredProducts.length.toLocaleString('ar-EG')} منتج</p>
           </div>
@@ -952,7 +989,7 @@ useEffect(() => {
           )}
         </div>
 
-
+        
 <div className="product-grid">
 
           {filteredProducts.map(item => {
@@ -963,32 +1000,23 @@ useEffect(() => {
   key={item.id}
   className="product-card"
 >
-                {item.image ? (
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    loading="lazy"
-                    style={{
-  width: '100%',
-  height: 135,
-  objectFit: 'contain',
-  background: '#fff',
-  display: 'block',
-  padding: 8
-}}
-                  />
-                ) : (
-                  <div style={{
+                <img
+                  src={item.image || categoryImageFallback(item.category)}
+                  alt={item.name}
+                  loading="lazy"
+                  onError={event => {
+                    event.currentTarget.onerror = null;
+                    event.currentTarget.src = categoryImageFallback(item.category);
+                  }}
+                  style={{
+                    width: '100%',
                     height: 135,
-                    display: 'grid',
-                    placeItems: 'center',
-                    background: '#f7f7f7',
-                    color: '#777',
-                    fontSize: 13
-                  }}>
-                    صورة المنتج قيد الإضافة
-                  </div>
-                )}
+                    objectFit: 'contain',
+                    background: '#fff',
+                    display: 'block',
+                    padding: 8
+                  }}
+                />
 
                 <div style={{ padding: 9 }}>
                   <h3 style={{ fontSize: 12, marginBottom: 7 }}>
@@ -1189,10 +1217,10 @@ useEffect(() => {
               }}
             >
               {canAddToCart(selectedProduct)
-
+      
   ? (language === 'ar' ? 'أضف للسلة' : 'Add to Cart')
   : (language === 'ar' ? 'غير متاح حاليًا' : 'Currently unavailable')}
-
+              
             </button>
           </div>
         </div>
@@ -1289,105 +1317,4 @@ useEffect(() => {
 
               {pendingPriceCount > 0 && (
                 <p style={{
-                  color: '#9a3412',
-                  background: '#fff0e5',
-                  padding: 12,
-                  borderRadius: 10,
-                  marginTop: 10,
-                  lineHeight: 1.8
-                }}>
-                  يوجد {pendingPriceCount.toLocaleString('ar-EG')} قطعة من
-                  المنتجات الغذائية بانتظار تحديد السعر. الإجمالي النهائي
-                  غير محسوب حتى يتم تحديد أسعارها.
-                </p>
-              )}
-<button
-  type="button"
-onClick={() => {
-  window.history.pushState({}, '', '/checkout');
-  setCurrentPath('/checkout');
-  setShowCart(false);
-}}
-  style={{
-    width: '100%',
-    padding: 14,
-    marginTop: 18,
-    background: '#14532d',
-    color: '#fff',
-    border: 'none',
-    borderRadius: 10,
-    cursor: 'pointer',
-    fontWeight: 'bold'
-  }}
->
-  استكمال بيانات الطلب
-</button>
-              <p style={{
-                color: '#777',
-                fontSize: 12,
-                marginTop: 8
-              }}>
-                هذه سلة تجريبية داخل الموقع، ولم يتم تفعيل الدفع أو الطلب
-                الفعلي بعد.
-              </p>
-            </>
-          )}
-        </section>
-      )}
-            <button
-        type="button"
-        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        style={{
-          position: 'fixed',
-          bottom: 20,
-          right: 15,
-          zIndex: 9999,
-          width: 48,
-          height: 48,
-          borderRadius: '50%',
-          border: 'none',
-          background: '#f97316',
-          color: 'white',
-          fontSize: 26,
-          fontWeight: 'bold',
-          cursor: 'pointer',
-          boxShadow: '0 3px 10px #0003'
-        }}
-        aria-label="لأعلى"
-      >
-        ↑
-      </button>
-        <section className="benefits">
-        <div className="benefit-item">
-          <Truck size={25} />
-          <div>
-            <h3>توصيل سهل</h3>
-            <p>إلى عنوانك</p>
-          </div>
-        </div>
-
-        <div className="benefit-item">
-          <ShieldCheck size={25} />
-          <div>
-            <h3>تسوق بثقة</h3>
-            <p>تجربة آمنة</p>
-          </div>
-        </div>
-
-        <div className="benefit-item">
-          <Headset size={25} />
-          <div>
-            <h3>خدمة العملاء</h3>
-            <p>دعم ومساعدة</p>
-          </div>
-        </div>
-      </section>
-
-      <footer>
-        <h3>TAVILA | تافيلا</h3>
-        <p>كل احتياجاتك في مكان واحد</p>
-        <p>© جميع الحقوق محفوظة لـ TAVILA</p>
-      </footer>
-    </div>
-  );
-          }
+                

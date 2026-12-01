@@ -1,5 +1,5 @@
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
 
 export type SearchableProduct = {
@@ -24,22 +24,38 @@ type GlobalProductSearchProps = {
 };
 
 const normalize = (value: string) =>
-  value
-    .trim()
-    .replace(/\s+/g, ' ')
-    .toLocaleLowerCase('ar');
+  value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
 
 export default function GlobalProductSearch({
   products,
   value,
   onChange,
   onSelect,
-  placeholder = 'ابحث عن أي منتج في تافيلا...',
+  placeholder,
   compact = false
 }: GlobalProductSearchProps) {
+  const [language, setLanguage] = useState<'ar' | 'en'>(() =>
+    document.documentElement.lang === 'en' ? 'en' : 'ar'
+  );
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setLanguage(document.documentElement.lang === 'en' ? 'en' : 'ar');
+    });
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['lang']
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  const isArabic = language === 'ar';
+  const direction = isArabic ? 'rtl' : 'ltr';
+
   const results = useMemo(() => {
     const query = normalize(value);
-
     if (query.length < 2) return [];
 
     const words = query.split(' ').filter(Boolean);
@@ -47,7 +63,6 @@ export default function GlobalProductSearch({
     return products
       .map(product => {
         const name = normalize(product.name);
-
         const searchableText = normalize([
           product.name,
           product.category,
@@ -74,7 +89,7 @@ export default function GlobalProductSearch({
 
   return (
     <div
-      dir="rtl"
+      dir={direction}
       style={{
         position: 'relative',
         width: '100%',
@@ -90,9 +105,7 @@ export default function GlobalProductSearch({
           alignItems: 'center',
           gap: 8,
           background: compact ? '#fff7ed' : '#fff',
-          border: compact
-            ? '2px solid #fed7aa'
-            : '1px solid #e5e7eb',
+          border: compact ? '2px solid #fed7aa' : '1px solid #e5e7eb',
           borderRadius: 14,
           padding: compact ? '2px 8px' : '4px 14px',
           boxShadow: '0 4px 15px #0000000a',
@@ -108,8 +121,13 @@ export default function GlobalProductSearch({
           type="search"
           value={value}
           onChange={event => onChange(event.target.value)}
-          placeholder={placeholder}
-          aria-label="البحث العام عن المنتجات"
+          placeholder={
+            placeholder ||
+            (isArabic
+              ? 'ابحث عن أي منتج في تافيلا...'
+              : 'Search for any product at TAVILA...')
+          }
+          aria-label={isArabic ? 'البحث عن المنتجات' : 'Search products'}
           autoComplete="off"
           style={{
             flex: 1,
@@ -120,7 +138,8 @@ export default function GlobalProductSearch({
             background: 'transparent',
             fontSize: compact ? 12 : 14,
             fontWeight: compact ? 800 : 400,
-            color: compact ? '#9a3412' : '#222'
+            color: compact ? '#9a3412' : '#222',
+            textAlign: isArabic ? 'right' : 'left'
           }}
         />
 
@@ -128,11 +147,11 @@ export default function GlobalProductSearch({
           <button
             type="button"
             onClick={() => onChange('')}
-            aria-label="مسح البحث"
+            aria-label={isArabic ? 'مسح البحث' : 'Clear search'}
             style={{
               border: 'none',
               background: 'transparent',
-              color: compact ? '#fff' : '#777',
+              color: compact ? '#c2410c' : '#777',
               cursor: 'pointer',
               display: 'grid',
               placeItems: 'center',
@@ -174,14 +193,12 @@ export default function GlobalProductSearch({
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: 8,
-                  padding: compact
-                    ? '8px 10px'
-                    : '10px 12px',
+                  padding: compact ? '8px 10px' : '10px 12px',
                   border: 'none',
                   borderBottom: '1px solid #f3f4f6',
                   borderRadius: 8,
                   background: '#fff',
-                  textAlign: 'right',
+                  textAlign: isArabic ? 'right' : 'left',
                   cursor: 'pointer',
                   color: '#222',
                   fontSize: compact ? 12 : 14,
@@ -193,8 +210,8 @@ export default function GlobalProductSearch({
                   style={{
                     flex: 1,
                     minWidth: 0,
-                    textAlign: 'right',
-                    direction: 'rtl'
+                    textAlign: isArabic ? 'right' : 'left',
+                    direction
                   }}
                 >
                   {product.name}
@@ -207,7 +224,7 @@ export default function GlobalProductSearch({
                     flexShrink: 0
                   }}
                 >
-                  ›
+                  {isArabic ? '‹' : '›'}
                 </span>
               </button>
             ))
@@ -221,7 +238,9 @@ export default function GlobalProductSearch({
                 fontSize: 12
               }}
             >
-              لا توجد اقتراحات مطابقة
+              {isArabic
+                ? 'لا توجد اقتراحات مطابقة'
+                : 'No matching suggestions'}
             </p>
           )}
         </div>

@@ -607,31 +607,48 @@ useEffect(() => {
     flexShrink: 0
   }}
 >
-  {language === 'ar' ? 'EN' : 'AR'}
-</button>
-        <div className="header-actions">
-         
-      <button
-  aria-label="سلة المشتريات"
+<button
+  type="button"
+  aria-label={`سلة المشتريات - ${cartCount} منتجات`}
   onClick={() => setShowCart(!showCart)}
   style={{
     position: 'fixed',
     top: 20,
     left: 12,
     zIndex: 10000,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    padding: '12px 15px',
+    width: 48,
+    height: 48,
+    display: 'grid',
+    placeItems: 'center',
     border: 'none',
     borderRadius: 14,
-    background: '#f97316',
-    color: '#fff',
+    background: '#fff7ed',
+    color: '#c2410c',
     boxShadow: '0 4px 12px #0003',
     cursor: 'pointer'
   }}
 >
+  <ShoppingCart size={25} />
+  {cartCount > 0 && (
+    <span style={{
+      position: 'absolute',
+      top: -5,
+      right: -5,
+      minWidth: 19,
+      height: 19,
+      padding: '0 4px',
+      borderRadius: 20,
+      background: '#f97316',
+      color: '#fff',
+      fontSize: 11,
+      fontWeight: 'bold',
+      display: 'grid',
+      placeItems: 'center'
+    }}>
+      {cartCount}
+    </span>
+  )}
+</button>
   <ShoppingCart size={24} />
   <span>{cartCount}</span>
 </button>

@@ -279,7 +279,24 @@ useEffect(() => {
 
   return () => window.removeEventListener('scroll', handleScroll);
 }, []);
-  const [language, setLanguage] = useState<'ar' | 'en'>('ar');
+  const [language, setLanguage] = useState<'ar' | 'en'>(() => {
+  try {
+    return localStorage.getItem('tavila-language') === 'en' ? 'en' : 'ar';
+  } catch {
+    return 'ar';
+  }
+});
+
+useEffect(() => {
+  try {
+    localStorage.setItem('tavila-language', language);
+  } catch {
+    // تجاهل تعذر الحفظ
+  }
+
+  document.documentElement.lang = language;
+  document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+}, [language]);
   const [cart, setCart] = useState<Record<string, number>>(() => {
   try {
     return JSON.parse(localStorage.getItem('tavila-cart') || '{}');

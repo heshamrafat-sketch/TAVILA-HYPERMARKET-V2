@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ShoppingCart, User, ArrowLeft, Sparkles,
@@ -432,7 +431,7 @@ useEffect(() => {
       ...old,
       [id]: (old[id] || 0) + 1
     }));
-      
+
 
     setShowCart(true);
   };
@@ -468,7 +467,7 @@ useEffect(() => {
           onBackToCart={() => {
             window.history.pushState({}, '', '/');
             setCurrentPath('/');
-            setShowCart(true);
+                        setShowCart(true);
           }}
           onSubmitOrder={() => {
             window.alert(
@@ -499,20 +498,26 @@ useEffect(() => {
           </div>
         </div>
 <CustomerLocation />
-        
+
 <button
   type="button"
   onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
+  aria-label={language === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
   style={{
-    padding: '8px 12px',
+    padding: '5px 7px',
+    minWidth: 34,
+    height: 28,
     border: '1px solid #ddd',
-    borderRadius: 8,
+    borderRadius: 7,
     background: '#fff',
     cursor: 'pointer',
-    fontWeight: 'bold'
+    fontSize: 11,
+    lineHeight: 1,
+    fontWeight: 'bold',
+    flexShrink: 0
   }}
 >
-  {language === 'ar' ? 'English' : 'العربية'}
+  {language === 'ar' ? 'EN' : 'AR'}
 </button>
         <div className="header-actions">
           <button aria-label="حسابي">
@@ -542,7 +547,7 @@ useEffect(() => {
   <ShoppingCart size={24} />
   <span>{cartCount}</span>
 </button>
-      
+
         </div>
       </header>
 
@@ -550,7 +555,7 @@ useEffect(() => {
         <div
           style={{
             position: 'fixed',
-            top: 72,
+            top: 105,
             left: 64,
             right: 64,
             width: 'auto',
@@ -599,7 +604,6 @@ useEffect(() => {
         {language === 'ar' ? 'ابدأ التسوق الآن' : 'Start Shopping'} <ArrowLeft size={18} />
           </button>
         </div>
-  )} 
       </section>
 
             <section className="search-section">
@@ -644,7 +648,22 @@ useEffect(() => {
 </button>
         </div>
 
-        <div className="category-grid">
+        <div
+          className="category-grid"
+          style={{
+            display: 'grid',
+            gridTemplateRows: 'repeat(3, 1fr)',
+            gridAutoFlow: 'column',
+            gridAutoColumns: '118px',
+            gap: 10,
+            overflowX: 'auto',
+            overflowY: 'hidden',
+            padding: '4px 2px 12px',
+            scrollSnapType: 'x mandatory',
+            WebkitOverflowScrolling: 'touch',
+            direction: 'ltr'
+          }}
+        >
           {filteredCategories.map(item => (
             <article
               className="category-card"
@@ -659,29 +678,51 @@ useEffect(() => {
                   openCategory(item.name);
                 }
               }}
-              style={{ cursor: 'pointer' }}
+              dir="rtl"
+              style={{
+                cursor: 'pointer',
+                width: 118,
+                minWidth: 118,
+                height: 142,
+                padding: 8,
+                boxSizing: 'border-box',
+                overflow: 'hidden',
+                scrollSnapAlign: 'start',
+                borderRadius: 14
+              }}
             >
               <div
                 className="category-image-wrap"
-                style={{ position: 'relative' }}
+                style={{
+                  position: 'relative',
+                  height: 76,
+                  minHeight: 76,
+                  borderRadius: 10,
+                  overflow: 'hidden'
+                }}
               >
                 <img
                   src={item.image}
                   alt={item.name}
                   className="category-image"
                   loading="lazy"
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    display: 'block'
+                  }}
                 />
-
                 {item.badge && (
                   <span style={{
                     position: 'absolute',
-                    top: 10,
-                    right: 10,
+                    top: 5,
+                    right: 5,
                     background: '#f97316',
                     color: '#fff',
-                    padding: '6px 12px',
+                    padding: '3px 7px',
                     borderRadius: 20,
-                    fontSize: 12,
+                    fontSize: 10,
                     fontWeight: 800,
                     boxShadow: '0 2px 8px #0002'
                   }}>
@@ -689,16 +730,39 @@ useEffect(() => {
                   </span>
                 )}
               </div>
-
-              <div className="category-info">
-                <h3>{item.name}</h3>
-                <p>{item.subtitle}</p>
+              <div
+                className="category-info"
+                style={{
+                  padding: '6px 2px 0',
+                  textAlign: 'center'
+                }}
+              >
+                <h3 style={{
+                  fontSize: 12,
+                  lineHeight: 1.4,
+                  margin: '0 0 3px',
+                  maxHeight: 34,
+                  overflow: 'hidden'
+                }}>
+                  {item.name}
+                </h3>
+                <p style={{
+                  fontSize: 10,
+                  lineHeight: 1.3,
+                  margin: 0,
+                  maxHeight: 26,
+                  overflow: 'hidden'
+                }}>
+                  {item.subtitle}
+                </p>
               </div>
             </article>
           ))}
 
           {filteredCategories.length === 0 && (
-            <p>لا توجد أقسام مطابقة للبحث.</p>
+            <p style={{ gridRow: '1 / -1', direction: 'rtl' }}>
+              لا توجد أقسام مطابقة للبحث.
+            </p>
           )}
         </div>
       </section>
@@ -873,7 +937,7 @@ useEffect(() => {
             <span className="section-label">اختيارات تافيلا</span>
             <h2>
               {selectedSubcategory
-                ? selectedSubcategory
+                                ? selectedSubcategory
                 : selectedCategory
                   ? `منتجات ${selectedCategory}`
                   : 'منتجات مختارة لك'}
@@ -888,7 +952,7 @@ useEffect(() => {
           )}
         </div>
 
-        
+
 <div className="product-grid">
 
           {filteredProducts.map(item => {
@@ -1125,10 +1189,10 @@ useEffect(() => {
               }}
             >
               {canAddToCart(selectedProduct)
-      
+
   ? (language === 'ar' ? 'أضف للسلة' : 'Add to Cart')
   : (language === 'ar' ? 'غير متاح حاليًا' : 'Currently unavailable')}
-              
+
             </button>
           </div>
         </div>
@@ -1326,4 +1390,4 @@ onClick={() => {
       </footer>
     </div>
   );
-}
+          }

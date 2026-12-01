@@ -631,9 +631,30 @@ useEffect(() => {
   <ShoppingCart size={24} />
   <span>{cartCount}</span>
 </button>
-       <button aria-label="حسابي">
-            <User />
-          </button>
+    
+<button
+  aria-label="حسابي والتسجيل"
+  title="حسابي والتسجيل"
+  style={{
+    position: 'fixed',
+    top: 76,
+    left: 12,
+    zIndex: 10000,
+    width: 48,
+    height: 48,
+    display: 'grid',
+    placeItems: 'center',
+    border: 'none',
+    borderRadius: 14,
+    background: '#fff7ed',
+    color: '#c2410c',
+    boxShadow: '0 4px 12px #0003',
+    cursor: 'pointer'
+  }}
+>
+  <User size={23} />
+</button>
+      
         </div>
       </header>
 

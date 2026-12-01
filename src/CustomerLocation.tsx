@@ -18,6 +18,65 @@ export default function CustomerLocation() {
   const [address, setAddress] = useState('');
   const [isLocating, setIsLocating] = useState(false);
   const [message, setMessage] = useState('');
+  const [language, setLanguage] = useState<'ar' | 'en'>(() =>
+    document.documentElement.lang === 'en' ? 'en' : 'ar'
+  );
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setLanguage(document.documentElement.lang === 'en' ? 'en' : 'ar');
+    });
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['lang']
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  const isArabic = language === 'ar';
+  const direction = isArabic ? 'rtl' : 'ltr';
+
+  const t = {
+    title: isArabic ? 'عنوان التوصيل' : 'Delivery Address',
+    choose: isArabic ? 'حدد موقعك أو اكتب عنوانك' : 'Choose your location or enter your address',
+    dialog: isArabic ? 'اختيار عنوان التوصيل' : 'Choose delivery address',
+    close: isArabic ? 'إغلاق' : 'Close',
+    description: isArabic
+      ? 'استخدم موقعك الحالي أو اكتب عنوانك يدويًا. لن يتم طلب موقعك إلا بعد الضغط على الزر والسماح من المتصفح.'
+      : 'Use your current location or enter your address manually. Your location will only be requested after you press the button and allow it in your browser.',
+    locating: isArabic ? 'جارٍ تحديد الموقع...' : 'Locating...',
+    useLocation: isArabic ? 'استخدم موقعي الحالي' : 'Use my current location',
+    or: isArabic ? 'أو اكتب عنوانك' : 'Or enter your address',
+    placeholder: isArabic
+      ? 'المنطقة، الشارع، رقم العقار...'
+      : 'Area, street, building number...',
+    save: isArabic ? 'حفظ العنوان' : 'Save address',
+    savedGps: isArabic
+      ? 'إحداثيات موقعك محفوظة على هذا الجهاز لاستخدامها لاحقًا في تحديد أقرب متجر.'
+      : 'Your location coordinates are saved on this device for finding the nearest store later.',
+    savedManual: isArabic
+      ? 'العنوان محفوظ على هذا الجهاز. تحديد أقرب متجر بدقة يحتاج إحداثيات أو تحديدًا على الخريطة.'
+      : 'Your address is saved on this device. Accurate nearest-store detection requires coordinates or map selection.',
+    empty: isArabic ? 'اكتب عنوان التوصيل أولًا.' : 'Enter your delivery address first.',
+    unsupported: isArabic
+      ? 'المتصفح لا يدعم تحديد الموقع. اكتب عنوانك يدويًا.'
+      : 'Your browser does not support location services. Enter your address manually.',
+    denied: isArabic
+      ? 'لم يتم السماح بالوصول للموقع. يمكنك كتابة العنوان يدويًا.'
+      : 'Location access was denied. You can enter your address manually.',
+    timeout: isArabic
+      ? 'استغرق تحديد الموقع وقتًا طويلًا. حاول مرة أخرى أو اكتب العنوان.'
+      : 'Location detection timed out. Try again or enter your address.',
+    failed: isArabic
+      ? 'تعذر تحديد الموقع حاليًا. حاول مرة أخرى أو اكتب العنوان.'
+      : 'Unable to detect your location. Try again or enter your address.',
+    storageError: isArabic
+      ? 'تم تحديد الموقع لهذه الجلسة، لكن تعذر حفظه على الجهاز.'
+      : 'Location was set for this session, but could not be saved on this device.',
+    currentLocation: isArabic ? 'موقعي الحالي' : 'My current location'
+  };
 
   useEffect(() => {
     try {
@@ -32,7 +91,7 @@ export default function CustomerLocation() {
         }
       }
     } catch {
-      // تجاهل البيانات غير الصالحة
+      // Ignore invalid stored data
     }
   }, []);
 
@@ -44,7 +103,7 @@ export default function CustomerLocation() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(location));
     } catch {
-      setMessage('تم تحديد الموقع لهذه الجلسة، لكن تعذر حفظه على الجهاز.');
+      setMessage(t.storageError);
     }
 
     setIsOpen(false);
@@ -54,7 +113,7 @@ export default function CustomerLocation() {
     setMessage('');
 
     if (!('geolocation' in navigator)) {
-      setMessage('المتصفح لا يدعم تحديد الموقع. اكتب عنوانك يدويًا.');
+      setMessage(t.unsupported);
       return;
     }
 
@@ -65,7 +124,7 @@ export default function CustomerLocation() {
         const { latitude, longitude } = position.coords;
 
         saveLocation({
-          address: 'موقعي الحالي',
+          address: t.currentLocation,
           latitude,
           longitude,
           method: 'gps'
@@ -77,11 +136,11 @@ export default function CustomerLocation() {
         setIsLocating(false);
 
         if (error.code === error.PERMISSION_DENIED) {
-          setMessage('لم يتم السماح بالوصول للموقع. يمكنك كتابة العنوان يدويًا.');
+          setMessage(t.denied);
         } else if (error.code === error.TIMEOUT) {
-          setMessage('استغرق تحديد الموقع وقتًا طويلًا. حاول مرة أخرى أو اكتب العنوان.');
+          setMessage(t.timeout);
         } else {
-          setMessage('تعذر تحديد الموقع حاليًا. حاول مرة أخرى أو اكتب العنوان.');
+          setMessage(t.failed);
         }
       },
       {
@@ -100,7 +159,7 @@ export default function CustomerLocation() {
     const trimmed = address.trim();
 
     if (!trimmed) {
-      setMessage('اكتب عنوان التوصيل أولًا.');
+      setMessage(t.empty);
       return;
     }
 
@@ -121,13 +180,14 @@ export default function CustomerLocation() {
           setMessage('');
           setIsOpen(true);
         }}
-        aria-label="تحديد عنوان التوصيل"
+        aria-label={t.title}
+        dir={direction}
         style={{
           border: 0,
           background: 'transparent',
           padding: '8px 4px',
           cursor: 'pointer',
-          textAlign: 'right',
+          textAlign: isArabic ? 'right' : 'left',
           maxWidth: 260
         }}
       >
@@ -135,11 +195,11 @@ export default function CustomerLocation() {
 
         <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <strong style={{ fontSize: 12, fontWeight: 700 }}>
-            عنوان التوصيل
+            {t.title}
           </strong>
 
           <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-            {savedLocation?.address || 'حدد موقعك أو اكتب عنوانك'}
+            {savedLocation?.address || t.choose}
           </span>
         </span>
       </button>
@@ -148,7 +208,8 @@ export default function CustomerLocation() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="اختيار عنوان التوصيل"
+          aria-label={t.dialog}
+          dir={direction}
           style={{
             position: 'fixed',
             inset: 0,
@@ -166,7 +227,8 @@ export default function CustomerLocation() {
               color: 'var(--text)',
               borderRadius: 18,
               padding: 20,
-              boxShadow: '0 16px 50px #0003'
+              boxShadow: '0 16px 50px #0003',
+              textAlign: isArabic ? 'right' : 'left'
             }}
           >
             <div
@@ -178,13 +240,13 @@ export default function CustomerLocation() {
               }}
             >
               <h2 style={{ margin: 0, fontSize: 19 }}>
-                حدد عنوان التوصيل
+                {t.title}
               </h2>
 
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                aria-label="إغلاق"
+                aria-label={t.close}
                 style={{
                   border: 0,
                   background: 'transparent',
@@ -204,8 +266,7 @@ export default function CustomerLocation() {
                 margin: '10px 0 16px'
               }}
             >
-              استخدم موقعك الحالي أو اكتب عنوانك يدويًا.
-              لن يتم طلب موقعك إلا بعد الضغط على الزر والسماح من المتصفح.
+              {t.description}
             </p>
 
             <button
@@ -229,7 +290,7 @@ export default function CustomerLocation() {
               }}
             >
               <Navigation size={18} />
-              {isLocating ? 'جارٍ تحديد الموقع...' : 'استخدم موقعي الحالي'}
+              {isLocating ? t.locating : t.useLocation}
             </button>
 
             <div
@@ -240,7 +301,7 @@ export default function CustomerLocation() {
                 margin: '14px 0'
               }}
             >
-              أو اكتب عنوانك
+              {t.or}
             </div>
 
             <form
@@ -250,8 +311,9 @@ export default function CustomerLocation() {
               <input
                 value={address}
                 onChange={event => setAddress(event.target.value)}
-                placeholder="المنطقة، الشارع، رقم العقار..."
-                aria-label="عنوان التوصيل يدويًا"
+                placeholder={t.placeholder}
+                aria-label={t.title}
+                dir={direction}
                 style={{
                   width: '100%',
                   boxSizing: 'border-box',
@@ -275,7 +337,7 @@ export default function CustomerLocation() {
                   cursor: 'pointer'
                 }}
               >
-                حفظ العنوان
+                {t.save}
               </button>
             </form>
 
@@ -304,8 +366,8 @@ export default function CustomerLocation() {
               >
                 {savedLocation.latitude !== null &&
                 savedLocation.longitude !== null
-                  ? 'إحداثيات موقعك محفوظة على هذا الجهاز لاستخدامها لاحقًا في تحديد أقرب متجر.'
-                  : 'العنوان محفوظ على هذا الجهاز. تحديد أقرب متجر بدقة يحتاج إحداثيات أو تحديدًا على الخريطة.'}
+                  ? t.savedGps
+                  : t.savedManual}
               </p>
             )}
           </section>

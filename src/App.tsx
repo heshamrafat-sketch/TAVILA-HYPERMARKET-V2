@@ -1413,7 +1413,7 @@ style={{
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         style={{
           position: 'fixed',
-          bottom: 20,
+          bottom: 86,
           right: 15,
           zIndex: 9999,
           width: 48,

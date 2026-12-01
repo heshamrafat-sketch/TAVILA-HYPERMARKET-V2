@@ -614,7 +614,7 @@ useEffect(() => {
   onClick={() => setShowCart(!showCart)}
   style={{
     position: 'fixed',
-    top: 12,
+    top: 20,
     left: 12,
     zIndex: 10000,
     display: 'flex',

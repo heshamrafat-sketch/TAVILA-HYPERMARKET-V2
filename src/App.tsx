@@ -606,9 +606,7 @@ useEffect(() => {
   {language === 'ar' ? 'EN' : 'AR'}
 </button>
         <div className="header-actions">
-          <button aria-label="حسابي">
-            <User />
-          </button>
+         
       <button
   aria-label="سلة المشتريات"
   onClick={() => setShowCart(!showCart)}
@@ -633,7 +631,9 @@ useEffect(() => {
   <ShoppingCart size={24} />
   <span>{cartCount}</span>
 </button>
-      
+       <button aria-label="حسابي">
+            <User />
+          </button>
         </div>
       </header>
 

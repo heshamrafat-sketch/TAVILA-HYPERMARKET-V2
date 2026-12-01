@@ -1318,3 +1318,103 @@ useEffect(() => {
               {pendingPriceCount > 0 && (
                 <p style={{
                 
+
+                  color: '#9a3412',
+                  background: '#fff0e5',
+                  padding: 12,
+                  borderRadius: 10,
+                  marginTop: 10,
+                  lineHeight: 1.8
+                }}>
+                  يوجد {pendingPriceCount.toLocaleString('ar-EG')} قطعة من
+                  المنتجات الغذائية بانتظار تحديد السعر. الإجمالي النهائي
+                  غير محسوب حتى يتم تحديد أسعارها.
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  window.history.pushState({}, '', '/checkout');
+                  setCurrentPath('/checkout');
+                  setShowCart(false);
+                }}
+                style={{
+                  width: '100%',
+                  padding: 14,
+                  marginTop: 18,
+                  background: '#14532d',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 10,
+                  cursor: 'pointer',
+                  fontWeight: 'bold'
+                }}
+              >
+                استكمال بيانات الطلب
+              </button>
+              <p style={{
+                color: '#777',
+                fontSize: 12,
+                marginTop: 8
+              }}>
+                هذه سلة تجريبية داخل الموقع، ولم يتم تفعيل الدفع أو الطلب
+                الفعلي بعد.
+              </p>
+            </>
+          )}
+        </section>
+      )}
+      <button
+        type="button"
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        style={{
+          position: 'fixed',
+          bottom: 20,
+          right: 15,
+          zIndex: 9999,
+          width: 48,
+          height: 48,
+          borderRadius: '50%',
+          border: 'none',
+          background: '#f97316',
+          color: 'white',
+          fontSize: 26,
+          fontWeight: 'bold',
+          cursor: 'pointer',
+          boxShadow: '0 3px 10px #0003'
+        }}
+        aria-label="لأعلى"
+      >
+        ↑
+      </button>
+      <section className="benefits">
+        <div className="benefit-item">
+          <Truck size={25} />
+          <div>
+            <h3>توصيل سهل</h3>
+            <p>إلى عنوانك</p>
+          </div>
+        </div>
+        <div className="benefit-item">
+          <ShieldCheck size={25} />
+          <div>
+            <h3>تسوق بثقة</h3>
+            <p>تجربة آمنة</p>
+          </div>
+        </div>
+        <div className="benefit-item">
+          <Headset size={25} />
+          <div>
+            <h3>خدمة العملاء</h3>
+            <p>دعم ومساعدة</p>
+          </div>
+        </div>
+      </section>
+      <footer>
+        <h3>TAVILA | تافيلا</h3>
+        <p>كل احتياجاتك في مكان واحد</p>
+        <p>© جميع الحقوق محفوظة لـ TAVILA</p>
+      </footer>
+    </div>
+  );
+}

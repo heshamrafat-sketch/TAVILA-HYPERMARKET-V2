@@ -199,3 +199,55 @@ export function formatTranslation(
     String(values[name] ?? '')
   );
 }
+
+/**
+ * أسماء الأقسام المعروضة للمستخدم.
+ * المفاتيح هي الأسماء الأصلية في الكتالوج؛ لا نغيّر بيانات المنتجات.
+ */
+export const categoryTranslations: Record<string, { ar: string; en: string }> = {
+  'الخضروات والفاكهة': { ar: 'الخضروات والفاكهة', en: 'Fruit & Vegetables' },
+  'اللحوم والدواجن': { ar: 'اللحوم والدواجن', en: 'Meat & Poultry' },
+  'الأسماك والمأكولات البحرية': { ar: 'الأسماك والمأكولات البحرية', en: 'Fish & Seafood' },
+  'الألبان والجبن': { ar: 'الألبان والجبن', en: 'Dairy & Cheese' },
+  'البقالة والحبوب': { ar: 'البقالة والحبوب', en: 'Groceries & Grains' },
+  'المشروبات والعصائر': { ar: 'المشروبات والعصائر', en: 'Drinks & Juices' },
+  'المجمدات': { ar: 'المجمدات', en: 'Frozen Foods' },
+  'المخبوزات والمعجنات': { ar: 'المخبوزات والمعجنات', en: 'Bakery & Pastries' },
+  'الحلويات والآيس كريم': { ar: 'الحلويات والآيس كريم', en: 'Sweets & Ice Cream' },
+  'المطاعم والوجبات الجاهزة': { ar: 'المطاعم والوجبات الجاهزة', en: 'Restaurants & Ready Meals' },
+  'البيتزا والفطائر': { ar: 'البيتزا والفطائر', en: 'Pizza & Pies' },
+  'الكافيهات والمشروبات الساخنة': { ar: 'الكافيهات والمشروبات الساخنة', en: 'Cafes & Hot Drinks' },
+  'المنظفات والمنزل': { ar: 'المنظفات والمنزل', en: 'Cleaning & Home Care' },
+  'العناية الشخصية': { ar: 'العناية الشخصية', en: 'Personal Care' },
+  'مستحضرات التجميل والعناية بالبشرة': { ar: 'مستحضرات التجميل والعناية بالبشرة', en: 'Beauty & Skin Care' },
+  'مستلزمات الأطفال والرضع': { ar: 'مستلزمات الأطفال والرضع', en: 'Baby & Kids Supplies' },
+  'مستلزمات الحيوانات الأليفة': { ar: 'مستلزمات الحيوانات الأليفة', en: 'Pet Supplies' },
+  'الأدوات المكتبية والمدرسية': { ar: 'الأدوات المكتبية والمدرسية', en: 'Office & School Supplies' },
+  'الكتب والقرطاسية': { ar: 'الكتب والقرطاسية', en: 'Books & Stationery' },
+  'الملابس والأحذية والحقائب': { ar: 'الملابس والأحذية والحقائب', en: 'Clothing, Shoes & Bags' },
+  'الإكسسوارات والهدايا': { ar: 'الإكسسوارات والهدايا', en: 'Accessories & Gifts' },
+  'الألعاب والترفيه': { ar: 'الألعاب والترفيه', en: 'Toys & Entertainment' },
+  'الأدوات المنزلية والمطبخ': { ar: 'الأدوات المنزلية والمطبخ', en: 'Home & Kitchen' },
+  'الأثاث والمفروشات والديكور': { ar: 'الأثاث والمفروشات والديكور', en: 'Furniture & Home Decor' },
+  'الأجهزة المنزلية والإلكترونيات': { ar: 'الأجهزة المنزلية والإلكترونيات', en: 'Home Appliances & Electronics' },
+  'الموبايلات والإكسسوارات': { ar: 'الموبايلات والإكسسوارات', en: 'Mobile Phones & Accessories' },
+  'العدد والأدوات ومستلزمات الصيانة': { ar: 'العدد والأدوات ومستلزمات الصيانة', en: 'Tools & Maintenance Supplies' },
+  'مستلزمات السيارات': { ar: 'مستلزمات السيارات', en: 'Automotive Supplies' },
+  'الزهور والنباتات': { ar: 'الزهور والنباتات', en: 'Flowers & Plants' },
+  'مستلزمات المطاعم والفنادق': { ar: 'مستلزمات المطاعم والفنادق', en: 'Restaurant & Hotel Supplies' },
+  'مستلزمات السوبر ماركت والتجار': { ar: 'مستلزمات السوبر ماركت والتجار', en: 'Supermarket & Retailer Supplies' },
+  'منتجات المصانع والموردين': { ar: 'منتجات المصانع والموردين', en: 'Manufacturers & Suppliers' }
+};
+
+export function translateCategory(language: Language, name: string): string {
+  return categoryTranslations[name]?.[language] ?? name;
+}
+
+export function formatMoney(language: Language, value: number | null): string {
+  if (value === null) {
+    return language === 'ar' ? 'السعر غير محدد' : 'Price not specified';
+  }
+
+  const formatted = value.toLocaleString(language === 'ar' ? 'ar-EG' : 'en-US');
+  return language === 'ar' ? `${formatted} جنيه` : `EGP ${formatted}`;
+}

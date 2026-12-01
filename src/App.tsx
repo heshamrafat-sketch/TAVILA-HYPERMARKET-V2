@@ -538,7 +538,11 @@ useEffect(() => {
 
   if (currentPath === '/checkout') {
     return (
-      <div className="app" dir="rtl">
+      <div
+  className="app"
+  dir={language === 'ar' ? 'rtl' : 'ltr'}
+  lang={language}
+>
         <Checkout
           items={cartItems.map(item => ({
             id: item.id,

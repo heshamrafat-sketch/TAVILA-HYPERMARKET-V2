@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ShoppingCart, User, ArrowLeft, Sparkles, Search,
@@ -109,7 +108,7 @@ const normalizeText = (value: string): string =>
 
 const existingProductKeys = new Set(
   detailedProducts.map(item =>
-    `${item.category}|${normalizeText(item.subcategory)}|${normalizeText(item.name)}`
+    \`\${item.category}|\${normalizeText(item.subcategory)}|\${normalizeText(item.name)}\`
   )
 );
 
@@ -119,14 +118,14 @@ const additionalCatalogProducts: StoreProduct[] = catalog.flatMap(
       subcategory.products
         .map((productName, productIndex) => {
           const key =
-            `${category.name}|${normalizeText(subcategory.name)}|${normalizeText(productName)}`;
+            \`\${category.name}|\${normalizeText(subcategory.name)}|\${normalizeText(productName)}\`;
 
           if (existingProductKeys.has(key)) return null;
 
           existingProductKeys.add(key);
 
           return {
-            id: `catalog-${categoryIndex}-${subcategoryIndex}-${productIndex}`,
+            id: \`catalog-\${categoryIndex}-\${subcategoryIndex}-\${productIndex}\`,
             name: productName,
             description: 'صنف من كتالوج تافيلا',
             price: null,
@@ -159,7 +158,7 @@ const productImageRules: Array<{ keywords: string[]; image: string }> = [
   { keywords: ['حلويات','شوكولاتة','بسكويت','كيك','آيس كريم'], image: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=85' },
   { keywords: ['قهوة','بن','شاي','نسكافيه'], image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=85' },
   { keywords: ['منظف','منظفات','مطهر','مسحوق','صابون','مناديل'], image: 'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['شامبو','عناية','كريم','غسول','مكياج','عطر'], image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=85' },
+  { keywords: ['شامبو','عناية','كريم','غسول','مكياج','عطر'], image: 'https://images.unsplash.com/photo-1596462502278-27bfdc40348?auto=format&fit=crop&w=700&q=85' },
   { keywords: ['قطط','كلاب','حيوانات'], image: 'https://images.unsplash.com/photo-1450778869180-41d0601e046e?auto=format&fit=crop&w=700&q=85' },
   { keywords: ['قلم','كراسة','كشكول','ورق','دفتر','كتاب'], image: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=700&q=85' },
   { keywords: ['ملابس','قميص','تيشيرت','بنطلون','حذاء','شنطة'], image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85' },
@@ -172,6 +171,7 @@ const productImageRules: Array<{ keywords: string[]; image: string }> = [
   { keywords: ['سيارة','سيارات','زيت محرك','إطارات'], image: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=700&q=85' },
   { keywords: ['ورد','زهور','نبات'], image: 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=85' }
 ];
+
 const categoryImageFallback = (category: string): string => {
   const c = category || '';
   if (/سمك|بحر/.test(c)) return 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=700&q=85';
@@ -183,12 +183,14 @@ const categoryImageFallback = (category: string): string => {
   if (/مشروبات|عصائر/.test(c)) return 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=700&q=85';
   return 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85';
 };
+
 const resolveProductImage = (item: StoreProduct): string => {
   if (item.image) return item.image;
-  const text = `${item.name} ${item.subcategory} ${item.category}`;
+  const text = \`\${item.name} \${item.subcategory} \${item.category}\`;
   const match = productImageRules.find(rule => rule.keywords.some(word => text.includes(word)));
   return match?.image || categoryImageFallback(item.category);
 };
+
 const products: StoreProduct[] = [
   ...detailedProducts,
   ...additionalCatalogProducts
@@ -197,7 +199,7 @@ const products: StoreProduct[] = [
 const money = (value: number | null): string =>
   value === null
     ? 'السعر غير محدد'
-    : `${value.toLocaleString('ar-EG')} جنيه`;
+    : \`\${value.toLocaleString('ar-EG')} جنيه\`;
 
 /*
  * تحديد الغذاء والمشروبات من اسم القسم نفسه، وليس من كلمات عامة
@@ -478,7 +480,8 @@ const cartSectionRef = useRef<HTMLElement | null>(null);
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
-  }, []);
+
+     }, []);
 
   useEffect(() => {
     localStorage.setItem('tavila-cart', JSON.stringify(cart));
@@ -500,7 +503,7 @@ useEffect(() => {
       ...old,
       [id]: (old[id] || 0) + 1
     }));
-      
+
 
     setShowCart(true);
   };
@@ -578,358 +581,32 @@ useEffect(() => {
 >
       <header className="header">
         <div className="logo">
-          <img
-            src="/IMG_٢٠٢٦١١٢٩_٠٧١٧٥٨.png"
-            alt="TAVILA"
-            className="logo-image"
-          />
-          <div>
+          <img src="/IMG_٢٠٢٦١١٢٩_٠٧١٧٥٨.png" alt="TAVILA" className="logo-image" />
+          <div className="logo-copy">
             <h1>TAVILA</h1>
-          <p>{language === 'ar' ? 'تافيلا - كل احتياجاتك في مكان واحد' : 'TAVILA - Everything you need in one place'}</p>
+            <p>{language === 'ar' ? 'تافيلا - كل احتياجاتك في مكان واحد' : 'TAVILA - Everything you need in one place'}</p>
           </div>
         </div>
-<CustomerLocation />
-        
-<button
-  type="button"
-  onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
-  aria-label={language === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
-  style={{
-    padding: '5px 7px',
-    minWidth: 34,
-    height: 28,
-    border: '1px solid #ddd',
-    borderRadius: 7,
-    background: '#fff',
-    cursor: 'pointer',
-    fontSize: 11,
-    lineHeight: 1,
-    fontWeight: 'bold',
-    flexShrink: 0
-  }}
->
-<button
-  type="button"
-  aria-label={`سلة المشتريات - ${cartCount} منتجات`}
-  onClick={() => setShowCart(!showCart)}
-  style={{
-    position: 'fixed',
-    top: 20,
-    left: 12,
-    zIndex: 10000,
-    width: 48,
-    height: 48,
-    display: 'grid',
-    placeItems: 'center',
-    border: 'none',
-    borderRadius: 14,
-    background: '#fff7ed',
-    color: '#c2410c',
-    boxShadow: '0 4px 12px #0003',
-    cursor: 'pointer'
-  }}
->
-  <ShoppingCart size={25} />
-  {cartCount > 0 && (
-    <span style={{
-      position: 'absolute',
-      top: -5,
-      right: -5,
-      minWidth: 19,
-      height: 19,
-      padding: '0 4px',
-      borderRadius: 20,
-      background: '#f97316',
-      color: '#fff',
-      fontSize: 11,
-      fontWeight: 'bold',
-      display: 'grid',
-      placeItems: 'center'
-    }}>
-      {cartCount}
-    </span>
-  )}
-</button>
-
-    
-<button
-  aria-label="حسابي والتسجيل"
-  title="حسابي والتسجيل"
-  style={{
-    position: 'fixed',
-
-      <header className="header">
-        <div className="logo">
-          <img
-            src="/IMG_٢٠٢٦١١٢٩_٠٧١٧٥٨.png"
-            alt="TAVILA"
-            className="logo-image"
-          />
-          <div>
-            <h1>TAVILA</h1>
-            <p>
-              {language === 'ar'
-                ? 'تافيلا - كل احتياجاتك في مكان واحد'
-                : 'TAVILA - Everything you need in one place'}
-            </p>
-          </div>
-        </div>
-
         <CustomerLocation />
-
-        {/* Language toggle */}
-        <button
-          type="button"
-          onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
-          aria-label={
-            language === 'ar'
-              ? 'Switch to English'
-              : 'التبديل إلى العربية'
-          }
-          style={{
-            padding: '5px 7px',
-            minWidth: 38,
-            height: 32,
-            border: '1px solid #ddd',
-            borderRadius: 7,
-            background: '#fff',
-            color: '#0F5132',
-            cursor: 'pointer',
-            fontSize: 12,
-            fontWeight: 'bold',
-            flexShrink: 0
-          }}
-        >
-          {language === 'ar' ? 'EN' : 'ع'}
-        </button>
-
-        {/* Shopping cart */}
-        <button
-          type="button"
-          aria-label={`سلة المشتريات - ${cartCount} منتجات`}
-          onClick={() => setShowCart(!showCart)}
-          style={{
-            position: 'fixed',
-            top: 20,
-            left: 12,
-            zIndex: 10000,
-            width: 48,
-            height: 48,
-            display: 'grid',
-            placeItems: 'center',
-            border: '1px solid #eee',
-            borderRadius: 14,
-            background: '#fff',
-            color: '#c2410c',
-            boxShadow: '0 4px 12px #0003',
-            cursor: 'pointer'
-          }}
-          
-      <header className="header">
-        <div className="logo">
-          <img
-            src="/IMG_٢٠٢٦١١٢٩_٠٧١٧٥٨.png"
-            alt="TAVILA"
-            className="logo-image"
-          />
-          <div>
-            <h1>TAVILA</h1>
-            <p>
-              {language === 'ar'
-                ? 'تافيلا - كل احتياجاتك في مكان واحد'
-                : 'TAVILA - Everything you need in one place'}
-            </p>
-          </div>
+        <div className="header-actions">
+          <button type="button" className="header-language"
+            onClick={() => setLanguage(current => current === 'ar' ? 'en' : 'ar')}
+            aria-label={language === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}>
+            {language === 'ar' ? 'EN' : 'ع'}
+          </button>
+          <button type="button" className="header-icon-button"
+            aria-label={language === 'ar' ? `سلة المشتريات - ${cartCount} منتجات` : `Shopping cart - ${cartCount} items`}
+            onClick={() => setShowCart(current => !current)}>
+            <ShoppingCart size={22} />
+            {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
+          </button>
+          <button type="button" className="header-icon-button"
+            aria-label={language === 'ar' ? 'حسابي والتسجيل' : 'My account'}
+            title={language === 'ar' ? 'حسابي والتسجيل' : 'My account'}>
+            <User size={22} />
+          </button>
         </div>
-
-        <CustomerLocation />
-
-        {/* Language toggle */}
-        <button
-          type="button"
-          onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
-          aria-label={
-            language === 'ar'
-              ? 'Switch to English'
-              : 'التبديل إلى العربية'
-          }
-          style={{
-            padding: '5px 7px',
-            minWidth: 38,
-            height: 32,
-            border: '1px solid #ddd',
-            borderRadius: 7,
-            background: '#fff',
-            color: '#0F5132',
-            cursor: 'pointer',
-            fontSize: 12,
-            fontWeight: 'bold',
-            flexShrink: 0
-          }}
-        >
-          {language === 'ar' ? 'EN' : 'ع'}
-        </button>
-
-        {/* Shopping cart */}
-        <button
-          type="button"
-          aria-label={`سلة المشتريات - ${cartCount} منتجات`}
-          onClick={() => setShowCart(!showCart)}
-          style={{
-            position: 'fixed',
-            top: 20,
-            left: 12,
-            zIndex: 10000,
-            width: 48,
-            height: 48,
-            display: 'grid',
-            placeItems: 'center',
-            border: '1px solid #eee',
-            borderRadius: 14,
-            background: '#fff',
-            color: '#c2410c',
-            boxShadow: '0 4px 12px #0003',
-            cursor: 'pointer'
-          }}
-        >
-          <ShoppingCart size={25} />
-
-          {cartCount > 0 && (
-            <span
-              style={{
-                position: 'absolute',
-                top: -5,
-                right: -5,
-                minWidth: 19,
-                height: 19,
-                padding: '0 4px',
-                borderRadius: 20,
-                background: '#f97316',
-                color: '#fff',
-                fontSize: 11,
-                fontWeight: 'bold',
-                display: 'grid',
-                placeItems: 'center'
-              }}
-            >
-              {cartCount}
-            </span>
-          )}
-        </button>
-
-        {/* Account icon */}
-        <button
-
-      <header className="header">
-        <div className="logo">
-          <img
-            src="/IMG_٢٠٢٦١١٢٩_٠٧١٧٥٨.png"
-            alt="TAVILA"
-            className="logo-image"
-          />
-          <div>
-            <h1>TAVILA</h1>
-            <p>
-              {language === 'ar'
-                ? 'تافيلا - كل احتياجاتك في مكان واحد'
-                : 'TAVILA - Everything you need in one place'}
-            </p>
-          </div>
-        </div>
-
-        <CustomerLocation />
-
-        <button
-          type="button"
-          onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
-          aria-label={language === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
-          style={{
-            padding: '5px 7px',
-            minWidth: 38,
-            height: 32,
-            border: '1px solid #ddd',
-            borderRadius: 7,
-            background: '#fff',
-            color: '#0F5132',
-            cursor: 'pointer',
-            fontSize: 12,
-            fontWeight: 'bold',
-            flexShrink: 0
-          }}
-        >
-          {language === 'ar' ? 'EN' : 'ع'}
-        </button>
-
-        <button
-          type="button"
-          aria-label={`سلة المشتريات - ${cartCount} منتجات`}
-          onClick={() => setShowCart(!showCart)}
-          style={{
-            position: 'fixed',
-            top: 20,
-            left: 12,
-            zIndex: 10000,
-            width: 48,
-            height: 48,
-            display: 'grid',
-            placeItems: 'center',
-            border: '1px solid #eee',
-            borderRadius: 14,
-            background: '#fff',
-            color: '#c2410c',
-            boxShadow: '0 4px 12px #0003',
-            cursor: 'pointer'
-          }}
-        >
-          <ShoppingCart size={25} />
-          {cartCount > 0 && (
-            <span
-              style={{
-                position: 'absolute',
-                top: -5,
-                right: -5,
-                minWidth: 19,
-                height: 19,
-                padding: '0 4px',
-                borderRadius: 20,
-                background: '#f97316',
-                color: '#fff',
-                fontSize: 11,
-                fontWeight: 'bold',
-                display: 'grid',
-                placeItems: 'center'
-              }}
-            >
-              {cartCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          aria-label="حسابي والتسجيل"
-          title="حسابي والتسجيل"
-          style={{
-            position: 'fixed',
-            top: 76,
-            left: 12,
-            zIndex: 10000,
-            width: 48,
-            height: 48,
-            display: 'grid',
-            placeItems: 'center',
-            border: '1px solid #eee',
-            borderRadius: 14,
-            background: '#fff',
-            color: '#c2410c',
-            boxShadow: '0 4px 12px #0003',
-            cursor: 'pointer'
-          }}
-        >
-          <User size={23} />
-        </button>
       </header>
-
 
       {showSearchIcon && (
   <button
@@ -1039,7 +716,7 @@ useEffect(() => {
          <p>
   {language === 'ar'
     ? 'تسوق احتياجاتك اليومية والتجارية من مكان واحد'
-    : 'Shop for all your daily and business needs in one place'}
+    : 'Shop for all your daily and business needs in one place'
 </p>
 </div>
 
@@ -1330,7 +1007,7 @@ useEffect(() => {
           )}
         </div>
 
-        
+
 <div className="product-grid">
 
           {filteredProducts.map(item => {
@@ -1524,7 +1201,7 @@ useEffect(() => {
               <ProductPrice item={selectedProduct} />
             </div>
 
-            <p style={{ color: '#777', fontSize: 12, marginTop: 8 }}>
+                        <p style={{ color: '#777', fontSize: 12, marginTop: 8 }}>
               {selectedProduct.availability === 'out_of_stock'
   ? (language === 'ar' ? 'غير متاح حاليًا' : 'Currently unavailable')
   : isFoodOrDrink(selectedProduct)
@@ -1558,10 +1235,10 @@ useEffect(() => {
               }}
             >
               {canAddToCart(selectedProduct)
-      
+
   ? (language === 'ar' ? 'أضف للسلة' : 'Add to Cart')
   : (language === 'ar' ? 'غير متاح حاليًا' : 'Currently unavailable')}
-              
+
             </button>
           </div>
         </div>
@@ -1658,7 +1335,6 @@ useEffect(() => {
 
               {pendingPriceCount > 0 && (
                 <p style={{
-                
 
                   color: '#9a3412',
                   background: '#fff0e5',

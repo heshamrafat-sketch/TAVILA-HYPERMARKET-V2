@@ -10,6 +10,8 @@ type NearbyStoresProps = {
   language: 'ar' | 'en';
 };
 
+const LOCATION_UPDATED_EVENT = 'tavila-location-updated';
+
 export default function NearbyStores({
   language
 }: NearbyStoresProps) {
@@ -47,10 +49,26 @@ export default function NearbyStores({
       }
     };
 
+    // التحميل الأول عند ظهور قسم المتاجر.
     void loadStores();
+
+    // إعادة التحميل فور حفظ العميل لموقع جديد.
+    const handleLocationUpdated = () => {
+      void loadStores();
+    };
+
+    window.addEventListener(
+      LOCATION_UPDATED_EVENT,
+      handleLocationUpdated
+    );
 
     return () => {
       isMounted = false;
+
+      window.removeEventListener(
+        LOCATION_UPDATED_EVENT,
+        handleLocationUpdated
+      );
     };
   }, [isArabic]);
 

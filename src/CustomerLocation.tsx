@@ -10,6 +10,7 @@ type SavedCustomerLocation = {
 };
 
 const STORAGE_KEY = 'tavila-customer-location';
+const LOCATION_UPDATED_EVENT = 'tavila-location-updated';
 
 export default function CustomerLocation() {
   const [savedLocation, setSavedLocation] =
@@ -105,6 +106,9 @@ export default function CustomerLocation() {
     } catch {
       setMessage(t.storageError);
     }
+
+    // إشعار قسم المتاجر بتغيير موقع العميل لإعادة تحميل النتائج.
+    window.dispatchEvent(new Event(LOCATION_UPDATED_EVENT));
 
     setIsOpen(false);
   };

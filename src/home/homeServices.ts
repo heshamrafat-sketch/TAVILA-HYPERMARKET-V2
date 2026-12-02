@@ -1,93 +1,92 @@
-
 import { supabase } from '../lib/supabase';
-
-import type {
-  HomeStore,
-  HomeProduct,
+import {
+  fallbackStores,
+  fallbackCategories,
+  fallbackProducts,
+  type HomeStore,
+  type HomeCategory,
+  type HomeProduct
 } from './homeData';
 
-export interface HomeDataResult {
-  stores: HomeStore[];
-  products: HomeProduct[];
+type QueryResult<T> = { data: T[]; error: string | null; usedFallback: boolean };
+
+function imageUrl(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  if (/^https?:\/\//i.test(value)) return value;
+  const { data } = supabase.storage.from('product-images').getPublicUrl(value);
+  return data.publicUrl || null;
 }
 
-export async function getHomeStores(): Promise<HomeStore[]> {
-  const { data, error } = await supabase
-    .from('merchant_stores')
-    .select(`
-      id,
-      store_name,
-      latitude,
-      longitude,
-      is_approved,
-      is_open
-    `)
-    .eq('is_approved', true)
-    .eq('is_open', true)
-    .order('created_at', { ascending: false })
-    .limit(20);
+export async function getHomeStores(): Promise<QueryResult<HomeStore>> {
+  const result = await supabase.from('stores')
+    .select('id,name,name_ar,name_en,distance_km,image_url')
+    .eq('is_active', true)
+    .limit(8);
 
-  if (error) {
-    console.error('TAVILA stores loading error:', error);
-    return [];
+  if (result.error || !result.data?.length) {
+    return { data: fallbackStores, error: result.error?.message ?? null, usedFallback: true };
   }
 
-  return (data || []).map((store) => ({
-    id: store.id,
-    name_ar: store.store_name || '',
-    name_en: store.store_name || '',
-    image_url: '',
-    is_active: Boolean(store.is_approved && store.is_open),
+  const data = result.data.map((row: any) => ({
+    id: String(row.id),
+    name: row.name ?? row.name_ar ?? row.name_en ?? '',
+    name_ar: row.name_ar ?? row.name ?? '',
+    name_en: row.name_en ?? row.name ?? '',
+    distance_km: Number(row.distance_km ?? 0),
+    image_url: imageUrl(row.image_url)
   }));
+  return { data, error: null, usedFallback: false };
 }
 
-export async function getHomeProducts(): Promise<HomeProduct[]> {
-  const { data, error } = await supabase
-    .from('products')
-    .select(`
-      id,
-      name,
-      category,
-      image_url,
-      price,
-      stock_quantity,
-      is_available,
-      is_approved
-    `)
-    .eq('is_approved', true)
-    .eq('is_available', true)
-    .gt('stock_quantity', 0)
-    .order('created_at', { ascending: false })
-    .limit(30);
+export async function getHomeCategories(): Promise<QueryResult<HomeCategory>> {
+  const result = await supabase.from('categories')
+    .select('id,name,name_ar,name_en,image_url,slug,sort_order,is_active')
+    .eq('is_active', true)
+    .order('sort_order', { ascending: true })
+    .limit(100);
 
-  if (error) {
-    console.error('TAVILA products loading error:', error);
-    return [];
+  if (result.error || !result.data?.length) {
+    return { data: fallbackCategories, error: result.error?.message ?? null, usedFallback: true };
   }
 
-  return (data || []).map((product) => ({
-    id: product.id,
-    name_ar: product.name || '',
-    name_en: product.name || '',
-    image_url: product.image_url || '',
-    price: product.price === null
-      ? null
-      : Number(product.price),
-    category_id: product.category || '',
-    availability: product.price === null
-      ? 'price_pending'
-      : 'available',
+  const data = result.data.map((row: any) => ({
+    id: String(row.id),
+    name: row.name ?? row.name_ar ?? row.name_en ?? '',
+    name_ar: row.name_ar ?? row.name ?? '',
+    name_en: row.name_en ?? row.name ?? '',
+    image_url: imageUrl(row.image_url),
+    slug: row.slug ?? String(row.id),
+    sort_order: Number(row.sort_order ?? 0)
   }));
+  return { data, error: null, usedFallback: false };
 }
 
-export async function getHomeData(): Promise<HomeDataResult> {
-  const [stores, products] = await Promise.all([
-    getHomeStores(),
-    getHomeProducts(),
-  ]);
+export async function getHomeProducts(): Promise<QueryResult<HomeProduct>> {
+  const result = await supabase.from('products')
+    .select('id,name,name_ar,name_en,price,image_url,category_id,status,featured,is_active')
+    .eq('is_active', true)
+    .limit(100);
 
+  if (result.error || !result.data?.length) {
+    return { data: fallbackProducts, error: result.error?.message ?? null, usedFallback: true };
+  }
+
+  const mapped = result.data.map((row: any) => ({
+    id: String(row.id),
+    name: row.name ?? row.name_ar ?? row.name_en ?? '',
+    name_ar: row.name_ar ?? row.name ?? '',
+    name_en: row.name_en ?? row.name ?? '',
+    price: row.price === null || row.price === undefined ? null : Number(row.price),
+    image_url: imageUrl(row.image_url),
+    category_id: row.category_id ? String(row.category_id) : null,
+    status: row.status ?? 'available',
+    featured: Boolean(row.featured)
+  }));
+
+  const featured = mapped.filter((product: HomeProduct) => product.featured);
   return {
-    stores,
-    products,
+    data: (featured.length ? featured : mapped).slice(0, 12),
+    error: null,
+    usedFallback: false
   };
 }

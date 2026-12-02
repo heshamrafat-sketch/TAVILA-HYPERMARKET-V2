@@ -9,6 +9,7 @@ import GlobalProductSearch from './GlobalProductSearch';
 import { catalog } from './catalog';
 import { products as catalogProducts } from './products';
 import CustomerLocation from './CustomerLocation';
+import NearbyStores from './components/NearbyStores';
 import Checkout from './Checkout';
 
 type Category = {
@@ -755,7 +756,9 @@ useEffect(() => {
           </button>
         </div>
       </section>
-
+{currentPath !== '/products' && !selectedCategory && (
+  <NearbyStores language={language} />
+)}
             <section className="search-section" style={{ display: currentPath === '/products' ? 'none' : undefined }}>
     <h2>{language === 'ar' ? 'ابحث عن أي منتج في تافيلا' : 'Search for any product at TAVILA'}</h2>
 

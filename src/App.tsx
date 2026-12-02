@@ -724,6 +724,73 @@ useEffect(() => {
             boxShadow: '0 4px 12px #0003',
             cursor: 'pointer'
           }}
+          
+      <header className="header">
+        <div className="logo">
+          <img
+            src="/IMG_٢٠٢٦١١٢٩_٠٧١٧٥٨.png"
+            alt="TAVILA"
+            className="logo-image"
+          />
+          <div>
+            <h1>TAVILA</h1>
+            <p>
+              {language === 'ar'
+                ? 'تافيلا - كل احتياجاتك في مكان واحد'
+                : 'TAVILA - Everything you need in one place'}
+            </p>
+          </div>
+        </div>
+
+        <CustomerLocation />
+
+        {/* Language toggle */}
+        <button
+          type="button"
+          onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
+          aria-label={
+            language === 'ar'
+              ? 'Switch to English'
+              : 'التبديل إلى العربية'
+          }
+          style={{
+            padding: '5px 7px',
+            minWidth: 38,
+            height: 32,
+            border: '1px solid #ddd',
+            borderRadius: 7,
+            background: '#fff',
+            color: '#0F5132',
+            cursor: 'pointer',
+            fontSize: 12,
+            fontWeight: 'bold',
+            flexShrink: 0
+          }}
+        >
+          {language === 'ar' ? 'EN' : 'ع'}
+        </button>
+
+        {/* Shopping cart */}
+        <button
+          type="button"
+          aria-label={`سلة المشتريات - ${cartCount} منتجات`}
+          onClick={() => setShowCart(!showCart)}
+          style={{
+            position: 'fixed',
+            top: 20,
+            left: 12,
+            zIndex: 10000,
+            width: 48,
+            height: 48,
+            display: 'grid',
+            placeItems: 'center',
+            border: '1px solid #eee',
+            borderRadius: 14,
+            background: '#fff',
+            color: '#c2410c',
+            boxShadow: '0 4px 12px #0003',
+            cursor: 'pointer'
+          }}
         >
           <ShoppingCart size={25} />
 
@@ -774,8 +841,6 @@ useEffect(() => {
         >
           <User size={23} />
         </button>
-      </header>
-
       </header>
 
       {showSearchIcon && (

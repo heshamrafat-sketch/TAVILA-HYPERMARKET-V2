@@ -163,6 +163,7 @@ const SUPER_ADMIN_OWNER_PHONES = ['01272007394', '01224966506', '01096549960'];
 const SUPER_ADMIN_DEFAULT_PIN = 'TAVILA-GM-2026';
 const SUPER_ADMIN_DEFAULT_GOOGLE_CODE = 'G-774920';
 
+// مسارات الصور المحلية المعتمدة والموثوقة
 const LOGO_IMAGE = '/1000251233.png';
 const TAVILA_HEADER_BADGE_IMAGE = '/1000252654_2.png';
 const TAVILA_LOGO_BAG = '/1000252654.png';
@@ -170,6 +171,30 @@ const TAVILA_LOGO_BANNER = '/1000251233_2.png';
 const HERO_IMAGE = '/file_000000007f1c81f49c9c06c7c3d3cf9b.png?v=3';
 const SPLASH_IMAGE = '/1000252655.png';
 const CLEAN_REFERENCE_IMAGE = '/1000251233_2.png';
+const FROZEN_PRODUCT_IMAGE = '/1795931586770.jpg';
+
+const TRUSTED_LOCAL_ASSETS = new Set([
+  LOGO_IMAGE,
+  TAVILA_HEADER_BADGE_IMAGE,
+  TAVILA_LOGO_BAG,
+  TAVILA_LOGO_BANNER,
+  HERO_IMAGE,
+  SPLASH_IMAGE,
+  CLEAN_REFERENCE_IMAGE,
+  FROZEN_PRODUCT_IMAGE
+]);
+
+const resolveSafeImage = (src: string | null | undefined, fallback: string = TAVILA_LOGO_BAG): string => {
+  if (!src || !src.trim()) return fallback;
+  const trimmed = src.trim();
+  if (trimmed.startsWith('data:image/') || trimmed.startsWith('blob:')) {
+    return trimmed;
+  }
+  if (TRUSTED_LOCAL_ASSETS.has(trimmed) || trimmed.startsWith('/')) {
+    return trimmed;
+  }
+  return fallback;
+};
 
 const INITIAL_HIDDEN_INSTAPAY = '01224966506';
 const INITIAL_HIDDEN_WALLET = '01096549960';
@@ -294,7 +319,7 @@ const initialMerchantDrafts: MerchantProductDraft[] = [
     stockCount: '45',
     category: 'المجمدات',
     subcategory: 'دواجن مجمدة',
-    imageUrl: '/1795931586770.jpg',
+    imageUrl: FROZEN_PRODUCT_IMAGE,
     approvalStatus: 'pending_approval',
     soldLog: {
       saleId: 'SL-901',
@@ -415,7 +440,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 75,
     category: 'المأكولات المحلية',
     subcategory: 'برجر وسجق وكبدة',
-    image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'مأكولات تافيلا المحلية',
     variant: 'لحم بلدي مشوي',
     packSize: 'وجبة طازجة',
@@ -428,7 +453,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 70,
     category: 'المأكولات المحلية',
     subcategory: 'برجر وسجق وكبدة',
-    image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'مأكولات تافيلا المحلية',
     variant: 'سجق شرقي',
     packSize: 'وجبة طازجة',
@@ -441,7 +466,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 80,
     category: 'المأكولات المحلية',
     subcategory: 'برجر وسجق وكبدة',
-    image: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'مأكولات تافيلا المحلية',
     variant: 'كبدة محلية',
     packSize: 'وجبة طازجة',
@@ -454,7 +479,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 95,
     category: 'المأكولات المحلية',
     subcategory: 'التقاطيع السريعة',
-    image: 'https://images.unsplash.com/photo-1529692236671-f1f6cf9683ba?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'مأكولات تافيلا المحلية',
     variant: 'تقاطيع سريعة',
     packSize: 'صينية تقديم',
@@ -467,7 +492,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 15,
     category: 'التسالي والمقرمشات والشيبس',
     subcategory: 'الشيبس والمقرمشات',
-    image: 'https://images.unsplash.com/photo-1621447504864-d8686e12698c?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'شيبسي',
     variant: 'الجبنة المتبلة',
     packSize: 'حجم عائلي',
@@ -480,7 +505,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 15,
     category: 'التسالي والمقرمشات والشيبس',
     subcategory: 'الشيبس والمقرمشات',
-    image: 'https://images.unsplash.com/photo-1566478989037-eec170784d0b?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'شيبسي',
     variant: 'الشطة والليمون',
     packSize: 'حجم عائلي',
@@ -493,7 +518,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 20,
     category: 'التسالي والمقرمشات والشيبس',
     subcategory: 'الشيبس والمقرمشات',
-    image: 'https://images.unsplash.com/photo-1600950207944-0d63e8edbc3f?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'دوريتوس',
     variant: 'جبنة ناتشوز',
     packSize: '120 جم',
@@ -506,7 +531,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 15,
     category: 'التسالي والمقرمشات والشيبس',
     subcategory: 'الشيبس والمقرمشات',
-    image: 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'شيتوس',
     variant: 'جبنة',
     packSize: '85 جم',
@@ -519,7 +544,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 12,
     category: 'التسالي والمقرمشات والشيبس',
     subcategory: 'الشيبس والمقرمشات',
-    image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'إندومي',
     variant: 'متبل',
     packSize: '75 جم',
@@ -532,7 +557,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 35,
     category: 'التسالي والمقرمشات والشيبس',
     subcategory: 'المسليات والمكسرات واللب والسوداني',
-    image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'تسالي تافيلا',
     variant: 'محمص مملح',
     packSize: '250 جم',
@@ -545,7 +570,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 25,
     category: 'التسالي والمقرمشات والشيبس',
     subcategory: 'المسليات والمكسرات واللب والسوداني',
-    image: 'https://images.unsplash.com/photo-1567892737950-30c4db37cd89?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'تسالي تافيلا',
     variant: 'مقشر مملح',
     packSize: '200 جم',
@@ -558,7 +583,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 95,
     category: 'التسالي والمقرمشات والشيبس',
     subcategory: 'المسليات والمكسرات واللب والسوداني',
-    image: 'https://images.unsplash.com/photo-1536591375665-1e695c37be79?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'تسالي تافيلا',
     variant: 'محمصة',
     packSize: '250 جم',
@@ -571,7 +596,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 15,
     category: 'المياه الغازية',
     subcategory: 'كولا ومياه غازية داكنة',
-    image: 'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'كوكاكولا',
     variant: 'أصلي',
     packSize: '330 مل',
@@ -584,7 +609,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 42,
     category: 'المياه الغازية',
     subcategory: 'كولا ومياه غازية داكنة',
-    image: 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'كوكاكولا',
     variant: 'أصلي',
     packSize: '2.45 لتر',
@@ -597,7 +622,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 15,
     category: 'المياه الغازية',
     subcategory: 'كولا ومياه غازية داكنة',
-    image: 'https://images.unsplash.com/photo-1629203851122-3726ecdf080e?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'بيبسي',
     variant: 'كولا',
     packSize: '330 مل',
@@ -610,7 +635,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 42,
     category: 'المياه الغازية',
     subcategory: 'كولا ومياه غازية داكنة',
-    image: 'https://images.unsplash.com/photo-1581636625402-29b2a704ef13?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'بيبسي',
     variant: 'كولا',
     packSize: '2.5 لتر',
@@ -623,7 +648,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 18,
     category: 'المياه الغازية',
     subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
-    image: 'https://images.unsplash.com/photo-1544145945-f9045340c7e?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'سبيرو سباتس',
     variant: 'تفاح',
     packSize: '350 مل',
@@ -636,7 +661,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 18,
     category: 'المياه الغازية',
     subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
-    image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'سبيرو سباتس',
     variant: 'ليمون',
     packSize: '350 مل',
@@ -649,7 +674,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 15,
     category: 'المياه الغازية',
     subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
-    image: 'https://images.unsplash.com/photo-1624517452488-04869289c4ca?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'فانتا',
     variant: 'برتقال',
     packSize: '330 مل',
@@ -662,7 +687,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 15,
     category: 'المياه الغازية',
     subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
-    image: 'https://images.unsplash.com/photo-1625772299848-391b6a87d7b3?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'سبرايت',
     variant: 'ليمون',
     packSize: '330 مل',
@@ -675,7 +700,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 15,
     category: 'المياه الغازية',
     subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
-    image: 'https://images.unsplash.com/photo-1527960471264-932f39eb5846?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'سفن أب',
     variant: 'ليمون',
     packSize: '330 مل',
@@ -688,7 +713,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 16,
     category: 'المياه الغازية',
     subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
-    image: 'https://images.unsplash.com/photo-1543253687-c931c8e01867?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'شويبس / جولد',
     variant: 'تفاح / جولد',
     packSize: '300 مل',
@@ -701,7 +726,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 16,
     category: 'المياه الغازية',
     subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
-    image: 'https://images.unsplash.com/photo-1546173159-315724a31696?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'فيروز',
     variant: 'مانجو وشعير',
     packSize: '330 مل',
@@ -714,7 +739,7 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     price: 18,
     category: 'المياه الغازية',
     subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
-    image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=700&q=85',
+    image: TAVILA_LOGO_BAG,
     brand: 'فيروز / تويست / جولد / فيوري',
     variant: 'مانجو • شعير • تويست',
     packSize: '330 مل',
@@ -730,24 +755,24 @@ const mergedCatalog = [
 ];
 
 const categoryImages: Record<string, string> = {
-  'المأكولات المحلية': 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=700&q=85',
-  'الخضروات والفاكهة': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=700&q=85',
-  'اللحوم والدواجن': 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=700&q=85',
-  'الأسماك والمأكولات البحرية': 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=700&q=85',
-  'الألبان والجبن': 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=700&q=85',
-  'البقالة والحبوب': 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85',
-  'المشروبات والعصائر': 'https://images.unsplash.com/photo-1544145945-f9045340c7e?auto=format&fit=crop&w=700&q=85',
-  'المجمدات': '/1795931586770.jpg',
-  'المخبوزات والمعجنات': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85',
-  'الحلويات والآيس كريم': 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=85',
-  'المطاعم والوجبات الجاهزة': 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=700&q=85',
-  'البيتزا والفطائر': 'https://images.unsplash.com/photo-1579751626657-72bc17010498?auto=format&fit=crop&w=700&q=85',
-  'الكافيهات والمشروبات الساخنة': 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=85',
-  'المنظفات والمنزل': 'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85',
-  'العناية الشخصية': 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=700&q=85',
-  'مستحضرات التجميل والعناية بالبشرة': 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=85',
-  'التسالي والمقرمشات والشيبس': 'https://images.unsplash.com/photo-1621447504864-d8686e12698c?auto=format&fit=crop&w=700&q=85',
-  'المياه الغازية': 'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=700&q=85'
+  'المأكولات المحلية': TAVILA_LOGO_BAG,
+  'الخضروات والفاكهة': TAVILA_LOGO_BAG,
+  'اللحوم والدواجن': FROZEN_PRODUCT_IMAGE,
+  'الأسماك والمأكولات البحرية': TAVILA_LOGO_BAG,
+  'الألبان والجبن': TAVILA_LOGO_BAG,
+  'البقالة والحبوب': TAVILA_LOGO_BAG,
+  'المشروبات والعصائر': TAVILA_LOGO_BAG,
+  'المجمدات': FROZEN_PRODUCT_IMAGE,
+  'المخبوزات والمعجنات': TAVILA_LOGO_BAG,
+  'الحلويات والآيس كريم': TAVILA_LOGO_BAG,
+  'المطاعم والوجبات الجاهزة': TAVILA_LOGO_BAG,
+  'البيتزا والفطائر': TAVILA_LOGO_BAG,
+  'الكافيهات والمشروبات الساخنة': TAVILA_LOGO_BAG,
+  'المنظفات والمنزل': TAVILA_LOGO_BAG,
+  'العناية الشخصية': TAVILA_LOGO_BAG,
+  'مستحضرات التجميل والعناية بالبشرة': TAVILA_LOGO_BAG,
+  'التسالي والمقرمشات والشيبس': TAVILA_LOGO_BAG,
+  'المياه الغازية': TAVILA_LOGO_BAG
 };
 
 const categorySubtitles: Record<string, { ar: string; en: string }> = {
@@ -804,7 +829,7 @@ const detailedProducts: StoreProduct[] = catalogProducts.map((item) => ({
   price: item.retailPrice,
   category: item.category,
   subcategory: item.subcategory,
-  image: item.imageUrl,
+  image: resolveSafeImage(item.imageUrl, TAVILA_LOGO_BAG),
   brand: item.brand,
   variant: item.variant,
   packSize: item.packSize,
@@ -831,7 +856,7 @@ const additionalCatalogProducts: StoreProduct[] = mergedCatalog.flatMap((categor
           price: null,
           category: category.name,
           subcategory: subcategory.name,
-          image: null,
+          image: TAVILA_LOGO_BAG,
           brand: '',
           variant: productName,
           packSize: '',
@@ -857,8 +882,7 @@ const canAddToCart = (item: StoreProduct): boolean => {
 };
 
 const getCategoryImage = (name: string): string =>
-  categoryImages[name] ||
-  'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85';
+  resolveSafeImage(categoryImages[name], TAVILA_LOGO_BAG);
 
 function ProductPrice({ item, language }: { item: StoreProduct; language: Language }) {
   if (isFoodOrDrink(item)) {
@@ -1134,7 +1158,28 @@ export default function App() {
   const [showSearch, setShowSearch] = useState(false);
   const [showSearchIcon, setShowSearchIcon] = useState(false);
   const [bottomPanel, setBottomPanel] = useState<BottomPanel>(null);
-  const [currentPath, setCurrentPath] = useState(window.location.pathname);
+
+  const normalizeRoutePath = (rawPath: string): string => {
+    if (!rawPath || rawPath === '/') return '/';
+    const cleaned = rawPath.replace(/\/+$/, '');
+    return cleaned || '/';
+  };
+
+  const [currentPath, setCurrentPath] = useState<string>(() =>
+    normalizeRoutePath(window.location.pathname)
+  );
+
+  const navigateToPath = (targetPath: string) => {
+    const normalized = normalizeRoutePath(targetPath);
+    try {
+      if (normalizeRoutePath(window.location.pathname) !== normalized) {
+        window.history.pushState({}, '', normalized);
+      }
+    } catch {
+      // تجاهل خطأ pushState في البيئات المقيدة
+    }
+    setCurrentPath(normalized);
+  };
 
   const cartSectionRef = useRef<HTMLElement | null>(null);
   const productScrollPosition = useRef<number | null>(null);
@@ -1153,7 +1198,7 @@ export default function App() {
   };
 
   const getDisplayCategoryPhoto = (rawName: string): string =>
-    customCategoryImages[rawName] || getCategoryImage(rawName);
+    resolveSafeImage(customCategoryImages[rawName] || getCategoryImage(rawName), TAVILA_LOGO_BAG);
 
   const products = useMemo<StoreProduct[]>(() => {
     return baseProducts
@@ -1163,14 +1208,20 @@ export default function App() {
       )
       .map((item) => {
         const ov = productOverrides[item.id];
-        if (!ov) return item;
+        const rawImage = ov?.image ?? item.image;
+        if (!ov) {
+          return {
+            ...item,
+            image: resolveSafeImage(item.image, TAVILA_LOGO_BAG)
+          };
+        }
         return {
           ...item,
           name: ov.name ?? item.name,
           price: ov.price !== undefined ? ov.price : item.price,
           description: ov.description ?? item.description,
           variant: ov.description ?? item.variant,
-          image: ov.image ?? item.image,
+          image: resolveSafeImage(rawImage, TAVILA_LOGO_BAG),
           category: ov.category ?? item.category,
           subcategory: ov.subcategory ?? item.subcategory
         };
@@ -1242,7 +1293,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onPopState = () => setCurrentPath(window.location.pathname);
+    const onPopState = () => setCurrentPath(normalizeRoutePath(window.location.pathname));
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -1318,7 +1369,10 @@ export default function App() {
 
   const openProductDetails = (item: StoreProduct) => {
     productScrollPosition.current = window.scrollY;
-    setSelectedProduct(item);
+    setSelectedProduct({
+      ...item,
+      image: resolveSafeImage(item.image, TAVILA_LOGO_BAG)
+    });
     setCustomerSub((prev) => ({
       ...prev,
       lastVisitedSection: `تفاصيل منتج: ${item.name}`
@@ -1367,6 +1421,11 @@ export default function App() {
   };
 
   const openCategory = (name: string) => {
+    if (currentPath !== '/') {
+      navigateToPath('/');
+    }
+    setActiveRoleWorkspace(null);
+    setCustomerConfirmedWelcome(false);
     setSelectedCategory(name);
     setSelectedSubcategory(null);
     setSearch('');
@@ -1390,10 +1449,7 @@ export default function App() {
     setSearch('');
     setSelectedProduct(null);
     setShowCart(false);
-    if (window.location.pathname !== '/products') {
-      window.history.pushState({}, '', '/products');
-    }
-    setCurrentPath('/products');
+    navigateToPath('/products');
     setCustomerSub((prev) => ({
       ...prev,
       lastVisitedSection: 'كل المنتجات'
@@ -1402,10 +1458,7 @@ export default function App() {
   };
 
   const goToHome = () => {
-    if (window.location.pathname !== '/') {
-      window.history.pushState({}, '', '/');
-    }
-    setCurrentPath('/');
+    navigateToPath('/');
     setActiveRoleWorkspace(null);
     setCustomerConfirmedWelcome(false);
     setSelectedCategory(null);
@@ -1463,13 +1516,10 @@ export default function App() {
       localStorage.removeItem('tavila-customer-sub');
       localStorage.removeItem('tavila-temp-subscription');
       sessionStorage.removeItem('tavila-temp-subscription');
-      if (window.location.pathname !== '/') {
-        window.history.pushState({}, '', '/');
-      }
-      setCurrentPath('/');
     } catch {
       // تجاهل خطأ التخزين
     }
+    navigateToPath('/');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -1483,8 +1533,7 @@ export default function App() {
       return;
     }
     setCartWarning('');
-    window.history.pushState({}, '', '/checkout');
-    setCurrentPath('/checkout');
+    navigateToPath('/checkout');
     setShowCart(false);
     window.scrollTo(0, 0);
   };
@@ -1754,7 +1803,7 @@ export default function App() {
                 stockCount: newProdStock || '0',
                 category: newProdCategory,
                 subcategory: newProdSubcategory,
-                imageUrl: newProdImage || d.imageUrl || LOGO_IMAGE,
+                imageUrl: resolveSafeImage(newProdImage || d.imageUrl, TAVILA_LOGO_BAG),
                 soldLog: {
                   ...d.soldLog,
                   value: numericPrice
@@ -1779,7 +1828,7 @@ export default function App() {
         stockCount: newProdStock || '1',
         category: newProdCategory,
         subcategory: newProdSubcategory,
-        imageUrl: newProdImage || LOGO_IMAGE,
+        imageUrl: resolveSafeImage(newProdImage, TAVILA_LOGO_BAG),
         approvalStatus: 'pending_approval',
         soldLog: {
           saleId: `SL-${Date.now().toString().slice(-4)}`,
@@ -1853,7 +1902,9 @@ export default function App() {
           ...(manageProdDetailsInput.trim()
             ? { description: sanitizeInput(manageProdDetailsInput.trim()) }
             : {}),
-          ...(manageProdImageInput ? { image: manageProdImageInput } : {})
+          ...(manageProdImageInput
+            ? { image: resolveSafeImage(manageProdImageInput, TAVILA_LOGO_BAG) }
+            : {})
         }
       };
     });
@@ -2156,9 +2207,12 @@ export default function App() {
             }}
           >
             <img
-              src={newProdImage || TAVILA_LOGO_BAG}
+              src={resolveSafeImage(newProdImage, TAVILA_LOGO_BAG)}
               alt={newProdName || 'Preview'}
               loading="lazy"
+              onError={(e) => {
+                e.currentTarget.src = TAVILA_LOGO_BAG;
+              }}
               style={{
                 width: 76,
                 height: 76,
@@ -2270,7 +2324,7 @@ export default function App() {
 
   if (currentPath === '/checkout') {
     return (
-      <div className="app" dir={direction} lang={language}>
+      <div className="app tavila-app" dir={direction} lang={language}>
         <Checkout
           items={cartItems.map((item) => ({
             id: item.id,
@@ -2279,8 +2333,7 @@ export default function App() {
             quantity: cart[item.id]
           }))}
           onBackToCart={() => {
-            window.history.pushState({}, '', '/');
-            setCurrentPath('/');
+            navigateToPath('/');
             setShowCart(true);
           }}
           onSubmitOrder={() => {
@@ -2346,12 +2399,12 @@ export default function App() {
         .tavila-view-all { border:0; background:transparent; color:var(--tavila-orange-soft); font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap; }
         .tavila-category-grid-3x3 { display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); grid-auto-flow:column; grid-auto-columns:calc((100% - 14px) / 3); gap:7px; overflow-x:auto; padding:2px 1px 8px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
         .tavila-category-tile { scroll-snap-align:start; border:1px solid var(--tavila-border); border-radius:11px; background:#fff; padding:5px; text-align:center; cursor:pointer; display:flex; flex-direction:column; align-items:center; }
-        .tavila-category-tile img { width:100%; height:52px; border-radius:8px; object-fit:cover; border:1px solid #ffedd5; }
+        .tavila-category-tile img { width:100%; height:52px; border-radius:8px; object-fit:contain; background:#fffaf5; border:1px solid #ffedd5; padding:2px; }
         .tavila-category-tile strong { display:block; color:#252525; font-size:10px; line-height:1.3; margin-top:4px; }
         .tavila-category-tile small { display:block; color:#888; font-size:8px; margin-top:1px; line-height:1.2; }
         .tavila-featured-strip { display:flex; gap:10px; overflow-x:auto; padding:3px 1px 10px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
         .tavila-product-card { flex:0 0 150px; width:150px; border:1px solid var(--tavila-border); border-radius:14px; background:#fff; overflow:hidden; scroll-snap-align:start; text-align:center; }
-        .tavila-product-card img { width:100%; height:108px; padding:6px; object-fit:cover; border-radius:12px 12px 0 0; background:#fffaf5; }
+        .tavila-product-card img { width:100%; height:108px; padding:6px; object-fit:contain; border-radius:12px 12px 0 0; background:#fffaf5; }
         .tavila-product-card h3 { font-size:11.5px; line-height:1.5; margin:0 0 4px; min-height:34px; }
         .tavila-product-card-body { padding:8px; }
         .tavila-product-price { display:block; color:var(--tavila-orange); font-size:11px; line-height:1.5; margin-top:5px; }
@@ -2430,7 +2483,7 @@ export default function App() {
             }}
           >
             <img
-              src={SPLASH_IMAGE}
+              src={resolveSafeImage(SPLASH_IMAGE, TAVILA_LOGO_BAG)}
               alt="TAVILA"
               loading="lazy"
               onError={(e) => {
@@ -2461,7 +2514,7 @@ export default function App() {
       <header className="tavila-header">
         <div className="tavila-brand">
           <img
-            src={LOGO_IMAGE}
+            src={resolveSafeImage(LOGO_IMAGE, TAVILA_LOGO_BAG)}
             alt="TAVILA"
             loading="lazy"
             onError={(e) => {
@@ -2472,7 +2525,7 @@ export default function App() {
             <div className="tavila-brand-title-row">
               <h1>TAVILA</h1>
               <img
-                src={TAVILA_HEADER_BADGE_IMAGE}
+                src={resolveSafeImage(TAVILA_HEADER_BADGE_IMAGE, TAVILA_LOGO_BAG)}
                 alt="TAVILA badge"
                 className="tavila-header-mini-badge"
                 loading="lazy"
@@ -3400,7 +3453,7 @@ export default function App() {
         <section className="tavila-compact-hero" aria-label="TAVILA">
           <div className="tavila-compact-hero-left">
             <img
-              src={HERO_IMAGE}
+              src={resolveSafeImage(HERO_IMAGE, CLEAN_REFERENCE_IMAGE)}
               alt="TAVILA"
               loading="lazy"
               onError={(e) => {
@@ -3458,7 +3511,7 @@ export default function App() {
                     alt={getDisplayCategoryName(category.name)}
                     loading="lazy"
                     onError={(e) => {
-                      e.currentTarget.src = LOGO_IMAGE;
+                      e.currentTarget.src = TAVILA_LOGO_BAG;
                     }}
                   />
                   <strong>{getDisplayCategoryName(category.name)}</strong>
@@ -3636,11 +3689,11 @@ export default function App() {
               {filteredProducts.slice(0, 12).map((item) => (
                 <article className="tavila-product-card" key={`featured-${item.id}`}>
                   <img
-                    src={item.image || LOGO_IMAGE}
+                    src={resolveSafeImage(item.image, TAVILA_LOGO_BAG)}
                     alt={item.name}
                     loading="lazy"
                     onError={(event) => {
-                      event.currentTarget.src = LOGO_IMAGE;
+                      event.currentTarget.src = TAVILA_LOGO_BAG;
                     }}
                   />
                   <div className="tavila-product-card-body">
@@ -3672,11 +3725,11 @@ export default function App() {
               {filteredProducts.map((item) => (
                 <article className="tavila-product-card" key={item.id}>
                   <img
-                    src={item.image || LOGO_IMAGE}
+                    src={resolveSafeImage(item.image, TAVILA_LOGO_BAG)}
                     alt={item.name}
                     loading="lazy"
                     onError={(event) => {
-                      event.currentTarget.src = LOGO_IMAGE;
+                      event.currentTarget.src = TAVILA_LOGO_BAG;
                     }}
                   />
                   <div className="tavila-product-card-body">
@@ -3769,11 +3822,11 @@ export default function App() {
               </button>
             </div>
             <img
-              src={selectedProduct.image || LOGO_IMAGE}
+              src={resolveSafeImage(selectedProduct.image, TAVILA_LOGO_BAG)}
               alt={selectedProduct.name}
               loading="lazy"
               onError={(event) => {
-                event.currentTarget.src = LOGO_IMAGE;
+                event.currentTarget.src = TAVILA_LOGO_BAG;
               }}
               style={{
                 width: '100%',
@@ -3973,7 +4026,7 @@ export default function App() {
             title={isArabic ? 'الانتقال إلى الصفحة الرئيسية لـ Tavila' : 'Go to Tavila Home'}
           >
             <img
-              src={TAVILA_LOGO_BAG}
+              src={resolveSafeImage(TAVILA_LOGO_BAG, LOGO_IMAGE)}
               alt="Tavila"
               loading="lazy"
               onError={(e) => {
@@ -3996,7 +4049,7 @@ export default function App() {
             title={isArabic ? 'تصفح كل منتجات Tavila' : 'Browse all Tavila products'}
           >
             <img
-              src={TAVILA_LOGO_BANNER}
+              src={resolveSafeImage(TAVILA_LOGO_BANNER, LOGO_IMAGE)}
               alt="تافيلا - كل احتياجاتك في مكان واحد"
               loading="lazy"
               onError={(e) => {
@@ -4137,9 +4190,12 @@ export default function App() {
                 {customerConfirmedWelcome ? (
                   <div className="tavila-welcome-card">
                     <img
-                      src={TAVILA_LOGO_BAG}
+                      src={resolveSafeImage(TAVILA_LOGO_BAG, LOGO_IMAGE)}
                       alt="TAVILA"
                       loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.src = LOGO_IMAGE;
+                      }}
                       style={{
                         width: 68,
                         height: 68,

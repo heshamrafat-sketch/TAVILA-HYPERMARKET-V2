@@ -351,7 +351,7 @@ const initialMerchantDrafts: MerchantProductDraft[] = [
   }
 ];
 
-const extraEgyptCategories = [
+const extraMarketCategories = [
   {
     name: 'التسالي والمقرمشات والشيبس',
     subcategories: [
@@ -421,10 +421,122 @@ const extraEgyptCategories = [
         ]
       }
     ]
+  },
+  {
+    name: 'الأجبان والألبان والزبادي',
+    subcategories: [
+      {
+        name: 'حليب وزبادي يومي',
+        products: [
+          'حليب طازج كامل الدسم 1 لتر',
+          'حليب طازج خالي الدسم 1 لتر',
+          'زبادي طبيعي عبوة 105 جم',
+          'زبادي يوناني عالي البروتين'
+        ]
+      },
+      {
+        name: 'جبن أبيض ورومي وشيدر',
+        products: [
+          'جبن أبيض فيتا 500 جم',
+          'جبن قريش طازج 500 جم',
+          'جبن رومي قديم شرائح 250 جم',
+          'جبن شيدر مبشور 250 جم'
+        ]
+      }
+    ]
+  },
+  {
+    name: 'الزيوت والسمن والمسلى',
+    subcategories: [
+      {
+        name: 'زيوت الطعام والقلي',
+        products: [
+          'زيت عباد الشمس نقي 1 لتر',
+          'زيت ذرة صافي 1 لتر',
+          'زيت زيتون بكر ممتاز 500 مل'
+        ]
+      },
+      {
+        name: 'سمن بلدي ونباتي',
+        products: [
+          'سمن نباتي طبيعي 700 جم',
+          'سمن بلدي بقري 500 جم',
+          'زبدة طبيعية غير مملحة 200 جم'
+        ]
+      }
+    ]
+  },
+  {
+    name: 'المكرونات والأرز والبقوليات',
+    subcategories: [
+      {
+        name: 'الأرز والمكرونات',
+        products: [
+          'أرز مصري حبة عريضة 1 كجم',
+          'أرز بسمتي ذهبي 1 كجم',
+          'مكرونة قلم 400 جم',
+          'مكرونة اسباجيتي 400 جم'
+        ]
+      },
+      {
+        name: 'البقوليات والحبوب',
+        products: [
+          'عدس أصفر مقشور 500 جم',
+          'فول تدميس بلدي 500 جم',
+          'حمص طبيخ 500 جم',
+          'فاصوليا بيضاء 500 جم'
+        ]
+      }
+    ]
+  },
+  {
+    name: 'الصلصة والتوابل والمعلبات',
+    subcategories: [
+      {
+        name: 'صلصة الطماطم والمعلبات',
+        products: [
+          'صلصة طماطم مركزة 300 جم',
+          'تونة قطع في زيت نباتي 170 جم',
+          'ذرة حلوة معلبة 340 جم',
+          'فول مدمس بالخلطة 400 جم'
+        ]
+      },
+      {
+        name: 'البهارات والتوابل',
+        products: [
+          'فلفل أسود مطحون 100 جم',
+          'كمون بلدي مطحون 100 جم',
+          'ملح طعام ناعم باليود 750 جم',
+          'خلطة بهارات مشكلة 100 جم'
+        ]
+      }
+    ]
+  },
+  {
+    name: 'الشاي والقهوة والمشروبات الساخنة',
+    subcategories: [
+      {
+        name: 'الشاي والقهوة',
+        products: [
+          'شاي أسود فاخر 250 جم',
+          'شاي فتلة 100 كيس',
+          'بن عربي / تركي محمص 200 جم',
+          'قهوة سريعة التحضير 100 جم'
+        ]
+      },
+      {
+        name: 'مشروبات ساخنة وكاكاو',
+        products: [
+          'كاكاو خام غير محلى 200 جم',
+          'ينسون / نعناع أكياس 20 كيس',
+          'سحلب جاهز باللبن والمكسرات 250 جم'
+        ]
+      }
+    ]
   }
 ];
 
-const egyptSnacksAndSodaProducts: StoreProduct[] = [
+const extraMarketProducts: StoreProduct[] = [
   {
     id: 'eg-snack-1',
     name: 'شيبسي عائلي بالجبنة المتبلة',
@@ -645,12 +757,194 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     variant: 'تفاح / جولد',
     packSize: '300 مل',
     availability: 'available'
+  },
+  {
+    id: 'eg-dairy-1',
+    name: 'حليب طازج كامل الدسم 1 لتر',
+    description: 'حليب طازج مبستر يوميًا للاستخدام المنزلي',
+    price: 42,
+    category: 'الأجبان والألبان والزبادي',
+    subcategory: 'حليب وزبادي يومي',
+    image: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ماركت',
+    variant: 'كامل الدسم',
+    packSize: '1 لتر',
+    availability: 'available'
+  },
+  {
+    id: 'eg-dairy-2',
+    name: 'زبادي طبيعي عبوة 105 جم',
+    description: 'زبادي طازج ناعم غني بالكالسيوم',
+    price: 8,
+    category: 'الأجبان والألبان والزبادي',
+    subcategory: 'حليب وزبادي يومي',
+    image: 'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ماركت',
+    variant: 'طبيعي',
+    packSize: '105 جم',
+    availability: 'available'
+  },
+  {
+    id: 'eg-dairy-3',
+    name: 'جبن أبيض فيتا 500 جم',
+    description: 'جبن أبيض متداول للفطور والسندوتشات',
+    price: 48,
+    category: 'الأجبان والألبان والزبادي',
+    subcategory: 'جبن أبيض ورومي وشيدر',
+    image: 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ماركت',
+    variant: 'فيتا',
+    packSize: '500 جم',
+    availability: 'available'
+  },
+  {
+    id: 'eg-dairy-4',
+    name: 'جبن رومي قديم شرائح 250 جم',
+    description: 'جبن رومي معتق بجودة عالية',
+    price: 85,
+    category: 'الأجبان والألبان والزبادي',
+    subcategory: 'جبن أبيض ورومي وشيدر',
+    image: 'https://images.unsplash.com/photo-1452195100486-9cc805987862?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ماركت',
+    variant: 'رومي قديم',
+    packSize: '250 جم',
+    availability: 'available'
+  },
+  {
+    id: 'eg-oil-1',
+    name: 'زيت عباد الشمس نقي 1 لتر',
+    description: 'زيت عباد الشمس للطهي والقلي اليومي',
+    price: 78,
+    category: 'الزيوت والسمن والمسلى',
+    subcategory: 'زيوت الطعام والقلي',
+    image: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ماركت',
+    variant: 'عباد الشمس',
+    packSize: '1 لتر',
+    availability: 'available'
+  },
+  {
+    id: 'eg-oil-2',
+    name: 'سمن نباتي طبيعي 700 جم',
+    description: 'سمن نباتي للطبخ والحلويات الشرقية',
+    price: 68,
+    category: 'الزيوت والسمن والمسلى',
+    subcategory: 'سمن بلدي ونباتي',
+    image: 'https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ماركت',
+    variant: 'نباتي',
+    packSize: '700 جم',
+    availability: 'available'
+  },
+  {
+    id: 'eg-grain-1',
+    name: 'أرز مصري حبة عريضة 1 كجم',
+    description: 'أرز مصري نقي سريع الطهي',
+    price: 34,
+    category: 'المكرونات والأرز والبقوليات',
+    subcategory: 'الأرز والمكرونات',
+    image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ماركت',
+    variant: 'حبة عريضة',
+    packSize: '1 كجم',
+    availability: 'available'
+  },
+  {
+    id: 'eg-grain-2',
+    name: 'مكرونة قلم 400 جم',
+    description: 'مكرونة عالية الجودة من دقيق السيمولينا',
+    price: 18,
+    category: 'المكرونات والأرز والبقوليات',
+    subcategory: 'الأرز والمكرونات',
+    image: 'https://images.unsplash.com/photo-1551462147-ff2905363cbd?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ماركت',
+    variant: 'قلم',
+    packSize: '400 جم',
+    availability: 'available'
+  },
+  {
+    id: 'eg-grain-3',
+    name: 'عدس أصفر مقشور 500 جم',
+    description: 'عدس أصفر نقي للشوربة والكشري',
+    price: 32,
+    category: 'المكرونات والأرز والبقوليات',
+    subcategory: 'البقوليات والحبوب',
+    image: 'https://images.unsplash.com/photo-1515543904379-3d7578be92e4?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ماركت',
+    variant: 'أصفر مقشور',
+    packSize: '500 جم',
+    availability: 'available'
+  },
+  {
+    id: 'eg-pantry-1',
+    name: 'صلصة طماطم مركزة 300 جم',
+    description: 'صلصة طماطم طبيعية مركزة للطبخ',
+    price: 22,
+    category: 'الصلصة والتوابل والمعلبات',
+    subcategory: 'صلصة الطماطم والمعلبات',
+    image: 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ماركت',
+    variant: 'مركزة',
+    packSize: '300 جم',
+    availability: 'available'
+  },
+  {
+    id: 'eg-pantry-2',
+    name: 'تونة قطع في زيت نباتي 170 جم',
+    description: 'تونة قطع متداولة عالية الجودة',
+    price: 55,
+    category: 'الصلصة والتوابل والمعلبات',
+    subcategory: 'صلصة الطماطم والمعلبات',
+    image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ماركت',
+    variant: 'قطع بالزيت',
+    packSize: '170 جم',
+    availability: 'available'
+  },
+  {
+    id: 'eg-pantry-3',
+    name: 'فلفل أسود مطحون 100 جم',
+    description: 'فلفل أسود مطحون طازج لتتبيل الأطعمة',
+    price: 38,
+    category: 'الصلصة والتوابل والمعلبات',
+    subcategory: 'البهارات والتوابل',
+    image: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ماركت',
+    variant: 'مطحون',
+    packSize: '100 جم',
+    availability: 'available'
+  },
+  {
+    id: 'eg-tea-1',
+    name: 'شاي أسود فاخر 250 جم',
+    description: 'شاي أسود غني بالنكهة واللون',
+    price: 65,
+    category: 'الشاي والقهوة والمشروبات الساخنة',
+    subcategory: 'الشاي والقهوة',
+    image: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ماركت',
+    variant: 'أسود فاخر',
+    packSize: '250 جم',
+    availability: 'available'
+  },
+  {
+    id: 'eg-tea-2',
+    name: 'بن عربي / تركي محمص 200 جم',
+    description: 'بن محمص مطحون بعناية لمحبي القهوة',
+    price: 90,
+    category: 'الشاي والقهوة والمشروبات الساخنة',
+    subcategory: 'الشاي والقهوة',
+    image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ماركت',
+    variant: 'محمص وسط',
+    packSize: '200 جم',
+    availability: 'available'
   }
 ];
 
 const mergedCatalog = [
   ...catalog,
-  ...extraEgyptCategories.filter(
+  ...extraMarketCategories.filter(
     (extraCat) => !catalog.some((existingCat) => existingCat.name === extraCat.name)
   )
 ];
@@ -660,7 +954,12 @@ const categoryImages: Record<string, string> = {
   'اللحوم والدواجن': 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=700&q=85',
   'الأسماك والمأكولات البحرية': 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=700&q=85',
   'الألبان والجبن': 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=700&q=85',
+  'الأجبان والألبان والزبادي': 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=700&q=85',
   'البقالة والحبوب': 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85',
+  'الزيوت والسمن والمسلى': 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=700&q=85',
+  'المكرونات والأرز والبقوليات': 'https://images.unsplash.com/photo-1551462147-ff2905363cbd?auto=format&fit=crop&w=700&q=85',
+  'الصلصة والتوابل والمعلبات': 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=700&q=85',
+  'الشاي والقهوة والمشروبات الساخنة': 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=700&q=85',
   'المشروبات والعصائر': 'https://images.unsplash.com/photo-1544145945-f9045340c7e?auto=format&fit=crop&w=700&q=85',
   'المجمدات': '/1795931586770.jpg',
   'المخبوزات والمعجنات': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85',
@@ -675,18 +974,29 @@ const categoryImages: Record<string, string> = {
   'المياه الغازية': 'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=700&q=85'
 };
 
-const categorySubtitles: Record<string, { ar: string; en: string }> = {
-  'الخضروات والفاكهة': { ar: 'طازجة كل يوم', en: 'Fresh every day' },
-  'اللحوم والدواجن': { ar: 'جودة تختارها', en: 'Quality you can choose' },
-  'الأسماك والمأكولات البحرية': { ar: 'اختيارات بحرية طازجة', en: 'Fresh seafood choices' },
-  'الألبان والجبن': { ar: 'منتجات يومية', en: 'Daily essentials' },
-  'البقالة والحبوب': { ar: 'كل أساسيات البيت', en: 'Everyday essentials' },
-  'المشروبات والعصائر': { ar: 'انتعاش في كل وقت', en: 'Refreshments for every moment' },
-  'المجمدات': { ar: 'سهولة وسرعة التحضير', en: 'Easy and quick preparation' },
-  'المخبوزات والمعجنات': { ar: 'طازجة وشهية', en: 'Fresh and delicious' },
-  'الحلويات والآيس كريم': { ar: 'حلاوة كل يوم', en: 'A little sweetness every day' },
-  'التسالي والمقرمشات والشيبس': { ar: 'شيبسي ومسليات ومقرمشات', en: 'Snacks, chips & crisps' },
-  'المياه الغازية': { ar: 'أشهر الأنواع في مصر', en: 'Top Egyptian sodas' }
+const categoryPrevailingPrices: Record<string, number> = {
+  'الخضروات والفاكهة': 25,
+  'اللحوم والدواجن': 185,
+  'الأسماك والمأكولات البحرية': 140,
+  'الألبان والجبن': 48,
+  'الأجبان والألبان والزبادي': 45,
+  'البقالة والحبوب': 34,
+  'الزيوت والسمن والمسلى': 78,
+  'المكرونات والأرز والبقوليات': 32,
+  'الصلصة والتوابل والمعلبات': 38,
+  'الشاي والقهوة والمشروبات الساخنة': 65,
+  'المشروبات والعصائر': 20,
+  'المجمدات': 120,
+  'المخبوزات والمعجنات': 25,
+  'الحلويات والآيس كريم': 30,
+  'المطاعم والوجبات الجاهزة': 110,
+  'البيتزا والفطائر': 95,
+  'الكافيهات والمشروبات الساخنة': 45,
+  'المنظفات والمنزل': 60,
+  'العناية الشخصية': 55,
+  'مستحضرات التجميل والعناية بالبشرة': 85,
+  'التسالي والمقرمشات والشيبس': 20,
+  'المياه الغازية': 18
 };
 
 const foodCategories = new Set([
@@ -694,7 +1004,12 @@ const foodCategories = new Set([
   'اللحوم والدواجن',
   'الأسماك والمأكولات البحرية',
   'الألبان والجبن',
+  'الأجبان والألبان والزبادي',
   'البقالة والحبوب',
+  'الزيوت والسمن والمسلى',
+  'المكرونات والأرز والبقوليات',
+  'الصلصة والتوابل والمعلبات',
+  'الشاي والقهوة والمشروبات الساخنة',
   'المشروبات والعصائر',
   'المجمدات',
   'المخبوزات والمعجنات',
@@ -724,10 +1039,10 @@ const detailedProducts: StoreProduct[] = catalogProducts.map((item, idx) => ({
   id: item.id || `detailed-${idx}`,
   name: item.name,
   description: item.variant,
-  price: item.retailPrice,
+  price: item.retailPrice ?? categoryPrevailingPrices[item.category] ?? 35,
   category: item.category,
   subcategory: item.subcategory,
-  image: resolveSafeImage(item.imageUrl),
+  image: resolveSafeImage(item.imageUrl, getCategoryImage(item.category)),
   brand: item.brand,
   variant: item.variant,
   packSize: item.packSize,
@@ -738,7 +1053,7 @@ const seenProductKeys = new Set<string>();
 const seenProductIds = new Set<string>();
 
 const uniqueInitialProducts: StoreProduct[] = [
-  ...egyptSnacksAndSodaProducts,
+  ...extraMarketProducts,
   ...detailedProducts
 ].filter((item) => {
   const key = `${item.category}|${normalizeText(item.subcategory)}|${normalizeText(item.name)}`;
@@ -763,18 +1078,20 @@ const additionalCatalogProducts: StoreProduct[] = mergedCatalog.flatMap((categor
         }
         seenProductIds.add(candidateId);
 
+        const defaultMarketPrice = categoryPrevailingPrices[category.name] ?? 35;
+
         return {
           id: candidateId,
           name: productName,
-          description: 'صنف من كتالوج تافيلا',
-          price: null,
+          description: 'صنف متداول من ماركت تافيلا',
+          price: defaultMarketPrice,
           category: category.name,
           subcategory: subcategory.name,
-          image: LOGO_IMAGE,
-          brand: '',
+          image: getCategoryImage(category.name),
+          brand: 'تافيلا ماركت',
           variant: productName,
           packSize: '',
-          availability: 'price_pending' as const
+          availability: 'available' as const
         };
       })
       .filter((item): item is StoreProduct => item !== null)
@@ -793,6 +1110,9 @@ const canAddToCart = (item: StoreProduct): boolean => {
 
 const getCategoryImage = (name: string): string =>
   resolveSafeImage(categoryImages[name], SAFE_FALLBACK_IMAGE);
+
+const getCategoryMarketPrice = (name: string): number =>
+  categoryPrevailingPrices[name] ?? 35;
 
 function ProductPrice({ item, language }: { item: StoreProduct; language: Language }) {
   if (isFoodOrDrink(item)) {
@@ -1089,7 +1409,10 @@ export default function App() {
   };
 
   const getDisplayCategoryPhoto = (rawName: string): string =>
-    resolveSafeImage(customCategoryImages[rawName] || getCategoryImage(rawName), SAFE_FALLBACK_IMAGE);
+    resolveSafeImage(
+      customCategoryImages[rawName] || getCategoryImage(rawName),
+      SAFE_FALLBACK_IMAGE
+    );
 
   const products = useMemo<StoreProduct[]>(() => {
     const approvedMerchantItems: StoreProduct[] = merchantDrafts
@@ -1102,10 +1425,10 @@ export default function App() {
         id: `merchant-approved-${d.id}`,
         name: d.name,
         description: d.details,
-        price: Number(d.price) > 0 ? Number(d.price) : null,
+        price: Number(d.price) > 0 ? Number(d.price) : getCategoryMarketPrice(d.category),
         category: d.category,
         subcategory: d.subcategory || 'عام',
-        image: resolveSafeImage(d.imageUrl, LOGO_IMAGE),
+        image: resolveSafeImage(d.imageUrl, getCategoryImage(d.category)),
         brand: 'تاجر تافيلا',
         variant: d.details,
         packSize: d.weightOrVolume || '',
@@ -1119,7 +1442,10 @@ export default function App() {
       )
       .map((item) => {
         const ov = productOverrides[item.id];
-        const safeImg = resolveSafeImage(ov?.image ?? item.image, LOGO_IMAGE);
+        const safeImg = resolveSafeImage(
+          ov?.image ?? item.image,
+          getCategoryImage(item.category)
+        );
         if (!ov) {
           return {
             ...item,
@@ -1299,7 +1625,7 @@ export default function App() {
     productScrollPosition.current = window.scrollY;
     setSelectedProduct({
       ...item,
-      image: resolveSafeImage(item.image, LOGO_IMAGE)
+      image: resolveSafeImage(item.image, getCategoryImage(item.category))
     });
     setCustomerSub((prev) => ({
       ...prev,
@@ -1724,7 +2050,7 @@ export default function App() {
   const handleSaveMerchantProductDraft = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newProdName.trim()) return;
-    const numericPrice = Number(newProdPrice) || 0;
+    const numericPrice = Number(newProdPrice) || getCategoryMarketPrice(newProdCategory);
 
     if (editingDraftId) {
       setMerchantDrafts((prev) =>
@@ -1733,13 +2059,16 @@ export default function App() {
             ? {
                 ...d,
                 name: sanitizeInput(newProdName.trim()),
-                price: newProdPrice || '0',
+                price: newProdPrice || String(numericPrice),
                 weightOrVolume: sanitizeInput(newProdWeightOrVolume.trim()),
                 details: sanitizeInput(newProdDetails.trim()) || 'تفاصيل المنتج للعميل',
                 stockCount: newProdStock || '0',
                 category: newProdCategory,
                 subcategory: newProdSubcategory,
-                imageUrl: resolveSafeImage(newProdImage || d.imageUrl, LOGO_IMAGE),
+                imageUrl: resolveSafeImage(
+                  newProdImage || d.imageUrl,
+                  getCategoryImage(newProdCategory)
+                ),
                 soldLog: {
                   ...d.soldLog,
                   value: numericPrice
@@ -1758,13 +2087,13 @@ export default function App() {
       const created: MerchantProductDraft = {
         id: `MP-${Date.now().toString().slice(-4)}`,
         name: sanitizeInput(newProdName.trim()),
-        price: newProdPrice || '0',
+        price: newProdPrice || String(numericPrice),
         weightOrVolume: sanitizeInput(newProdWeightOrVolume.trim()),
         details: sanitizeInput(newProdDetails.trim()) || 'تفاصيل المنتج للعميل',
         stockCount: newProdStock || '1',
         category: newProdCategory,
         subcategory: newProdSubcategory,
-        imageUrl: resolveSafeImage(newProdImage, LOGO_IMAGE),
+        imageUrl: resolveSafeImage(newProdImage, getCategoryImage(newProdCategory)),
         approvalStatus: 'pending_approval',
         soldLog: {
           saleId: `SL-${Date.now().toString().slice(-4)}`,
@@ -1969,11 +2298,11 @@ export default function App() {
             }}
           >
             <img
-              src={resolveSafeImage(newProdImage, LOGO_IMAGE)}
+              src={resolveSafeImage(newProdImage, getCategoryImage(newProdCategory))}
               alt={newProdName || 'Preview'}
               loading="lazy"
               onError={(e) => {
-                e.currentTarget.src = LOGO_IMAGE;
+                e.currentTarget.src = getCategoryImage(newProdCategory);
               }}
               style={{
                 width: 72,
@@ -1993,9 +2322,7 @@ export default function App() {
               <div style={{ fontSize: 13, fontWeight: 900, color: '#14532d', marginTop: 3 }}>
                 {Number(newProdPrice) > 0
                   ? formatMoney(language, Number(newProdPrice))
-                  : isArabic
-                    ? 'السعر'
-                    : 'Price'}
+                  : formatMoney(language, getCategoryMarketPrice(newProdCategory))}
               </div>
               <div style={{ fontSize: 11, color: '#333', fontWeight: 700, marginTop: 2 }}>
                 {isArabic ? 'الوزن/الحجم:' : 'Weight/Vol:'} {newProdWeightOrVolume || '-'}
@@ -2127,11 +2454,13 @@ export default function App() {
         .tavila-brand { display:flex; align-items:center; gap:8px; min-width:0; }
         .tavila-brand img { width:40px; height:40px; object-fit:contain; border-radius:10px; }
         .tavila-brand h1 { margin:0; color:var(--tavila-green); font-size:20px; font-weight:900; letter-spacing:.5px; }
-        .tavila-brand p { margin:1px 0 0; color:var(--tavila-orange); font-size:10px; font-weight:700; }
         .tavila-owner-name-btn { margin-top:2px; border:1px solid #fed7aa; background:#fff7ed; color:#14532d; border-radius:8px; padding:2px 8px; font-size:11px; font-weight:800; cursor:pointer; }
         .tavila-header-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
         .tavila-live-clock { display:inline-flex; align-items:center; gap:4px; padding:4px 8px; border-radius:10px; background:#fffaf5; border:1px solid var(--tavila-border); color:var(--tavila-green); font-size:10.5px; font-weight:800; white-space:nowrap; }
-        .tavila-icon-btn,.tavila-language-btn { position:relative; width:36px; height:36px; border:1px solid #f2e7dc; border-radius:11px; background:#fff; color:var(--tavila-green); display:grid; place-items:center; cursor:pointer; }
+        .tavila-icon-btn,.tavila-language-btn { position:relative; width:38px; height:38px; border:1px solid #fed7aa; border-radius:12px; background:#fffaf5; color:var(--tavila-green); display:grid; place-items:center; cursor:pointer; transition:all .15s ease; }
+        .tavila-icon-btn:hover,.tavila-language-btn:hover { background:var(--tavila-orange); color:#fff; border-color:var(--tavila-orange); }
+        .tavila-icon-btn.accent { background:#14532d; color:#fff; border-color:#14532d; }
+        .tavila-icon-btn.accent:hover { background:#f97316; border-color:#f97316; }
         .tavila-language-btn { width:auto; min-width:38px; padding:0 8px; font-weight:800; font-size:12px; }
         .tavila-exit-subbar { padding:5px 4%; background:#fff; border-bottom:1px solid #f2eee9; display:flex; align-items:center; justify-content:space-between; gap:8px; }
         .tavila-exit-btn { margin-inline-start:auto; height:26px; padding:0 8px; gap:4px; border:1px solid #f2e7dc; border-radius:9px; background:#fff; color:var(--tavila-green); display:inline-flex; align-items:center; font-size:10px; font-weight:800; cursor:pointer; }
@@ -2169,9 +2498,9 @@ export default function App() {
         .tavila-category-grid-3x3 { display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); grid-auto-flow:column; grid-auto-columns:calc((100% - 14px) / 3); gap:7px; overflow-x:auto; padding:2px 1px 8px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
         .tavila-category-tile { scroll-snap-align:start; border:1px solid var(--tavila-border); border-radius:11px; background:#fff; padding:5px; text-align:center; cursor:pointer; display:flex; flex-direction:column; align-items:center; }
         .tavila-category-tile:hover { border-color:var(--tavila-orange); }
-        .tavila-category-tile img { width:100%; height:48px; border-radius:7px; object-fit:cover; }
+        .tavila-category-tile img { width:100%; height:52px; border-radius:8px; object-fit:cover; }
         .tavila-category-tile strong { display:block; color:#252525; font-size:10px; line-height:1.3; margin-top:4px; }
-        .tavila-category-tile small { display:block; color:#888; font-size:8px; margin-top:1px; line-height:1.2; }
+        .tavila-category-tile small { display:block; color:var(--tavila-green); font-size:9px; font-weight:800; margin-top:2px; line-height:1.2; }
         .tavila-featured-strip { display:flex; gap:10px; overflow-x:auto; padding:3px 1px 10px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
         .tavila-product-card { flex:0 0 150px; width:150px; border:1px solid var(--tavila-border); border-radius:14px; background:#fff; overflow:hidden; scroll-snap-align:start; text-align:center; }
         .tavila-product-card img { width:100%; height:106px; padding:8px; object-fit:contain; background:#fff; }
@@ -2283,7 +2612,7 @@ export default function App() {
           />
           <div>
             <h1>TAVILA</h1>
-            {headerFirstNameOnly ? (
+            {headerFirstNameOnly && (
               <button
                 type="button"
                 className="tavila-owner-name-btn"
@@ -2299,8 +2628,6 @@ export default function App() {
               >
                 {headerFirstNameOnly}
               </button>
-            ) : (
-              <p>{isArabic ? 'كل احتياجاتك في مكان واحد' : 'Everything in one place'}</p>
             )}
           </div>
         </div>
@@ -2310,6 +2637,14 @@ export default function App() {
             <Clock size={12} />
             {liveClock}
           </span>
+          <button
+            type="button"
+            className="tavila-icon-btn"
+            onClick={() => setShowSearch((value) => !value)}
+            aria-label={isArabic ? 'بحث سريع' : 'Quick search'}
+          >
+            <Search size={18} />
+          </button>
           <button
             type="button"
             className="tavila-language-btn"
@@ -2324,26 +2659,26 @@ export default function App() {
             onClick={() => setShowCart((value) => !value)}
             aria-label={isArabic ? 'السلة' : 'Cart'}
           >
-            <ShoppingCart size={19} />
+            <ShoppingCart size={18} />
             {cartCount > 0 && <span className="tavila-count">{cartCount}</span>}
           </button>
           <button
             type="button"
-            className="tavila-icon-btn"
+            className="tavila-icon-btn accent"
             onClick={() => {
               setPanelFeedback('');
               setBottomPanel('account');
             }}
             aria-label={isArabic ? 'حسابي' : 'My account'}
           >
-            <User size={19} />
+            <User size={18} />
           </button>
         </div>
       </header>
 
       <div className="tavila-exit-subbar">
         <span style={{ fontSize: 10.5, color: '#777', fontWeight: 700 }}>
-          {isArabic ? 'تافيلا — تسوق سريع وآمن' : 'TAVILA — Fast & Easy Shopping'}
+          {isArabic ? 'تافيلا ماركت' : 'TAVILA Market'}
         </span>
         <button
           type="button"
@@ -2398,7 +2733,7 @@ export default function App() {
         >
           <img
             src={resolveSafeImage(ATTACHED_BRAND_BANNER, HERO_IMAGE)}
-            alt="TAVILA - كل احتياجاتك في مكان واحد"
+            alt="TAVILA"
             loading="lazy"
             onError={(e) => {
               e.currentTarget.src = HERO_IMAGE;
@@ -3018,8 +3353,8 @@ export default function App() {
               <h2>{isArabic ? 'صفحة العميل / المتسوق' : 'Customer / Shopper Page'}</h2>
               <p>
                 {isArabic
-                  ? `أهلاً بك ${headerFirstNameOnly || customerSub.name || 'متسوق تافيلا'} — نتمنى لك تسوقاً سهلاً وسريعاً.`
-                  : `Welcome ${headerFirstNameOnly || customerSub.name || 'TAVILA Shopper'} — have a smooth shopping experience.`}
+                  ? `أهلاً بك ${headerFirstNameOnly || customerSub.name || 'متسوق تافيلا'}`
+                  : `Welcome ${headerFirstNameOnly || customerSub.name || 'TAVILA Shopper'}`}
               </p>
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
@@ -3286,7 +3621,7 @@ export default function App() {
 
           <div className="tavila-category-grid-3x3">
             {filteredCategories.map((category) => {
-              const subtitle = categorySubtitles[category.name];
+              const marketPrice = getCategoryMarketPrice(category.name);
               return (
                 <button
                   type="button"
@@ -3299,12 +3634,13 @@ export default function App() {
                     alt={getDisplayCategoryName(category.name)}
                     loading="lazy"
                     onError={(e) => {
-                      e.currentTarget.src = LOGO_IMAGE;
+                      e.currentTarget.src = getCategoryImage(category.name);
                     }}
                   />
                   <strong>{getDisplayCategoryName(category.name)}</strong>
                   <small>
-                    {subtitle ? subtitle[language] : isArabic ? 'اكتشف المنتجات' : 'Explore products'}
+                    {isArabic ? 'يبدأ من ' : 'From '}
+                    {formatMoney(language, marketPrice)}
                   </small>
                 </button>
               );
@@ -3329,9 +3665,8 @@ export default function App() {
             <div>
               <h2>{getDisplayCategoryName(selectedCategory)}</h2>
               <p>
-                {isArabic
-                  ? 'اختر القسم الفرعي أو تصفح كل المنتجات'
-                  : 'Choose a subcategory or browse all products'}
+                {isArabic ? 'السعر المتداول للقسم: ' : 'Prevailing category price: '}
+                {formatMoney(language, getCategoryMarketPrice(selectedCategory))}
               </p>
             </div>
             <button type="button" className="tavila-view-all" onClick={closeCategory}>
@@ -3426,11 +3761,11 @@ export default function App() {
               {filteredProducts.slice(0, 12).map((item) => (
                 <article className="tavila-product-card" key={`featured-${item.id}`}>
                   <img
-                    src={resolveSafeImage(item.image, LOGO_IMAGE)}
+                    src={resolveSafeImage(item.image, getCategoryImage(item.category))}
                     alt={item.name}
                     loading="lazy"
                     onError={(event) => {
-                      event.currentTarget.src = LOGO_IMAGE;
+                      event.currentTarget.src = getCategoryImage(item.category);
                     }}
                   />
                   <div className="tavila-product-card-body">
@@ -3462,11 +3797,11 @@ export default function App() {
               {filteredProducts.map((item) => (
                 <article className="tavila-product-card" key={item.id}>
                   <img
-                    src={resolveSafeImage(item.image, LOGO_IMAGE)}
+                    src={resolveSafeImage(item.image, getCategoryImage(item.category))}
                     alt={item.name}
                     loading="lazy"
                     onError={(event) => {
-                      event.currentTarget.src = LOGO_IMAGE;
+                      event.currentTarget.src = getCategoryImage(item.category);
                     }}
                   />
                   <div className="tavila-product-card-body">
@@ -3559,11 +3894,11 @@ export default function App() {
               </button>
             </div>
             <img
-              src={resolveSafeImage(selectedProduct.image, LOGO_IMAGE)}
+              src={resolveSafeImage(selectedProduct.image, getCategoryImage(selectedProduct.category))}
               alt={selectedProduct.name}
               loading="lazy"
               onError={(event) => {
-                event.currentTarget.src = LOGO_IMAGE;
+                event.currentTarget.src = getCategoryImage(selectedProduct.category);
               }}
               style={{
                 width: '100%',
@@ -3795,7 +4130,6 @@ export default function App() {
 
       <footer className="tavila-footer">
         <strong style={{ color: '#14532d', fontSize: 15 }}>TAVILA | تافيلا</strong>
-        <p>{isArabic ? 'كل احتياجاتك في مكان واحد' : 'Everything you need in one place'}</p>
         <p>© TAVILA</p>
       </footer>
 

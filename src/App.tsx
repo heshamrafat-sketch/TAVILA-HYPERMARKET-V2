@@ -1054,7 +1054,6 @@ export default function App() {
     }
   };
 
-  // تسجيل الخروج الكامل والعودة الفورية إلى صفحة العميل النشطة
   const handleLogoutRole = () => {
     setActiveRoleWorkspace(null);
     setAuthenticatedMemberRole(null);
@@ -1218,8 +1217,9 @@ export default function App() {
           color: #252525;
           padding-bottom: 84px;
           min-height: 100vh;
+          overflow-x: clip;
         }
-        .tavila-app * { box-sizing: border-box; }
+        .tavila-app * { box-sizing: border-box; max-width: 100%; }
         .tavila-header {
           position: sticky; top: 0; z-index: 100;
           display: flex; align-items: center; justify-content: space-between;
@@ -1415,4 +1415,4 @@ export default function App() {
           border:0; border-radius:12px; background:#fff; color:var(--tavila-orange);
           box-shadow:0 4px 15px #0002; display:grid; place-items:center; cursor:pointer;
         }
-  
+        .tavila-float

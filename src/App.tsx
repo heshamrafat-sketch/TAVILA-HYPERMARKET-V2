@@ -432,7 +432,6 @@ export default function App() {
     }
   });
 
-  // شاشة الاستقبال بهوية TAVILA تظهر مرة واحدة فقط عند فتح الرابط أو التطبيق
   const [showWelcomeSplash, setShowWelcomeSplash] = useState<boolean>(() => {
     try {
       return sessionStorage.getItem(SPLASH_SESSION_KEY) !== '1';
@@ -445,7 +444,7 @@ export default function App() {
     try {
       sessionStorage.setItem(SPLASH_SESSION_KEY, '1');
     } catch {
-      // تجاهل خطأ التخزين
+      // ignore storage error
     }
     setShowWelcomeSplash(false);
   };
@@ -453,11 +452,9 @@ export default function App() {
   const [nearbyStores] = useState<NearbyStoreItem[]>(defaultNearbyStores);
   const [isRefreshingStores, setIsRefreshingStores] = useState(false);
 
-  // الجلسة الخاصة بالعضو فقط (لا تظهر لأي متصفح عادي أو دور آخر)
   const [authenticatedMemberRole, setAuthenticatedMemberRole] =
     useState<ActiveWorkspaceRole>(null);
 
-  // المدير العام مفعل تلقائياً كأول مشترك ومدير عام وحيد
   const [superAdminProfile] = useState({
     fullName: SUPER_ADMIN_FULL_NAME,
     isFirstSubscriber: true,
@@ -472,7 +469,6 @@ export default function App() {
     'subscribers' | 'orders' | 'delivered' | 'returned' | 'accounts' | 'ledger' | 'pnl' | 'ads' | 'security'
   >('subscribers');
 
-  // كود دخول الإدارة (مبدئي وقابل للتغيير بعد موافقة بريد Gmail)
   const [managementCode, setManagementCode] = useState<string>(() => {
     try {
       return localStorage.getItem('tavila-management-code') || INITIAL_MANAGEMENT_CODE;
@@ -487,7 +483,6 @@ export default function App() {
   const [pendingGmailApprovalCode, setPendingGmailApprovalCode] = useState('');
   const [gmailApprovalTokenInput, setGmailApprovalTokenInput] = useState('');
 
-  // ترقية العميل إلى مدير / تاجر / مندوب / شركة توصيل
   const [promoteTargetName, setPromoteTargetName] = useState('');
   const [promoteTargetRole, setPromoteTargetRole] = useState<
     'management' | 'merchant' | 'courier' | 'delivery_company'
@@ -496,13 +491,11 @@ export default function App() {
     Array<{ id: string; name: string; role: string }>
   >([]);
 
-  // مساحات الإعلانات داخل صفحة المدير وموقع طلبات/أمازون
   const [adminBannerText, setAdminBannerText] = useState(
     'عروض تافيلا اليومية — توصيل سريع وطلبات متكاملة بأسلوب طلبات وأمازون'
   );
   const [adminPromoTag, setAdminPromoTag] = useState('الأكثر مبيعاً في تافيلا');
 
-  // سجل الأمان ومفاتيح الجلسة
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [securityAlerts, setSecurityAlerts] = useState<SecurityAlertItem[]>([
     {
@@ -512,17 +505,15 @@ export default function App() {
     }
   ]);
 
-  // الصفحة الخاصة بالدور المحدد (لا يرى المشترك إلا صفحته الخاصة فقط)
   const [activeRoleWorkspace, setActiveRoleWorkspace] =
     useState<ActiveWorkspaceRole>(null);
 
-  // بيانات اشتراك العميل
   const [customerSub, setCustomerSub] = useState<CustomerSubscriptionData>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('tavila-customer-sub') || 'null');
       if (saved && typeof saved === 'object') return saved;
     } catch {
-      // تجاهل خطأ التخزين
+      // ignore storage error
     }
     return {
       name: '',
@@ -540,7 +531,6 @@ export default function App() {
   const [customerConfirmedWelcome, setCustomerConfirmedWelcome] = useState(false);
   const [welcomeSearchQuery, setWelcomeSearchQuery] = useState('');
 
-  // بيانات اشتراك الشريك (تاجر / مندوب توصيل / شركة توصيل)
   const [partnerRole, setPartnerRole] = useState<PartnerRole>('merchant');
   const [partnerName, setPartnerName] = useState('');
   const [partnerEmail, setPartnerEmail] = useState('');
@@ -567,7 +557,6 @@ export default function App() {
     }
   });
 
-  // طلبات التوصيل وحالات التظليل والمراحل
   const [deliveryOrders, setDeliveryOrders] = useState<DeliveryOrderRecord[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('tavila-delivery-orders') || 'null');
@@ -580,7 +569,6 @@ export default function App() {
   const [selectedCourierName, setSelectedCourierName] = useState('كابتن كريم حسن');
   const [selectedDeliveryCompanyName, setSelectedDeliveryCompanyName] = useState('شركة السريع للتوصيل');
 
-  // الصفحة الأولى للتاجر لإضافة منتج للعميل وتفاصيله وحركة البيع
   const [merchantDrafts, setMerchantDrafts] = useState<MerchantProductDraft[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('tavila-merchant-drafts') || 'null');
@@ -599,12 +587,10 @@ export default function App() {
   );
   const [newProdImage, setNewProdImage] = useState('');
 
-  // المكسب والخسارة (تعديل للمدير العام فقط)
   const [pnlPeriodLabel, setPnlPeriodLabel] = useState('ديسمبر 2026 - الفترة الحالية');
   const [pnlRevenues, setPnlRevenues] = useState(48500);
   const [pnlExpenses, setPnlExpenses] = useState(19200);
 
-  // طرق الدفع والبطاقة والمحفظة وإنستا باي
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethodOption>(() => {
     try {
       const saved = localStorage.getItem('tavila-payment-method') as PaymentMethodOption | null;
@@ -690,7 +676,7 @@ export default function App() {
       localStorage.setItem('tavila-other-payment-text', otherPaymentOptionText);
       localStorage.setItem('tavila-card-enabled-later', String(cardEnabledForLater));
     } catch {
-      // استمرار عمل التطبيق عند تعذر التخزين المحلي
+      // ignore storage error
     }
 
     document.documentElement.lang = language;
@@ -1016,7 +1002,7 @@ export default function App() {
       const dataUrl = await readFileAsDataUrl(file);
       setter(dataUrl);
     } catch {
-      // تجاهل خطأ القراءة
+      // ignore read error
     }
   };
 
@@ -1310,7 +1296,6 @@ export default function App() {
         }
         .tavila-app * { box-sizing: border-box; }
 
-        /* شاشة استقبال بهوية TAVILA تظهر مرة واحدة فقط عند فتح الرابط أو التطبيق */
         .tavila-splash-overlay {
           position: fixed; inset: 0; z-index: 10090;
           background: linear-gradient(155deg, #fffaf5 0%, #f2f9f0 100%);
@@ -1354,7 +1339,6 @@ export default function App() {
           background:var(--tavila-orange); color:#fff; font-size:10px; font-weight:900;
         }
 
-        /* شريط أسماء وأيقونات مصغرة للأقسام أعلى الصفحة مباشرة أسفل تافيلا مثل طلبات */
         .tavila-top-quick-cats {
           display: flex; align-items: center; gap: 7px;
           overflow-x: auto; padding: 7px 4%;
@@ -1377,7 +1361,6 @@ export default function App() {
           display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;
         }
 
-        /* شريط العضو الخاص: يظهر فقط للعضو المسجل نفسه ولا يظهر للمتصفح العادي */
         .tavila-private-access-bar {
           margin:8px 4%; padding:7px 10px; border-radius:12px;
           background:#fffaf5; border:1px solid var(--tavila-border);
@@ -1403,7 +1386,6 @@ export default function App() {
           background:#fef3c7; border-color:#f59e0b;
         }
 
-        /* بانر عروض بأسلوب طلبات وأمازون */
         .tavila-market-banner {
           margin:8px 4%; padding:10px 14px; border-radius:14px;
           background:linear-gradient(120deg, #14532d 0%, #1e6b3b 65%, #f97316 100%);
@@ -1413,7 +1395,6 @@ export default function App() {
         .tavila-market-banner strong { font-size:13px; font-weight:900; }
         .tavila-market-banner span { font-size:10.5px; opacity:0.95; }
 
-        /* متاجر قريبة منك مدمجة ومصغرة */
         .tavila-nearby-compact {
           margin:8px 4%; padding:8px 10px; border-radius:13px;
           background:#fffaf5; border:1px solid var(--tavila-border);
@@ -1448,4 +1429,40 @@ export default function App() {
         .tavila-section-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
         .tavila-section-head h2 { color:var(--tavila-green); font-size:16px; margin:0; text-align:center; }
         .tavila-section-head p { color:#888; font-size:10px; margin:2px 0 0; text-align:center; }
-        .tavila-view-all { border:0; background:transparent; color:var(--tavila-orange); font-size:11px; font-weigh
+        .tavila-view-all { border:0; background:transparent; color:var(--tavila-orange); font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap; }
+
+        .tavila-category-grid-3x3 {
+          display:grid;
+          grid-template-rows:repeat(3,minmax(0,1fr));
+          grid-auto-flow:column;
+          grid-auto-columns:calc((100% - 14px) / 3);
+          gap:7px;
+          overflow-x:auto;
+          padding:2px 1px 8px;
+          scroll-snap-type:x mandatory;
+          -webkit-overflow-scrolling:touch;
+        }
+        .tavila-category-tile {
+          scroll-snap-align:start;
+          border:1px solid var(--tavila-border);
+          border-radius:12px;
+          background:linear-gradient(180deg, #ffffff 0%, #fffaf5 100%);
+          padding:6px;
+          text-align:center;
+          cursor:pointer;
+          display:flex;
+          flex-direction:column;
+          align-items:center;
+          justify-content:center;
+        }
+        .tavila-category-tile img {
+          width:100%;
+          height:48px;
+          border-radius:8px;
+          object-fit:cover;
+        }
+        .tavila-category-tile strong {
+          display:block;
+          color:#14532d;
+          font-size:10px;
+          font-weight:8

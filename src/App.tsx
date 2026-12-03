@@ -1,12 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
-/**
- * TAVILA HYPERMARKET V2 - MAIN APPLICATION (src/App.tsx)
- * General Manager (Sole): هشام أحمد رأفت محمد حلمي عبد العزيز الفيومي
- * Identity: Green (#16a34a) & Orange (#ea580c) | RTL/LTR i18n
- */
-
 const SUPABASE_URL =
   import.meta.env?.VITE_SUPABASE_URL || 'https://your-project.supabase.co';
 const SUPABASE_ANON_KEY =
@@ -363,7 +357,7 @@ export default function App() {
   const [ads, setAds] = useState<AdSlot[]>(INITIAL_ADS);
   const [newAdTitleAr, setNewAdTitleAr] = useState<string>('');
   const [newAdSubtitleAr, setNewAdSubtitleAr] = useState<string>('');
-  const [newAdImageUrl, setNewAdImageUrl] = useState<string>(
+  const [newAdImageUrl] = useState<string>(
     'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=900&q=80'
   );
   const [newAdPlacement, setNewAdPlacement] = useState<AdSlot['placement']>('mid_strip');
@@ -1201,4 +1195,224 @@ export default function App() {
                                 className="rounded-lg border border-slate-300 px-2 py-1 text-xs bg-white disabled:opacity-50"
                               >
                                 <option value="customer">عميل</option>
-                                <o
+                                <option value="merchant">تاجر</option>
+                                <option value="courier">مندوب</option>
+                                <option value="delivery_company">شركة التوصيل</option>
+                                <option value="admin">مدير إدارة</option>
+                                {sub.id === GM_IDENTITY.id && (
+                                  <option value="general_manager">المدير العام (الحصري)</option>
+                                )}
+                              </select>
+                            </td>
+                            <td className="p-2.5">
+                              <button
+                                type="button"
+                                disabled={!isGM || sub.id === GM_IDENTITY.id}
+                                onClick={() => handleDeleteSubscriber(sub.id)}
+                                className="rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white px-2.5 py-1 text-xs font-bold cursor-pointer"
+                              >
+                                شطب
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm space-y-3">
+                  <h3 className="text-base font-black text-slate-900">
+                    الحسابات المالية (مرتبطة بموافقة المدير العام فقط)
+                  </h3>
+                  <div className="space-y-2">
+                    {financialLedger.map((fin) => (
+                      <div
+                        key={fin.id}
+                        className="rounded-xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                      >
+                        <div>
+                          <span className="font-bold">{fin.title}</span> —{' '}
+                          <span className="font-black text-green-700">{fin.amount.toFixed(2)} ج.م</span> ({fin.date})
+                        </div>
+                        {fin.approvedByGM ? (
+                          <span className="rounded-full bg-green-100 text-green-800 px-3 py-1 font-bold">
+                            معتمد بموافقة المدير العام ✓
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={!isGM}
+                            onClick={() => handleApproveFinancial(fin.id)}
+                            className="rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white px-3 py-1.5 font-extrabold cursor-pointer"
+                          >
+                            اعتماد مالي (بموافقة المدير العام)
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm space-y-3">
+                  <h3 className="text-base font-black text-slate-900">
+                    تخصيص أماكن الإعلانات داخل صفحة المدير
+                  </h3>
+                  <form onSubmit={handleAddAdSlot} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                    <input
+                      type="text"
+                      value={newAdTitleAr}
+                      onChange={(e) => setNewAdTitleAr(e.target.value)}
+                      placeholder="عنوان الإعلان"
+                      className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={newAdSubtitleAr}
+                      onChange={(e) => setNewAdSubtitleAr(e.target.value)}
+                      placeholder="وصف مختصر للإعلان"
+                      className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    />
+                    <select
+                      value={newAdPlacement}
+                      onChange={(e) => setNewAdPlacement(e.target.value as AdSlot['placement'])}
+                      className="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"
+                    >
+                      <option value="top_banner">بانر علوي رئيسي</option>
+                      <option value="mid_strip">شريط إعلاني أوسط</option>
+                    </select>
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-green-600 hover:bg-green-700 text-white px-3 py-2 text-xs font-extrabold cursor-pointer"
+                    >
+                      إضافة مساحة إعلانية
+                    </button>
+                  </form>
+                </div>
+
+                <div className="rounded-3xl bg-slate-900 text-slate-100 p-5 shadow-sm space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-base font-black text-amber-400">
+                      الأدوات الأمنية ومفاتيح الجلسة وسجل الإشعارات الأمنية
+                    </h3>
+                    <span className="font-mono text-xs bg-white/10 px-3 py-1 rounded-lg">
+                      SESSION_KEY: {sessionKey}
+                    </span>
+                  </div>
+                  <div className="space-y-2 max-h-60 overflow-y-auto text-xs">
+                    {securityAlerts.map((alert) => (
+                      <div
+                        key={alert.id}
+                        className="rounded-xl bg-white/5 border border-white/10 p-2.5 flex flex-wrap items-center justify-between gap-2"
+                      >
+                        <div>
+                          <span
+                            className={`me-2 rounded px-2 py-0.5 font-bold ${
+                              alert.level === 'critical'
+                                ? 'bg-red-600 text-white'
+                                : alert.level === 'warning'
+                                ? 'bg-amber-500 text-slate-950'
+                                : 'bg-emerald-600 text-white'
+                            }`}
+                          >
+                            {alert.level.toUpperCase()}
+                          </span>
+                          <span>{alert.message}</span>
+                        </div>
+                        <span className="text-slate-400 font-mono">{alert.timestamp}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
+        {activeTab === 'cart' && (
+          <section className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-4">
+            <h2 className="text-xl font-black text-slate-900">سلة المشتريات ({cartCount})</h2>
+            {cart.length === 0 ? (
+              <p className="text-sm text-slate-500">السلة فارغة حالياً.</p>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  {cart.map((entry) => (
+                    <div
+                      key={entry.product.id}
+                      className="rounded-xl border border-slate-200 p-3 flex items-center justify-between text-sm"
+                    >
+                      <div>
+                        <div className="font-bold">{entry.product.nameAr}</div>
+                        <div className="text-xs text-slate-500">
+                          الكمية: {entry.qty} × {entry.product.price.toFixed(2)} ج.م
+                        </div>
+                      </div>
+                      <div className="font-black text-green-700">
+                        {(entry.qty * entry.product.price).toFixed(2)} ج.م
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="pt-3 border-t flex items-center justify-between">
+                  <span className="text-base font-black">الإجمالي: {cartTotal.toFixed(2)} ج.م</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      logSecurityAlert('info', `تم تسجيل طلب بقيمة ${cartTotal.toFixed(2)} ج.م للتوصيل إلى ${deliveryZone}`);
+                      setCart([]);
+                    }}
+                    className="rounded-xl bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 text-sm font-extrabold cursor-pointer"
+                  >
+                    تأكيد الطلب
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+      </main>
+
+      <footer className="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-lg">
+        <div className="max-w-6xl mx-auto px-4 py-2 grid grid-cols-4 gap-2 text-center text-xs">
+          <button
+            type="button"
+            onClick={() => setActiveTab('shop')}
+            className={`py-1.5 rounded-xl font-extrabold cursor-pointer ${
+              activeTab === 'shop' ? 'bg-green-100 text-green-800' : 'text-slate-600'
+            }`}
+          >
+            🏠 الرئيسية
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('activation')}
+            className={`py-1.5 rounded-xl font-extrabold cursor-pointer ${
+              activeTab === 'activation' ? 'bg-orange-100 text-orange-800' : 'text-slate-600'
+            }`}
+          >
+            🔑 كود التفعيل
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('cart')}
+            className={`py-1.5 rounded-xl font-extrabold cursor-pointer ${
+              activeTab === 'cart' ? 'bg-green-100 text-green-800' : 'text-slate-600'
+            }`}
+          >
+            🛒 السلة ({cartCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('admin')}
+            className={`py-1.5 rounded-xl font-extrabold cursor-pointer ${
+              activeTab === 'admin' ? 'bg-slate-200 text-slate-900' : 'text-slate-600'
+            }`}
+          >
+            🛡️ الإدارة
+          </button>
+        </div>
+      </footer>
+    </div>
+  );
+}

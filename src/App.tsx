@@ -164,6 +164,11 @@ const MIN_PAGE_ZOOM = 90;
 const MAX_PAGE_ZOOM = 125;
 const PAGE_ZOOM_STEP = 5;
 
+const BRAND_SLOGAN_AR = 'عبر TAVILA إليك مباشرة';
+const BRAND_SLOGAN_EN = 'Directly to You via TAVILA';
+const PARTNER_SLOGAN_AR = 'مباشرة من الشركاء عبر TAVILA';
+const PARTNER_SLOGAN_EN = 'Direct from Partners via TAVILA';
+
 const SUPER_ADMIN_FULL_NAME = 'هشام أحمد رأفت محمد حلمي عبد العزيز الفيومي';
 const SUPER_ADMIN_OWNER_FIRST_NAME = 'هشام';
 const SUPER_ADMIN_OWNER_EMAILS = ['hesham.rafat@gmail.com', 'hesham.rafat@gmil.com'];
@@ -1078,7 +1083,7 @@ function ProductCardDetails({
     <div className="tavila-product-square">
       <div className="tavila-promo-badge">
         <Sparkles size={10} />
-        <span>{isAr ? 'الافتتاح قريباً • حصري في Tavila' : 'Opening Soon • Tavila'}</span>
+        <span>{isAr ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}</span>
       </div>
 
       <div className="tavila-product-square-row">
@@ -1365,9 +1370,11 @@ export default function App() {
   const [cartWarning, setCartWarning] = useState('');
 
   const [search, setSearch] = useState('');
-  const [cart, setCart] = useState<Record<string, number>>(() =>
-    sanitizeStoredCart(safeStorageGet('tavila-cart'))
-  );
+  // تصفير السلة عند بدء الجلسة وإزالة أي رقم عالق سابق مثل 5
+  const [cart, setCart] = useState<Record<string, number>>(() => {
+    safeStorageRemove('tavila-cart');
+    return {};
+  });
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
@@ -1560,7 +1567,12 @@ export default function App() {
   }, [language, direction]);
 
   useEffect(() => {
-    safeStorageSet('tavila-cart', JSON.stringify(sanitizeStoredCart(JSON.stringify(cart))));
+    const sanitized = sanitizeStoredCart(JSON.stringify(cart));
+    if (Object.keys(sanitized).length === 0) {
+      safeStorageRemove('tavila-cart');
+    } else {
+      safeStorageSet('tavila-cart', JSON.stringify(sanitized));
+    }
   }, [cart]);
 
   useEffect(() => {
@@ -1756,6 +1768,12 @@ export default function App() {
     });
   };
 
+  const clearCartCompletely = () => {
+    setCart({});
+    setCartWarning('');
+    safeStorageRemove('tavila-cart');
+  };
+
   const openCategory = (name: string) => {
     const targetName = normalizeMergedCategory(name);
     if (currentPath !== '/') {
@@ -1825,6 +1843,7 @@ export default function App() {
 
   const handleExitButtonClick = () => {
     handleLogoutRole();
+    clearCartCompletely();
     setBottomPanel(null);
     setShowCart(false);
     setShowSearch(false);
@@ -2547,6 +2566,7 @@ export default function App() {
         .tavila-brand img { width:34px; height:34px; object-fit:contain; border-radius:8px; flex-shrink:0; border:1px solid #fed7aa; background:#fff; }
         .tavila-brand h1 { margin:0; color:var(--tavila-green); font-size:17px; font-weight:900; letter-spacing:.4px; line-height:1.1; }
         .tavila-brand h1 span { color:var(--tavila-orange); }
+        .tavila-header-slogan { display:block; color:var(--tavila-orange-deep); font-size:9px; font-weight:900; line-height:1.2; margin-top:1px; white-space:nowrap; }
         .tavila-owner-name-btn { margin-top:2px; border:1px solid #fed7aa; background:#fff7ed; color:#14532d; border-radius:7px; padding:1px 6px; font-size:10px; font-weight:800; cursor:pointer; }
         .tavila-header-actions { display:flex; align-items:center; justify-content:flex-end; gap:5px; flex-wrap:nowrap; flex-shrink:0; }
         .tavila-live-clock { display:inline-flex; align-items:center; gap:3px; padding:3px 7px; border-radius:8px; background:#fff7ed; border:1px solid var(--tavila-border); color:var(--tavila-green); font-size:10px; font-weight:800; white-space:nowrap; height:32px; }
@@ -2570,14 +2590,22 @@ export default function App() {
         .tavila-mini-cat-btn:hover { border-color:var(--tavila-orange); color:var(--tavila-orange); }
         .tavila-mini-cat-btn.market-priority:hover { color:#fff; border-color:#14532d; }
         .tavila-mini-nav-arrow { width:24px; height:24px; border:1px solid var(--tavila-border); border-radius:7px; background:#fff; color:var(--tavila-green); display:grid; place-items:center; cursor:pointer; flex-shrink:0; }
-        .tavila-attached-banner-card { margin:5px 3%; padding:6px 8px; border-radius:11px; background:linear-gradient(125deg,#fff7ed,#fffaf5); border:1px solid var(--tavila-border); box-shadow:0 2px 8px #f9731612; display:flex; align-items:center; justify-content:center; }
+        .tavila-attached-banner-card { margin:5px 3%; padding:8px; border-radius:11px; background:linear-gradient(125deg,#fff7ed,#fffaf5); border:1px solid var(--tavila-border); box-shadow:0 2px 8px #f9731612; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; }
         .tavila-attached-banner-card img { width:100%; max-width:calc(420px * var(--tavila-zoom)); max-height:calc(126px * var(--tavila-zoom)); object-fit:contain; border-radius:9px; background:#fff; padding:4px; }
+        .tavila-banner-slogan-pill { display:inline-flex; align-items:center; gap:5px; padding:3px 12px; border-radius:999px; background:linear-gradient(90deg,#14532d,#ea580c); color:#fff; font-size:11px; font-weight:900; box-shadow:0 2px 6px #ea580c26; }
         .tavila-partner-ad-banner { margin:8px 3%; padding:10px 12px; border-radius:14px; background:linear-gradient(120deg,#14532d 0%,#166534 52%,#f97316 100%); color:#fff; border:1px solid #fed7aa; box-shadow:0 4px 14px #ea580c29; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:start; width:calc(100% - 6%); }
         .tavila-partner-ad-banner:hover { filter:brightness(1.03); }
         .tavila-partner-ad-badge { display:inline-flex; align-items:center; gap:4px; background:#fff7ed; color:#14532d; font-size:9.5px; font-weight:900; padding:2px 8px; border-radius:999px; }
         .tavila-partner-ad-title { margin:4px 0 2px; font-size:14px; font-weight:900; color:#fff; line-height:1.25; }
         .tavila-partner-ad-sub { margin:0; font-size:10.5px; font-weight:700; color:#ffedd5; line-height:1.35; }
         .tavila-partner-ad-cta { background:#fff; color:#ea580c; border-radius:10px; padding:7px 11px; font-size:11px; font-weight:900; white-space:nowrap; flex-shrink:0; box-shadow:0 2px 6px #0002; }
+        .tavila-opening-soon-card { margin:10px 3%; padding:14px 14px; border-radius:15px; background:linear-gradient(125deg,#14532d 0%,#166534 58%,#ea580c 100%); color:#fff; border:1.5px solid #fed7aa; box-shadow:0 6px 18px #14532d2b; display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:start; }
+        .tavila-opening-tag { display:inline-flex; align-items:center; gap:4px; background:#fff7ed; color:#ea580c; padding:2px 9px; border-radius:999px; font-size:10px; font-weight:900; }
+        .tavila-opening-heading { margin:5px 0 3px; font-size:16px; font-weight:900; color:#fff; line-height:1.25; }
+        .tavila-opening-line { margin:0; font-size:12px; font-weight:800; color:#ffedd5; line-height:1.4; }
+        .tavila-opening-subline { margin:2px 0 0; font-size:10.5px; font-weight:700; color:#dcfce7; }
+        .tavila-opening-btn { border:0; border-radius:11px; padding:8px 13px; background:#fff; color:#14532d; font-size:11px; font-weight:900; cursor:pointer; white-space:nowrap; flex-shrink:0; box-shadow:0 3px 8px #0003; }
+        .tavila-opening-btn:hover { background:#fff7ed; color:#ea580c; }
         .tavila-workspace-box { margin:7px 3%; padding:10px; border-radius:12px; background:#fff; border:1px solid var(--tavila-border); box-shadow:0 3px 12px #00000007; text-align:center; }
         .tavila-order-card { border:1px solid var(--tavila-border); border-radius:10px; padding:8px; margin-top:6px; background:#fffaf5; font-size:11px; text-align:start; }
         .tavila-order-card.highlighted { background:#fef3c7; border-color:#f59e0b; }
@@ -2658,8 +2686,8 @@ export default function App() {
         .tavila-benefits div { text-align:center; color:var(--tavila-green); font-size:9.5px; }
         .tavila-benefits p { color:#888; margin:2px 0; }
         .tavila-footer { text-align:center; padding:10px 8px; color:#888; font-size:10.5px; background:linear-gradient(90deg,#fff7ed 0%,#fffaf5 100%); border-top:1px solid #fed7aa; }
-        @media(max-width:650px) { .tavila-nearby-compact-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .tavila-live-clock { display:none; } }
-        @media(min-width:700px) { .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-attached-banner-card,.tavila-nearby-compact,.tavila-workspace-box,.tavila-partner-ad-banner { max-width:1040px; margin:7px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:10px auto; } }
+        @media(max-width:650px) { .tavila-nearby-compact-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .tavila-live-clock { display:none; } .tavila-opening-card { flex-direction:column; align-items:flex-start; } }
+        @media(min-width:700px) { .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-attached-banner-card,.tavila-nearby-compact,.tavila-workspace-box,.tavila-partner-ad-banner,.tavila-opening-soon-card { max-width:1040px; margin:7px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:10px auto; } }
       `}</style>
 
       {showSessionSplash && (
@@ -2696,6 +2724,9 @@ export default function App() {
               style={{ width: '100%', maxHeight: 200, objectFit: 'contain', borderRadius: 10 }}
             />
             <strong style={{ color: '#14532d', fontSize: 15 }}>TAVILA</strong>
+            <span style={{ color: '#ea580c', fontSize: 11.5, fontWeight: 800 }}>
+              {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
+            </span>
             <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
               <button type="button" className="tavila-primary" onClick={dismissSessionSplash}>
                 {isArabic ? 'دخول' : 'Enter'}
@@ -2722,6 +2753,9 @@ export default function App() {
             <h1>
               TAV<span>ILA</span>
             </h1>
+            <span className="tavila-header-slogan">
+              {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
+            </span>
             {headerFirstNameOnly && (
               <button
                 type="button"
@@ -2876,6 +2910,10 @@ export default function App() {
               e.currentTarget.src = HERO_IMAGE;
             }}
           />
+          <span className="tavila-banner-slogan-pill">
+            <Sparkles size={12} />
+            {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
+          </span>
         </section>
       )}
 
@@ -2889,7 +2927,7 @@ export default function App() {
           <div>
             <span className="tavila-partner-ad-badge">
               <Handshake size={12} />
-              {isArabic ? 'الافتتاح قريباً • شراكة TAVILA' : 'Opening Soon • TAVILA Partnership'}
+              {isArabic ? PARTNER_SLOGAN_AR : PARTNER_SLOGAN_EN}
             </span>
             <h2 className="tavila-partner-ad-title">
               {isArabic ? 'انضم كشريك في Tavila' : 'Join as a Partner in Tavila'}
@@ -3517,8 +3555,8 @@ export default function App() {
               <h2>{isArabic ? 'صفحة العميل / المتسوق' : 'Customer / Shopper Page'}</h2>
               <p>
                 {isArabic
-                  ? `أهلاً بك ${headerFirstNameOnly || customerSub.name || 'متسوق تافيلا'} — نتمنى لك تسوقاً سهلاً وسريعاً.`
-                  : `Welcome ${headerFirstNameOnly || customerSub.name || 'TAVILA Shopper'} — have a smooth shopping experience.`}
+                  ? `أهلاً بك ${headerFirstNameOnly || customerSub.name || 'متسوق تافيلا'} — ${BRAND_SLOGAN_AR}`
+                  : `Welcome ${headerFirstNameOnly || customerSub.name || 'TAVILA Shopper'} — ${BRAND_SLOGAN_EN}`}
               </p>
             </div>
             <div style={{ display: 'flex', gap: 5 }}>
@@ -3779,8 +3817,8 @@ export default function App() {
               <h2>{isArabic ? 'كل الأقسام الرئيسية' : 'Main Categories'}</h2>
               <p>
                 {isArabic
-                  ? 'الألبان والجبن والحلويات مدمجة داخل الماركت • الافتتاح قريباً'
-                  : 'Dairy, cheese & sweets merged into Market • Opening soon'}
+                  ? `الألبان والجبن والحلويات مدمجة داخل الماركت • ${BRAND_SLOGAN_AR}`
+                  : `Dairy, cheese & sweets merged into Market • ${BRAND_SLOGAN_EN}`}
               </p>
             </div>
             <button type="button" className="tavila-view-all" onClick={() => setSearch('')}>
@@ -3827,7 +3865,7 @@ export default function App() {
               className="tavila-primary tavila-top-cta-btn"
               onClick={goToProducts}
             >
-              {isArabic ? 'ابدأ التسوق — الافتتاح قريباً' : 'Start Shopping • Opening Soon'}{' '}
+              {isArabic ? `ابدأ التسوق • ${BRAND_SLOGAN_AR}` : `Start Shopping • ${BRAND_SLOGAN_EN}`}{' '}
               <ArrowLeft size={15} />
             </button>
           </div>
@@ -3841,8 +3879,8 @@ export default function App() {
               <h2>{getDisplayCategoryName(selectedCategory)}</h2>
               <p>
                 {isArabic
-                  ? 'اختر القسم الفرعي أو تصفح كل المنتجات • الافتتاح قريباً'
-                  : 'Choose a subcategory or browse all products • Opening soon'}
+                  ? `اختر القسم الفرعي أو تصفح كل المنتجات • ${BRAND_SLOGAN_AR}`
+                  : `Choose a subcategory or browse all products • ${BRAND_SLOGAN_EN}`}
               </p>
             </div>
             <button type="button" className="tavila-view-all" onClick={closeCategory}>
@@ -3918,7 +3956,9 @@ export default function App() {
               </h2>
               <p>
                 {filteredProducts.length.toLocaleString(isArabic ? 'ar-EG' : 'en-US')}{' '}
-                {isArabic ? 'منتج في الكتالوج • الافتتاح قريباً' : 'catalog products • Opening soon'}
+                {isArabic
+                  ? `منتج في الكتالوج • ${BRAND_SLOGAN_AR}`
+                  : `catalog products • ${BRAND_SLOGAN_EN}`}
               </p>
             </div>
             {currentPath === '/products' ? (
@@ -3987,8 +4027,8 @@ export default function App() {
               </h2>
               <p>
                 {isArabic
-                  ? 'صفان أفقيان للسحب من الأهم للمهم • الافتتاح قريباً'
-                  : 'Two horizontal rows to scroll • Opening soon'}
+                  ? `صفان أفقيان للسحب من الأهم للمهم • ${BRAND_SLOGAN_AR}`
+                  : `Two horizontal rows to scroll • ${BRAND_SLOGAN_EN}`}
               </p>
             </div>
           </div>
@@ -4100,7 +4140,7 @@ export default function App() {
             />
             <div className="tavila-promo-badge" style={{ margin: '8px auto 0' }}>
               <Sparkles size={10} />
-              <span>{isArabic ? 'الافتتاح قريباً في Tavila' : 'Opening Soon at Tavila'}</span>
+              <span>{isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}</span>
             </div>
             <h3 style={{ marginTop: 6, marginBottom: 4 }}>{selectedProduct.name}</h3>
             <p style={{ color: '#111827', fontWeight: 800, lineHeight: 1.65, fontSize: 11.5, margin: 0 }}>
@@ -4153,9 +4193,20 @@ export default function App() {
         <section className="tavila-cart-section" ref={cartSectionRef} id="cart">
           <div className="tavila-section-head">
             <h2>{isArabic ? 'سلة مشترياتك' : 'Your cart'}</h2>
-            <button type="button" className="tavila-view-all" onClick={() => setShowCart(false)}>
-              {isArabic ? 'إغلاق' : 'Close'} <X size={13} />
-            </button>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              {cartItems.length > 0 && (
+                <button
+                  type="button"
+                  className="tavila-role-chip"
+                  onClick={clearCartCompletely}
+                >
+                  {isArabic ? 'إفراغ السلة' : 'Clear cart'}
+                </button>
+              )}
+              <button type="button" className="tavila-view-all" onClick={() => setShowCart(false)}>
+                {isArabic ? 'إغلاق' : 'Close'} <X size={13} />
+              </button>
+            </div>
           </div>
 
           {cartItems.length === 0 ? (
@@ -4331,11 +4382,45 @@ export default function App() {
         </div>
       </section>
 
+      {showStorefrontHomeBlocks && (
+        <section
+          className="tavila-opening-soon-card"
+          aria-label={isArabic ? 'ترقبوا الافتتاح' : 'Coming Soon'}
+        >
+          <div>
+            <span className="tavila-opening-tag">
+              <Sparkles size={11} />
+              {isArabic ? 'هوية TAVILA الرسمية' : 'Official TAVILA Identity'}
+            </span>
+            <h2 className="tavila-opening-heading">
+              {isArabic ? 'ترقبوا الافتتاح' : 'Grand Opening Soon'}
+            </h2>
+            <p className="tavila-opening-line">
+              {isArabic
+                ? `هتطلب وانت مرتاح — ${PARTNER_SLOGAN_AR}`
+                : `Order with ease — ${PARTNER_SLOGAN_EN}`}
+            </p>
+            <p className="tavila-opening-subline">
+              {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="tavila-opening-btn"
+            onClick={goToProducts}
+          >
+            {isArabic ? 'استكشف الكتالوج' : 'Explore Catalog'}
+          </button>
+        </section>
+      )}
+
       <footer className="tavila-footer">
         <strong style={{ color: '#14532d', fontSize: 13.5 }}>
           TAV<span style={{ color: '#f97316' }}>ILA</span> | تافيلا
         </strong>
-        <p style={{ margin: '2px 0' }}>© TAVILA • الافتتاح قريباً</p>
+        <p style={{ margin: '2px 0' }}>
+          © TAVILA • {isArabic ? `ترقبوا الافتتاح • ${BRAND_SLOGAN_AR}` : `Coming Soon • ${BRAND_SLOGAN_EN}`}
+        </p>
       </footer>
 
       {showSearchIcon && (
@@ -4463,6 +4548,9 @@ export default function App() {
                     <h3 style={{ margin: 0, color: '#14532d', fontSize: 16 }}>
                       {isArabic ? 'أهلاً بك في تافيلا' : 'Welcome to TAVILA'}
                     </h3>
+                    <span style={{ color: '#ea580c', fontSize: 11, fontWeight: 800 }}>
+                      {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
+                    </span>
 
                     <input
                       type="text"

@@ -24,7 +24,8 @@ import {
   Package,
   LogOut,
   Clock,
-  Edit3
+  Edit3,
+  Handshake
 } from 'lucide-react';
 
 import GlobalProductSearch from './GlobalProductSearch';
@@ -172,6 +173,15 @@ const CLEAN_REFERENCE_IMAGE = '/1000252690.jpg';
 const SAFE_FALLBACK_IMAGE = '/1000252654.png';
 const ATTACHED_BRAND_BANNER = '/1000251233_3.png';
 
+const isIsisItem = (...parts: Array<string | null | undefined>): boolean => {
+  const combined = parts.filter(Boolean).join(' ').toLowerCase();
+  return (
+    combined.includes('إيزيس') ||
+    combined.includes('ايزيس') ||
+    combined.includes('isis')
+  );
+};
+
 const resolveSafeImage = (src: string | null | undefined, fallback = LOGO_IMAGE): string => {
   if (!src || !src.trim()) return fallback;
   const clean = src.trim();
@@ -244,7 +254,7 @@ const safeStorageSet = (key: string, value: string): void => {
   try {
     localStorage.setItem(key, value);
   } catch {
-    // تجاهل خطأ التخزين المحلي عند تعذر الوصول
+    // تجاهل خطأ التخزين المحلي
   }
 };
 
@@ -337,8 +347,8 @@ const initialMerchantDrafts: MerchantProductDraft[] = [
     weightOrVolume: '1.2 كجم',
     details: 'تبريد وتجميد قياسي - معبأ جاهز للطهي',
     stockCount: '45',
-    category: 'المجمدات',
-    subcategory: 'دواجن مجمدة',
+    category: 'الماركت',
+    subcategory: 'المجمدات',
     imageUrl: '/1795931586770.jpg',
     approvalStatus: 'pending_approval',
     soldLog: {
@@ -348,6 +358,122 @@ const initialMerchantDrafts: MerchantProductDraft[] = [
       value: 330,
       priceReceived: true
     }
+  }
+];
+
+const newRequestedCategories = [
+  {
+    name: 'الملابس الرجالي',
+    subcategories: [
+      {
+        name: 'تيشيرتات وقمصان رجالي',
+        products: ['تيشيرت قطن رجالي سادة', 'قميص كاجوال رجالي كم طويل', 'بولو شيرت رجالي عصري']
+      },
+      {
+        name: 'بناطيل وبدل وتريننج رجالي',
+        products: ['بنطلون جينز رجالي مستقيم', 'بنطلون قماش كلاسيك رجالي', 'طقم تريننج رياضي رجالي']
+      }
+    ]
+  },
+  {
+    name: 'الملابس الحريمي',
+    subcategories: [
+      {
+        name: 'بلوزات وفساتين حريمي',
+        products: ['بلوزة شيفون حريمي أنيقة', 'فستان كاجوال يومي حريمي', 'كارديجان خفيف حريمي']
+      },
+      {
+        name: 'بناطيل وعبايات حريمي',
+        products: ['بنطلون واسع حريمي مريح', 'عباية استقبال حريمي مطرزة', 'طقم بيتي قطني حريمي']
+      }
+    ]
+  },
+  {
+    name: 'اللانجيري',
+    subcategories: [
+      {
+        name: 'أطقم لانجيري ناعمة',
+        products: ['طقم لانجيري دانتيل ناعم', 'بيبي دول حريري مريح', 'روب لانجيري أنيق']
+      },
+      {
+        name: 'ملابس داخلية مريحة',
+        products: ['طقم قطني ناعم يومي', 'بودي لانجيري خفيف']
+      }
+    ]
+  },
+  {
+    name: 'ملابس الأطفال',
+    subcategories: [
+      {
+        name: 'ملابس أولاد وبنات أطفال',
+        products: ['طقم أطفال ولادي قطن', 'فستان بناتي أطفال كاجوال', 'سويت شيرت أطفال مريح']
+      },
+      {
+        name: 'ملابس مواليد وبيبي',
+        products: ['سالوبيت مواليد قطن ناعم', 'طقم بيبي 5 قطع']
+      }
+    ]
+  },
+  {
+    name: 'الأحذية',
+    subcategories: [
+      {
+        name: 'أحذية حريمي',
+        products: ['حذاء حريمي مريح للمشي', 'سنيكرز حريمي رياضي عصري']
+      },
+      {
+        name: 'أحذية أولاد',
+        products: ['حذاء أولادي رياضي عملي', 'حذاء أولادي كاجوال يومي']
+      },
+      {
+        name: 'أحذية رجالي',
+        products: ['حذاء رجالي جلد كلاسيك', 'سنيكرز رجالي رياضي مريح']
+      },
+      {
+        name: 'أحذية أطفال',
+        products: ['حذاء أطفال خفيف ومرن', 'سليبر أطفال منزلي مريح']
+      }
+    ]
+  },
+  {
+    name: 'الشنط الحريمي',
+    subcategories: [
+      {
+        name: 'شنط كروس وتوت حريمي',
+        products: ['شنطة كروس بودي حريمي أنيقة', 'شنطة توت كبيرة حريمي للعمل', 'شنطة كتف حريمي جلد']
+      }
+    ]
+  },
+  {
+    name: 'شنط المدارس والسفر',
+    subcategories: [
+      {
+        name: 'شنط مدارس',
+        products: ['حقيبة ظهر مدرسية مبطنة', 'شنطة مدرسة بعجل عملية']
+      },
+      {
+        name: 'شنط سفر',
+        products: ['حقيبة سفر بعجل متينة', 'شنطة سفر هاند باج خفيفة']
+      }
+    ]
+  },
+  {
+    name: 'إكسسوارات',
+    subcategories: [
+      {
+        name: 'ساعات ومجوهرات ونظارات',
+        products: ['ساعة يد عصرية كلاسيك', 'طقم إكسسوارات أنيق', 'نظارة شمسية حماية UV']
+      }
+    ]
+  },
+  {
+    name: 'إلكترونيات',
+    subcategories: [
+      {
+        name: 'سماعات وشواحن وأجهزة ذكية',
+        products: ['سماعة بلوتوث لاسلكية', 'شاحن سريع Type-C', 'باور بانك محمول 20000 مللي أمبير']
+      }
+    ]
   }
 ];
 
@@ -361,25 +487,13 @@ const extraEgyptCategories = [
           'شيبسي عائلي بالملح',
           'شيبسي عائلي بالجبنة المتبلة',
           'شيبسي عائلي بالشطة والليمون',
-          'شيبسي عائلي بالكباب',
           'شيتوس بالجبنة مقرمش',
-          'دوريتوس ناتشوز بالجبنة',
-          'بيج شيبس بالخل والملح',
-          'مقرمشات ذرة حارة'
+          'دوريتوس ناتشوز بالجبنة'
         ]
       },
       {
         name: 'المسليات والمكسرات واللب والسوداني',
-        products: [
-          'لب سوبر محمص مملح',
-          'لب أبيض سوري محمص',
-          'لب عباد شمس محمص',
-          'فول سوداني مقشر مملح',
-          'فول سوداني بقشره محمص',
-          'مكسرات مشكلة محمصة',
-          'حمص شام مقرمش متبل',
-          'فشار جاهز بالزبدة'
-        ]
+        products: ['لب سوبر محمص مملح', 'فول سوداني مقشر مملح', 'مكسرات مشكلة محمصة']
       }
     ]
   },
@@ -388,633 +502,27 @@ const extraEgyptCategories = [
     subcategories: [
       {
         name: 'كولا ومياه غازية داكنة',
-        products: [
-          'كوكاكولا كانز 330 مل',
-          'كوكاكولا زجاجة 1 لتر',
-          'كوكاكولا عائلية 2.45 لتر',
-          'كوكاكولا زيرو بدون سكر',
-          'بيبسي كانز 330 مل',
-          'بيبسي زجاجة 1 لتر',
-          'بيبسي عائلية 2.5 لتر',
-          'بيبسي دايت زيرو',
-          'سبيرو سباتس شول 350 مل',
-          'سينا كولا / فيروز غازية'
-        ]
+        products: ['كوكاكولا كانز 330 مل', 'بيبسي كانز 330 مل', 'بيبسي عائلية 2.5 لتر']
       },
       {
         name: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
-        products: [
-          'فانتا برتقال كانز 330 مل',
-          'فانتا برتقال 1 لتر',
-          'فانتا تفاح كانز 330 مل',
-          'فانتا فراولة كانز 330 مل',
-          'ميرندا برتقال كانز 330 مل',
-          'ميرندا تفاح كانز 330 مل',
-          'سبرايت ليمون كانز 330 مل',
-          'سبرايت ليمون 1 لتر',
-          'سفن أب ليمون كانز 330 مل',
-          'سفن أب عائلية 2.5 لتر',
-          'شويبس جولد / تفاح / ليمون',
-          'سبيرو سباتس تفاح 350 مل',
-          'سبيرو سباتس ليمون 350 مل',
-          'سبيرو سباتس عنب 350 مل'
-        ]
+        products: ['سبيرو سباتس تفاح 350 مل', 'سبيرو سباتس ليمون 350 مل', 'فانتا برتقال كانز 330 مل']
       }
     ]
   }
 ];
 
-const marketMissingItemsAndPrices: StoreProduct[] = [
-  // المجمدات: دواجن، بط، لحوم، برجر، سجق
-  {
-    id: 'mkt-frz-duck-1',
-    name: 'بط مجمد كامل ~2.2 كجم',
-    description: 'بط مجمد عالي الجودة للولائم والعزومات',
-    price: 340,
-    category: 'المجمدات',
-    subcategory: 'دواجن ولحوم مجمدة',
-    image: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=700&q=85',
-    brand: 'مجمدات تافيلا',
-    variant: 'بط كامل مجمد',
-    packSize: '2.2 كجم',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-frz-poultry-1',
-    name: 'صدور دجاج مخلية مجمدة 1 كجم',
-    description: 'فيليه صدور دجاج مجمدة متداولة في الماركت',
-    price: 215,
-    category: 'المجمدات',
-    subcategory: 'دواجن ولحوم مجمدة',
-    image: '/1795931586770.jpg',
-    brand: 'مجمدات تافيلا',
-    variant: 'صدور دجاج مخلية',
-    packSize: '1 كجم',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-frz-beef-1',
-    name: 'لحم بقري مكعبات مجمد 1 كجم',
-    description: 'مكعبات لحم بقري مجمدة للطهي اليومي والطبيخ',
-    price: 380,
-    category: 'المجمدات',
-    subcategory: 'دواجن ولحوم مجمدة',
-    image: 'https://images.unsplash.com/photo-1588168333986-5078d3ae3976?auto=format&fit=crop&w=700&q=85',
-    brand: 'مجمدات تافيلا',
-    variant: 'مكعبات لحم بقري',
-    packSize: '1 كجم',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-frz-burger-1',
-    name: 'برجر لحم بقري مجمد 10 قطع (600 جم)',
-    description: 'برجر بقري متبل جاهز للتحمير والقلي',
-    price: 135,
-    category: 'المجمدات',
-    subcategory: 'برجر وسجق ومصنعات مجمدة',
-    image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=700&q=85',
-    brand: 'مجمدات تافيلا',
-    variant: 'برجر لحم',
-    packSize: '10 قطع / 600 جم',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-frz-burger-chk-1',
-    name: 'برجر دجاج مقرمش مجمد 10 قطع (600 جم)',
-    description: 'برجر دجاج متبل مجمد سهل التحضير',
-    price: 115,
-    category: 'المجمدات',
-    subcategory: 'برجر وسجق ومصنعات مجمدة',
-    image: 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=700&q=85',
-    brand: 'مجمدات تافيلا',
-    variant: 'برجر دجاج',
-    packSize: '10 قطع / 600 جم',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-frz-sausage-1',
-    name: 'سجق شرقي بلدي مجمد 500 جم',
-    description: 'سجق شرقي متبل بالبهارات والكمون',
-    price: 110,
-    category: 'المجمدات',
-    subcategory: 'برجر وسجق ومصنعات مجمدة',
-    image: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=700&q=85',
-    brand: 'مجمدات تافيلا',
-    variant: 'سجق شرقي',
-    packSize: '500 جم',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-frz-fries-1',
-    name: 'بطاطس نصف مقلية مجمدة 2.5 كجم',
-    description: 'بطاطس مجمدة مقرمشة بعد القلي أو الإير فراير',
-    price: 145,
-    category: 'المجمدات',
-    subcategory: 'خضروات مجمدة',
-    image: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=700&q=85',
-    brand: 'مجمدات تافيلا',
-    variant: 'بطاطس نصف مقلية',
-    packSize: '2.5 كجم',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-frz-peas-1',
-    name: 'بسلة بالجزر مجمدة 400 جم',
-    description: 'بسلة خضراء مع جزر طازج مجمد',
-    price: 28,
-    category: 'المجمدات',
-    subcategory: 'خضروات مجمدة',
-    image: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=700&q=85',
-    brand: 'مجمدات تافيلا',
-    variant: 'بسلة وجزر',
-    packSize: '400 جم',
-    availability: 'available'
-  },
-
-  // البقالة والحبوب
-  {
-    id: 'mkt-grc-rice-1',
-    name: 'أرز مصري أبيض حبة عريضة 1 كجم',
-    description: 'أرز مصري فاخر عالي الجودة للطبخ اليومي',
-    price: 34,
-    category: 'البقالة والحبوب',
-    subcategory: 'أرز ومكرونات وزيوت',
-    image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85',
-    brand: 'ماركت تافيلا',
-    variant: 'أرز أبيض',
-    packSize: '1 كجم',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-grc-oil-1',
-    name: 'زيت خليط عباد وذرة 1 لتر',
-    description: 'زيت طعام نقي للقلي والطهي اليومي',
-    price: 78,
-    category: 'البقالة والحبوب',
-    subcategory: 'أرز ومكرونات وزيوت',
-    image: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=700&q=85',
-    brand: 'ماركت تافيلا',
-    variant: 'زيت خليط',
-    packSize: '1 لتر',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-grc-pasta-1',
-    name: 'مكرونة قلم / سباجيتي 400 جم',
-    description: 'مكرونة من القمح الصلب سريعة الطهي',
-    price: 18,
-    category: 'البقالة والحبوب',
-    subcategory: 'أرز ومكرونات وزيوت',
-    image: 'https://images.unsplash.com/photo-1551462147-37885acc36f1?auto=format&fit=crop&w=700&q=85',
-    brand: 'ماركت تافيلا',
-    variant: 'مكرونة',
-    packSize: '400 جم',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-grc-sugar-1',
-    name: 'سكر أبيض ناعم معبأ 1 كجم',
-    description: 'سكر أبيض نقي للاستخدام اليومي والمشروبات',
-    price: 36,
-    category: 'البقالة والحبوب',
-    subcategory: 'سكر ودقيق وبقوليات',
-    image: 'https://images.unsplash.com/photo-1581441363689-1f3c3c414635?auto=format&fit=crop&w=700&q=85',
-    brand: 'ماركت تافيلا',
-    variant: 'سكر أبيض',
-    packSize: '1 كجم',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-grc-lentils-1',
-    name: 'عدس أصفر / بجبة 500 جم',
-    description: 'بقوليات مختارة بعناية للشوربة والكشري',
-    price: 32,
-    category: 'البقالة والحبوب',
-    subcategory: 'سكر ودقيق وبقوليات',
-    image: 'https://images.unsplash.com/photo-1515543904379-3d7578 harmless?auto=format&fit=crop&w=700&q=85',
-    brand: 'ماركت تافيلا',
-    variant: 'عدس',
-    packSize: '500 جم',
-    availability: 'available'
-  },
-
-  // الألبان والجبن
-  {
-    id: 'mkt-dry-milk-1',
-    name: 'حليب طازج كامل الدسم 1 لتر',
-    description: 'لبن طازج مبستر غني بالكالسيوم',
-    price: 42,
-    category: 'الألبان والجبن',
-    subcategory: 'حليب وزبادي',
-    image: 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=700&q=85',
-    brand: 'ألبان الماركت',
-    variant: 'كامل الدسم',
-    packSize: '1 لتر',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-dry-cheese-1',
-    name: 'جبنة بيضاء فيتا / اسطنبولي 500 جم',
-    description: 'جبنة بيضاء كريمية للفطار والعشاء',
-    price: 55,
-    category: 'الألبان والجبن',
-    subcategory: 'أجبان وألبان',
-    image: 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?auto=format&fit=crop&w=700&q=85',
-    brand: 'ألبان الماركت',
-    variant: 'جبنة بيضاء',
-    packSize: '500 جم',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-dry-butter-1',
-    name: 'زبدة طبيعية / سمنة 500 جم',
-    description: 'زبدة للطهي والحلويات والمعجنات',
-    price: 140,
-    category: 'الألبان والجبن',
-    subcategory: 'أجبان وألبان',
-    image: 'https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d?auto=format&fit=crop&w=700&q=85',
-    brand: 'ألبان الماركت',
-    variant: 'زبدة',
-    packSize: '500 جم',
-    availability: 'available'
-  },
-
-  // المخبوزات والمعجنات
-  {
-    id: 'mkt-bkr-toast-1',
-    name: 'خبز توست أبيض / أسمر شرائح',
-    description: 'توست طازج مناسب للساندويتشات والإفطار',
-    price: 38,
-    category: 'المخبوزات والمعجنات',
-    subcategory: 'خبز وتوست',
-    image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85',
-    brand: 'مخبوزات الماركت',
-    variant: 'توست شرائح',
-    packSize: 'كيس',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-bkr-croissant-1',
-    name: 'كرواسون / باتيه محشو جبنة أو شوكولاتة (6 قطع)',
-    description: 'مخبوزات هشة طازجة للمدارس والعمل',
-    price: 65,
-    category: 'المخبوزات والمعجنات',
-    subcategory: 'معجنات ومخبوزات',
-    image: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=700&q=85',
-    brand: 'مخبوزات الماركت',
-    variant: 'كرواسون',
-    packSize: '6 قطع',
-    availability: 'available'
-  },
-
-  // المشروبات والعصائر
-  {
-    id: 'mkt-bev-juice-1',
-    name: 'عصير مانجو / جوافة / برتقال 1 لتر',
-    description: 'عصير فواكه منعش جاهز للتقديم',
-    price: 32,
-    category: 'المشروبات والعصائر',
-    subcategory: 'عصائر ومشروبات',
-    image: 'https://images.unsplash.com/photo-1544145945-f9045340c7e?auto=format&fit=crop&w=700&q=85',
-    brand: 'مشروبات الماركت',
-    variant: 'عصير فواكه',
-    packSize: '1 لتر',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-bev-water-1',
-    name: 'مياه معدنية طبيعية كرتونة (12 × 1.5 لتر)',
-    description: 'مياه معدنية نقية للاستخدام المنزلي والضيافة',
-    price: 95,
-    category: 'المشروبات والعصائر',
-    subcategory: 'مياه معدنية',
-    image: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=700&q=85',
-    brand: 'مشروبات الماركت',
-    variant: 'مياه معدنية',
-    packSize: '12 × 1.5 لتر',
-    availability: 'available'
-  },
-
-  // المنظفات والمنزل
-  {
-    id: 'mkt-cln-dish-1',
-    name: 'سائل غسيل أطباق بالليمون 1 لتر',
-    description: 'منظف أطباق بفعالية عالية لإزالة الدهون',
-    price: 48,
-    category: 'المنظفات والمنزل',
-    subcategory: 'منظفات المطبخ والأرضيات',
-    image: 'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85',
-    brand: 'منظفات الماركت',
-    variant: 'ليمون',
-    packSize: '1 لتر',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-cln-laundry-1',
-    name: 'مسحوق / جل غسيل ملابس 2.5 كجم',
-    description: 'منظف ملابس لإزالة البقع والحفاظ على الألوان',
-    price: 155,
-    category: 'المنظفات والمنزل',
-    subcategory: 'منظفات الغسيل',
-    image: 'https://images.unsplash.com/photo-1563453392212-326f5e854473?auto=format&fit=crop&w=700&q=85',
-    brand: 'منظفات الماركت',
-    variant: 'غسيل ملابس',
-    packSize: '2.5 كجم',
-    availability: 'available'
-  },
-
-  // العناية الشخصية
-  {
-    id: 'mkt-prs-shampoo-1',
-    name: 'شامبو عناية بالشعر 400 مل',
-    description: 'شامبو يومي لتنظيف وتغذية الشعر',
-    price: 85,
-    category: 'العناية الشخصية',
-    subcategory: 'عناية بالشعر والجسم',
-    image: 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=700&q=85',
-    brand: 'عناية الماركت',
-    variant: 'شامبو',
-    packSize: '400 مل',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-prs-soap-1',
-    name: 'صابون استحمام / غسول يدين',
-    description: 'لطف ونظافة يومية للبشرة',
-    price: 35,
-    category: 'العناية الشخصية',
-    subcategory: 'عناية بالشعر والجسم',
-    image: 'https://images.unsplash.com/photo-1556228578-8c89e6adf883?auto=format&fit=crop&w=700&q=85',
-    brand: 'عناية الماركت',
-    variant: 'صابون / غسول',
-    packSize: 'عبوة',
-    availability: 'available'
-  }
-];
-
-const egyptSnacksAndSodaProducts: StoreProduct[] = [
-  {
-    id: 'eg-snack-1',
-    name: 'شيبسي عائلي بالجبنة المتبلة',
-    description: 'شيبسي بطاطس مقرمش بطعم الجبنة المتبلة',
-    price: 15,
-    category: 'التسالي والمقرمشات والشيبس',
-    subcategory: 'الشيبس والمقرمشات',
-    image: 'https://images.unsplash.com/photo-1621447504864-d8686e12698c?auto=format&fit=crop&w=700&q=85',
-    brand: 'شيبسي',
-    variant: 'الجبنة المتبلة',
-    packSize: 'حجم عائلي',
-    availability: 'available'
-  },
-  {
-    id: 'eg-snack-2',
-    name: 'شيبسي عائلي بالشطة والليمون',
-    description: 'شيبسي بطاطس مقرمش بطعم الشطة والليمون',
-    price: 15,
-    category: 'التسالي والمقرمشات والشيبس',
-    subcategory: 'الشيبس والمقرمشات',
-    image: 'https://images.unsplash.com/photo-1566478989037-eec170784d0b?auto=format&fit=crop&w=700&q=85',
-    brand: 'شيبسي',
-    variant: 'الشطة والليمون',
-    packSize: 'حجم عائلي',
-    availability: 'available'
-  },
-  {
-    id: 'eg-snack-3',
-    name: 'دوريتوس ناتشوز بالجبنة',
-    description: 'رقائق ذرة مقرمشة بطعم الجبنة الشهير في مصر',
-    price: 20,
-    category: 'التسالي والمقرمشات والشيبس',
-    subcategory: 'الشيبس والمقرمشات',
-    image: 'https://images.unsplash.com/photo-1600950207944-0d63e8edbc3f?auto=format&fit=crop&w=700&q=85',
-    brand: 'دوريتوس',
-    variant: 'جبنة ناتشوز',
-    packSize: '120 جم',
-    availability: 'available'
-  },
-  {
-    id: 'eg-snack-4',
-    name: 'شيتوس بالجبنة مقرمش',
-    description: 'مقرمشات ذرة هشة بطعم الجبنة الغني',
-    price: 15,
-    category: 'التسالي والمقرمشات والشيبس',
-    subcategory: 'الشيبس والمقرمشات',
-    image: 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?auto=format&fit=crop&w=700&q=85',
-    brand: 'شيتوس',
-    variant: 'جبنة',
-    packSize: '85 جم',
-    availability: 'available'
-  },
-  {
-    id: 'eg-snack-5',
-    name: 'لب سوبر محمص مملح',
-    description: 'لب سوبر مصري محمص طازج بجودة عالية',
-    price: 35,
-    category: 'التسالي والمقرمشات والشيبس',
-    subcategory: 'المسليات والمكسرات واللب والسوداني',
-    image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85',
-    brand: 'تسالي تافيلا',
-    variant: 'محمص مملح',
-    packSize: '250 جم',
-    availability: 'available'
-  },
-  {
-    id: 'eg-snack-6',
-    name: 'فول سوداني مقشر مملح',
-    description: 'فول سوداني محمص مقرمش للتسالي',
-    price: 25,
-    category: 'التسالي والمقرمشات والشيبس',
-    subcategory: 'المسليات والمكسرات واللب والسوداني',
-    image: 'https://images.unsplash.com/photo-1567892737950-30c4db37cd89?auto=format&fit=crop&w=700&q=85',
-    brand: 'تسالي تافيلا',
-    variant: 'مقشر مملح',
-    packSize: '200 جم',
-    availability: 'available'
-  },
-  {
-    id: 'eg-snack-7',
-    name: 'مكسرات مشكلة محمصة',
-    description: 'تشكيلة مكسرات محمصة طازجة للتسالي والضيافة',
-    price: 95,
-    category: 'التسالي والمقرمشات والشيبس',
-    subcategory: 'المسليات والمكسرات واللب والسوداني',
-    image: 'https://images.unsplash.com/photo-1536591375665-1e695c37be79?auto=format&fit=crop&w=700&q=85',
-    brand: 'تسالي تافيلا',
-    variant: 'محمصة',
-    packSize: '250 جم',
-    availability: 'available'
-  },
-  {
-    id: 'eg-soda-1',
-    name: 'كوكاكولا كانز 330 مل',
-    description: 'مياه غازية كوكاكولا باردة ومنعشة',
-    price: 15,
-    category: 'المياه الغازية',
-    subcategory: 'كولا ومياه غازية داكنة',
-    image: 'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=700&q=85',
-    brand: 'كوكاكولا',
-    variant: 'أصلي',
-    packSize: '330 مل',
-    availability: 'available'
-  },
-  {
-    id: 'eg-soda-2',
-    name: 'كوكاكولا عائلية 2.45 لتر',
-    description: 'زجاجة كوكاكولا حجم عائلي للمناسبات والأسرة',
-    price: 42,
-    category: 'المياه الغازية',
-    subcategory: 'كولا ومياه غازية داكنة',
-    image: 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=700&q=85',
-    brand: 'كوكاكولا',
-    variant: 'أصلي',
-    packSize: '2.45 لتر',
-    availability: 'available'
-  },
-  {
-    id: 'eg-soda-3',
-    name: 'بيبسي كانز 330 مل',
-    description: 'مياه غازية بيبسي كولا المتداولة في السوق المصري',
-    price: 15,
-    category: 'المياه الغازية',
-    subcategory: 'كولا ومياه غازية داكنة',
-    image: 'https://images.unsplash.com/photo-1629203851122-3726ecdf080e?auto=format&fit=crop&w=700&q=85',
-    brand: 'بيبسي',
-    variant: 'كولا',
-    packSize: '330 مل',
-    availability: 'available'
-  },
-  {
-    id: 'eg-soda-4',
-    name: 'بيبسي عائلية 2.5 لتر',
-    description: 'زجاجة بيبسي حجم عائلي 2.5 لتر',
-    price: 42,
-    category: 'المياه الغازية',
-    subcategory: 'كولا ومياه غازية داكنة',
-    image: 'https://images.unsplash.com/photo-1581636625402-29b2a704ef13?auto=format&fit=crop&w=700&q=85',
-    brand: 'بيبسي',
-    variant: 'كولا',
-    packSize: '2.5 لتر',
-    availability: 'available'
-  },
-  {
-    id: 'eg-soda-5',
-    name: 'سبيرو سباتس تفاح 350 مل',
-    description: 'مياه غازية مصرية شهيرة بطعم التفاح المنعش',
-    price: 18,
-    category: 'المياه الغازية',
-    subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
-    image: 'https://images.unsplash.com/photo-1544145945-f9045340c7e?auto=format&fit=crop&w=700&q=85',
-    brand: 'سبيرو سباتس',
-    variant: 'تفاح',
-    packSize: '350 مل',
-    availability: 'available'
-  },
-  {
-    id: 'eg-soda-6',
-    name: 'سبيرو سباتس ليمون 350 مل',
-    description: 'مياه غازية مصرية بطعم الليمون الطبيعي',
-    price: 18,
-    category: 'المياه الغازية',
-    subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
-    image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=700&q=85',
-    brand: 'سبيرو سباتس',
-    variant: 'ليمون',
-    packSize: '350 مل',
-    availability: 'available'
-  },
-  {
-    id: 'eg-soda-7',
-    name: 'فانتا برتقال كانز 330 مل',
-    description: 'مشروب غازي بنكهة البرتقال المنعشة',
-    price: 15,
-    category: 'المياه الغازية',
-    subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
-    image: 'https://images.unsplash.com/photo-1624517452488-04869289c4ca?auto=format&fit=crop&w=700&q=85',
-    brand: 'فانتا',
-    variant: 'برتقال',
-    packSize: '330 مل',
-    availability: 'available'
-  },
-  {
-    id: 'eg-soda-8',
-    name: 'سبرايت ليمون كانز 330 مل',
-    description: 'مشروب غازي بنكهة الليمون واللايم',
-    price: 15,
-    category: 'المياه الغازية',
-    subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
-    image: 'https://images.unsplash.com/photo-1625772299848-391b6a87d7b3?auto=format&fit=crop&w=700&q=85',
-    brand: 'سبرايت',
-    variant: 'ليمون',
-    packSize: '330 مل',
-    availability: 'available'
-  },
-  {
-    id: 'eg-soda-9',
-    name: 'سفن أب ليمون كانز 330 مل',
-    description: 'مشروب غازي سفن أب بنكهة الليمون',
-    price: 15,
-    category: 'المياه الغازية',
-    subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
-    image: 'https://images.unsplash.com/photo-1527960471264-932f39eb5846?auto=format&fit=crop&w=700&q=85',
-    brand: 'سفن أب',
-    variant: 'ليمون',
-    packSize: '330 مل',
-    availability: 'available'
-  },
-  {
-    id: 'eg-soda-10',
-    name: 'شويبس جولد / تفاح 300 مل',
-    description: 'مياه غازية شويبس المتداولة في مصر',
-    price: 16,
-    category: 'المياه الغازية',
-    subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
-    image: 'https://images.unsplash.com/photo-1543253687-c931c8e01867?auto=format&fit=crop&w=700&q=85',
-    brand: 'شويبس',
-    variant: 'تفاح / جولد',
-    packSize: '300 مل',
-    availability: 'available'
-  }
-];
-
-const extraMarketSubcategoriesByCategory: Record<string, Array<{ name: string; products: string[] }>> = {
-  'المجمدات': [
-    {
-      name: 'دواجن ولحوم مجمدة',
-      products: ['بط مجمد كامل ~2.2 كجم', 'صدور دجاج مخلية مجمدة 1 كجم', 'لحم بقري مكعبات مجمد 1 كجم']
-    },
-    {
-      name: 'برجر وسجق ومصنعات مجمدة',
-      products: [
-        'برجر لحم بقري مجمد 10 قطع (600 جم)',
-        'برجر دجاج مقرمش مجمد 10 قطع (600 جم)',
-        'سجق شرقي بلدي مجمد 500 جم'
-      ]
-    },
-    {
-      name: 'خضروات مجمدة',
-      products: ['بطاطس نصف مقلية مجمدة 2.5 كجم', 'بسلة بالجزر مجمدة 400 جم']
-    }
-  ]
-};
-
-const mergedCatalog = [
-  ...catalog.map((cat) => {
-    const extraSubs = extraMarketSubcategoriesByCategory[cat.name] || [];
-    const existingSubNames = new Set(cat.subcategories.map((s) => s.name));
-    return {
-      ...cat,
-      subcategories: [
-        ...cat.subcategories,
-        ...extraSubs.filter((s) => !existingSubNames.has(s.name))
-      ]
-    };
-  }),
-  ...extraEgyptCategories.filter(
-    (extraCat) => !catalog.some((existingCat) => existingCat.name === extraCat.name)
-  )
-];
-
 const categoryImages: Record<string, string> = {
+  'الماركت': 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
+  'الملابس الرجالي': 'https://images.unsplash.com/photo-1617137968427-85924c800a22?auto=format&fit=crop&w=700&q=85',
+  'الملابس الحريمي': 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85',
+  'اللانجيري': 'https://images.unsplash.com/photo-1582538885592-e70a5d7ab3d3?auto=format&fit=crop&w=700&q=85',
+  'ملابس الأطفال': 'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=700&q=85',
+  'الأحذية': 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=700&q=85',
+  'الشنط الحريمي': 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=700&q=85',
+  'شنط المدارس والسفر': 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=700&q=85',
+  'إكسسوارات': 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=85',
+  'إلكترونيات': 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=700&q=85',
   'الخضروات والفاكهة': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=700&q=85',
   'اللحوم والدواجن': 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=700&q=85',
   'الأسماك والمأكولات البحرية': 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=700&q=85',
@@ -1024,31 +532,370 @@ const categoryImages: Record<string, string> = {
   'المجمدات': '/1795931586770.jpg',
   'المخبوزات والمعجنات': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85',
   'الحلويات والآيس كريم': 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=85',
-  'المطاعم والوجبات الجاهزة': 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=700&q=85',
-  'البيتزا والفطائر': 'https://images.unsplash.com/photo-1579751626657-72bc17010498?auto=format&fit=crop&w=700&q=85',
-  'الكافيهات والمشروبات الساخنة': 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=85',
   'المنظفات والمنزل': 'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85',
   'العناية الشخصية': 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=700&q=85',
-  'مستحضرات التجميل والعناية بالبشرة': 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=85',
   'التسالي والمقرمشات والشيبس': 'https://images.unsplash.com/photo-1621447504864-d8686e12698c?auto=format&fit=crop&w=700&q=85',
   'المياه الغازية': 'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=700&q=85'
 };
 
-const categorySubtitles: Record<string, { ar: string; en: string }> = {
-  'الخضروات والفاكهة': { ar: 'طازجة كل يوم', en: 'Fresh every day' },
-  'اللحوم والدواجن': { ar: 'جودة تختارها', en: 'Quality you can choose' },
-  'الأسماك والمأكولات البحرية': { ar: 'اختيارات بحرية طازجة', en: 'Fresh seafood choices' },
-  'الألبان والجبن': { ar: 'منتجات يومية', en: 'Daily essentials' },
-  'البقالة والحبوب': { ar: 'كل أساسيات البيت', en: 'Everyday essentials' },
-  'المشروبات والعصائر': { ar: 'انتعاش في كل وقت', en: 'Refreshments for every moment' },
-  'المجمدات': { ar: 'دواجن ولحوم وبرجر وسجق', en: 'Frozen poultry, meats & burgers' },
-  'المخبوزات والمعجنات': { ar: 'طازجة وشهية', en: 'Fresh and delicious' },
-  'الحلويات والآيس كريم': { ar: 'حلاوة كل يوم', en: 'A little sweetness every day' },
-  'التسالي والمقرمشات والشيبس': { ar: 'شيبسي ومسليات ومقرمشات', en: 'Snacks, chips & crisps' },
-  'المياه الغازية': { ar: 'أشهر الأنواع في مصر', en: 'Top Egyptian sodas' }
-};
+const requestedSectionProducts: StoreProduct[] = [
+  // الماركت
+  {
+    id: 'mkt-top-1',
+    name: 'سلة أساسيات الماركت اليومية',
+    description: 'أرز + زيت + سكر + مكرونة + حليب',
+    price: 220,
+    category: 'الماركت',
+    subcategory: 'أساسيات الماركت',
+    image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ماركت',
+    variant: 'باقة يومية متكاملة',
+    packSize: '5 أصناف',
+    availability: 'available'
+  },
+  {
+    id: 'mkt-top-2',
+    name: 'بط مجمد كامل ~2.2 كجم',
+    description: 'مجمدات عالية الجودة للولائم',
+    price: 340,
+    category: 'الماركت',
+    subcategory: 'المجمدات',
+    image: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=700&q=85',
+    brand: 'مجمدات تافيلا',
+    variant: 'بط كامل مجمد',
+    packSize: '2.2 كجم',
+    availability: 'available'
+  },
+  {
+    id: 'mkt-top-3',
+    name: 'برجر لحم بقري مجمد 10 قطع',
+    description: 'برجر متبل جاهز للتحمير السريع',
+    price: 135,
+    category: 'الماركت',
+    subcategory: 'المجمدات',
+    image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=700&q=85',
+    brand: 'مجمدات تافيلا',
+    variant: 'برجر لحم',
+    packSize: '600 جم',
+    availability: 'available'
+  },
+
+  // الملابس الرجالي
+  {
+    id: 'men-1',
+    name: 'تيشيرت قطن رجالي سادة',
+    description: 'قطن 100% مريح للارتداء اليومي',
+    price: 240,
+    category: 'الملابس الرجالي',
+    subcategory: 'تيشيرتات وقمصان رجالي',
+    image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ستايل',
+    variant: 'قصة عادية',
+    packSize: 'مقاسات M-XXL',
+    availability: 'available'
+  },
+  {
+    id: 'men-2',
+    name: 'قميص كاجوال رجالي كم طويل',
+    description: 'تصميم أنيق مناسب للعمل والخروجات',
+    price: 420,
+    category: 'الملابس الرجالي',
+    subcategory: 'تيشيرتات وقمصان رجالي',
+    image: 'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ستايل',
+    variant: 'كم طويل',
+    packSize: 'مقاسات M-XXL',
+    availability: 'available'
+  },
+  {
+    id: 'men-3',
+    name: 'بنطلون جينز رجالي مستقيم',
+    description: 'قماش دينم عملي بمرونة مريحة',
+    price: 550,
+    category: 'الملابس الرجالي',
+    subcategory: 'بناطيل وبدل وتريننج رجالي',
+    image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ستايل',
+    variant: 'أزرق داكن',
+    packSize: 'مقاسات 30-40',
+    availability: 'available'
+  },
+
+  // الملابس الحريمي
+  {
+    id: 'women-1',
+    name: 'بلوزة حريمي عصرية أنيقة',
+    description: 'خامة ناعمة وانسيابية للإطلالات اليومية',
+    price: 360,
+    category: 'الملابس الحريمي',
+    subcategory: 'بلوزات وفساتين حريمي',
+    image: 'https://images.unsplash.com/photo-1564257631407-4deb25f9c8e7?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا مودا',
+    variant: 'قصة أنيقة',
+    packSize: 'مقاسات S-XL',
+    availability: 'available'
+  },
+  {
+    id: 'women-2',
+    name: 'فستان كاجوال يومي حريمي',
+    description: 'تصميم مريح وعصري للمناسبات والخروج',
+    price: 680,
+    category: 'الملابس الحريمي',
+    subcategory: 'بلوزات وفساتين حريمي',
+    image: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا مودا',
+    variant: 'كاجوال',
+    packSize: 'مقاسات S-XL',
+    availability: 'available'
+  },
+  {
+    id: 'women-3',
+    name: 'بنطلون واسع حريمي مريح',
+    description: 'قصة واسعة مرنة وعملية طوال اليوم',
+    price: 440,
+    category: 'الملابس الحريمي',
+    subcategory: 'بناطيل وعبايات حريمي',
+    image: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا مودا',
+    variant: 'واسع',
+    packSize: 'مقاسات S-XL',
+    availability: 'available'
+  },
+
+  // اللانجيري
+  {
+    id: 'ling-1',
+    name: 'طقم لانجيري دانتيل ناعم',
+    description: 'خامة ناعمة ومريحة بتفاصيل دانتيل راقية',
+    price: 320,
+    category: 'اللانجيري',
+    subcategory: 'أطقم لانجيري ناعمة',
+    image: 'https://images.unsplash.com/photo-1582538885592-e70a5d7ab3d3?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا سوفت',
+    variant: 'دانتيل ناعم',
+    packSize: 'مقاسات S-L',
+    availability: 'available'
+  },
+  {
+    id: 'ling-2',
+    name: 'بيبي دول حريري مريح',
+    description: 'ملمس حريري خفيف ومريح للنوم',
+    price: 290,
+    category: 'اللانجيري',
+    subcategory: 'أطقم لانجيري ناعمة',
+    image: 'https://images.unsplash.com/photo-1571513722275-4b41940f54b8?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا سوفت',
+    variant: 'حرير ناعم',
+    packSize: 'مقاسات S-L',
+    availability: 'available'
+  },
+
+  // ملابس الأطفال
+  {
+    id: 'kids-1',
+    name: 'طقم أطفال ولادي قطن',
+    description: 'قطن لطيف على بشرة الأطفال ومناسب للحركة',
+    price: 260,
+    category: 'ملابس الأطفال',
+    subcategory: 'ملابس أولاد وبنات أطفال',
+    image: 'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا كيدز',
+    variant: 'قطن مريح',
+    packSize: 'أعمار 2-10 سنوات',
+    availability: 'available'
+  },
+  {
+    id: 'kids-2',
+    name: 'فستان بناتي أطفال كاجوال',
+    description: 'تصميم مرح ومريح للبنات في الخروج والمناسبات',
+    price: 310,
+    category: 'ملابس الأطفال',
+    subcategory: 'ملابس أولاد وبنات أطفال',
+    image: 'https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا كيدز',
+    variant: 'بناتي كاجوال',
+    packSize: 'أعمار 2-10 سنوات',
+    availability: 'available'
+  },
+
+  // الأحذية: حريمي، أولاد، رجالي، أطفال
+  {
+    id: 'shoe-w-1',
+    name: 'حذاء حريمي مريح للمشي',
+    description: 'نعل مرن وخفيف للراحة اليومية',
+    price: 490,
+    category: 'الأحذية',
+    subcategory: 'أحذية حريمي',
+    image: 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا شوز',
+    variant: 'حريمي',
+    packSize: 'مقاسات 36-41',
+    availability: 'available'
+  },
+  {
+    id: 'shoe-b-1',
+    name: 'حذاء أولادي رياضي عملي',
+    description: 'ثبات جيد وراحة للأولاد أثناء اللعب والحركة',
+    price: 390,
+    category: 'الأحذية',
+    subcategory: 'أحذية أولاد',
+    image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا شوز',
+    variant: 'أولاد',
+    packSize: 'مقاسات 31-38',
+    availability: 'available'
+  },
+  {
+    id: 'shoe-m-1',
+    name: 'سنيكرز رجالي رياضي مريح',
+    description: 'تصميم رياضي عملي للارتداء اليومي',
+    price: 620,
+    category: 'الأحذية',
+    subcategory: 'أحذية رجالي',
+    image: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا شوز',
+    variant: 'رجالي',
+    packSize: 'مقاسات 40-45',
+    availability: 'available'
+  },
+  {
+    id: 'shoe-k-1',
+    name: 'حذاء أطفال خفيف ومرن',
+    description: 'سهل اللبس وخفيف على قدم الطفل',
+    price: 280,
+    category: 'الأحذية',
+    subcategory: 'أحذية أطفال',
+    image: 'https://images.unsplash.com/photo-1514989940723-e8e51635b782?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا شوز',
+    variant: 'أطفال',
+    packSize: 'مقاسات 22-30',
+    availability: 'available'
+  },
+
+  // الشنط الحريمي
+  {
+    id: 'wbag-1',
+    name: 'شنطة كروس بودي حريمي أنيقة',
+    description: 'تصميم عصري عملي للخروج والعمل',
+    price: 450,
+    category: 'الشنط الحريمي',
+    subcategory: 'شنط كروس وتوت حريمي',
+    image: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا باجز',
+    variant: 'كروس حريمي',
+    packSize: 'متوسط',
+    availability: 'available'
+  },
+  {
+    id: 'wbag-2',
+    name: 'شنطة توت كبيرة حريمي للعمل',
+    description: 'مساحة واسعة لحمل المستلزمات اليومية',
+    price: 520,
+    category: 'الشنط الحريمي',
+    subcategory: 'شنط كروس وتوت حريمي',
+    image: 'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا باجز',
+    variant: 'توت كبير',
+    packSize: 'كبير',
+    availability: 'available'
+  },
+
+  // شنط المدارس والسفر
+  {
+    id: 'tbag-1',
+    name: 'حقيبة ظهر مدرسية مبطنة',
+    description: 'أحزمة مبطنة مريحة للكتب والأدوات المدرسية',
+    price: 380,
+    category: 'شنط المدارس والسفر',
+    subcategory: 'شنط مدارس',
+    image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ترافيل',
+    variant: 'شنطة مدرسة',
+    packSize: 'حجم مدرسي',
+    availability: 'available'
+  },
+  {
+    id: 'tbag-2',
+    name: 'حقيبة سفر بعجل متينة',
+    description: 'سعة مناسبة للرحلات والسفر بعجلات سلسة',
+    price: 1250,
+    category: 'شنط المدارس والسفر',
+    subcategory: 'شنط سفر',
+    image: 'https://images.unsplash.com/photo-1565026057447-bc90a3dceb87?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ترافيل',
+    variant: 'شنطة سفر',
+    packSize: 'حجم سفر',
+    availability: 'available'
+  },
+
+  // إكسسوارات
+  {
+    id: 'acc-1',
+    name: 'ساعة يد عصرية كلاسيك',
+    description: 'تصميم أنيق للاستخدام اليومي والمناسبات',
+    price: 590,
+    category: 'إكسسوارات',
+    subcategory: 'ساعات ومجوهرات ونظارات',
+    image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا أكسسواريز',
+    variant: 'ساعة يد',
+    packSize: 'قطعة واحدة',
+    availability: 'available'
+  },
+  {
+    id: 'acc-2',
+    name: 'نظارة شمسية حماية UV',
+    description: 'عدسات مريحة للعين مع إطار عصري',
+    price: 270,
+    category: 'إكسسوارات',
+    subcategory: 'ساعات ومجوهرات ونظارات',
+    image: 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا أكسسواريز',
+    variant: 'نظارة شمسية',
+    packSize: 'قطعة واحدة',
+    availability: 'available'
+  },
+
+  // إلكترونيات
+  {
+    id: 'elec-1',
+    name: 'سماعة بلوتوث لاسلكية',
+    description: 'صوت نقي واتصال مستقر للاستماع والمكالمات',
+    price: 680,
+    category: 'إلكترونيات',
+    subcategory: 'سماعات وشواحن وأجهزة ذكية',
+    image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا تك',
+    variant: 'لاسلكية',
+    packSize: 'قطعة واحدة',
+    availability: 'available'
+  },
+  {
+    id: 'elec-2',
+    name: 'باور بانك محمول 20000 مللي أمبير',
+    description: 'شحن سريع وموثوق للهواتف أثناء التنقل',
+    price: 890,
+    category: 'إلكترونيات',
+    subcategory: 'سماعات وشواحن وأجهزة ذكية',
+    image: 'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا تك',
+    variant: '20000mAh',
+    packSize: 'قطعة واحدة',
+    availability: 'available'
+  }
+];
 
 const defaultMarketPriceByCategory: Record<string, number> = {
+  'الماركت': 55,
+  'الملابس الرجالي': 320,
+  'الملابس الحريمي': 420,
+  'اللانجيري': 290,
+  'ملابس الأطفال': 260,
+  'الأحذية': 450,
+  'الشنط الحريمي': 480,
+  'شنط المدارس والسفر': 650,
+  'إكسسوارات': 280,
+  'إلكترونيات': 650,
   'الخضروات والفاكهة': 30,
   'اللحوم والدواجن': 240,
   'الأسماك والمأكولات البحرية': 185,
@@ -1058,17 +905,14 @@ const defaultMarketPriceByCategory: Record<string, number> = {
   'المجمدات': 125,
   'المخبوزات والمعجنات': 35,
   'الحلويات والآيس كريم': 45,
-  'المطاعم والوجبات الجاهزة': 140,
-  'البيتزا والفطائر': 110,
-  'الكافيهات والمشروبات الساخنة': 45,
   'المنظفات والمنزل': 65,
   'العناية الشخصية': 70,
-  'مستحضرات التجميل والعناية بالبشرة': 120,
   'التسالي والمقرمشات والشيبس': 20,
   'المياه الغازية': 15
 };
 
 const foodCategories = new Set([
+  'الماركت',
   'الخضروات والفاكهة',
   'اللحوم والدواجن',
   'الأسماك والمأكولات البحرية',
@@ -1099,28 +943,73 @@ const readFileAsDataUrl = (file: File): Promise<string> =>
     reader.readAsDataURL(file);
   });
 
-const detailedProducts: StoreProduct[] = catalogProducts.map((item, idx) => ({
-  id: item.id || `detailed-${idx}`,
-  name: item.name,
-  description: item.variant,
-  price: item.retailPrice ?? defaultMarketPriceByCategory[item.category] ?? 35,
-  category: item.category,
-  subcategory: item.subcategory,
-  image: resolveSafeImage(item.imageUrl, categoryImages[item.category] || LOGO_IMAGE),
-  brand: item.brand,
-  variant: item.variant,
-  packSize: item.packSize,
-  availability: item.availability === 'price_pending' ? 'available' : item.availability
-}));
+const filteredCatalogBase = catalog.filter(
+  (cat) => !isIsisItem(cat.name) && !cat.subcategories.some((s) => isIsisItem(s.name))
+);
+
+const marketCategoryDef = {
+  name: 'الماركت',
+  subcategories: [
+    { name: 'أساسيات الماركت', products: ['سلة أساسيات الماركت اليومية'] },
+    { name: 'المجمدات', products: ['بط مجمد كامل ~2.2 كجم', 'برجر لحم بقري مجمد 10 قطع'] }
+  ]
+};
+
+const mergedCatalog = [
+  marketCategoryDef,
+  ...newRequestedCategories,
+  ...filteredCatalogBase
+    .filter((c) => c.name !== 'الماركت')
+    .map((c) => ({
+      ...c,
+      subcategories: c.subcategories
+        .filter((s) => !isIsisItem(s.name))
+        .map((s) => ({
+          ...s,
+          products: s.products.filter((p) => !isIsisItem(p))
+        }))
+    })),
+  ...extraEgyptCategories
+];
+
+const detailedProducts: StoreProduct[] = catalogProducts
+  .filter(
+    (item) =>
+      !isIsisItem(item.name, item.brand, item.category, item.subcategory, item.variant)
+  )
+  .map((item, idx) => ({
+    id: item.id || `detailed-${idx}`,
+    name: item.name,
+    description: item.variant,
+    price: item.retailPrice ?? defaultMarketPriceByCategory[item.category] ?? 35,
+    category: item.category,
+    subcategory: item.subcategory,
+    image: resolveSafeImage(item.imageUrl, categoryImages[item.category] || LOGO_IMAGE),
+    brand: item.brand,
+    variant: item.variant,
+    packSize: item.packSize,
+    availability: item.availability === 'price_pending' ? 'available' : item.availability
+  }));
 
 const seenProductKeys = new Set<string>();
 const seenProductIds = new Set<string>();
 
 const uniqueInitialProducts: StoreProduct[] = [
-  ...marketMissingItemsAndPrices,
-  ...egyptSnacksAndSodaProducts,
+  ...requestedSectionProducts,
   ...detailedProducts
 ].filter((item) => {
+  if (
+    isIsisItem(
+      item.name,
+      item.brand,
+      item.category,
+      item.subcategory,
+      item.description,
+      item.variant
+    )
+  ) {
+    return false;
+  }
   const key = `${item.category}|${normalizeText(item.subcategory)}|${normalizeText(item.name)}`;
   if (seenProductKeys.has(key) || seenProductIds.has(item.id)) return false;
   seenProductKeys.add(key);
@@ -1131,6 +1020,7 @@ const uniqueInitialProducts: StoreProduct[] = [
 const additionalCatalogProducts: StoreProduct[] = mergedCatalog.flatMap((category, categoryIndex) =>
   category.subcategories.flatMap((subcategory, subcategoryIndex) =>
     subcategory.products
+      .filter((productName) => !isIsisItem(productName, category.name, subcategory.name))
       .map((productName, productIndex) => {
         const key = `${category.name}|${normalizeText(subcategory.name)}|${normalizeText(productName)}`;
         if (seenProductKeys.has(key)) return null;
@@ -1143,20 +1033,17 @@ const additionalCatalogProducts: StoreProduct[] = mergedCatalog.flatMap((categor
         }
         seenProductIds.add(candidateId);
 
-        const circulatingPrice =
-          defaultMarketPriceByCategory[category.name] ?? 35;
-
         return {
           id: candidateId,
           name: productName,
-          description: `صنف ماركت متداول ضمن ${category.name}`,
-          price: circulatingPrice,
+          description: `${subcategory.name} • ${category.name}`,
+          price: defaultMarketPriceByCategory[category.name] ?? 45,
           category: category.name,
           subcategory: subcategory.name,
           image: resolveSafeImage(categoryImages[category.name], LOGO_IMAGE),
-          brand: 'تافيلا ماركت',
-          variant: productName,
-          packSize: 'عبوة متداولة',
+          brand: 'تافيلا',
+          variant: subcategory.name,
+          packSize: 'متوفر',
           availability: 'available' as const
         };
       })
@@ -1166,34 +1053,69 @@ const additionalCatalogProducts: StoreProduct[] = mergedCatalog.flatMap((categor
 
 const baseProducts: StoreProduct[] = [...uniqueInitialProducts, ...additionalCatalogProducts];
 
-const isFoodOrDrink = (item: StoreProduct): boolean => foodCategories.has(item.category);
-
 const canAddToCart = (item: StoreProduct): boolean => {
   if (item.availability === 'out_of_stock') return false;
-  if (isFoodOrDrink(item)) return true;
-  return item.availability === 'available' && item.price !== null;
+  return item.availability === 'available' || foodCategories.has(item.category);
 };
 
 const getCategoryImage = (name: string): string =>
   resolveSafeImage(categoryImages[name], SAFE_FALLBACK_IMAGE);
 
-function ProductPrice({ item, language }: { item: StoreProduct; language: Language }) {
-  if (isFoodOrDrink(item)) {
-    return (
-      <strong className="tavila-product-price">
-        {item.price === null
-          ? language === 'ar'
-            ? 'السعر يحدد عند الطلب'
-            : 'Price on request'
-          : formatMoney(language, item.price)}
-      </strong>
-    );
-  }
+function ProductCardDetails({
+  item,
+  language,
+  onAdd,
+  onDetails
+}: {
+  item: StoreProduct;
+  language: Language;
+  onAdd: (id: string) => void;
+  onDetails: (item: StoreProduct) => void;
+}) {
+  const isAr = language === 'ar';
+  const detailsText = [item.description, item.brand, item.packSize]
+    .filter(Boolean)
+    .join(' • ');
 
   return (
-    <div className="tavila-coming-price">
-      {item.price !== null && <span>{formatMoney(language, item.price)}</span>}
-      <strong>{language === 'ar' ? 'قريبًا' : 'Coming soon'}</strong>
+    <div className="tavila-product-square">
+      <div className="tavila-product-square-row">
+        <img
+          src={resolveSafeImage(item.image || categoryImages[item.category], LOGO_IMAGE)}
+          alt={item.name}
+          loading="lazy"
+          className="tavila-product-right-img"
+          onError={(event) => {
+            event.currentTarget.src = resolveSafeImage(categoryImages[item.category], LOGO_IMAGE);
+          }}
+        />
+        <div className="tavila-product-side-info">
+          <h3 className="tavila-product-item-title">{item.name}</h3>
+          <p className="tavila-product-bold-details">{detailsText}</p>
+          <strong className="tavila-product-price">
+            {item.price === null
+              ? isAr
+                ? 'السعر يحدد عند الطلب'
+                : 'Price on request'
+              : formatMoney(language, item.price)}
+          </strong>
+        </div>
+      </div>
+
+      <div className="tavila-product-square-actions">
+        <button type="button" className="tavila-card-btn" onClick={() => onDetails(item)}>
+          {isAr ? 'التفاصيل' : 'Details'}
+        </button>
+        <button
+          type="button"
+          className="tavila-card-btn orange"
+          disabled={!canAddToCart(item)}
+          onClick={() => onAdd(item.id)}
+        >
+          <Plus size={11} style={{ verticalAlign: 'middle' }} />{' '}
+          {isAr ? 'أضف للسلة' : 'Add'}
+        </button>
+      </div>
     </div>
   );
 }
@@ -1387,10 +1309,10 @@ export default function App() {
   const [newProdDetails, setNewProdDetails] = useState('');
   const [newProdStock, setNewProdStock] = useState('10');
   const [newProdCategory, setNewProdCategory] = useState(
-    mergedCatalog[0]?.name || 'البقالة والحبوب'
+    mergedCatalog[0]?.name || 'الماركت'
   );
   const [newProdSubcategory, setNewProdSubcategory] = useState(
-    mergedCatalog[0]?.subcategories[0]?.name || 'أساسيات'
+    mergedCatalog[0]?.subcategories[0]?.name || 'أساسيات الماركت'
   );
   const [newProdImage, setNewProdImage] = useState('');
 
@@ -1461,10 +1383,17 @@ export default function App() {
   const isArabic = language === 'ar';
   const direction = isArabic ? 'rtl' : 'ltr';
 
-  const activeCategories = useMemo(
-    () => mergedCatalog.filter((cat) => !removedCategories.includes(cat.name)),
-    [removedCategories]
-  );
+  const activeCategories = useMemo(() => {
+    const list = mergedCatalog.filter(
+      (cat) => !removedCategories.includes(cat.name) && !isIsisItem(cat.name)
+    );
+    const marketIdx = list.findIndex((c) => c.name === 'الماركت');
+    if (marketIdx > 0) {
+      const [marketCat] = list.splice(marketIdx, 1);
+      list.unshift(marketCat);
+    }
+    return list;
+  }, [removedCategories]);
 
   const getDisplayCategoryName = (rawName: string): string => {
     if (renamedCategories[rawName]) return renamedCategories[rawName];
@@ -1479,7 +1408,8 @@ export default function App() {
       .filter(
         (d) =>
           d.approvalStatus === 'approved_by_management_and_admin' &&
-          !removedCategories.includes(d.category)
+          !removedCategories.includes(d.category) &&
+          !isIsisItem(d.name, d.details, d.category, d.subcategory)
       )
       .map((d) => ({
         id: `merchant-approved-${d.id}`,
@@ -1498,7 +1428,16 @@ export default function App() {
     return [...approvedMerchantItems, ...baseProducts]
       .filter(
         (item) =>
-          !removedProductIds.includes(item.id) && !removedCategories.includes(item.category)
+          !removedProductIds.includes(item.id) &&
+          !removedCategories.includes(item.category) &&
+          !isIsisItem(
+            item.name,
+            item.brand,
+            item.category,
+            item.subcategory,
+            item.description,
+            item.variant
+          )
       )
       .map((item) => {
         const ov = productOverrides[item.id];
@@ -1688,6 +1627,13 @@ export default function App() {
     .reduce((sum, item) => sum + cart[item.id], 0);
 
   const isCartMinimumMet = knownTotal >= MIN_ORDER_TOTAL;
+
+  const openPartnerSubscription = () => {
+    setActiveRoleWorkspace(null);
+    setShowOwnerRoleConfirmation(false);
+    setPanelFeedback('');
+    setBottomPanel('partner');
+  };
 
   const openProductDetails = (item: StoreProduct) => {
     productScrollPosition.current = window.scrollY;
@@ -2372,7 +2318,7 @@ export default function App() {
               style={{
                 width: 64,
                 height: 64,
-                objectFit: 'contain',
+                objectFit: 'cover',
                 borderRadius: 8,
                 background: '#fafafa'
               }}
@@ -2391,7 +2337,7 @@ export default function App() {
                     ? 'السعر'
                     : 'Price'}
               </div>
-              <div style={{ fontSize: 10.5, color: '#333', fontWeight: 700, marginTop: 1 }}>
+              <div style={{ fontSize: 10.5, color: '#111827', fontWeight: 800, marginTop: 1 }}>
                 {isArabic ? 'الوزن/الحجم:' : 'Weight/Vol:'} {newProdWeightOrVolume || '-'}
               </div>
               <div style={{ fontSize: 10.5, color: '#ea580c', fontWeight: 700, marginTop: 1 }}>
@@ -2531,14 +2477,22 @@ export default function App() {
         .tavila-exit-btn:hover { background:#fffaf5; border-color:#fed7aa; color:var(--tavila-orange); }
         .tavila-count { position:absolute; top:-4px; inset-inline-end:-4px; min-width:15px; height:15px; padding:0 3px; border-radius:20px; display:grid; place-items:center; background:var(--tavila-orange); color:#fff; font-size:9px; font-weight:900; }
         .tavila-location { padding:4px 3%; background:#fffaf5; display:flex; align-items:center; justify-content:space-between; gap:4px; flex-wrap:wrap; }
-        .tavila-mini-cats-bar { padding:4px 3%; background:#fff; border-bottom:1px solid #f2eee9; display:flex; align-items:center; gap:4px; }
-        .tavila-mini-cats-scroll { display:flex; gap:5px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; flex:1; padding:1px 0; scrollbar-width:none; }
+        .tavila-mini-cats-bar { padding:4px 3%; background:#fff; border-bottom:1px solid #f2eee9; display:flex; align-items:center; justify-content:center; gap:4px; }
+        .tavila-mini-cats-scroll { display:flex; justify-content:flex-start; gap:5px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; flex:1; padding:1px 0; scrollbar-width:none; }
         .tavila-mini-cats-scroll::-webkit-scrollbar { display:none; }
-        .tavila-mini-cat-btn { scroll-snap-align:start; border:1px solid var(--tavila-border); background:#fffaf5; color:var(--tavila-green); border-radius:999px; padding:3px 8px; font-size:10px; font-weight:800; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+        .tavila-mini-cat-btn { scroll-snap-align:start; border:1px solid var(--tavila-border); background:#fffaf5; color:var(--tavila-green); border-radius:999px; padding:3px 9px; font-size:10px; font-weight:800; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+        .tavila-mini-cat-btn.market-priority { background:linear-gradient(135deg,#14532d,#166534); color:#fff; border-color:#14532d; box-shadow:0 2px 6px #14532d30; }
         .tavila-mini-cat-btn:hover { border-color:var(--tavila-orange); color:var(--tavila-orange); }
+        .tavila-mini-cat-btn.market-priority:hover { color:#fff; border-color:var(--tavila-orange); }
         .tavila-mini-nav-arrow { width:24px; height:24px; border:1px solid var(--tavila-border); border-radius:7px; background:#fff; color:var(--tavila-green); display:grid; place-items:center; cursor:pointer; flex-shrink:0; }
         .tavila-attached-banner-card { margin:5px 3%; padding:6px 8px; border-radius:11px; background:linear-gradient(125deg,#fffaf5,#f4fbf4); border:1px solid var(--tavila-border); box-shadow:0 2px 8px #00000006; display:flex; align-items:center; justify-content:center; }
-        .tavila-attached-banner-card img { width:100%; max-width:420px; max-height:132px; object-fit:contain; border-radius:9px; background:#fff; padding:4px; }
+        .tavila-attached-banner-card img { width:100%; max-width:420px; max-height:126px; object-fit:contain; border-radius:9px; background:#fff; padding:4px; }
+        .tavila-partner-ad-banner { margin:8px 3%; padding:10px 12px; border-radius:14px; background:linear-gradient(120deg,#14532d 0%,#166534 58%,#ea580c 100%); color:#fff; border:1px solid #fed7aa; box-shadow:0 4px 14px #14532d26; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:start; width:calc(100% - 6%); }
+        .tavila-partner-ad-banner:hover { filter:brightness(1.03); }
+        .tavila-partner-ad-badge { display:inline-flex; align-items:center; gap:4px; background:#fff7ed; color:#14532d; font-size:9.5px; font-weight:900; padding:2px 8px; border-radius:999px; }
+        .tavila-partner-ad-title { margin:4px 0 2px; font-size:14px; font-weight:900; color:#fff; line-height:1.25; }
+        .tavila-partner-ad-sub { margin:0; font-size:10.5px; font-weight:700; color:#ffedd5; line-height:1.35; }
+        .tavila-partner-ad-cta { background:#fff; color:#14532d; border-radius:10px; padding:7px 11px; font-size:11px; font-weight:900; white-space:nowrap; flex-shrink:0; box-shadow:0 2px 6px #0002; }
         .tavila-workspace-box { margin:7px 3%; padding:10px; border-radius:12px; background:#fff; border:1px solid var(--tavila-border); box-shadow:0 3px 12px #00000007; text-align:center; }
         .tavila-order-card { border:1px solid var(--tavila-border); border-radius:10px; padding:8px; margin-top:6px; background:#fffaf5; font-size:11px; text-align:start; }
         .tavila-order-card.highlighted { background:#fef3c7; border-color:#f59e0b; }
@@ -2560,28 +2514,28 @@ export default function App() {
         .tavila-section-head p { color:#888; font-size:9.5px; margin:1px 0 0; }
         .tavila-view-all { border:0; background:transparent; color:var(--tavila-orange); font-size:10.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
         .tavila-category-grid-3x3 { display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); grid-auto-flow:column; grid-auto-columns:calc((100% - 10px) / 3); gap:5px; overflow-x:auto; padding:1px 1px 5px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
-        .tavila-category-tile { scroll-snap-align:start; border:1px solid var(--tavila-border); border-radius:9px; background:#fff; padding:4px; text-align:center; cursor:pointer; display:flex; flex-direction:column; align-items:center; }
+        .tavila-category-tile { scroll-snap-align:start; border:1px solid var(--tavila-border); border-radius:9px; background:#fff; padding:4px; text-align:center; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+        .tavila-category-tile.market-center-tile { border-color:#14532d; background:#f2f9f0; }
         .tavila-category-tile:hover { border-color:var(--tavila-orange); }
-        .tavila-category-tile img { width:100%; height:42px; border-radius:6px; object-fit:cover; }
-        .tavila-category-tile strong { display:block; color:#252525; font-size:9.5px; line-height:1.25; margin-top:3px; }
-        .tavila-category-tile small { display:block; color:#888; font-size:7.5px; margin-top:1px; line-height:1.15; }
+        .tavila-category-tile img { width:100%; height:44px; border-radius:6px; object-fit:cover; }
+        .tavila-category-tile strong { display:block; color:#252525; font-size:9.5px; line-height:1.25; margin-top:3px; text-align:center; }
+        .tavila-category-tile small { display:block; color:#777; font-size:7.5px; margin-top:1px; line-height:1.15; text-align:center; }
         .tavila-featured-strip { display:flex; gap:7px; overflow-x:auto; padding:2px 1px 6px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
-        .tavila-product-card { flex:0 0 138px; width:138px; border:1px solid var(--tavila-border); border-radius:11px; background:#fff; overflow:hidden; scroll-snap-align:start; text-align:center; }
-        .tavila-product-card img { width:100%; height:88px; padding:5px; object-fit:cover; background:#fafafa; }
-        .tavila-product-card h3 { font-size:10.5px; line-height:1.35; margin:0 0 2px; min-height:28px; }
-        .tavila-product-card-body { padding:6px; }
-        .tavila-product-price { display:block; color:var(--tavila-green); font-size:10.5px; line-height:1.3; margin-top:3px; font-weight:800; }
-        .tavila-coming-price { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px; margin-top:3px; font-size:10px; }
-        .tavila-coming-price span { color:#999; text-decoration:line-through; }
-        .tavila-coming-price strong { color:var(--tavila-orange); }
-        .tavila-card-btn { width:100%; border:0; border-radius:7px; padding:5px 4px; background:var(--tavila-green); color:#fff; font-size:10px; font-weight:800; cursor:pointer; margin-top:4px; }
+        .tavila-product-square { flex:0 0 218px; width:218px; border:1px solid var(--tavila-border); border-radius:11px; background:#fff; padding:6px; scroll-snap-align:start; display:flex; flex-direction:column; justify-content:space-between; gap:6px; }
+        .tavila-product-square-row { display:flex; align-items:flex-start; gap:7px; text-align:start; }
+        .tavila-product-right-img { width:66px; height:66px; border-radius:8px; object-fit:cover; flex-shrink:0; background:#fafafa; border:1px solid #f1e5dc; }
+        .tavila-product-side-info { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+        .tavila-product-item-title { margin:0; font-size:11.5px; font-weight:900; color:#14532d; line-height:1.3; }
+        .tavila-product-bold-details { margin:0; font-size:10px; font-weight:800; color:#111827; line-height:1.35; }
+        .tavila-product-price { display:block; color:var(--tavila-orange); font-size:11px; line-height:1.25; font-weight:900; }
+        .tavila-product-square-actions { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+        .tavila-card-btn { width:100%; border:0; border-radius:7px; padding:5px 4px; background:var(--tavila-green); color:#fff; font-size:10px; font-weight:800; cursor:pointer; }
         .tavila-card-btn.orange { background:var(--tavila-orange); }
         .tavila-card-btn:disabled { background:#aaa; cursor:not-allowed; }
         .tavila-search-box { margin:6px 3%; text-align:center; }
         .tavila-search-box h2 { color:var(--tavila-green); font-size:13.5px; margin:0 0 4px; }
         .tavila-product-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
-        .tavila-product-grid .tavila-product-card { width:auto; min-width:0; }
-        .tavila-product-grid .tavila-product-card img { height:102px; }
+        .tavila-product-grid .tavila-product-square { width:auto; min-width:0; }
         .tavila-top-cta-wrap { margin:6px 3% 8px; display:flex; justify-content:center; }
         .tavila-top-cta-btn { width:100%; max-width:420px; padding:8px 14px; border-radius:10px; font-size:12.5px; }
         .tavila-bottom-nav { position:fixed; bottom:0; inset-inline:0; z-index:10020; display:grid; grid-template-columns:repeat(4,1fr); gap:2px; padding:4px 4px calc(4px + env(safe-area-inset-bottom)); background:rgba(255,255,255,.98); border-top:1px solid #eee; box-shadow:0 -3px 12px #00000008; }
@@ -2615,7 +2569,7 @@ export default function App() {
         .tavila-benefits p { color:#888; margin:2px 0; }
         .tavila-footer { text-align:center; padding:10px 8px; color:#888; font-size:10.5px; background:#fffaf5; }
         @media(max-width:650px) { .tavila-nearby-compact-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .tavila-live-clock { display:none; } }
-        @media(min-width:700px) { .tavila-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } .tavila-attached-banner-card,.tavila-nearby-compact,.tavila-workspace-box { max-width:1040px; margin:7px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:10px auto; } }
+        @media(min-width:700px) { .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-attached-banner-card,.tavila-nearby-compact,.tavila-workspace-box,.tavila-partner-ad-banner { max-width:1040px; margin:7px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:10px auto; } }
       `}</style>
 
       {showSessionSplash && (
@@ -2757,16 +2711,19 @@ export default function App() {
           <ChevronRight size={13} />
         </button>
         <div className="tavila-mini-cats-scroll" ref={miniCatsScrollRef}>
-          {activeCategories.map((cat) => (
-            <button
-              key={cat.name}
-              type="button"
-              className="tavila-mini-cat-btn"
-              onClick={() => openCategory(cat.name)}
-            >
-              {getDisplayCategoryName(cat.name)}
-            </button>
-          ))}
+          {activeCategories.map((cat) => {
+            const isMarket = cat.name === 'الماركت';
+            return (
+              <button
+                key={cat.name}
+                type="button"
+                className={`tavila-mini-cat-btn ${isMarket ? 'market-priority' : ''}`}
+                onClick={() => openCategory(cat.name)}
+              >
+                {getDisplayCategoryName(cat.name)}
+              </button>
+            );
+          })}
         </div>
         <button
           type="button"
@@ -2796,6 +2753,33 @@ export default function App() {
             }}
           />
         </section>
+      )}
+
+      {showStorefrontHomeBlocks && (
+        <button
+          type="button"
+          className="tavila-partner-ad-banner"
+          onClick={openPartnerSubscription}
+          aria-label={isArabic ? 'انضم كشريك في Tavila' : 'Join as a partner in Tavila'}
+        >
+          <div>
+            <span className="tavila-partner-ad-badge">
+              <Handshake size={12} />
+              {isArabic ? 'فرصة شراكة في TAVILA' : 'TAVILA Partnership'}
+            </span>
+            <h2 className="tavila-partner-ad-title">
+              {isArabic ? 'انضم كشريك في Tavila' : 'Join as a Partner in Tavila'}
+            </h2>
+            <p className="tavila-partner-ad-sub">
+              {isArabic
+                ? 'نرحب بالتجار ومندوبي وشركات التوصيل — اضغط للانتقال إلى اشتراك الشريك'
+                : 'Merchants, couriers & delivery companies — tap to open partner subscription'}
+            </p>
+          </div>
+          <span className="tavila-partner-ad-cta">
+            {isArabic ? 'اشترك كشريك' : 'Join Now'}
+          </span>
+        </button>
       )}
 
       {panelFeedback && !bottomPanel && (
@@ -3677,11 +3661,11 @@ export default function App() {
 
           <div className="tavila-category-grid-3x3">
             {filteredCategories.map((category) => {
-              const subtitle = categorySubtitles[category.name];
+              const isMarket = category.name === 'الماركت';
               return (
                 <button
                   type="button"
-                  className="tavila-category-tile"
+                  className={`tavila-category-tile ${isMarket ? 'market-center-tile' : ''}`}
                   key={category.name}
                   onClick={() => openCategory(category.name)}
                 >
@@ -3695,7 +3679,13 @@ export default function App() {
                   />
                   <strong>{getDisplayCategoryName(category.name)}</strong>
                   <small>
-                    {subtitle ? subtitle[language] : isArabic ? 'اكتشف المنتجات' : 'Explore products'}
+                    {isMarket
+                      ? isArabic
+                        ? 'في المنتصف • أول الأقسام'
+                        : 'Centered • First category'
+                      : isArabic
+                        ? 'اكتشف المنتجات'
+                        : 'Explore products'}
                   </small>
                 </button>
               );
@@ -3815,35 +3805,13 @@ export default function App() {
           {currentPath !== '/products' && !selectedCategory && !search && (
             <div className="tavila-featured-strip">
               {filteredProducts.slice(0, 14).map((item) => (
-                <article className="tavila-product-card" key={`featured-${item.id}`}>
-                  <img
-                    src={resolveSafeImage(item.image || categoryImages[item.category], LOGO_IMAGE)}
-                    alt={item.name}
-                    loading="lazy"
-                    onError={(event) => {
-                      event.currentTarget.src = resolveSafeImage(categoryImages[item.category], LOGO_IMAGE);
-                    }}
-                  />
-                  <div className="tavila-product-card-body">
-                    <h3>{item.name}</h3>
-                    <ProductPrice item={item} language={language} />
-                    <button
-                      type="button"
-                      className="tavila-card-btn orange"
-                      disabled={!canAddToCart(item)}
-                      onClick={() => addToCart(item.id)}
-                    >
-                      <Plus size={12} style={{ verticalAlign: 'middle' }} />{' '}
-                      {canAddToCart(item)
-                        ? isArabic
-                          ? 'أضف للسلة'
-                          : 'Add to cart'
-                        : isArabic
-                          ? 'غير متاح'
-                          : 'Unavailable'}
-                    </button>
-                  </div>
-                </article>
+                <ProductCardDetails
+                  key={`featured-${item.id}`}
+                  item={item}
+                  language={language}
+                  onAdd={addToCart}
+                  onDetails={openProductDetails}
+                />
               ))}
             </div>
           )}
@@ -3851,49 +3819,13 @@ export default function App() {
           {(currentPath === '/products' || selectedCategory || search) && (
             <div className="tavila-product-grid">
               {filteredProducts.map((item) => (
-                <article className="tavila-product-card" key={item.id}>
-                  <img
-                    src={resolveSafeImage(item.image || categoryImages[item.category], LOGO_IMAGE)}
-                    alt={item.name}
-                    loading="lazy"
-                    onError={(event) => {
-                      event.currentTarget.src = resolveSafeImage(categoryImages[item.category], LOGO_IMAGE);
-                    }}
-                  />
-                  <div className="tavila-product-card-body">
-                    <h3>{item.name}</h3>
-                    <p style={{ color: '#888', fontSize: 9.5, margin: '2px 0' }}>
-                      {[item.brand, item.packSize].filter(Boolean).join(' • ')}
-                    </p>
-                    <ProductPrice item={item} language={language} />
-                    <button
-                      type="button"
-                      className="tavila-card-btn"
-                      onClick={() => openProductDetails(item)}
-                    >
-                      {isArabic ? 'تفاصيل المنتج' : 'Product details'}
-                    </button>
-                    <button
-                      type="button"
-                      className="tavila-card-btn orange"
-                      disabled={!canAddToCart(item)}
-                      onClick={() => addToCart(item.id)}
-                    >
-                      <Plus size={12} style={{ verticalAlign: 'middle' }} />{' '}
-                      {canAddToCart(item)
-                        ? isArabic
-                          ? 'أضف للسلة'
-                          : 'Add to cart'
-                        : item.availability === 'out_of_stock'
-                          ? isArabic
-                            ? 'غير متاح حاليًا'
-                            : 'Out of stock'
-                          : isArabic
-                            ? 'قريبًا'
-                            : 'Coming soon'}
-                    </button>
-                  </div>
-                </article>
+                <ProductCardDetails
+                  key={item.id}
+                  item={item}
+                  language={language}
+                  onAdd={addToCart}
+                  onDetails={openProductDetails}
+                />
               ))}
               {filteredProducts.length === 0 && (
                 <p style={{ gridColumn: '1/-1', color: '#888', textAlign: 'center', padding: 14 }}>
@@ -3962,19 +3894,22 @@ export default function App() {
               style={{
                 width: '100%',
                 height: 165,
-                objectFit: 'contain',
+                objectFit: 'cover',
                 background: '#fafafa',
                 borderRadius: 10,
                 marginTop: 8
               }}
             />
             <h3 style={{ marginTop: 10, marginBottom: 4 }}>{selectedProduct.name}</h3>
-            <p style={{ color: '#777', lineHeight: 1.65, fontSize: 12, margin: 0 }}>
+            <p style={{ color: '#111827', fontWeight: 800, lineHeight: 1.65, fontSize: 11.5, margin: 0 }}>
               {isArabic ? 'القسم: ' : 'Category: '}
               {getDisplayCategoryName(selectedProduct.category)}
               <br />
               {isArabic ? 'القسم الفرعي: ' : 'Subcategory: '}
               {selectedProduct.subcategory || (isArabic ? 'غير محدد' : 'Not specified')}
+              <br />
+              {isArabic ? 'التفاصيل: ' : 'Details: '}
+              {selectedProduct.description || '-'}
               <br />
               {isArabic ? 'العلامة التجارية: ' : 'Brand: '}
               {selectedProduct.brand || (isArabic ? 'غير محددة' : 'Not specified')}
@@ -3982,7 +3917,13 @@ export default function App() {
               {isArabic ? 'العبوة / الوزن: ' : 'Pack / Weight: '}
               {selectedProduct.packSize || (isArabic ? 'غير محدد' : 'Not specified')}
             </p>
-            <ProductPrice item={selectedProduct} language={language} />
+            <strong className="tavila-product-price" style={{ marginTop: 8 }}>
+              {selectedProduct.price === null
+                ? isArabic
+                  ? 'السعر يحدد عند الطلب'
+                  : 'Price on request'
+                : formatMoney(language, selectedProduct.price)}
+            </strong>
             <button
               type="button"
               className="tavila-primary"
@@ -4283,8 +4224,8 @@ export default function App() {
                       ? 'طرق الدفع والبطاقة'
                       : 'Payment & Card'
                     : isArabic
-                      ? 'اشتراك الشريك'
-                      : 'Partner Subscription'}
+                      ? 'اشتراك شريك في Tavila'
+                      : 'Partner Subscription in Tavila'}
               </h2>
               <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
                 <button type="button" className="tavila-role-chip" onClick={handleExitButtonClick}>

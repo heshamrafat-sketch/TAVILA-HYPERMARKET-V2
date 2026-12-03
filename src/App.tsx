@@ -177,7 +177,7 @@ const SPLASH_IMAGE = '/1000252655.png';
 const CLEAN_REFERENCE_IMAGE = '/1000252690.jpg';
 const SAFE_FALLBACK_IMAGE = '/1000252654.png';
 const ATTACHED_BRAND_BANNER = '/1000251233_3.png';
-const OPENING_BANNER_IMAGE = '/1000252835.jpg';
+const OPENING_BANNER_IMAGE = '/tavila-opening-banner-orange-green.jpg';
 
 const isIsisItem = (...parts: Array<string | null | undefined>): boolean => {
   const combined = parts.filter(Boolean).join(' ').toLowerCase();
@@ -1084,27 +1084,26 @@ function ProductCardDetails({
 
   return (
     <div className="tavila-product-square">
-      <div className="tavila-product-square-row">
-        <img
-          src={resolveSafeImage(item.image || categoryImages[item.category], LOGO_IMAGE)}
-          alt={item.name}
-          loading="lazy"
-          className="tavila-product-right-img"
-          onError={(event) => {
-            event.currentTarget.src = resolveSafeImage(categoryImages[item.category], LOGO_IMAGE);
-          }}
-        />
-        <div className="tavila-product-side-info">
-          <h3 className="tavila-product-item-title">{item.name}</h3>
-          <p className="tavila-product-bold-details">{detailsText}</p>
-          <strong className="tavila-product-price">
-            {item.price === null
-              ? isAr
-                ? 'السعر يحدد عند الطلب'
-                : 'Price on request'
-              : formatMoney(language, item.price)}
-          </strong>
-        </div>
+      <img
+        src={resolveSafeImage(item.image || categoryImages[item.category], LOGO_IMAGE)}
+        alt={item.name}
+        loading="lazy"
+        className="tavila-product-top-img"
+        onError={(event) => {
+          event.currentTarget.src = resolveSafeImage(categoryImages[item.category], LOGO_IMAGE);
+        }}
+      />
+
+      <div className="tavila-product-below-info">
+        <h3 className="tavila-product-item-title">{item.name}</h3>
+        <p className="tavila-product-bold-details">{detailsText}</p>
+        <strong className="tavila-product-price">
+          {item.price === null
+            ? isAr
+              ? 'السعر يحدد عند الطلب'
+              : 'Price on request'
+            : formatMoney(language, item.price)}
+        </strong>
       </div>
 
       <div className="tavila-product-square-actions">
@@ -2324,12 +2323,14 @@ export default function App() {
           <div
             style={{
               display: 'flex',
-              gap: 8,
+              flexDirection: 'column',
+              gap: 6,
               alignItems: 'center',
               background: '#fff',
-              padding: 6,
+              padding: 8,
               borderRadius: 8,
-              border: '1px solid #f1e5dc'
+              border: '1px solid #f1e5dc',
+              textAlign: 'center'
             }}
           >
             <img
@@ -2340,31 +2341,33 @@ export default function App() {
                 e.currentTarget.src = LOGO_IMAGE;
               }}
               style={{
-                width: 64,
-                height: 64,
+                width: '100%',
+                maxWidth: 130,
+                height: 82,
                 objectFit: 'cover',
                 borderRadius: 8,
                 background: '#fafafa'
               }}
             />
-            <div style={{ textAlign: 'start' }}>
-              <strong style={{ fontSize: 12 }}>
+            <div>
+              <strong style={{ fontSize: 12, color: '#14532d' }}>
                 {newProdName || (isArabic ? 'اسم المنتج' : 'Product name')}
               </strong>
               <div style={{ fontSize: 10.5, color: '#666', marginTop: 1 }}>
                 {getDisplayCategoryName(newProdCategory)} • {newProdSubcategory}
               </div>
-              <div style={{ fontSize: 12.5, fontWeight: 900, color: '#14532d', marginTop: 2 }}>
+              <div style={{ fontSize: 10.5, color: '#111827', fontWeight: 800, marginTop: 2 }}>
+                {newProdDetails || (isArabic ? 'تفاصيل المنتج' : 'Product details')} •{' '}
+                {isArabic ? 'الوزن/الحجم:' : 'Weight/Vol:'} {newProdWeightOrVolume || '-'}
+              </div>
+              <div style={{ fontSize: 12.5, fontWeight: 900, color: '#ea580c', marginTop: 2 }}>
                 {Number(newProdPrice) > 0
                   ? formatMoney(language, Number(newProdPrice))
                   : isArabic
                     ? 'السعر'
                     : 'Price'}
               </div>
-              <div style={{ fontSize: 10.5, color: '#111827', fontWeight: 800, marginTop: 1 }}>
-                {isArabic ? 'الوزن/الحجم:' : 'Weight/Vol:'} {newProdWeightOrVolume || '-'}
-              </div>
-              <div style={{ fontSize: 10.5, color: '#ea580c', fontWeight: 700, marginTop: 1 }}>
+              <div style={{ fontSize: 10.5, color: '#14532d', fontWeight: 700, marginTop: 1 }}>
                 <Package size={12} style={{ verticalAlign: 'middle' }} />{' '}
                 {isArabic
                   ? `العدد المتوفر في المخزن: ${newProdStock || 0}`
@@ -2557,13 +2560,12 @@ export default function App() {
         .tavila-category-tile strong { display:block; color:#252525; font-size:9.5px; line-height:1.25; margin-top:3px; text-align:center; }
         .tavila-category-tile small { display:block; color:#ea580c; font-weight:700; font-size:7.5px; margin-top:1px; line-height:1.15; text-align:center; }
         .tavila-featured-strip { display:flex; gap:7px; overflow-x:auto; padding:2px 1px 6px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
-        .tavila-product-square { flex:0 0 calc(218px * var(--tavila-zoom)); width:calc(218px * var(--tavila-zoom)); border:1px solid var(--tavila-border); border-radius:11px; background:#fff; padding:6px; scroll-snap-align:start; display:flex; flex-direction:column; justify-content:space-between; gap:6px; }
-        .tavila-product-square-row { display:flex; align-items:flex-start; gap:7px; text-align:start; }
-        .tavila-product-right-img { width:calc(66px * var(--tavila-zoom)); height:calc(66px * var(--tavila-zoom)); border-radius:8px; object-fit:cover; flex-shrink:0; background:#fafafa; border:1px solid #fed7aa; }
-        .tavila-product-side-info { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+        .tavila-product-square { flex:0 0 calc(196px * var(--tavila-zoom)); width:calc(196px * var(--tavila-zoom)); border:1px solid var(--tavila-border); border-radius:11px; background:#fff; padding:6px; scroll-snap-align:start; display:flex; flex-direction:column; justify-content:space-between; gap:6px; }
+        .tavila-product-top-img { width:100%; height:calc(96px * var(--tavila-zoom)); border-radius:8px; object-fit:cover; background:#fafafa; border:1px solid #fed7aa; display:block; }
+        .tavila-product-below-info { display:flex; flex-direction:column; gap:2px; text-align:center; }
         .tavila-product-item-title { margin:0; font-size:11.5px; font-weight:900; color:#14532d; line-height:1.3; }
         .tavila-product-bold-details { margin:0; font-size:10px; font-weight:800; color:#111827; line-height:1.35; }
-        .tavila-product-price { display:block; color:var(--tavila-orange-deep); font-size:11px; line-height:1.25; font-weight:900; }
+        .tavila-product-price { display:block; color:var(--tavila-orange-deep); font-size:11.5px; line-height:1.3; font-weight:900; margin-top:1px; }
         .tavila-product-square-actions { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
         .tavila-card-btn { width:100%; border:0; border-radius:7px; padding:5px 4px; background:var(--tavila-green); color:#fff; font-size:10px; font-weight:800; cursor:pointer; }
         .tavila-card-btn.orange { background:var(--tavila-orange); }
@@ -3753,8 +3755,8 @@ export default function App() {
                   <small>
                     {isMarket
                       ? isArabic
-                        ? 'في المنتصف • أول الأقسام'
-                        : 'Centered • First category'
+                        ? 'أول الأقسام'
+                        : 'First category'
                       : isArabic
                         ? 'اكتشف المنتجات'
                         : 'Explore products'}
@@ -4915,4 +4917,4 @@ export default function App() {
       )}
     </div>
   );
-}
+  }

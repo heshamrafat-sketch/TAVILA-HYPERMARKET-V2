@@ -18,8 +18,6 @@ import {
   ShieldCheck,
   Headset,
   Sparkles,
-  CheckCircle2,
-  KeyRound,
   Upload,
   Lock,
   Eye,
@@ -128,7 +126,6 @@ type CustomerSubscriptionData = {
   address: string;
   phone: string;
   activationCode: string;
-  googleVaultSaved: boolean;
   isVerified: boolean;
   isPaid: boolean;
   lastVisitedSection: string;
@@ -150,7 +147,6 @@ type PartnerSubscriptionRecord = {
   driverLicenseImage: string;
   vehicleLicenseImage: string;
   activationCode: string;
-  googleVaultSaved: boolean;
   isVerified: boolean;
   isPaid: boolean;
 };
@@ -420,6 +416,10 @@ export default function App() {
   const [nearbyStores] = useState<NearbyStoreItem[]>(defaultNearbyStores);
   const [isRefreshingStores, setIsRefreshingStores] = useState(false);
 
+  // الجلسة الخاصة بالعضو فقط (لا تظهر لأي متصفح عادي أو دور آخر)
+  const [authenticatedMemberRole, setAuthenticatedMemberRole] =
+    useState<ActiveWorkspaceRole>(null);
+
   // التحقق الخاص بالمدير العام (هشام أحمد رأفت محمد حلمي عبد العزيز الفيومي)
   const [adminPinInput, setAdminPinInput] = useState('');
   const [adminGoogleCodeInput, setAdminGoogleCodeInput] = useState('');
@@ -429,7 +429,8 @@ export default function App() {
   >('subscribers');
 
   // الصفحة الخاصة بالدور المحدد (لا يرى المشترك إلا صفحته الخاصة فقط)
-  const [activeRoleWorkspace, setActiveRoleWorkspace] = useState<ActiveWorkspaceRole>(null);
+  const [activeRoleWorkspace, setActiveRoleWorkspace] =
+    useState<ActiveWorkspaceRole>(null);
 
   // بيانات اشتراك العميل
   const [customerSub, setCustomerSub] = useState<CustomerSubscriptionData>(() => {
@@ -446,13 +447,14 @@ export default function App() {
       address: '',
       phone: '',
       activationCode: generateActivationCode(),
-      googleVaultSaved: false,
       isVerified: false,
       isPaid: false,
       lastVisitedSection: 'الصفحة الرئيسية'
     };
   });
   const [customerCodeInput, setCustomerCodeInput] = useState('');
+  const [customerConfirmedWelcome, setCustomerConfirmedWelcome] = useState(false);
+  const [welcomeSearchQuery, setWelcomeSearchQuery] = useState('');
 
   // بيانات اشتراك الشريك (تاجر / مندوب توصيل / شركة توصيل)
   const [partnerRole, setPartnerRole] = useState<PartnerRole>('merchant');
@@ -780,6 +782,7 @@ export default function App() {
 
   const goToProducts = () => {
     setActiveRoleWorkspace(null);
+    setCustomerConfirmedWelcome(false);
     setSelectedCategory(null);
     setSelectedSubcategory(null);
     setSearch('');
@@ -802,6 +805,7 @@ export default function App() {
     }
     setCurrentPath('/');
     setActiveRoleWorkspace(null);
+    setCustomerConfirmedWelcome(false);
     setSelectedCategory(null);
     setSelectedSubcategory(null);
     setSelectedProduct(null);
@@ -845,23 +849,21 @@ export default function App() {
     if (!codeMatches) {
       setPanelFeedback(
         isArabic
-          ? `كود التفعيل غير مطابق. كود التفعيل المرسل هو: ${customerSub.activationCode}`
-          : `Activation code mismatch. Sent activation code: ${customerSub.activationCode}`
+          ? `كود التفعيل غير مطابق (${customerSub.activationCode})`
+          : `Activation code mismatch (${customerSub.activationCode})`
       );
       return;
     }
 
     setCustomerSub(prev => ({
       ...prev,
-      googleVaultSaved: Boolean(prev.password && prev.email),
       isVerified: true,
       isPaid: false
     }));
-    setPanelFeedback(
-      isArabic
-        ? `تم حفظ الاشتراك والرقم السري بجوجل وربطه بالإيميل (${customerSub.email || 'غير محدد'}) بكود التفعيل: ${customerSub.activationCode}`
-        : `Subscription & PIN saved to Google and linked to email with code: ${customerSub.activationCode}`
-    );
+    setAuthenticatedMemberRole('customer');
+    setWelcomeSearchQuery('');
+    setCustomerConfirmedWelcome(true);
+    setPanelFeedback('');
   };
 
   const handleImageUpload = async (
@@ -885,8 +887,8 @@ export default function App() {
     if (!isCodeOk) {
       setPanelFeedback(
         isArabic
-          ? `كود التفعيل غير مطابق. كود التفعيل المرسل هو: ${partnerActivationCode}`
-          : `Activation code mismatch. Sent activation code: ${partnerActivationCode}`
+          ? `كود التفعيل غير مطابق (${partnerActivationCode})`
+          : `Activation code mismatch (${partnerActivationCode})`
       );
       return;
     }
@@ -907,12 +909,15 @@ export default function App() {
       driverLicenseImage,
       vehicleLicenseImage,
       activationCode: partnerActivationCode,
-      googleVaultSaved: Boolean(partnerPassword && partnerEmail.trim()),
       isVerified: true,
       isPaid: false
     };
 
     setPartnerRecords(prev => [newRecord, ...prev]);
+    setAuthenticatedMemberRole(partnerRole);
+    setActiveRoleWorkspace(partnerRole);
+    setBottomPanel(null);
+
     const nextCode = generateActivationCode();
     setPartnerActivationCode(nextCode);
     setPartnerCodeInput('');
@@ -928,12 +933,7 @@ export default function App() {
     setVehicleType('');
     setDriverLicenseImage('');
     setVehicleLicenseImage('');
-
-    setPanelFeedback(
-      isArabic
-        ? `تم حفظ اشتراك الشريك والرقم السري بجوجل وربطه بالإيميل بكود التفعيل: ${newRecord.activationCode}`
-        : `Partner subscription & PIN saved to Google and linked to email with code: ${newRecord.activationCode}`
-    );
+    setPanelFeedback('');
   };
 
   const handleUnlockSuperAdmin = (e: React.FormEvent) => {
@@ -943,12 +943,9 @@ export default function App() {
 
     if (validPin && validGoogle) {
       setSuperAdminUnlocked(true);
+      setAuthenticatedMemberRole('super_admin');
       setActiveRoleWorkspace('super_admin');
-      setPanelFeedback(
-        isArabic
-          ? `تم فتح صفحة المدير العام: ${SUPER_ADMIN_FULL_NAME}`
-          : `Super Admin unlocked: ${SUPER_ADMIN_FULL_NAME}`
-      );
+      setPanelFeedback('');
     } else {
       setPanelFeedback(
         isArabic
@@ -1115,7 +1112,7 @@ export default function App() {
           display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;
         }
 
-        /* وصول خاص بكل صاحب دور حتى لا يرى أي مشترك إلا صفحته الخاصة فقط */
+        /* شريط العضو الخاص: لا يظهر للمتصفح العادي ولا يعرض حسابات الآخرين */
         .tavila-private-access-bar {
           margin:8px 4%; padding:7px 10px; border-radius:12px;
           background:#fffaf5; border:1px solid var(--tavila-border);
@@ -1326,6 +1323,11 @@ export default function App() {
         .tavila-payment-choice.selected {
           border-color:#14532d; background:#f2f9f0; color:#14532d;
         }
+        .tavila-welcome-card {
+          text-align:center; padding:14px; border-radius:14px;
+          background:#fffaf5; border:1px solid var(--tavila-border);
+          display:grid; gap:10px;
+        }
         .tavila-cart-section,.tavila-category-panel {
           margin:16px 4%; padding:14px; border:1px solid var(--tavila-border);
           border-radius:15px; background:#fff; box-shadow:0 5px 18px #00000008;
@@ -1396,58 +1398,72 @@ export default function App() {
         <CustomerLocation />
       </div>
 
-      {/* وصول خاص بكل صاحب دور حتى لا يرى أي مشترك إلا صفحته الخاصة فقط */}
-      <div className="tavila-private-access-bar">
-        <span style={{ fontSize: 11, fontWeight: 700, color: '#14532d' }}>
-          {isArabic
-            ? 'دخول الصفحات المخصصة (كل مشترك يرى صفحته الخاصة فقط)'
-            : 'Private role access (each subscriber sees only their own page)'}
-        </span>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className={`tavila-private-btn ${activeRoleWorkspace === 'super_admin' ? 'active' : ''}`}
-            onClick={() => setActiveRoleWorkspace('super_admin')}
-          >
-            <Lock size={11} /> {isArabic ? 'المدير العام' : 'General Manager'}
-          </button>
-          <button
-            type="button"
-            className={`tavila-private-btn ${activeRoleWorkspace === 'management' ? 'active' : ''}`}
-            onClick={() => setActiveRoleWorkspace('management')}
-          >
-            {isArabic ? 'الإدارة' : 'Management'}
-          </button>
-          <button
-            type="button"
-            className={`tavila-private-btn ${activeRoleWorkspace === 'merchant' ? 'active' : ''}`}
-            onClick={() => setActiveRoleWorkspace('merchant')}
-          >
-            {isArabic ? 'صفحة التاجر' : 'Merchant'}
-          </button>
-          <button
-            type="button"
-            className={`tavila-private-btn ${activeRoleWorkspace === 'customer' ? 'active' : ''}`}
-            onClick={() => setActiveRoleWorkspace('customer')}
-          >
-            {isArabic ? 'صفحة العميل' : 'Customer'}
-          </button>
-          <button
-            type="button"
-            className={`tavila-private-btn ${activeRoleWorkspace === 'courier' ? 'active' : ''}`}
-            onClick={() => setActiveRoleWorkspace('courier')}
-          >
-            {isArabic ? 'صفحة المندوب' : 'Courier'}
-          </button>
-          <button
-            type="button"
-            className={`tavila-private-btn ${activeRoleWorkspace === 'delivery_company' ? 'active' : ''}`}
-            onClick={() => setActiveRoleWorkspace('delivery_company')}
-          >
-            {isArabic ? 'شركة التوصيل' : 'Delivery Co.'}
-          </button>
+      {/* شريط العضو الخاص: يظهر فقط للعضو المسجل نفسه ولا يظهر للمتصفح العادي */}
+      {authenticatedMemberRole && (
+        <div className="tavila-private-access-bar">
+          <span style={{ fontSize: 11, fontWeight: 700, color: '#14532d' }}>
+            {isArabic
+              ? 'صفحتك الخاصة (تظهر لك فقط)'
+              : 'Your private page (visible only to you)'}
+          </span>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {authenticatedMemberRole === 'super_admin' && (
+              <>
+                <button
+                  type="button"
+                  className={`tavila-private-btn ${activeRoleWorkspace === 'super_admin' ? 'active' : ''}`}
+                  onClick={() => setActiveRoleWorkspace('super_admin')}
+                >
+                  <Lock size={11} /> {isArabic ? 'المدير العام' : 'General Manager'}
+                </button>
+                <button
+                  type="button"
+                  className={`tavila-private-btn ${activeRoleWorkspace === 'management' ? 'active' : ''}`}
+                  onClick={() => setActiveRoleWorkspace('management')}
+                >
+                  {isArabic ? 'الإدارة' : 'Management'}
+                </button>
+              </>
+            )}
+            {authenticatedMemberRole === 'merchant' && (
+              <button
+                type="button"
+                className={`tavila-private-btn ${activeRoleWorkspace === 'merchant' ? 'active' : ''}`}
+                onClick={() => setActiveRoleWorkspace('merchant')}
+              >
+                {isArabic ? 'صفحة التاجر' : 'Merchant'}
+              </button>
+            )}
+            {authenticatedMemberRole === 'customer' && (
+              <button
+                type="button"
+                className={`tavila-private-btn ${activeRoleWorkspace === 'customer' ? 'active' : ''}`}
+                onClick={() => setActiveRoleWorkspace('customer')}
+              >
+                {isArabic ? 'صفحة العميل' : 'Customer'}
+              </button>
+            )}
+            {authenticatedMemberRole === 'courier' && (
+              <button
+                type="button"
+                className={`tavila-private-btn ${activeRoleWorkspace === 'courier' ? 'active' : ''}`}
+                onClick={() => setActiveRoleWorkspace('courier')}
+              >
+                {isArabic ? 'صفحة المندوب' : 'Courier'}
+              </button>
+            )}
+            {authenticatedMemberRole === 'delivery_company' && (
+              <button
+                type="button"
+                className={`tavila-private-btn ${activeRoleWorkspace === 'delivery_company' ? 'active' : ''}`}
+                onClick={() => setActiveRoleWorkspace('delivery_company')}
+              >
+                {isArabic ? 'شركة التوصيل' : 'Delivery Co.'}
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* صفحة المدير العام: لا تظهر للعامة ولا لأي مشترك إلا لصاحبها برقم سري وكود جوجل */}
       {activeRoleWorkspace === 'super_admin' && (
@@ -2426,111 +2442,132 @@ export default function App() {
 
             {bottomPanel === 'account' && (
               <>
-                <form onSubmit={handleCustomerSubscribe} style={{ display: 'grid', gap: 8 }}>
-                  <input
-                    type="text"
-                    required
-                    className="tavila-input"
-                    value={customerSub.name}
-                    onChange={e => setCustomerSub(prev => ({ ...prev, name: e.target.value }))}
-                    placeholder={isArabic ? 'الاسم' : 'Name'}
-                  />
-                  <input
-                    type="email"
-                    required
-                    className="tavila-input"
-                    value={customerSub.email}
-                    onChange={e =>
-                      setCustomerSub(prev => ({
-                        ...prev,
-                        email: e.target.value,
-                        googleVaultSaved: Boolean(prev.password && e.target.value.trim())
-                      }))
-                    }
-                    placeholder={isArabic ? 'البريد الإلكتروني (للربط التلقائي)' : 'Email (auto-linked)'}
-                  />
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    className="tavila-input"
-                    value={customerSub.password}
-                    onChange={e =>
-                      setCustomerSub(prev => ({
-                        ...prev,
-                        password: e.target.value,
-                        googleVaultSaved: Boolean(e.target.value && prev.email.trim())
-                      }))
-                    }
-                    placeholder={isArabic ? 'رقم سري آمن (يُحفظ تلقائياً بجوجل لسهولة الدخول)' : 'Secure PIN/password (auto-saved to Google)'}
-                  />
-                  <input
-                    type="text"
-                    required
-                    className="tavila-input"
-                    value={customerSub.address}
-                    onChange={e => setCustomerSub(prev => ({ ...prev, address: e.target.value }))}
-                    placeholder={isArabic ? 'العنوان' : 'Address'}
-                  />
-                  <input
-                    type="tel"
-                    required
-                    className="tavila-input"
-                    value={customerSub.phone}
-                    onChange={e => setCustomerSub(prev => ({ ...prev, phone: e.target.value }))}
-                    placeholder={isArabic ? 'رقم الهاتف' : 'Phone number'}
-                  />
+                {customerConfirmedWelcome ? (
+                  <div className="tavila-welcome-card">
+                    <img
+                      src={LOGO_IMAGE}
+                      alt="TAVILA"
+                      style={{ width: 64, height: 64, objectFit: 'contain', margin: '0 auto', borderRadius: 12 }}
+                    />
+                    <h3 style={{ margin: 0, color: '#14532d', fontSize: 18 }}>
+                      {isArabic ? 'أهلاً بك في تافيلا' : 'Welcome to TAVILA'}
+                    </h3>
 
-                  <div className="tavila-code-banner">
-                    <span>
-                      <KeyRound size={14} style={{ verticalAlign: 'middle' }} />{' '}
-                      {isArabic
-                        ? `كود التفعيل: ${customerSub.activationCode} — يُرسل إلى الإيميل أو الواتس أو رقم الهاتف`
-                        : `Activation Code: ${customerSub.activationCode} — Sent to email, WhatsApp, or phone`}
-                    </span>
+                    <input
+                      type="text"
+                      className="tavila-input"
+                      style={{ maxWidth: 280, margin: '0 auto', padding: '7px 10px', fontSize: 12 }}
+                      value={welcomeSearchQuery}
+                      onChange={e => setWelcomeSearchQuery(e.target.value)}
+                      placeholder={isArabic ? 'بتدور على إيه' : 'What are you looking for'}
+                    />
+
+                    {welcomeSearchQuery.trim() && (
+                      <div style={{ textAlign: 'start', display: 'grid', gap: 6, maxWidth: 340, margin: '0 auto', width: '100%' }}>
+                        {products
+                          .filter(p => normalizeText(p.name).includes(normalizeText(welcomeSearchQuery)))
+                          .slice(0, 5)
+                          .map(match => (
+                            <button
+                              key={match.id}
+                              type="button"
+                              className="tavila-payment-choice"
+                              onClick={() => {
+                                setCustomerConfirmedWelcome(false);
+                                setBottomPanel(null);
+                                openProductDetails(match);
+                              }}
+                            >
+                              <span>{match.name}</span>
+                              <span>{match.price !== null ? formatMoney(language, match.price) : ''}</span>
+                            </button>
+                          ))}
+                      </div>
+                    )}
+
                     <button
                       type="button"
-                      className="tavila-view-all"
+                      className="tavila-primary"
+                      style={{ maxWidth: 240, margin: '4px auto 0' }}
                       onClick={() => {
-                        const freshCode = generateActivationCode();
-                        setCustomerSub(prev => ({ ...prev, activationCode: freshCode, isVerified: false }));
-                        setCustomerCodeInput(freshCode);
+                        setCustomerConfirmedWelcome(false);
+                        goToHome();
                       }}
                     >
-                      {isArabic ? 'إرسال كود جديد' : 'New code'}
+                      {isArabic ? 'الصفحة الرئيسية' : 'Home Page'}
                     </button>
                   </div>
+                ) : (
+                  <>
+                    <form onSubmit={handleCustomerSubscribe} style={{ display: 'grid', gap: 8 }}>
+                      <input
+                        type="text"
+                        required
+                        className="tavila-input"
+                        value={customerSub.name}
+                        onChange={e => setCustomerSub(prev => ({ ...prev, name: e.target.value }))}
+                        placeholder={isArabic ? 'الاسم' : 'Name'}
+                      />
+                      <input
+                        type="email"
+                        className="tavila-input"
+                        value={customerSub.email}
+                        onChange={e => setCustomerSub(prev => ({ ...prev, email: e.target.value }))}
+                        placeholder={isArabic ? 'البريد الإلكتروني (اختياري)' : 'Email (optional)'}
+                      />
+                      <input
+                        type="password"
+                        autoComplete="new-password"
+                        required
+                        className="tavila-input"
+                        value={customerSub.password}
+                        onChange={e => setCustomerSub(prev => ({ ...prev, password: e.target.value }))}
+                        placeholder={isArabic ? 'الرقم السري' : 'Password'}
+                      />
+                      <input
+                        type="text"
+                        required
+                        className="tavila-input"
+                        value={customerSub.address}
+                        onChange={e => setCustomerSub(prev => ({ ...prev, address: e.target.value }))}
+                        placeholder={isArabic ? 'العنوان' : 'Address'}
+                      />
+                      <input
+                        type="tel"
+                        required
+                        className="tavila-input"
+                        value={customerSub.phone}
+                        onChange={e => setCustomerSub(prev => ({ ...prev, phone: e.target.value }))}
+                        placeholder={isArabic ? 'رقم الهاتف' : 'Phone number'}
+                      />
 
-                  <input
-                    type="text"
-                    className="tavila-input"
-                    value={customerCodeInput}
-                    onChange={e => setCustomerCodeInput(e.target.value)}
-                    placeholder={
-                      isArabic
-                        ? `أدخل كود التفعيل (${customerSub.activationCode})`
-                        : `Enter activation code (${customerSub.activationCode})`
-                    }
-                  />
+                      <input
+                        type="text"
+                        className="tavila-input"
+                        value={customerCodeInput}
+                        onChange={e => setCustomerCodeInput(e.target.value)}
+                        placeholder={isArabic ? 'كود التفعيل' : 'Activation code'}
+                      />
 
-                  <button type="submit" className="tavila-primary">
-                    <CheckCircle2 size={15} />{' '}
-                    {isArabic ? 'تأكيد اشتراك العميل وحفظ الرقم السري بجوجل' : 'Confirm Subscription & Save PIN to Google'}
-                  </button>
-                </form>
+                      <button type="submit" className="tavila-primary">
+                        {isArabic ? 'تأكيد' : 'Confirm'}
+                      </button>
+                    </form>
 
-                <div className="tavila-panel-row" style={{ marginTop: 10 }}>
-                  <Store size={17} color="#f97316" />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPanelFeedback('');
-                      setBottomPanel('partner');
-                    }}
-                  >
-                    {isArabic ? 'اشتراك شريك (تاجر / مندوب توصيل / شركة توصيل)' : 'Partner Subscription (Merchant / Courier / Delivery Company)'}
-                  </button>
-                </div>
+                    <div className="tavila-panel-row" style={{ marginTop: 10 }}>
+                      <Store size={17} color="#f97316" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPanelFeedback('');
+                          setBottomPanel('partner');
+                        }}
+                      >
+                        {isArabic ? 'اشتراك شريك (تاجر / مندوب توصيل / شركة توصيل)' : 'Partner Subscription (Merchant / Courier / Delivery Company)'}
+                      </button>
+                    </div>
+                  </>
+                )}
               </>
             )}
 
@@ -2576,14 +2613,23 @@ export default function App() {
                   </>
                 )}
 
-                {(selectedPaymentMethod === 'ewallet' ||
-                  selectedPaymentMethod === 'instapay') && (
+                {selectedPaymentMethod === 'ewallet' && (
                   <input
                     type="tel"
                     className="tavila-input"
                     value={walletOrInstapayPhone}
                     onChange={e => setWalletOrInstapayPhone(e.target.value)}
-                    placeholder={isArabic ? 'رقم الفون' : 'Phone number'}
+                    placeholder={isArabic ? 'رقم المحفظة' : 'Wallet number'}
+                  />
+                )}
+
+                {selectedPaymentMethod === 'instapay' && (
+                  <input
+                    type="tel"
+                    className="tavila-input"
+                    value={walletOrInstapayPhone}
+                    onChange={e => setWalletOrInstapayPhone(e.target.value)}
+                    placeholder={isArabic ? 'رقم إنستا' : 'InstaPay number'}
                   />
                 )}
 
@@ -2662,11 +2708,10 @@ export default function App() {
                     />
                     <input
                       type="email"
-                      required
                       className="tavila-input"
                       value={partnerEmail}
                       onChange={e => setPartnerEmail(e.target.value)}
-                      placeholder={isArabic ? 'البريد الإلكتروني (للربط التلقائي)' : 'Email (auto-linked)'}
+                      placeholder={isArabic ? 'البريد الإلكتروني (اختياري)' : 'Email (optional)'}
                     />
                     <input
                       type="password"
@@ -2675,7 +2720,7 @@ export default function App() {
                       className="tavila-input"
                       value={partnerPassword}
                       onChange={e => setPartnerPassword(e.target.value)}
-                      placeholder={isArabic ? 'رقم سري آمن (يُحفظ تلقائياً بجوجل)' : 'Secure PIN/password (auto-saved to Google)'}
+                      placeholder={isArabic ? 'الرقم السري' : 'Password'}
                     />
                     <input
                       type="tel"
@@ -2743,11 +2788,10 @@ export default function App() {
                     />
                     <input
                       type="email"
-                      required
                       className="tavila-input"
                       value={partnerEmail}
                       onChange={e => setPartnerEmail(e.target.value)}
-                      placeholder={isArabic ? 'البريد الإلكتروني (للربط التلقائي)' : 'Email (auto-linked)'}
+                      placeholder={isArabic ? 'البريد الإلكتروني (اختياري)' : 'Email (optional)'}
                     />
                     <input
                       type="password"
@@ -2756,7 +2800,7 @@ export default function App() {
                       className="tavila-input"
                       value={partnerPassword}
                       onChange={e => setPartnerPassword(e.target.value)}
-                      placeholder={isArabic ? 'رقم سري آمن (يُحفظ تلقائياً بجوجل)' : 'Secure PIN/password (auto-saved to Google)'}
+                      placeholder={isArabic ? 'الرقم السري' : 'Password'}
                     />
                     <input
                       type="tel"
@@ -2833,40 +2877,16 @@ export default function App() {
                   </>
                 )}
 
-                <div className="tavila-code-banner">
-                  <span>
-                    <KeyRound size={14} style={{ verticalAlign: 'middle' }} />{' '}
-                    {isArabic
-                      ? `كود التفعيل: ${partnerActivationCode} — يُرسل إلى الإيميل أو الواتس أو رقم الهاتف`
-                      : `Activation Code: ${partnerActivationCode} — Sent to email, WhatsApp, or phone`}
-                  </span>
-                  <button
-                    type="button"
-                    className="tavila-view-all"
-                    onClick={() => {
-                      const next = generateActivationCode();
-                      setPartnerActivationCode(next);
-                      setPartnerCodeInput(next);
-                    }}
-                  >
-                    {isArabic ? 'إرسال كود جديد' : 'New code'}
-                  </button>
-                </div>
-
                 <input
                   type="text"
                   className="tavila-input"
                   value={partnerCodeInput}
                   onChange={e => setPartnerCodeInput(e.target.value)}
-                  placeholder={
-                    isArabic
-                      ? `كود التفعيل (${partnerActivationCode})`
-                      : `Activation code (${partnerActivationCode})`
-                  }
+                  placeholder={isArabic ? 'كود التفعيل' : 'Activation code'}
                 />
 
                 <button type="submit" className="tavila-primary">
-                  {isArabic ? 'تفعيل اشتراك الشريك وحفظ الرقم السري بجوجل' : 'Activate Partner & Save PIN to Google'}
+                  {isArabic ? 'تأكيد' : 'Confirm'}
                 </button>
               </form>
             )}

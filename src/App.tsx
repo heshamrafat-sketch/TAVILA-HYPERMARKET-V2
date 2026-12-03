@@ -1,57 +1,41 @@
+// src/App.tsx
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ShoppingCart, User, ArrowLeft, Sparkles, Search,
-  Truck, ShieldCheck, Headset, Plus, Minus, Trash2, Tag, X
+  ShoppingCart,
+  User,
+  Home,
+  CreditCard,
+  Search,
+  MapPin,
+  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Minus,
+  Trash2,
+  X,
+  ArrowLeft,
+  Store,
+  Truck,
+  ShieldCheck,
+  Headset,
+  Tag,
+  Sparkles
 } from 'lucide-react';
-import GlobalProductSearch from './GlobalProductSearch';
 
+import GlobalProductSearch from './GlobalProductSearch';
 import { catalog } from './catalog';
 import { products as catalogProducts } from './products';
 import CustomerLocation from './CustomerLocation';
 import NearbyStores from './components/NearbyStores';
 import Checkout from './Checkout';
+import {
+  translate,
+  translateCategory,
+  formatMoney
+} from './translations';
 
-type Category = {
-  name: string;
-  subtitle: string;
-  image: string;
-  badge?: string;
-};
-
-const categories: Category[] = [
-  { name: 'الخضروات والفاكهة', subtitle: 'طازجة كل يوم', image: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=700&q=85' },
-  { name: 'اللحوم والدواجن', subtitle: 'جودة تختارها', image: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=700&q=85' },
-  { name: 'الأسماك والمأكولات البحرية', subtitle: 'اختيارات بحرية طازجة', image: 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=700&q=85' },
-  { name: 'الألبان والجبن', subtitle: 'منتجات يومية', image: 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=700&q=85' },
-  { name: 'البقالة والحبوب', subtitle: 'كل أساسيات البيت', image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85' },
-  { name: 'المشروبات والعصائر', subtitle: 'انتعاش في كل وقت', image: 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=700&q=85' },
-  { name: 'المجمدات', subtitle: 'سهولة وسرعة التحضير', image: '/1795931586770.jpg' },
-  { name: 'المخبوزات والمعجنات', subtitle: 'طازجة وشهية', image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85' },
-  { name: 'الحلويات والآيس كريم', subtitle: 'حلاوة كل يوم', image: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=85' },
-  { name: 'المطاعم والوجبات الجاهزة', subtitle: 'وجباتك المفضلة', image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=700&q=85' },
-  { name: 'البيتزا والفطائر', subtitle: 'اختيارات ساخنة', image: 'https://images.unsplash.com/photo-1579751626657-72bc17010498?auto=format&fit=crop&w=700&q=85' },
-  { name: 'الكافيهات والمشروبات الساخنة', subtitle: 'قهوة ومشروبات', image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=85' },
-  { name: 'المنظفات والمنزل', subtitle: 'نظافة وراحة لبيتك', image: 'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85' },
-  { name: 'العناية الشخصية', subtitle: 'اهتمامك يبدأ من هنا', image: 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=700&q=85' },
-  { name: 'مستحضرات التجميل والعناية بالبشرة', subtitle: 'جمالك وعنايتك', image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=85' },
-  { name: 'مستلزمات الأطفال والرضع', subtitle: 'كل ما يحتاجه طفلك', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=700&q=85' },
-  { name: 'مستلزمات الحيوانات الأليفة', subtitle: 'العناية بأصدقائك', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1450778869180-41d0601e046e?auto=format&fit=crop&w=700&q=85' },
-  { name: 'الأدوات المكتبية والمدرسية', subtitle: 'للدراسة والعمل', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=700&q=85' },
-  { name: 'الكتب والقرطاسية', subtitle: 'المعرفة والإبداع', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=700&q=85' },
-  { name: 'الملابس والأحذية والحقائب', subtitle: 'أناقتك في مكان واحد', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85' },
-  { name: 'الإكسسوارات والهدايا', subtitle: 'هدايا لكل مناسبة', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1513201099705-a9746e1e201f?auto=format&fit=crop&w=700&q=85' },
-  { name: 'الألعاب والترفيه', subtitle: 'متعة لكل الأعمار', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1558060370-d644479cb6f7?auto=format&fit=crop&w=700&q=85' },
-  { name: 'الأدوات المنزلية والمطبخ', subtitle: 'كل ما يلزم منزلك', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=700&q=85' },
-  { name: 'الأثاث والمفروشات والديكور', subtitle: 'جمال وراحة لبيتك', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=700&q=85' },
-  { name: 'الأجهزة المنزلية والإلكترونيات', subtitle: 'تقنيات وحلول منزلية', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=700&q=85' },
-  { name: 'الموبايلات والإكسسوارات', subtitle: 'عالم التكنولوجيا', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=85' },
-  { name: 'العدد والأدوات ومستلزمات الصيانة', subtitle: 'للبيت والورشة', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=700&q=85' },
-  { name: 'مستلزمات السيارات', subtitle: 'احتياجات سيارتك', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=700&q=85' },
-  { name: 'الزهور والنباتات', subtitle: 'لمسات طبيعية جميلة', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=85' },
-  { name: 'مستلزمات المطاعم والفنادق', subtitle: 'توريدات واحتياجات الأعمال', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=700&q=85' },
-  { name: 'مستلزمات السوبر ماركت والتجار', subtitle: 'تجارة بالجملة والكميات', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85' },
-  { name: 'منتجات المصانع والموردين', subtitle: 'من المنتج إلى التاجر', badge: 'قريبًا', image: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=700&q=85' }
-];
+type Language = 'ar' | 'en';
 
 type StoreProduct = {
   id: string;
@@ -67,6 +51,59 @@ type StoreProduct = {
   availability: 'available' | 'out_of_stock' | 'coming_soon' | 'price_pending';
 };
 
+type BottomPanel = 'account' | 'payment' | 'partner' | null;
+
+const LOGO_IMAGE = '/IMG_٢٠٢٦١١٢٩_٠٧١٧٥٨.png';
+const HERO_IMAGE = '/file_000000007f1c81f49c9c06c7c3d3cf9b.png';
+
+const categoryImages: Record<string, string> = {
+  'الخضروات والفاكهة': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=700&q=85',
+  'اللحوم والدواجن': 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=700&q=85',
+  'الأسماك والمأكولات البحرية': 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=700&q=85',
+  'الألبان والجبن': 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=700&q=85',
+  'البقالة والحبوب': 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85',
+  'المشروبات والعصائر': 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=700&q=85',
+  'المجمدات': '/1795931586770.jpg',
+  'المخبوزات والمعجنات': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85',
+  'الحلويات والآيس كريم': 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=85',
+  'المطاعم والوجبات الجاهزة': 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=700&q=85',
+  'البيتزا والفطائر': 'https://images.unsplash.com/photo-1579751626657-72bc17010498?auto=format&fit=crop&w=700&q=85',
+  'الكافيهات والمشروبات الساخنة': 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=85',
+  'المنظفات والمنزل': 'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85',
+  'العناية الشخصية': 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=700&q=85',
+  'مستحضرات التجميل والعناية بالبشرة': 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=85'
+};
+
+const categorySubtitles: Record<string, { ar: string; en: string }> = {
+  'الخضروات والفاكهة': { ar: 'طازجة كل يوم', en: 'Fresh every day' },
+  'اللحوم والدواجن': { ar: 'جودة تختارها', en: 'Quality you can choose' },
+  'الأسماك والمأكولات البحرية': { ar: 'اختيارات بحرية طازجة', en: 'Fresh seafood choices' },
+  'الألبان والجبن': { ar: 'منتجات يومية', en: 'Daily essentials' },
+  'البقالة والحبوب': { ar: 'كل أساسيات البيت', en: 'Everyday essentials' },
+  'المشروبات والعصائر': { ar: 'انتعاش في كل وقت', en: 'Refreshments for every moment' },
+  'المجمدات': { ar: 'سهولة وسرعة التحضير', en: 'Easy and quick preparation' },
+  'المخبوزات والمعجنات': { ar: 'طازجة وشهية', en: 'Fresh and delicious' },
+  'الحلويات والآيس كريم': { ar: 'حلاوة كل يوم', en: 'A little sweetness every day' }
+};
+
+const foodCategories = new Set([
+  'الخضروات والفاكهة',
+  'اللحوم والدواجن',
+  'الأسماك والمأكولات البحرية',
+  'الألبان والجبن',
+  'البقالة والحبوب',
+  'المشروبات والعصائر',
+  'المجمدات',
+  'المخبوزات والمعجنات',
+  'الحلويات والآيس كريم',
+  'المطاعم والوجبات الجاهزة',
+  'البيتزا والفطائر',
+  'الكافيهات والمشروبات الساخنة'
+]);
+
+const normalizeText = (value: string): string =>
+  value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
+
 const detailedProducts: StoreProduct[] = catalogProducts.map(item => ({
   id: item.id,
   name: item.name,
@@ -81,34 +118,9 @@ const detailedProducts: StoreProduct[] = catalogProducts.map(item => ({
   availability: item.availability
 }));
 
-/*
- * توحيد أسماء الأقسام الفرعية المختلفة بين catalog.ts و products.ts.
- * لا نغيّر بيانات المنتجات الأصلية، بل نسمح بعرضها تحت الاسم المناسب.
- */
-const subcategoryAliases: Record<string, string[]> = {
-  'الأرز والمكرونة': ['الأرز', 'المكرونة'],
-  'الزيوت والسمن': ['الزيوت', 'الزيوت والسمن'],
-  'السكر والمحليات': ['السكر', 'السكر والمحليات'],
-  'المصنعات واللحوم الجاهزة': ['المصنعات', 'المصنعات واللحوم الجاهزة'],
-  'الأحشاء ومستلزمات الطبخ': ['الأحشاء', 'الأحشاء ومستلزمات الطبخ'],
-  'البقوليات والحبوب': ['البقوليات', 'الحبوب', 'البقوليات والحبوب'],
-  'التوابل والصلصات': ['التوابل والصلصات', 'الصلصات'],
-  'الشاي والقهوة والمشروبات الساخنة': [
-    'الشاي والقهوة والمشروبات الساخنة',
-    'القهوة'
-  ],
-  'الأسماك المملحة والمدخنة': ['الأسماك المملحة', 'الأسماك المملحة والمدخنة']
-};
-
-const getSubcategoryMatches = (subcategory: string): string[] =>
-  subcategoryAliases[subcategory] || [subcategory];
-
-const normalizeText = (value: string): string =>
-  value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
-
 const existingProductKeys = new Set(
   detailedProducts.map(item =>
-    \`\${item.category}|\${normalizeText(item.subcategory)}|\${normalizeText(item.name)}\`
+    `${item.category}|${normalizeText(item.subcategory)}|${normalizeText(item.name)}`
   )
 );
 
@@ -118,14 +130,13 @@ const additionalCatalogProducts: StoreProduct[] = catalog.flatMap(
       subcategory.products
         .map((productName, productIndex) => {
           const key =
-            \`\${category.name}|\${normalizeText(subcategory.name)}|\${normalizeText(productName)}\`;
+            `${category.name}|${normalizeText(subcategory.name)}|${normalizeText(productName)}`;
 
           if (existingProductKeys.has(key)) return null;
-
           existingProductKeys.add(key);
 
           return {
-            id: \`catalog-\${categoryIndex}-\${subcategoryIndex}-\${productIndex}\`,
+            id: `catalog-${categoryIndex}-${subcategoryIndex}-${productIndex}`,
             name: productName,
             description: 'صنف من كتالوج تافيلا',
             price: null,
@@ -142,205 +153,121 @@ const additionalCatalogProducts: StoreProduct[] = catalog.flatMap(
     )
 );
 
-// صور تمثيلية تلقائية حسب اسم المنتج وقسمه؛ لا تترك بطاقة المنتج فارغة.
-const productImageRules: Array<{ keywords: string[]; image: string }> = [
-  { keywords: ['بيض'], image: 'https://images.unsplash.com/photo-1518569656558-1f25e69d93d7?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['لبن','زبادي','جبن','جبنة','قشطة','كريمة','زبدة','سمن'], image: 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['لحم','لحوم','بقري','ضاني','كفتة','برجر','سجق','كبد'], image: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['دجاج','فراخ','دواجن','أوراك','صدور','بانيه','بط','رومي'], image: 'https://images.unsplash.com/photo-1604503468506-a8da13d82791?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['سمك','أسماك','جمبري','سلمون','بلطي','بوري','رنجة','سردين','كاليماري','حبار','فسيخ','ماكريل'], image: 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['أرز','رز','حبوب','عدس','فول','فاصوليا'], image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['مكرونة','اسباجيتي','شعرية'], image: 'https://images.unsplash.com/photo-1551462147-ff29053bfc14?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['بطاطس','طماطم','خيار','بصل','جزر','فلفل','خضروات','خضار'], image: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['فاكهة','فواكه','تفاح','موز','برتقال','عنب','مانجو','فراولة'], image: 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['عصير','مشروبات','مياه'], image: 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['خبز','عيش','مخبوزات','معجنات','كرواسون','توست','دقيق'], image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['حلويات','شوكولاتة','بسكويت','كيك','آيس كريم'], image: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['قهوة','بن','شاي','نسكافيه'], image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['منظف','منظفات','مطهر','مسحوق','صابون','مناديل'], image: 'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['شامبو','عناية','كريم','غسول','مكياج','عطر'], image: 'https://images.unsplash.com/photo-1596462502278-27bfdc40348?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['قطط','كلاب','حيوانات'], image: 'https://images.unsplash.com/photo-1450778869180-41d0601e046e?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['قلم','كراسة','كشكول','ورق','دفتر','كتاب'], image: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['ملابس','قميص','تيشيرت','بنطلون','حذاء','شنطة'], image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['هدية','هدايا','إكسسوارات','ساعة','نظارة'], image: 'https://images.unsplash.com/photo-1513201099705-a9746e1e201f?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['لعبة','ألعاب','دمية','عرائس'], image: 'https://images.unsplash.com/photo-1558060370-d644479cb6f7?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['مطبخ','حلل','طاسات','أطباق','أكواب'], image: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['أثاث','كنب','كراسي','مفروشات','ستائر','سجاد','ديكور'], image: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['موبايل','هاتف','شاحن','كابل','سماعة','إلكترونيات'], image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['مفك','شاكوش','شنيور','عدة','أدوات صيانة'], image: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['سيارة','سيارات','زيت محرك','إطارات'], image: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=700&q=85' },
-  { keywords: ['ورد','زهور','نبات'], image: 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=85' }
-];
-
-const categoryImageFallback = (category: string): string => {
-  const c = category || '';
-  if (/سمك|بحر/.test(c)) return 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=700&q=85';
-  if (/لحوم|دواجن/.test(c)) return 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=700&q=85';
-  if (/ألبان|جبن/.test(c)) return 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=700&q=85';
-  if (/فاكهة/.test(c)) return 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=700&q=85';
-  if (/خضار/.test(c)) return 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=700&q=85';
-  if (/مخبوزات/.test(c)) return 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85';
-  if (/مشروبات|عصائر/.test(c)) return 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=700&q=85';
-  return 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85';
-};
-
-const resolveProductImage = (item: StoreProduct): string => {
-  if (item.image) return item.image;
-  const text = \`\${item.name} \${item.subcategory} \${item.category}\`;
-  const match = productImageRules.find(rule => rule.keywords.some(word => text.includes(word)));
-  return match?.image || categoryImageFallback(item.category);
-};
-
 const products: StoreProduct[] = [
   ...detailedProducts,
   ...additionalCatalogProducts
-].map(item => ({ ...item, image: resolveProductImage(item) }));
-
-const money = (value: number | null): string =>
-  value === null
-    ? 'السعر غير محدد'
-    : \`\${value.toLocaleString('ar-EG')} جنيه\`;
-
-/*
- * تحديد الغذاء والمشروبات من اسم القسم نفسه، وليس من كلمات عامة
- * مثل "مياه" أو "طعام" حتى لا تصنّف مياه السيارات أو طعام الحيوانات خطأً.
- */
-const foodCategories = new Set([
-  'الخضروات والفاكهة',
-  'اللحوم والدواجن',
-  'الأسماك والمأكولات البحرية',
-  'الألبان والجبن',
-  'البقالة والحبوب',
-  'المشروبات والعصائر',
-  'المجمدات',
-  'المخبوزات والمعجنات',
-  'الحلويات والآيس كريم',
-  'المطاعم والوجبات الجاهزة',
-  'البيتزا والفطائر',
-  'الكافيهات والمشروبات الساخنة'
-]);
+];
 
 const isFoodOrDrink = (item: StoreProduct): boolean =>
   foodCategories.has(item.category);
 
-/*
- * الأغذية والمشروبات متاحة حتى لو لم يُحدد سعرها بعد.
- * نحتفظ بحالة "غير متاح" الصريحة فقط.
- * المنتجات غير الغذائية لا تدخل السلة قبل تفعيلها وتحديد سعرها.
- */
 const canAddToCart = (item: StoreProduct): boolean => {
   if (item.availability === 'out_of_stock') return false;
-
   if (isFoodOrDrink(item)) return true;
-
   return item.availability === 'available' && item.price !== null;
 };
 
-const ProductPrice = ({ item }: { item: StoreProduct }) => {
+const getCategoryImage = (name: string): string =>
+  categoryImages[name] ||
+  'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85';
+
+function ProductPrice({
+  item,
+  language
+}: {
+  item: StoreProduct;
+  language: Language;
+}) {
   if (isFoodOrDrink(item)) {
     return (
-      <strong style={{ color: '#14532d', display: 'block', marginTop: 8 }}>
+      <strong className="tavila-product-price">
         {item.price === null
-          ? 'السعر يحدد عند الطلب'
-          : money(item.price)}
+          ? (language === 'ar' ? 'السعر يحدد عند الطلب' : 'Price on request')
+          : formatMoney(language, item.price)}
       </strong>
     );
   }
 
   return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      gap: 8,
-      marginTop: 8,
-      flexWrap: 'wrap'
-    }}>
+    <div className="tavila-coming-price">
       {item.price !== null && (
-        <span style={{
-          color: '#888',
-          textDecoration: 'line-through',
-          textDecorationThickness: '2px'
-        }}>
-          {money(item.price)}
-        </span>
+        <span>{formatMoney(language, item.price)}</span>
       )}
-      <strong style={{ color: '#f97316' }}>قريبًا</strong>
+      <strong>{language === 'ar' ? 'قريبًا' : 'Coming soon'}</strong>
     </div>
   );
-};
+}
 
 export default function App() {
-  const [search, setSearch] = useState('');
-const [showSearchIcon, setShowSearchIcon] = useState(false);
-const [showFloatingSearch, setShowFloatingSearch] = useState(false);
-
-useEffect(() => {
-  const handleScroll = () => {
-    const scrolled = window.scrollY > 120;
-    setShowSearchIcon(scrolled);
-    if (!scrolled) setShowFloatingSearch(false);
-  };
-
-  window.addEventListener('scroll', handleScroll, { passive: true });
-  handleScroll();
-
-  return () => window.removeEventListener('scroll', handleScroll);
-}, []);
-  const [language, setLanguage] = useState<'ar' | 'en'>(() => {
-  try {
-    return localStorage.getItem('tavila-language') === 'en' ? 'en' : 'ar';
-  } catch {
-    return 'ar';
-  }
-});
-
-useEffect(() => {
-  try {
-    localStorage.setItem('tavila-language', language);
-  } catch {
-    // تجاهل تعذر الحفظ
-  }
-
-  document.documentElement.lang = language;
-  document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
-}, [language]);
-  const [cart, setCart] = useState<Record<string, number>>(() => {
-  try {
-    return JSON.parse(localStorage.getItem('tavila-cart') || '{}');
-  } catch {
-    return {};
-  }
-});
-  const [selectedProduct, setSelectedProduct] = useState<StoreProduct | null>(null);
-  const [showCart, setShowCart] = useState(false);
-const cartSectionRef = useRef<HTMLElement | null>(null);   
-  const productScrollPosition = useRef<number | null>(null);
-
-  const openProductDetails = (product: StoreProduct) => {
-    productScrollPosition.current = window.scrollY;
-    setSelectedProduct(product);
-  };
-
-  const closeProductDetails = () => {
-    setSelectedProduct(null);
-
-    if (productScrollPosition.current !== null) {
-      const previousScroll = productScrollPosition.current;
-      productScrollPosition.current = null;
-      window.scrollTo(0, previousScroll);
+  const [language, setLanguage] = useState<Language>(() => {
+    try {
+      return localStorage.getItem('tavila-language') === 'en' ? 'en' : 'ar';
+    } catch {
+      return 'ar';
     }
-  };
-  const [currentPath, setCurrentPath] = useState(
-  window.location.pathname
-);
+  });
+
+  const [search, setSearch] = useState('');
+  const [cart, setCart] = useState<Record<string, number>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('tavila-cart') || '{}');
+    } catch {
+      return {};
+    }
+  });
+
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
-  const navigationHistory = useRef<Array<{
-    selectedCategory: string | null;
-    selectedSubcategory: string | null;
-    search: string;
-    scrollY: number;
-  }>>([]);
+  const [selectedProduct, setSelectedProduct] = useState<StoreProduct | null>(null);
+  const [showCart, setShowCart] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const [showSearchIcon, setShowSearchIcon] = useState(false);
+  const [bottomPanel, setBottomPanel] = useState<BottomPanel>(null);
+  const [currentPath, setCurrentPath] = useState(window.location.pathname);
+
+  const cartSectionRef = useRef<HTMLElement | null>(null);
+  const productScrollPosition = useRef<number | null>(null);
+
+  const isArabic = language === 'ar';
+  const direction = isArabic ? 'rtl' : 'ltr';
+
+  const t = (key: Parameters<typeof translate>[1]) =>
+    translate(language, key);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('tavila-language', language);
+      localStorage.setItem('tavila-cart', JSON.stringify(cart));
+    } catch {
+      // استمرار عمل التطبيق حتى إذا تعذر التخزين المحلي.
+    }
+
+    document.documentElement.lang = language;
+    document.documentElement.dir = direction;
+  }, [language, cart, direction]);
+
+  useEffect(() => {
+    const onScroll = () => setShowSearchIcon(window.scrollY > 120);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => setCurrentPath(window.location.pathname);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (showCart) {
+      cartSectionRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }
+  }, [showCart]);
+
   const selectedCatalogCategory = catalog.find(
     category => category.name === selectedCategory
   );
@@ -361,34 +288,21 @@ const cartSectionRef = useRef<HTMLElement | null>(null);
     ]));
   }, [selectedCategory, selectedCatalogCategory]);
 
-  const filteredCategories = useMemo(
-    () => categories.filter(item =>
-      `${item.name} ${item.subtitle}`
-        .toLocaleLowerCase('ar')
-        .includes(search.trim().toLocaleLowerCase('ar'))
-    ),
-    [search]
-  );
+  const filteredCategories = useMemo(() => {
+    return catalog.filter(category =>
+      normalizeText(category.name).includes(normalizeText(search))
+    );
+  }, [search]);
 
-  const filteredProducts = useMemo(
-    () => products.filter(item => {
-      const hasGlobalSearch = normalizeText(search).length > 0;
-
+  const filteredProducts = useMemo(() => {
+    return products.filter(item => {
       const matchesCategory =
-        hasGlobalSearch ||
-        !selectedCategory ||
-        item.category === selectedCategory;
-
-      const matchingSubcategories = selectedSubcategory
-        ? getSubcategoryMatches(selectedSubcategory)
-        : [];
+        !selectedCategory || item.category === selectedCategory;
 
       const matchesSubcategory =
-        hasGlobalSearch ||
-        !selectedSubcategory ||
-        matchingSubcategories.includes(item.subcategory);
+        !selectedSubcategory || item.subcategory === selectedSubcategory;
 
-      const searchableText = [
+      const searchable = [
         item.name,
         item.brand,
         item.variant,
@@ -398,129 +312,76 @@ const cartSectionRef = useRef<HTMLElement | null>(null);
         item.description
       ].join(' ');
 
-      const matchesSearch = normalizeText(searchableText)
-        .includes(normalizeText(search));
-
-      return matchesCategory && matchesSubcategory && matchesSearch;
-    }),
-    [search, selectedCategory, selectedSubcategory]
-  );
+      return matchesCategory &&
+        matchesSubcategory &&
+        normalizeText(searchable).includes(normalizeText(search));
+    });
+  }, [search, selectedCategory, selectedSubcategory]);
 
   const cartItems = products.filter(item => (cart[item.id] || 0) > 0);
-
-  const cartCount = Object.values(cart).reduce(
-    (sum, count) => sum + count,
-    0
-  );
+  const cartCount = Object.values(cart).reduce((sum, count) => sum + count, 0);
 
   const knownTotal = cartItems.reduce(
     (sum, item) => sum + (item.price ?? 0) * cart[item.id],
     0
   );
 
-  const pendingPriceItems = cartItems.filter(item => item.price === null);
+  const pendingPriceCount = cartItems
+    .filter(item => item.price === null)
+    .reduce((sum, item) => sum + cart[item.id], 0);
 
-  const pendingPriceCount = pendingPriceItems.reduce(
-    (sum, item) => sum + cart[item.id],
-    0
-  );
-  const saveNavigationState = () => {
-    navigationHistory.current.push({
-      selectedCategory,
-      selectedSubcategory,
-      search,
-      scrollY: window.scrollY
-    });
-  };
-    const openCategory = (categoryName: string) => {
-    saveNavigationState();
-    setSelectedCategory(categoryName);
-    setSelectedSubcategory(null);
-  };
-  const closeCategory = () => {
-    setSelectedCategory(null);
-    setSelectedSubcategory(null);
+  const openProductDetails = (item: StoreProduct) => {
+    productScrollPosition.current = window.scrollY;
+    setSelectedProduct(item);
   };
 
-      const showAllCategoryProducts = () => {
-    setSelectedSubcategory(null);
-  };
-
-    const selectSubcategory = (subcategory: string) => {
-    saveNavigationState();
-    setSelectedSubcategory(subcategory);
-  };
-  const goBack = () => {
-    const previousState = navigationHistory.current.pop();
-
-    if (!previousState) return;
-
-    setSelectedCategory(previousState.selectedCategory);
-    setSelectedSubcategory(previousState.selectedSubcategory);
-    setSearch(previousState.search);
-
-    window.scrollTo(0, previousState.scrollY);
-  };
-    const goHome = () => {
-    navigationHistory.current = [];
-    setSelectedCategory(null);
-    setSelectedSubcategory(null);
+  const closeProductDetails = () => {
     setSelectedProduct(null);
-    setSearch('');
-    setShowCart(false);
-    window.scrollTo(0, 0);
+    if (productScrollPosition.current !== null) {
+      window.scrollTo(0, productScrollPosition.current);
+      productScrollPosition.current = null;
+    }
   };
 
-  useEffect(() => {
-    const handlePopState = () => {
-      setCurrentPath(window.location.pathname);
-    };
-    window.addEventListener('popstate', handlePopState);
-
-    return () => {
-      window.removeEventListener('popstate', handlePopState);
-    };
-
-     }, []);
-
-  useEffect(() => {
-    localStorage.setItem('tavila-cart', JSON.stringify(cart));
-  }, [cart]);
-useEffect(() => {
-  if (showCart) {
-    cartSectionRef.current?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start'
-    });
-  }
-}, [showCart]);
   const addToCart = (id: string) => {
     const item = products.find(product => product.id === id);
-
     if (!item || !canAddToCart(item)) return;
 
-    setCart(old => ({
-      ...old,
-      [id]: (old[id] || 0) + 1
-    }));
-
-
+    setCart(old => ({ ...old, [id]: (old[id] || 0) + 1 }));
     setShowCart(true);
   };
 
   const changeQuantity = (id: string, amount: number) => {
     setCart(old => {
       const next = { ...old };
-      const value = (next[id] || 0) + amount;
-
-      if (value <= 0) delete next[id];
-      else next[id] = value;
-
+      const quantity = (next[id] || 0) + amount;
+      if (quantity <= 0) delete next[id];
+      else next[id] = quantity;
       return next;
     });
   };
 
-    const goToProducts = () => {
+  const removeFromCart = (id: string) => {
+    setCart(old => {
+      const next = { ...old };
+      delete next[id];
+      return next;
+    });
+  };
+
+  const openCategory = (name: string) => {
+    setSelectedCategory(name);
+    setSelectedSubcategory(null);
+    setSearch('');
+  };
+
+  const closeCategory = () => {
+    setSelectedCategory(null);
+    setSelectedSubcategory(null);
+    setSearch('');
+  };
+
+  const goToProducts = () => {
     setSelectedCategory(null);
     setSelectedSubcategory(null);
     setSearch('');
@@ -530,27 +391,41 @@ useEffect(() => {
       window.history.pushState({}, '', '/products');
     }
     setCurrentPath('/products');
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const goToHomePage = () => {
+  const goToHome = () => {
     if (window.location.pathname !== '/') {
       window.history.pushState({}, '', '/');
     }
     setCurrentPath('/');
     setSelectedCategory(null);
     setSelectedSubcategory(null);
+    setSelectedProduct(null);
+    setShowCart(false);
+    setBottomPanel(null);
     setSearch('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goToCheckout = () => {
+    window.history.pushState({}, '', '/checkout');
+    setCurrentPath('/checkout');
+    setShowCart(false);
     window.scrollTo(0, 0);
+  };
+
+  const selectProductFromSearch = (product: { id: string }) => {
+    const item = products.find(productItem => productItem.id === product.id);
+    if (item) {
+      openProductDetails(item);
+      setShowSearch(false);
+    }
   };
 
   if (currentPath === '/checkout') {
     return (
-      <div
-  className="app"
-  dir={language === 'ar' ? 'rtl' : 'ltr'}
-  lang={language}
->
+      <div className="app" dir={direction} lang={language}>
         <Checkout
           items={cartItems.map(item => ({
             id: item.id,
@@ -565,7 +440,9 @@ useEffect(() => {
           }}
           onSubmitOrder={() => {
             window.alert(
-              'تم التحقق من البيانات محليًا، لكن لم يتم إرسال طلب فعلي حتى الآن.'
+              isArabic
+                ? 'تم التحقق من البيانات محليًا، لكن لم يتم إرسال طلب فعلي حتى الآن.'
+                : 'Your details were checked locally. No real order has been submitted yet.'
             );
           }}
         />
@@ -574,864 +451,690 @@ useEffect(() => {
   }
 
   return (
-    <div
-  className={`app ${selectedCategory ? 'category-open' : ''}`}
-  dir={language === 'ar' ? 'rtl' : 'ltr'}
-  lang={language}
->
-      <header className="header">
-        <div className="logo">
-          <img src="/IMG_٢٠٢٦١١٢٩_٠٧١٧٥٨.png" alt="TAVILA" className="logo-image" />
-          <div className="logo-copy">
+    <div className={`app tavila-app ${selectedCategory ? 'category-open' : ''}`}
+      dir={direction}
+      lang={language}
+    >
+      <style>{`
+        .tavila-app {
+          --tavila-green: #14532d;
+          --tavila-orange: #f97316;
+          --tavila-pale: #fff7ed;
+          --tavila-border: #f1e5dc;
+          background: #fff;
+          color: #252525;
+          padding-bottom: 88px;
+          min-height: 100vh;
+        }
+        .tavila-app * { box-sizing: border-box; }
+        .tavila-header {
+          position: sticky; top: 0; z-index: 100;
+          display: flex; align-items: center; justify-content: space-between;
+          gap: 10px; padding: 10px 4%;
+          background: rgba(255,255,255,.97);
+          border-bottom: 1px solid #f2eee9;
+          backdrop-filter: blur(12px);
+        }
+        .tavila-brand { display:flex; align-items:center; gap:8px; min-width:0; }
+        .tavila-brand img { width:46px; height:46px; object-fit:contain; border-radius:12px; }
+        .tavila-brand h1 { margin:0; color:var(--tavila-green); font-size:22px; font-weight:900; letter-spacing:.5px; }
+        .tavila-brand p { margin:1px 0 0; color:var(--tavila-orange); font-size:10px; font-weight:700; }
+        .tavila-header-actions { display:flex; align-items:center; gap:7px; }
+        .tavila-icon-btn,.tavila-language-btn {
+          position:relative; width:40px; height:40px; border:1px solid #f2e7dc;
+          border-radius:13px; background:#fff; color:var(--tavila-green);
+          display:grid; place-items:center; cursor:pointer;
+        }
+        .tavila-language-btn { width:auto; min-width:42px; padding:0 9px; font-weight:800; }
+        .tavila-count {
+          position:absolute; top:-6px; inset-inline-end:-6px;
+          min-width:19px; height:19px; padding:0 4px;
+          border-radius:20px; display:grid; place-items:center;
+          background:var(--tavila-orange); color:#fff; font-size:10px; font-weight:900;
+        }
+        .tavila-location { padding:9px 4%; background:#fffaf5; }
+        .tavila-hero {
+          margin:14px 4%; padding:16px; border-radius:22px;
+          background:linear-gradient(115deg,#fff4e8,#f2f9f0);
+          display:grid; grid-template-columns:1fr 42%; gap:10px; align-items:center;
+          overflow:hidden;
+        }
+        .tavila-hero h2 { color:var(--tavila-green); font-size:clamp(22px,5vw,32px); line-height:1.45; margin:8px 0; }
+        .tavila-hero p { color:#666; font-size:12px; line-height:1.9; margin:5px 0 12px; }
+        .tavila-hero img { width:100%; max-height:150px; object-fit:contain; border-radius:15px; }
+        .tavila-primary {
+          display:inline-flex; align-items:center; justify-content:center; gap:7px;
+          border:0; border-radius:12px; padding:11px 15px;
+          color:#fff; background:var(--tavila-orange); font-weight:800; cursor:pointer;
+        }
+        .tavila-section { margin:24px 4%; }
+        .tavila-section-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:13px; }
+        .tavila-section-head h2 { color:var(--tavila-green); font-size:18px; margin:0; }
+        .tavila-section-head p { color:#888; font-size:11px; margin:4px 0 0; }
+        .tavila-view-all { border:0; background:transparent; color:var(--tavila-orange); font-size:12px; font-weight:800; cursor:pointer; white-space:nowrap; }
+        .tavila-category-strip,.tavila-featured-strip {
+          display:flex; gap:11px; overflow-x:auto; padding:3px 1px 12px;
+          scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch;
+        }
+        .tavila-category {
+          flex:0 0 116px; width:116px; scroll-snap-align:start;
+          border:1px solid var(--tavila-border); border-radius:15px;
+          background:#fff; padding:8px; text-align:center; cursor:pointer;
+        }
+        .tavila-category img { width:100%; height:76px; border-radius:10px; object-fit:cover; }
+        .tavila-category strong { display:block; color:#333; font-size:11px; line-height:1.6; margin-top:7px; }
+        .tavila-category small { display:block; color:#999; font-size:9px; margin-top:3px; }
+        .tavila-product-card {
+          flex:0 0 158px; width:158px; border:1px solid var(--tavila-border);
+          border-radius:16px; background:#fff; overflow:hidden; scroll-snap-align:start;
+        }
+        .tavila-product-card img { width:100%; height:116px; padding:9px; object-fit:contain; background:#fff; }
+        .tavila-product-card h3 { font-size:12px; line-height:1.6; margin:0 0 5px; min-height:38px; }
+        .tavila-product-card-body { padding:9px; }
+        .tavila-product-price { display:block; color:var(--tavila-green); font-size:11px; line-height:1.7; margin-top:7px; }
+        .tavila-coming-price { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:7px; font-size:11px; }
+        .tavila-coming-price span { color:#999; text-decoration:line-through; }
+        .tavila-coming-price strong { color:var(--tavila-orange); }
+        .tavila-card-btn {
+          width:100%; border:0; border-radius:9px; padding:9px 5px;
+          background:var(--tavila-green); color:#fff; font-size:11px; font-weight:800; cursor:pointer; margin-top:8px;
+        }
+        .tavila-card-btn.orange { background:var(--tavila-orange); }
+        .tavila-card-btn:disabled { background:#aaa; cursor:not-allowed; }
+        .tavila-search-box { margin:14px 4%; }
+        .tavila-search-box h2 { color:var(--tavila-green); font-size:17px; margin:0 0 10px; }
+        .tavila-product-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+        .tavila-product-grid .tavila-product-card { width:auto; min-width:0; }
+        .tavila-product-grid .tavila-product-card img { height:130px; }
+        .tavila-bottom-nav {
+          position:fixed; bottom:0; inset-inline:0; z-index:10020;
+          display:grid; grid-template-columns:repeat(4,1fr); gap:3px;
+          padding:7px 5px calc(7px + env(safe-area-inset-bottom));
+          background:rgba(255,255,255,.98); border-top:1px solid #eee;
+          box-shadow:0 -5px 18px #0000000a;
+        }
+        .tavila-nav-item {
+          position:relative; border:0; background:transparent; color:#777;
+          display:flex; flex-direction:column; align-items:center; justify-content:center;
+          gap:4px; min-height:51px; font-size:10px; font-weight:700; cursor:pointer;
+        }
+        .tavila-nav-item.active { color:var(--tavila-green); }
+        .tavila-nav-item.cart-nav svg { color:var(--tavila-orange); }
+        .tavila-floating-search,.tavila-top-btn {
+          position:fixed; right:13px; z-index:10010; width:44px; height:44px;
+          border:0; border-radius:14px; background:#fff; color:var(--tavila-orange);
+          box-shadow:0 4px 15px #0002; display:grid; place-items:center; cursor:pointer;
+        }
+        .tavila-floating-search { top:88px; }
+        .tavila-top-btn { bottom:78px; }
+        .tavila-floating-search-panel {
+          position:fixed; top:140px; right:12px; left:12px; z-index:10011;
+          background:#fff; padding:9px; border-radius:14px; box-shadow:0 5px 22px #0002;
+        }
+        .tavila-panel-backdrop { position:fixed; inset:0; z-index:10030; background:#0006; display:flex; align-items:flex-end; }
+        .tavila-panel {
+          width:100%; max-height:80vh; overflow:auto; background:#fff;
+          border-radius:20px 20px 0 0; padding:20px 18px 30px;
+        }
+        .tavila-panel h2 { color:var(--tavila-green); font-size:18px; margin:0 0 14px; }
+        .tavila-panel-row { display:flex; align-items:center; gap:12px; padding:13px 4px; border-bottom:1px solid #eee; color:#333; font-size:14px; }
+        .tavila-panel-row button { border:0; background:transparent; color:inherit; font:inherit; width:100%; text-align:start; cursor:pointer; }
+        .tavila-cart-section,.tavila-category-panel {
+          margin:22px 4%; padding:17px; border:1px solid var(--tavila-border);
+          border-radius:17px; background:#fff; box-shadow:0 5px 18px #00000008;
+        }
+        .tavila-cart-line { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 0; border-bottom:1px solid #eee; }
+        .tavila-quantity { display:flex; align-items:center; gap:9px; }
+        .tavila-quantity button { width:30px; height:30px; border:1px solid #eee; border-radius:9px; background:#fff; color:var(--tavila-green); }
+        .tavila-benefits { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:25px 4%; }
+        .tavila-benefits div { text-align:center; color:var(--tavila-green); font-size:10px; }
+        .tavila-benefits p { color:#888; margin:4px 0; }
+        .tavila-footer { text-align:center; padding:20px 10px; color:#888; font-size:11px; background:#fffaf5; }
+        @media(min-width:700px) {
+          .tavila-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+          .tavila-hero { max-width:1000px; margin:20px auto; padding:28px; }
+          .tavila-section,.tavila-search-box { max-width:1100px; margin:28px auto; }
+        }
+      `}</style>
+
+      <header className="tavila-header">
+        <div className="tavila-brand">
+          <img src={LOGO_IMAGE} alt="TAVILA" />
+          <div>
             <h1>TAVILA</h1>
-            <p>{language === 'ar' ? 'تافيلا - كل احتياجاتك في مكان واحد' : 'TAVILA - Everything you need in one place'}</p>
+            <p>{isArabic ? 'كل احتياجاتك في مكان واحد' : 'Everything in one place'}</p>
           </div>
         </div>
-        <CustomerLocation />
-        <div className="header-actions">
-          <button type="button" className="header-language"
-            onClick={() => setLanguage(current => current === 'ar' ? 'en' : 'ar')}
-            aria-label={language === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}>
-            {language === 'ar' ? 'EN' : 'ع'}
+
+        <div className="tavila-header-actions">
+          <button
+            type="button"
+            className="tavila-language-btn"
+            onClick={() => setLanguage(value => value === 'ar' ? 'en' : 'ar')}
+            aria-label={isArabic ? 'Switch to English' : 'التبديل إلى العربية'}
+          >
+            {isArabic ? 'EN' : 'ع'}
           </button>
-          <button type="button" className="header-icon-button"
-            aria-label={language === 'ar' ? `سلة المشتريات - ${cartCount} منتجات` : `Shopping cart - ${cartCount} items`}
-            onClick={() => setShowCart(current => !current)}>
-            <ShoppingCart size={22} />
-            {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
+          <button
+            type="button"
+            className="tavila-icon-btn"
+            onClick={() => setShowCart(value => !value)}
+            aria-label={isArabic ? 'السلة' : 'Cart'}
+          >
+            <ShoppingCart size={21} />
+            {cartCount > 0 && <span className="tavila-count">{cartCount}</span>}
           </button>
-          <button type="button" className="header-icon-button"
-            aria-label={language === 'ar' ? 'حسابي والتسجيل' : 'My account'}
-            title={language === 'ar' ? 'حسابي والتسجيل' : 'My account'}>
-            <User size={22} />
+          <button
+            type="button"
+            className="tavila-icon-btn"
+            onClick={() => setBottomPanel('account')}
+            aria-label={isArabic ? 'حسابي' : 'My account'}
+          >
+            <User size={21} />
           </button>
         </div>
       </header>
 
-      {showSearchIcon && (
-  <button
-    type="button"
-    aria-label="فتح البحث عن المنتجات"
-    aria-expanded={showFloatingSearch}
-    onClick={() => setShowFloatingSearch(value => !value)}
-    style={{
-      position: 'fixed',
-      top: 88,
-      right: 12,
-      zIndex: 10030,
-      width: 46,
-      height: 46,
-      display: 'grid',
-      placeItems: 'center',
-      border: 'none',
-      borderRadius: 14,
-      background: '#fff7ed',
-      color: '#c2410c',
-      boxShadow: '0 4px 12px #0003',
-      cursor: 'pointer'
-    }}
-  >
-    <Search size={23} />
-  </button>
-)}
+      <div className="tavila-location">
+        <CustomerLocation />
+      </div>
 
-{showFloatingSearch && showSearchIcon && (
-  <div style={{
-    position: 'fixed',
-    top: 142,
-    right: 12,
-    width: 'calc(100% - 24px)',
-    maxWidth: 320,
-    zIndex: 10030
-  }}>
-    <GlobalProductSearch
-      products={products}
-      value={search}
-      onChange={setSearch}
-      compact
-      onSelect={product => {
-        const fullProduct = products.find(item => item.id === product.id);
-        if (fullProduct) {
-          openProductDetails(fullProduct);
-          setShowFloatingSearch(false);
-        }
-      }}
-      placeholder="ابحث عن منتج..."
-    />
-  </div>
-)}
-
-      <section className="hero" style={{ display: currentPath === '/products' ? 'none' : undefined }}>
-
-        <div className="hero-banner">
-          <img
-            src="/file_000000007f1c81f49c9c06c7c3d3cf9b.png"
-            alt="TAVILA Hypermarket"
-            className="hero-banner-image"
-          />
-        </div>
-
-        <div className="hero-content">
-          <span className="eyebrow">
-        <Sparkles size={16} /> {language === 'ar' ? 'أهلاً بك في TAVILA' : 'Welcome to TAVILA'}
-          </span>
-       <h2>{language === 'ar' ? <>كل احتياجاتك<br />في مكان واحد</> : <>Everything You Need<br />In One Place</>}</h2>
-          <p>
-  {language === 'ar'
-    ? 'من أجود المنتجات إلى باب بيتك. تسوق أسهل واختيارات أكثر وأسعار تناسبك.'
-    : 'Quality products delivered to your door. Enjoy easier shopping, more choices and great prices.'}
-</p>
-          <button className="shop-button" onClick={goToProducts}>
-        {language === 'ar' ? 'ابدأ التسوق الآن' : 'Start Shopping'} <ArrowLeft size={18} />
-          </button>
-        </div>
-      </section>
-{currentPath !== '/products' && !selectedCategory && (
-  <NearbyStores language={language} />
-)}
-            <section className="search-section" style={{ display: currentPath === '/products' ? 'none' : undefined }}>
-    <h2>{language === 'ar' ? 'ابحث عن أي منتج في تافيلا' : 'Search for any product at TAVILA'}</h2>
-
-        <GlobalProductSearch
-          products={products}
-          value={search}
-          onChange={setSearch}
-          onSelect={product => {
-            const fullProduct = products.find(
-              item => item.id === product.id
-            );
-            if (fullProduct) openProductDetails(fullProduct);
-         }}
-      placeholder={language === 'ar' ? 'اكتب اسم المنتج أو العلامة التجارية...' : 'Enter product name or brand...'}
-        />
-      </section>
-
-      <section className="categories" id="categories" style={{ display: currentPath === '/products' ? 'none' : undefined }}>
-        <div className="section-heading">
+      {currentPath !== '/products' && !selectedCategory && (
+        <section className="tavila-hero">
           <div>
-          <span className="section-label">
-  {language === 'ar' ? 'اكتشف عالم تافيلا' : 'Discover TAVILA'}
-</span>
-      <h2>{language === 'ar' ? 'كل الأقسام الرئيسية' : 'All Main Categories'}</h2>
-         <p>
-  {language === 'ar'
-    ? 'تسوق احتياجاتك اليومية والتجارية من مكان واحد'
-    : 'Shop for all your daily and business needs in one place'
-</p>
-</div>
-
-<button
-  className="view-all"
-  onClick={() => {
-    setSearch('');
-    closeCategory();
-  }}
->
-  {language === 'ar' ? 'كل الأقسام' : 'All Categories'} <ArrowLeft size={16} />
-</button>
-        </div>
-
-        <div
-          className="category-grid"
-          style={{
-            display: 'grid',
-            gridTemplateRows: 'repeat(3, 1fr)',
-            gridAutoFlow: 'column',
-            gridAutoColumns: '118px',
-            gap: 10,
-            overflowX: 'auto',
-            overflowY: 'hidden',
-            padding: '4px 2px 12px',
-            scrollSnapType: 'x mandatory',
-            WebkitOverflowScrolling: 'touch',
-            direction: 'ltr'
-          }}
-        >
-          {filteredCategories.map(item => (
-            <article
-              className="category-card"
-              key={item.name}
-              role="button"
-              tabIndex={0}
-              aria-label={`افتح قسم ${item.name}`}
-              onClick={() => openCategory(item.name)}
-              onKeyDown={event => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  openCategory(item.name);
-                }
-              }}
-              dir="rtl"
-              style={{ cursor: 'pointer', width: 118, minWidth: 118, height: 142, padding: 8, boxSizing: 'border-box', overflow: 'hidden', scrollSnapAlign: 'start', borderRadius: 14 }}
-            >
-              <div
-                className="category-image-wrap"
-                style={{ position: 'relative', height: 76, minHeight: 76, borderRadius: 10, overflow: 'hidden' }}
-              >
-                <img
-                  src={item.image}
-                  alt={item.name}
-                  className="category-image"
-                  loading="lazy"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                />
-
-                {item.badge && (
-                  <span style={{
-                    position: 'absolute',
-                    top: 10,
-                    right: 10,
-                    background: '#f97316',
-                    color: '#fff',
-                    padding: '6px 12px',
-                    borderRadius: 20,
-                    fontSize: 12,
-                    fontWeight: 800,
-                    boxShadow: '0 2px 8px #0002'
-                  }}>
-                    {item.badge}
-                  </span>
-                )}
-              </div>
-
-              <div className="category-info" style={{ padding: '6px 2px 0', textAlign: 'center' }}>
-                <h3>{item.name}</h3>
-                <p>{item.subtitle}</p>
-              </div>
-            </article>
-          ))}
-
-          {filteredCategories.length === 0 && (
-            <p>لا توجد أقسام مطابقة للبحث.</p>
-          )}
-        </div>
-      </section>
-
-      {selectedCategory && currentPath !== '/products' && (
-        <section
-          id="subcategory-panel"
-          style={{
-            margin: '35px 6%',
-            padding: 22,
-            background: '#fff',
-            border: '1px solid #f1e5dc',
-            borderRadius: 18,
-            boxShadow: '0 8px 25px #0000000b'
-          }}
-        >
-                    <div className="section-heading">
-            <div>
-            <span className="section-label">
-  {language === 'ar' ? 'تصفح المنتجات' : 'Browse Products'}
-</span>
-              <h2>{selectedCategory}</h2>
-        <p>{language === 'ar' ? 'اختر القسم الفرعي لعرض منتجاته' : 'Choose a subcategory to view products'}</p> 
-            </div>
-
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button className="view-all" onClick={goBack}>
-                {language === 'ar' ? 'رجوع' : 'Back'}
-              </button>
-
-              <button className="view-all" onClick={goHome}>
-            {language === 'ar' ? 'الرئيسية' : 'Home'}
-              </button>
-            </div>
-          </div>
-          <div style={{ margin: '18px 0' }}>
-            <h3 style={{
-              fontSize: 14,
-              marginBottom: 10,
-              color: '#14532d'
-            }}>
-          {language === 'ar' ? 'البحث عن منتج في جميع أقسام تافيلا' : 'Search all TAVILA categories'}
-            </h3>
-
-            <GlobalProductSearch
-              products={products}
-              value={search}
-              onChange={setSearch}
-              onSelect={product => {
-                const fullProduct = products.find(
-                  item => item.id === product.id
-                );
-                if (fullProduct) openProductDetails(fullProduct);
-              }}
-        placeholder={language === 'ar' ? 'ابحث هنا في كل منتجات التطبيق...' : 'Search all products...'}
-            />
-          </div>
-          {categories.find(item => item.name === selectedCategory)?.badge && (
-            <p style={{
-              background: '#fff0e5',
-              color: '#9a3412',
-              padding: 12,
-              borderRadius: 10,
-              lineHeight: 1.8,
-              marginBottom: 18
-            }}>
-              هذا القسم قيد التجهيز، وقد لا تتوفر به منتجات للبيع حاليًا.
+            <span style={{ color: '#ea580c', fontSize: 12, fontWeight: 800 }}>
+              <Sparkles size={14} style={{ verticalAlign: 'middle' }} />{' '}
+              {isArabic ? 'أهلاً بك في TAVILA' : 'Welcome to TAVILA'}
+            </span>
+            <h2>{isArabic ? 'كل احتياجاتك في مكان واحد' : 'Everything You Need in One Place'}</h2>
+            <p>
+              {isArabic
+                ? 'اختيارات أكثر من المتاجر والموردين، وتجربة تسوق أسهل في مكان واحد.'
+                : 'More choices from stores and suppliers, with an easier shopping experience.'}
             </p>
-          )}
-
-          <div style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 9,
-            margin: '18px 0'
-          }}>
-            <button
-              onClick={showAllCategoryProducts}
-              style={{
-                border: '1px solid #14532d',
-                background: selectedSubcategory ? '#fff' : '#14532d',
-                color: selectedSubcategory ? '#14532d' : '#fff',
-                borderRadius: 22,
-                padding: '10px 17px',
-                fontWeight: 700,
-                cursor: 'pointer'
-              }}
-            >
-          {language === 'ar' ? 'كل منتجات القسم' : 'All Category Products'}
+            <button type="button" className="tavila-primary" onClick={goToProducts}>
+              {isArabic ? 'ابدأ التسوق' : 'Start Shopping'} <ArrowLeft size={16} />
             </button>
+          </div>
+          <img src={HERO_IMAGE} alt="TAVILA Hypermarket" />
+        </section>
+      )}
 
+      {currentPath !== '/products' && !selectedCategory && (
+        <NearbyStores language={language} />
+      )}
+
+      {currentPath !== '/products' && (
+        <section className="tavila-search-box">
+          <h2>{isArabic ? 'ابحث عن أي منتج في تافيلا' : 'Search TAVILA products'}</h2>
+          <GlobalProductSearch
+            products={products}
+            value={search}
+            onChange={setSearch}
+            onSelect={selectProductFromSearch}
+            placeholder={isArabic ? 'اكتب اسم المنتج أو العلامة التجارية...' : 'Product name or brand...'}
+          />
+        </section>
+      )}
+
+      {currentPath !== '/products' && !selectedCategory && (
+        <section className="tavila-section">
+          <div className="tavila-section-head">
+            <div>
+              <h2>{isArabic ? 'كل الأقسام الرئيسية' : 'Main Categories'}</h2>
+              <p>{isArabic ? 'تسوق احتياجاتك من مكان واحد' : 'Shop your needs in one place'}</p>
+            </div>
+            <button type="button" className="tavila-view-all" onClick={() => setSearch('')}>
+              {isArabic ? 'عرض الكل' : 'View all'}
+            </button>
+          </div>
+
+          <div className="tavila-category-strip">
+            {filteredCategories.map(category => {
+              const subtitle = categorySubtitles[category.name];
+              return (
+                <button
+                  type="button"
+                  className="tavila-category"
+                  key={category.name}
+                  onClick={() => openCategory(category.name)}
+                >
+                  <img src={getCategoryImage(category.name)} alt={category.name} loading="lazy" />
+                  <strong>{translateCategory(language, category.name)}</strong>
+                  <small>
+                    {subtitle
+                      ? subtitle[language]
+                      : (isArabic ? 'اكتشف المنتجات' : 'Explore products')}
+                  </small>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {selectedCategory && (
+        <section className="tavila-category-panel">
+          <div className="tavila-section-head">
+            <div>
+              <h2>{translateCategory(language, selectedCategory)}</h2>
+              <p>{isArabic ? 'اختر القسم الفرعي أو تصفح كل المنتجات' : 'Choose a subcategory or browse all products'}</p>
+            </div>
+            <button type="button" className="tavila-view-all" onClick={closeCategory}>
+              {isArabic ? 'إغلاق' : 'Close'} <X size={14} />
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '5px 0 12px' }}>
+            <button
+              type="button"
+              className="tavila-primary"
+              style={{
+                background: selectedSubcategory ? '#fff7ed' : '#14532d',
+                color: selectedSubcategory ? '#14532d' : '#fff',
+                whiteSpace: 'nowrap'
+              }}
+              onClick={() => setSelectedSubcategory(null)}
+            >
+              {isArabic ? 'كل منتجات القسم' : 'All products'}
+            </button>
             {availableSubcategories.map(subcategory => (
               <button
+                type="button"
                 key={subcategory}
-                onClick={() => selectSubcategory(subcategory)}
-                aria-pressed={selectedSubcategory === subcategory}
+                className="tavila-primary"
                 style={{
-                  border: '1px solid #14532d',
-                  background: selectedSubcategory === subcategory
-                    ? '#14532d'
-                    : '#fff',
-                  color: selectedSubcategory === subcategory
-                    ? '#fff'
-                    : '#14532d',
-                  borderRadius: 22,
-                  padding: '10px 17px',
-                  fontWeight: 700,
-                  cursor: 'pointer'
+                  background: selectedSubcategory === subcategory ? '#14532d' : '#fff7ed',
+                  color: selectedSubcategory === subcategory ? '#fff' : '#14532d',
+                  whiteSpace: 'nowrap'
                 }}
+                onClick={() => setSelectedSubcategory(subcategory)}
               >
                 {subcategory}
               </button>
             ))}
           </div>
 
-          {availableSubcategories.length === 0 && (
-            <p style={{
-              background: '#fffaf6',
-              border: '1px solid #f1e5dc',
-              borderRadius: 10,
-              padding: 14,
-              color: '#777',
-              lineHeight: 1.8
-            }}>
-              {selectedCatalogCategory
-                ? 'تم تجهيز بيانات هذا القسم في الكتالوج، لكن لا توجد منتجات مسجلة به حاليًا.'
-                : 'لا توجد بيانات لهذا القسم في الكتالوج حتى الآن.'}
-            </p>
-          )}
-
-          {selectedSubcategory && (
-            <p style={{
-              color: '#14532d',
-              fontWeight: 700,
-              marginTop: 12
-            }}>
-              القسم الفرعي المختار: {selectedSubcategory}
-            </p>
-          )}
+          <GlobalProductSearch
+            products={products}
+            value={search}
+            onChange={setSearch}
+            onSelect={selectProductFromSearch}
+            placeholder={isArabic ? 'ابحث في منتجات تافيلا...' : 'Search TAVILA products...'}
+          />
         </section>
       )}
 
-      <section
-        id="offers"
-        style={{
-          display: currentPath === '/products' ? 'none' : undefined,
-          margin: '45px 6%',
-          padding: 25,
-          background: '#fff0e5',
-          borderRadius: 20
-        }}
-      >
-        <div className="section-heading">
+      <section className="tavila-section" id="products">
+        <div className="tavila-section-head">
           <div>
-            <span className="section-label">فرصتك للتوفير</span>
-            <h2>عروض تافيلا المميزة</h2>
-          </div>
-          <Tag color="#ea580c" size={28} />
-        </div>
-
-        <p style={{ color: '#666', lineHeight: 2 }}>
-          تابع أحدث العروض والاختيارات المميزة من تافيلا.
-        </p>
-
-        <button className="shop-button" onClick={goToProducts}>
-          اكتشف المنتجات <ArrowLeft size={18} />
-        </button>
-      </section>
-
-      <section id="products" style={{ margin: '45px 6%', minHeight: '70vh' }}>
-        {currentPath === '/products' && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 22 }}>
-            <div>
-              <span className="section-label">TAVILA HYPERMARKET</span>
-              <h2 style={{ color: '#14532d', margin: '8px 0' }}>{language === 'ar' ? 'كل المنتجات' : 'All Products'}</h2>
-              <p style={{ color: '#777' }}>{language === 'ar' ? 'تصفح جميع منتجات تافيلا في صفحة واحدة' : 'Browse all TAVILA products in one place'}</p>
-            </div>
-            <button className="view-all" onClick={goToHomePage}>
-              {language === 'ar' ? 'العودة للرئيسية' : 'Back to Home'} <ArrowLeft size={16} />
-            </button>
-          </div>
-        )}
-        <div className="section-heading">
-          <div>
-            <span className="section-label">اختيارات تافيلا</span>
             <h2>
               {currentPath === '/products'
-                ? (language === 'ar' ? 'جميع المنتجات' : 'All Products')
-                : selectedSubcategory
-                  ? selectedSubcategory
-                  : selectedCategory
-                    ? `منتجات ${selectedCategory}`
-                    : 'منتجات مختارة لك'}
+                ? (isArabic ? 'كل منتجات تافيلا' : 'All TAVILA Products')
+                : selectedSubcategory || (selectedCategory
+                  ? (isArabic ? `منتجات ${selectedCategory}` : selectedCategory)
+                  : (isArabic ? 'منتجات تهمك' : 'Products for you'))}
             </h2>
-            <p>{filteredProducts.length.toLocaleString('ar-EG')} منتج</p>
+            <p>
+              {filteredProducts.length.toLocaleString(isArabic ? 'ar-EG' : 'en-US')}{' '}
+              {isArabic ? 'منتج في الكتالوج' : 'catalog products'}
+            </p>
           </div>
-
-          {(selectedCategory || selectedSubcategory) && (
-            <button className="view-all" onClick={closeCategory}>
-              عرض الكل <X size={16} />
+          {currentPath === '/products' ? (
+            <button type="button" className="tavila-view-all" onClick={goToHome}>
+              {isArabic ? 'الرئيسية' : 'Home'}
+            </button>
+          ) : (
+            <button type="button" className="tavila-view-all" onClick={goToProducts}>
+              {isArabic ? 'عرض الكل' : 'View all'} <ArrowLeft size={14} />
             </button>
           )}
         </div>
 
-
-<div className="product-grid">
-
-          {filteredProducts.map(item => {
-            const canAdd = canAddToCart(item);
-
-            return (
-              <article
-  key={item.id}
-  className="product-card"
->
+        {currentPath !== '/products' && !selectedCategory && !search && (
+          <div className="tavila-featured-strip">
+            {filteredProducts.slice(0, 12).map(item => (
+              <article className="tavila-product-card" key={`featured-${item.id}`}>
                 <img
-                  src={item.image || categoryImageFallback(item.category)}
+                  src={item.image || LOGO_IMAGE}
                   alt={item.name}
                   loading="lazy"
-                  onError={event => {
-                    event.currentTarget.onerror = null;
-                    event.currentTarget.src = categoryImageFallback(item.category);
-                  }}
-                  style={{
-                    width: '100%',
-                    height: 135,
-                    objectFit: 'contain',
-                    background: '#fff',
-                    display: 'block',
-                    padding: 8
-                  }}
+                  onError={event => { event.currentTarget.src = LOGO_IMAGE; }}
                 />
-
-                <div style={{ padding: 9 }}>
-                  <h3 style={{ fontSize: 12, marginBottom: 7 }}>
-                    {item.name}
-                  </h3>
-
-                  <p style={{ color: '#777', fontSize: 10 }}>
-                    {item.description}
-                  </p>
-
-                  <p style={{ color: '#666', fontSize: 10 }}>
-                    {item.brand} • {item.packSize}
-                  </p>
-
-                  <ProductPrice item={item} />
-
+                <div className="tavila-product-card-body">
+                  <h3>{item.name}</h3>
+                  <ProductPrice item={item} language={language} />
                   <button
-                    onClick={() => openProductDetails(item)}
-                    style={{
-                      width: '100%',
-                      marginTop: 10,
-                      padding: 9,
-                      borderRadius: 9,
-                      background: '#14532d',
-                      color: 'white',
-                      fontWeight: 700
-                    }}
-                  >
-                    تفاصيل المنتج
-                  </button>
-
-                  <button
-                    disabled={!canAdd}
+                    type="button"
+                    className="tavila-card-btn orange"
+                    disabled={!canAddToCart(item)}
                     onClick={() => addToCart(item.id)}
-                    style={{
-                      width: '100%',
-                      marginTop: 8,
-                      padding: 10,
-                      borderRadius: 9,
-                      background: canAdd ? '#f97316' : '#aaa',
-                      color: 'white',
-                      fontWeight: 700,
-                      cursor: canAdd ? 'pointer' : 'not-allowed'
-                    }}
                   >
-                    <Plus size={15} style={{ verticalAlign: 'middle' }} />{' '}
-                    {canAdd
-                      ? 'أضف للسلة'
-                      : item.availability === 'out_of_stock'
-                        ? 'غير متاح حاليًا'
-                        : 'قريبًا'}
+                    <Plus size={13} style={{ verticalAlign: 'middle' }} />{' '}
+                    {canAddToCart(item)
+                      ? (isArabic ? 'أضف للسلة' : 'Add to cart')
+                      : (isArabic ? 'غير متاح' : 'Unavailable')}
                   </button>
                 </div>
               </article>
-            );
-          })}
+            ))}
+          </div>
+        )}
 
-          {filteredProducts.length === 0 && (
-            <p style={{
-              color: '#777',
-              gridColumn: '1 / -1',
-              lineHeight: 1.8
-            }}>
-              لا توجد منتجات مطابقة للاختيار أو البحث الحالي.
-            </p>
-          )}
-        </div>
+        {(currentPath === '/products' || selectedCategory || search) && (
+          <div className="tavila-product-grid">
+            {filteredProducts.map(item => (
+              <article className="tavila-product-card" key={item.id}>
+                <img
+                  src={item.image || LOGO_IMAGE}
+                  alt={item.name}
+                  loading="lazy"
+                  onError={event => { event.currentTarget.src = LOGO_IMAGE; }}
+                />
+                <div className="tavila-product-card-body">
+                  <h3>{item.name}</h3>
+                  <p style={{ color: '#888', fontSize: 10, margin: '3px 0' }}>
+                    {[item.brand, item.packSize].filter(Boolean).join(' • ')}
+                  </p>
+                  <ProductPrice item={item} language={language} />
+                  <button
+                    type="button"
+                    className="tavila-card-btn"
+                    onClick={() => openProductDetails(item)}
+                  >
+                    {isArabic ? 'تفاصيل المنتج' : 'Product details'}
+                  </button>
+                  <button
+                    type="button"
+                    className="tavila-card-btn orange"
+                    disabled={!canAddToCart(item)}
+                    onClick={() => addToCart(item.id)}
+                  >
+                    <Plus size={13} style={{ verticalAlign: 'middle' }} />{' '}
+                    {canAddToCart(item)
+                      ? (isArabic ? 'أضف للسلة' : 'Add to cart')
+                      : (item.availability === 'out_of_stock'
+                        ? (isArabic ? 'غير متاح حاليًا' : 'Out of stock')
+                        : (isArabic ? 'قريبًا' : 'Coming soon'))}
+                  </button>
+                </div>
+              </article>
+            ))}
+            {filteredProducts.length === 0 && (
+              <p style={{ gridColumn: '1/-1', color: '#888', textAlign: 'center', padding: 20 }}>
+                {isArabic ? 'لا توجد منتجات مطابقة للبحث الحالي.' : 'No products match your search.'}
+              </p>
+            )}
+          </div>
+        )}
       </section>
 
       {selectedProduct && (
         <div
           role="dialog"
           aria-modal="true"
-        aria-label={language === 'ar' ? 'تفاصيل المنتج' : 'Product Details'}
+          aria-label={isArabic ? 'تفاصيل المنتج' : 'Product details'}
+          onClick={event => {
+            if (event.target === event.currentTarget) closeProductDetails();
+          }}
           style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1000,
-            background: '#0008',
-            display: 'grid',
-            placeItems: 'center',
-            padding: 18
+            position: 'fixed', inset: 0, zIndex: 10040,
+            background: '#0008', display: 'grid', placeItems: 'center', padding: 16
           }}
         >
           <div style={{
-            width: '100%',
-            maxWidth: 430,
-            maxHeight: '90vh',
-            overflowY: 'auto',
-            background: '#fff',
-            borderRadius: 18,
-            padding: 20
+            width: '100%', maxWidth: 430, maxHeight: '88vh', overflowY: 'auto',
+            background: '#fff', borderRadius: 18, padding: 18
           }}>
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: 14
-            }}>
-              <h2 style={{ color: '#14532d', fontSize: 20 }}>
-                {language === 'ar' ? 'تفاصيل المنتج' : 'Product Details'}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h2 style={{ color: '#14532d', fontSize: 19 }}>
+                {isArabic ? 'تفاصيل المنتج' : 'Product details'}
               </h2>
-              <button
-                onClick={closeProductDetails}
-            aria-label={language === 'ar' ? 'إغلاق التفاصيل' : 'Close details'}
-              >
+              <button type="button" onClick={closeProductDetails} aria-label={isArabic ? 'إغلاق' : 'Close'}>
                 <X />
               </button>
             </div>
-
-            {selectedProduct.image ? (
-              <img
-                src={selectedProduct.image}
-                alt={selectedProduct.name}
-                style={{
-                  width: '100%',
-                  height: 190,
-                  objectFit: 'contain',
-                  background: '#fafafa',
-                  borderRadius: 12
-                }}
-              />
-            ) : (
-              <div style={{
-                height: 150,
-                display: 'grid',
-                placeItems: 'center',
-                background: '#f7f7f7',
-                borderRadius: 12,
-                color: '#777'
-              }}>
-                الصورة الحقيقية قيد الإضافة
-              </div>
-            )}
-
-            <h3 style={{ marginTop: 14 }}>
-              {selectedProduct.name}
-            </h3>
-
-            <p style={{ color: '#666', marginTop: 8 }}>
-          {language === 'ar' ? 'القسم: ' : 'Category: '}{selectedProduct.category}
+            <img
+              src={selectedProduct.image || LOGO_IMAGE}
+              alt={selectedProduct.name}
+              onError={event => { event.currentTarget.src = LOGO_IMAGE; }}
+              style={{ width: '100%', height: 190, objectFit: 'contain', background: '#fafafa', borderRadius: 12 }}
+            />
+            <h3 style={{ marginTop: 13 }}>{selectedProduct.name}</h3>
+            <p style={{ color: '#777', lineHeight: 1.9, fontSize: 13 }}>
+              {isArabic ? 'القسم: ' : 'Category: '}{translateCategory(language, selectedProduct.category)}
+              <br />
+              {isArabic ? 'القسم الفرعي: ' : 'Subcategory: '}{selectedProduct.subcategory || (isArabic ? 'غير محدد' : 'Not specified')}
+              <br />
+              {isArabic ? 'العلامة التجارية: ' : 'Brand: '}{selectedProduct.brand || (isArabic ? 'غير محددة' : 'Not specified')}
+              <br />
+              {isArabic ? 'العبوة / الوزن: ' : 'Pack / Weight: '}{selectedProduct.packSize || (isArabic ? 'غير محدد' : 'Not specified')}
             </p>
-
-            <p style={{ color: '#666', marginTop: 6 }}>
-          {language === 'ar' ? 'القسم الفرعي: ' : 'Subcategory: '}{selectedProduct.subcategory || (language === 'ar' ? 'غير محدد' : 'Not specified')}
-            </p>
-
-            <p style={{ color: '#666', marginTop: 6 }}>
-          {language === 'ar' ? 'العلامة التجارية: ' : 'Brand: '}{selectedProduct.brand || (language === 'ar' ? 'غير محددة' : 'Not specified')}
-            </p>
-
-            <p style={{ color: '#666', marginTop: 6 }}>
-          {language === 'ar' ? 'النوع / المواصفة: ' : 'Type / Specification: '}{selectedProduct.variant || (language === 'ar' ? 'غير محدد' : 'Not specified')}
-            </p>
-
-            <p style={{ color: '#666', marginTop: 6 }}>
-           {language === 'ar' ? 'العبوة / الوزن: ' : 'Pack / Weight: '}{selectedProduct.packSize || (language === 'ar' ? 'غير محدد' : 'Not specified')}
-            </p>
-
-            <div style={{ marginTop: 12 }}>
-              <span style={{ color: '#14532d', fontWeight: 800 }}>
-              {language === 'ar' ? 'سعر العميل:' : 'Customer Price:'}
-              </span>
-              <ProductPrice item={selectedProduct} />
-            </div>
-
-                        <p style={{ color: '#777', fontSize: 12, marginTop: 8 }}>
-              {selectedProduct.availability === 'out_of_stock'
-  ? (language === 'ar' ? 'غير متاح حاليًا' : 'Currently unavailable')
-  : isFoodOrDrink(selectedProduct)
-    ? selectedProduct.price === null
-      ? (language === 'ar' ? 'متاح - السعر يحدد عند الطلب' : 'Available - Price on request')
-      : (language === 'ar' ? 'متاح' : 'Available')
-    : selectedProduct.availability === 'available'
-      ? (language === 'ar' ? 'متاح' : 'Available')
-      : (language === 'ar' ? 'قريبًا' : 'Coming Soon')}
-            </p>
-
+            <ProductPrice item={selectedProduct} language={language} />
             <button
+              type="button"
+              className="tavila-primary"
+              style={{ width: '100%', marginTop: 15 }}
               disabled={!canAddToCart(selectedProduct)}
               onClick={() => {
                 addToCart(selectedProduct.id);
                 closeProductDetails();
               }}
-              style={{
-                width: '100%',
-                marginTop: 16,
-                padding: 12,
-                borderRadius: 10,
-                background: canAddToCart(selectedProduct)
-                  ? '#f97316'
-                  : '#aaa',
-                color: '#fff',
-                fontWeight: 800,
-                cursor: canAddToCart(selectedProduct)
-                  ? 'pointer'
-                  : 'not-allowed'
-              }}
             >
-              {canAddToCart(selectedProduct)
-
-  ? (language === 'ar' ? 'أضف للسلة' : 'Add to Cart')
-  : (language === 'ar' ? 'غير متاح حاليًا' : 'Currently unavailable')}
-
+              <Plus size={16} /> {canAddToCart(selectedProduct)
+                ? (isArabic ? 'أضف للسلة' : 'Add to cart')
+                : (isArabic ? 'غير متاح حاليًا' : 'Currently unavailable')}
             </button>
           </div>
         </div>
       )}
 
       {showCart && (
-        <section
-  ref={cartSectionRef}
-  id="cart"
-          style={{
-            margin: '35px 6%',
-            padding: 22,
-            background: '#fff',
-            border: '1px solid #f1e5dc',
-            borderRadius: 18,
-            boxShadow: '0 8px 25px #0000000b'
-          }}
-        >
-          <div className="section-heading">
-            <h2>سلة مشترياتك</h2>
-            <button
-              className="view-all"
-              onClick={() => setShowCart(false)}
-            >
-              إغلاق
+        <section className="tavila-cart-section" ref={cartSectionRef} id="cart">
+          <div className="tavila-section-head">
+            <h2>{isArabic ? 'سلة مشترياتك' : 'Your cart'}</h2>
+            <button type="button" className="tavila-view-all" onClick={() => setShowCart(false)}>
+              {isArabic ? 'إغلاق' : 'Close'} <X size={14} />
             </button>
           </div>
 
           {cartItems.length === 0 ? (
-            <p>
-              السلة فارغة حاليًا. أضف بعض المنتجات لتبدأ التسوق.
+            <p style={{ color: '#777' }}>
+              {isArabic ? 'السلة فارغة حاليًا. أضف بعض المنتجات لتبدأ التسوق.' : 'Your cart is empty. Add products to start shopping.'}
             </p>
           ) : (
             <>
               {cartItems.map(item => (
-                <div
-                  key={item.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 10,
-                    padding: '13px 0',
-                    borderBottom: '1px solid #eee'
-                  }}
-                >
-                  <div>
-                    <strong>{item.name}</strong>
-                    <p style={{ color: '#14532d', fontSize: 13 }}>
+                <div className="tavila-cart-line" key={item.id}>
+                  <div style={{ minWidth: 0 }}>
+                    <strong style={{ fontSize: 13 }}>{item.name}</strong>
+                    <p style={{ color: '#14532d', fontSize: 12, margin: '5px 0' }}>
                       {item.price === null
-                        ? 'السعر يحدد عند الطلب'
-                        : money(item.price * cart[item.id])}
+                        ? (isArabic ? 'السعر يحدد عند الطلب' : 'Price on request')
+                        : formatMoney(language, item.price * cart[item.id])}
                     </p>
                   </div>
-
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10
-                  }}>
-                    <button
-                      onClick={() => changeQuantity(item.id, -1)}
-                      aria-label="تقليل الكمية"
-                    >
-                      <Minus size={17} />
+                  <div className="tavila-quantity">
+                    <button type="button" onClick={() => changeQuantity(item.id, -1)} aria-label={isArabic ? 'تقليل' : 'Decrease'}>
+                      <Minus size={14} />
                     </button>
-
                     <strong>{cart[item.id]}</strong>
-
-                    <button
-                      onClick={() => changeQuantity(item.id, 1)}
-                      aria-label="زيادة الكمية"
-                    >
-                      <Plus size={17} />
+                    <button type="button" onClick={() => changeQuantity(item.id, 1)} aria-label={isArabic ? 'زيادة' : 'Increase'}>
+                      <Plus size={14} />
                     </button>
-
-                    <button
-                      onClick={() => setCart(old => {
-                        const next = { ...old };
-                        delete next[item.id];
-                        return next;
-                      })}
-                      aria-label="حذف المنتج"
-                    >
-                      <Trash2 size={17} color="#dc2626" />
+                    <button type="button" onClick={() => removeFromCart(item.id)} aria-label={isArabic ? 'حذف' : 'Remove'} style={{ border: 0, color: '#dc2626', background: 'transparent' }}>
+                      <Trash2 size={16} />
                     </button>
                   </div>
                 </div>
               ))}
 
-              <h3 style={{ marginTop: 18, color: '#14532d' }}>
-                إجمالي المنتجات محددة السعر: {money(knownTotal)}
+              <h3 style={{ color: '#14532d', marginTop: 16, fontSize: 15 }}>
+                {isArabic ? 'إجمالي المنتجات محددة السعر: ' : 'Priced products total: '}
+                {formatMoney(language, knownTotal)}
               </h3>
 
               {pendingPriceCount > 0 && (
-                <p style={{
-
-                  color: '#9a3412',
-                  background: '#fff0e5',
-                  padding: 12,
-                  borderRadius: 10,
-                  marginTop: 10,
-                  lineHeight: 1.8
-                }}>
-                  يوجد {pendingPriceCount.toLocaleString('ar-EG')} قطعة من
-                  المنتجات الغذائية بانتظار تحديد السعر. الإجمالي النهائي
-                  غير محسوب حتى يتم تحديد أسعارها.
+                <p style={{ color: '#9a3412', background: '#fff0e5', padding: 11, borderRadius: 10, fontSize: 12, lineHeight: 1.8 }}>
+                  {isArabic
+                    ? `يوجد ${pendingPriceCount} قطعة بانتظار تحديد السعر. الإجمالي النهائي غير محسوب بعد.`
+                    : `${pendingPriceCount} item(s) are awaiting price confirmation. The final total is not calculated yet.`}
                 </p>
               )}
-              <button
-                type="button"
-                onClick={() => {
-                  window.history.pushState({}, '', '/checkout');
-                  setCurrentPath('/checkout');
-                  setShowCart(false);
-                }}
-                style={{
-                  width: '100%',
-                  padding: 14,
-                  marginTop: 18,
-                  background: '#14532d',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: 10,
-                  cursor: 'pointer',
-                  fontWeight: 'bold'
-                }}
-              >
-                استكمال بيانات الطلب
+
+              <button type="button" className="tavila-primary" style={{ width: '100%', marginTop: 12 }} onClick={goToCheckout}>
+                {isArabic ? 'استكمال بيانات الطلب' : 'Continue to checkout'} <ArrowLeft size={16} />
               </button>
-              <p style={{
-                color: '#777',
-                fontSize: 12,
-                marginTop: 8
-              }}>
-                هذه سلة تجريبية داخل الموقع، ولم يتم تفعيل الدفع أو الطلب
-                الفعلي بعد.
+              <p style={{ color: '#888', fontSize: 11, lineHeight: 1.7 }}>
+                {isArabic
+                  ? 'الدفع وإرسال الطلب الفعلي غير مفعّلين بعد.'
+                  : 'Payment and real order submission are not enabled yet.'}
               </p>
             </>
           )}
         </section>
       )}
+
+      <section className="tavila-benefits">
+        <div><Truck size={22} /><strong>{isArabic ? 'توصيل سهل' : 'Easy delivery'}</strong><p>{isArabic ? 'إلى عنوانك' : 'To your address'}</p></div>
+        <div><ShieldCheck size={22} /><strong>{isArabic ? 'تسوق بثقة' : 'Shop with confidence'}</strong><p>{isArabic ? 'اختيارات متنوعة' : 'More choices'}</p></div>
+        <div><Headset size={22} /><strong>{isArabic ? 'خدمة العملاء' : 'Customer care'}</strong><p>{isArabic ? 'دعم ومساعدة' : 'Help and support'}</p></div>
+      </section>
+
+      <footer className="tavila-footer">
+        <strong style={{ color: '#14532d', fontSize: 15 }}>TAVILA | تافيلا</strong>
+        <p>{isArabic ? 'كل احتياجاتك في مكان واحد' : 'Everything you need in one place'}</p>
+        <p>© TAVILA</p>
+      </footer>
+
+      {showSearchIcon && (
+        <button
+          type="button"
+          className="tavila-floating-search"
+          aria-label={isArabic ? 'فتح البحث' : 'Open search'}
+          aria-expanded={showSearch}
+          onClick={() => setShowSearch(value => !value)}
+        >
+          <Search size={22} />
+        </button>
+      )}
+
+      {showSearch && showSearchIcon && (
+        <div className="tavila-floating-search-panel">
+          <GlobalProductSearch
+            products={products}
+            value={search}
+            onChange={setSearch}
+            onSelect={selectProductFromSearch}
+            compact
+            placeholder={isArabic ? 'ابحث عن منتج...' : 'Search products...'}
+          />
+        </div>
+      )}
+
       <button
         type="button"
+        className="tavila-top-btn"
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        style={{
-          position: 'fixed',
-          bottom: 86,
-          right: 15,
-          zIndex: 9999,
-          width: 48,
-          height: 48,
-          borderRadius: '50%',
-          border: 'none',
-          background: '#f97316',
-          color: 'white',
-          fontSize: 26,
-          fontWeight: 'bold',
-          cursor: 'pointer',
-          boxShadow: '0 3px 10px #0003'
-        }}
-        aria-label="لأعلى"
+        aria-label={isArabic ? 'العودة لأعلى الصفحة' : 'Back to top'}
       >
-        ↑
+        <ChevronUp size={23} />
       </button>
-      <section className="benefits">
-        <div className="benefit-item">
-          <Truck size={25} />
-          <div>
-            <h3>توصيل سهل</h3>
-            <p>إلى عنوانك</p>
+
+      <nav className="tavila-bottom-nav" aria-label={isArabic ? 'التنقل الرئيسي' : 'Main navigation'}>
+        <button type="button" className={`tavila-nav-item ${currentPath === '/' && !showCart ? 'active' : ''}`} onClick={goToHome}>
+          <Home size={21} />
+          <span>{isArabic ? 'الرئيسية' : 'Home'}</span>
+        </button>
+        <button type="button" className="tavila-nav-item" onClick={() => setBottomPanel('payment')}>
+          <CreditCard size={21} />
+          <span>{isArabic ? 'طرق الدفع' : 'Payment'}</span>
+        </button>
+        <button type="button" className="tavila-nav-item cart-nav" onClick={() => setShowCart(value => !value)}>
+          <ShoppingCart size={22} />
+          {cartCount > 0 && <span className="tavila-count">{cartCount}</span>}
+          <span>{isArabic ? 'السلة' : 'Cart'}</span>
+        </button>
+        <button type="button" className="tavila-nav-item" onClick={() => setBottomPanel('account')}>
+          <User size={21} />
+          <span>{isArabic ? 'حسابي' : 'Account'}</span>
+        </button>
+      </nav>
+
+      {bottomPanel && (
+        <div className="tavila-panel-backdrop" onClick={() => setBottomPanel(null)}>
+          <div className="tavila-panel" dir={direction} onClick={event => event.stopPropagation()}>
+            <div className="tavila-section-head">
+              <h2>
+                {bottomPanel === 'account'
+                  ? (isArabic ? 'حسابي' : 'My account')
+                  : bottomPanel === 'payment'
+                    ? (isArabic ? 'طرق الدفع' : 'Payment methods')
+                    : (isArabic ? 'الانضمام كشريك' : 'Join as a partner')}
+              </h2>
+              <button type="button" className="tavila-view-all" onClick={() => setBottomPanel(null)}>
+                <X size={18} />
+              </button>
+            </div>
+
+            {bottomPanel === 'account' && (
+              <>
+                {[
+                  isArabic ? 'معلومات الحساب' : 'Account information',
+                  isArabic ? 'الدولة' : 'Country',
+                  isArabic ? 'العناوين' : 'Addresses',
+                  isArabic ? 'العمليات السابقة' : 'Previous orders',
+                  isArabic ? 'الإشعارات' : 'Notifications',
+                  isArabic ? 'تسجيل خروج' : 'Sign out'
+                ].map(label => (
+                  <div className="tavila-panel-row" key={label}>
+                    <User size={17} color="#14532d" />
+                    <button type="button" onClick={() => window.alert(
+                      isArabic ? 'سيتم تفعيل هذه الخدمة مع نظام الحسابات.' : 'This feature will be enabled with the account system.'
+                    )}>{label}</button>
+                  </div>
+                ))}
+                <div className="tavila-panel-row">
+                  <Store size={18} color="#f97316" />
+                  <button type="button" onClick={() => setBottomPanel('partner')}>
+                    {isArabic ? 'الانضمام كشريك' : 'Join as a partner'}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {bottomPanel === 'payment' && (
+              <p style={{ color: '#666', lineHeight: 1.9, fontSize: 13 }}>
+                {isArabic
+                  ? 'طرق الدفع الإلكتروني لم يتم ربطها بعد. لن يتم خصم أي مبالغ من خلال هذه الصفحة حاليًا.'
+                  : 'Online payment methods have not been connected yet. No payment will be charged through this page.'}
+              </p>
+            )}
+
+            {bottomPanel === 'partner' && (
+              <>
+                <p style={{ color: '#666', fontSize: 13, lineHeight: 1.8 }}>
+                  {isArabic
+                    ? 'اختر نوع الشراكة التي ترغب في التقدم لها. الانضمام متاح دون رسوم اشتراك.'
+                    : 'Choose the partnership type you want to apply for. Joining is free.'}
+                </p>
+                {[
+                  isArabic ? 'التاجر' : 'Merchant',
+                  isArabic ? 'مندوب التوصيل' : 'Courier',
+                  isArabic ? 'شركة التوصيل' : 'Delivery company'
+                ].map(label => (
+                  <div className="tavila-panel-row" key={label}>
+                    <Store size={17} color="#14532d" />
+                    <button type="button" onClick={() => window.alert(
+                      isArabic ? 'سيتم فتح نموذج التقديم عند تفعيل بوابة الشركاء.' : 'The application form will open when partner onboarding is enabled.'
+                    )}>{label}</button>
+                  </div>
+                ))}
+              </>
+            )}
           </div>
         </div>
-        <div className="benefit-item">
-          <ShieldCheck size={25} />
-          <div>
-            <h3>تسوق بثقة</h3>
-            <p>تجربة آمنة</p>
-          </div>
-        </div>
-        <div className="benefit-item">
-          <Headset size={25} />
-          <div>
-            <h3>خدمة العملاء</h3>
-            <p>دعم ومساعدة</p>
-          </div>
-        </div>
-      </section>
-      <footer>
-        <h3>TAVILA | تافيلا</h3>
-        <p>كل احتياجاتك في مكان واحد</p>
-        <p>© جميع الحقوق محفوظة لـ TAVILA</p>
-      </footer>
+      )}
     </div>
   );
 }

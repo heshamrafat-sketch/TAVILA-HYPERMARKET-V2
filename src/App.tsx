@@ -21,7 +21,10 @@ import {
   Upload,
   Lock,
   Eye,
-  Package
+  Package,
+  LogOut,
+  Clock,
+  Edit3
 } from 'lucide-react';
 
 import GlobalProductSearch from './GlobalProductSearch';
@@ -104,6 +107,7 @@ type MerchantProductDraft = {
   id: string;
   name: string;
   price: string;
+  weightOrVolume: string;
   details: string;
   stockCount: string;
   category: string;
@@ -282,6 +286,7 @@ const initialMerchantDrafts: MerchantProductDraft[] = [
     id: 'MP-1',
     name: 'دجاج مجمد صافي 1.2 كجم',
     price: '165',
+    weightOrVolume: '1.2 كجم',
     details: 'تبريد وتجميد قياسي - معبأ جاهز للطهي',
     stockCount: '45',
     category: 'المجمدات',
@@ -296,6 +301,314 @@ const initialMerchantDrafts: MerchantProductDraft[] = [
       priceReceived: true
     }
   }
+];
+
+const extraEgyptCategories = [
+  {
+    name: 'التسالي والمقرمشات والشيبس',
+    subcategories: [
+      {
+        name: 'الشيبس والمقرمشات',
+        products: [
+          'شيبسي عائلي بالملح',
+          'شيبسي عائلي بالجبنة المتبلة',
+          'شيبسي عائلي بالشطة والليمون',
+          'شيبسي عائلي بالكباب',
+          'شيتوس بالجبنة مقرمش',
+          'دوريتوس ناتشوز بالجبنة',
+          'بيج شيبس بالخل والملح',
+          'مقرمشات ذرة حارة'
+        ]
+      },
+      {
+        name: 'المسليات والمكسرات واللب والسوداني',
+        products: [
+          'لب سوبر محمص مملح',
+          'لب أبيض سوري محمص',
+          'لب عباد شمس محمص',
+          'فول سوداني مقشر مملح',
+          'فول سوداني بقشره محمص',
+          'مكسرات مشكلة محمصة',
+          'حمص شام مقرمش متبل',
+          'فشار جاهز بالزبدة'
+        ]
+      }
+    ]
+  },
+  {
+    name: 'المياه الغازية',
+    subcategories: [
+      {
+        name: 'كولا ومياه غازية داكنة',
+        products: [
+          'كوكاكولا كانز 330 مل',
+          'كوكاكولا زجاجة 1 لتر',
+          'كوكاكولا عائلية 2.45 لتر',
+          'كوكاكولا زيرو بدون سكر',
+          'بيبسي كانز 330 مل',
+          'بيبسي زجاجة 1 لتر',
+          'بيبسي عائلية 2.5 لتر',
+          'بيبسي دايت زيرو',
+          'سبيرو سباتس شول 350 مل',
+          'سينا كولا / فيروز غازية'
+        ]
+      },
+      {
+        name: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
+        products: [
+          'فانتا برتقال كانز 330 مل',
+          'فانتا برتقال 1 لتر',
+          'فانتا تفاح كانز 330 مل',
+          'فانتا فراولة كانز 330 مل',
+          'ميرندا برتقال كانز 330 مل',
+          'ميرندا تفاح كانز 330 مل',
+          'سبرايت ليمون كانز 330 مل',
+          'سبرايت ليمون 1 لتر',
+          'سفن أب ليمون كانز 330 مل',
+          'سفن أب عائلية 2.5 لتر',
+          'شويبس جولد / تفاح / ليمون',
+          'سبيرو سباتس تفاح 350 مل',
+          'سبيرو سباتس ليمون 350 مل',
+          'سبيرو سباتس عنب 350 مل'
+        ]
+      }
+    ]
+  }
+];
+
+const egyptSnacksAndSodaProducts: StoreProduct[] = [
+  // قسم التسالي - شيبس ومقرمشات
+  {
+    id: 'eg-snack-1',
+    name: 'شيبسي عائلي بالجبنة المتبلة',
+    description: 'شيبسي بطاطس مقرمش بطعم الجبنة المتبلة',
+    price: 15,
+    category: 'التسالي والمقرمشات والشيبس',
+    subcategory: 'الشيبس والمقرمشات',
+    image: 'https://images.unsplash.com/photo-1621447504864-d8686e12698c?auto=format&fit=crop&w=700&q=85',
+    brand: 'شيبسي',
+    variant: 'الجبنة المتبلة',
+    packSize: 'حجم عائلي',
+    availability: 'available'
+  },
+  {
+    id: 'eg-snack-2',
+    name: 'شيبسي عائلي بالشطة والليمون',
+    description: 'شيبسي بطاطس مقرمش بطعم الشطة والليمون',
+    price: 15,
+    category: 'التسالي والمقرمشات والشيبس',
+    subcategory: 'الشيبس والمقرمشات',
+    image: 'https://images.unsplash.com/photo-1566478989037-eec170784d0b?auto=format&fit=crop&w=700&q=85',
+    brand: 'شيبسي',
+    variant: 'الشطة والليمون',
+    packSize: 'حجم عائلي',
+    availability: 'available'
+  },
+  {
+    id: 'eg-snack-3',
+    name: 'دوريتوس ناتشوز بالجبنة',
+    description: 'رقائق ذرة مقرمشة بطعم الجبنة الشهير في مصر',
+    price: 20,
+    category: 'التسالي والمقرمشات والشيبس',
+    subcategory: 'الشيبس والمقرمشات',
+    image: 'https://images.unsplash.com/photo-1600950207944-0d63e8edbc3f?auto=format&fit=crop&w=700&q=85',
+    brand: 'دوريتوس',
+    variant: 'جبنة ناتشوز',
+    packSize: '120 جم',
+    availability: 'available'
+  },
+  {
+    id: 'eg-snack-4',
+    name: 'شيتوس بالجبنة مقرمش',
+    description: 'مقرمشات ذرة هشة بطعم الجبنة الغني',
+    price: 15,
+    category: 'التسالي والمقرمشات والشيبس',
+    subcategory: 'الشيبس والمقرمشات',
+    image: 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?auto=format&fit=crop&w=700&q=85',
+    brand: 'شيتوس',
+    variant: 'جبنة',
+    packSize: '85 جم',
+    availability: 'available'
+  },
+  // قسم التسالي - مسليات ومكسرات
+  {
+    id: 'eg-snack-5',
+    name: 'لب سوبر محمص مملح',
+    description: 'لب سوبر مصري محمص طازج بجودة عالية',
+    price: 35,
+    category: 'التسالي والمقرمشات والشيبس',
+    subcategory: 'المسليات والمكسرات واللب والسوداني',
+    image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85',
+    brand: 'تسالي تافيلا',
+    variant: 'محمص مملح',
+    packSize: '250 جم',
+    availability: 'available'
+  },
+  {
+    id: 'eg-snack-6',
+    name: 'فول سوداني مقشر مملح',
+    description: 'فول سوداني محمص مقرمش للتسالي',
+    price: 25,
+    category: 'التسالي والمقرمشات والشيبس',
+    subcategory: 'المسليات والمكسرات واللب والسوداني',
+    image: 'https://images.unsplash.com/photo-1567892737950-30c4db37cd89?auto=format&fit=crop&w=700&q=85',
+    brand: 'تسالي تافيلا',
+    variant: 'مقشر مملح',
+    packSize: '200 جم',
+    availability: 'available'
+  },
+  {
+    id: 'eg-snack-7',
+    name: 'مكسرات مشكلة محمصة',
+    description: 'تشكيلة مكسرات محمصة طازجة للتسالي والضيافة',
+    price: 95,
+    category: 'التسالي والمقرمشات والشيبس',
+    subcategory: 'المسليات والمكسرات واللب والسوداني',
+    image: 'https://images.unsplash.com/photo-1536591375665-1e695c37be79?auto=format&fit=crop&w=700&q=85',
+    brand: 'تسالي تافيلا',
+    variant: 'محمصة',
+    packSize: '250 جم',
+    availability: 'available'
+  },
+
+  // قسم المياه الغازية - الأسماء والأنواع المشهورة والمتداولة في مصر
+  {
+    id: 'eg-soda-1',
+    name: 'كوكاكولا كانز 330 مل',
+    description: 'مياه غازية كوكاكولا باردة ومنعشة',
+    price: 15,
+    category: 'المياه الغازية',
+    subcategory: 'كولا ومياه غازية داكنة',
+    image: 'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=700&q=85',
+    brand: 'كوكاكولا',
+    variant: 'أصلي',
+    packSize: '330 مل',
+    availability: 'available'
+  },
+  {
+    id: 'eg-soda-2',
+    name: 'كوكاكولا عائلية 2.45 لتر',
+    description: 'زجاجة كوكاكولا حجم عائلي للمناسبات والأسرة',
+    price: 42,
+    category: 'المياه الغازية',
+    subcategory: 'كولا ومياه غازية داكنة',
+    image: 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=700&q=85',
+    brand: 'كوكاكولا',
+    variant: 'أصلي',
+    packSize: '2.45 لتر',
+    availability: 'available'
+  },
+  {
+    id: 'eg-soda-3',
+    name: 'بيبسي كانز 330 مل',
+    description: 'مياه غازية بيبسي كولا المتداولة في السوق المصري',
+    price: 15,
+    category: 'المياه الغازية',
+    subcategory: 'كولا ومياه غازية داكنة',
+    image: 'https://images.unsplash.com/photo-1629203851122-3726ecdf080e?auto=format&fit=crop&w=700&q=85',
+    brand: 'بيبسي',
+    variant: 'كولا',
+    packSize: '330 مل',
+    availability: 'available'
+  },
+  {
+    id: 'eg-soda-4',
+    name: 'بيبسي عائلية 2.5 لتر',
+    description: 'زجاجة بيبسي حجم عائلي 2.5 لتر',
+    price: 42,
+    category: 'المياه الغازية',
+    subcategory: 'كولا ومياه غازية داكنة',
+    image: 'https://images.unsplash.com/photo-1581636625402-29b2a704ef13?auto=format&fit=crop&w=700&q=85',
+    brand: 'بيبسي',
+    variant: 'كولا',
+    packSize: '2.5 لتر',
+    availability: 'available'
+  },
+  {
+    id: 'eg-soda-5',
+    name: 'سبيرو سباتس تفاح 350 مل',
+    description: 'مياه غازية مصرية شهيرة بطعم التفاح المنعش',
+    price: 18,
+    category: 'المياه الغازية',
+    subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
+    image: 'https://images.unsplash.com/photo-1544145945-f9045340c7e?auto=format&fit=crop&w=700&q=85',
+    brand: 'سبيرو سباتس',
+    variant: 'تفاح',
+    packSize: '350 مل',
+    availability: 'available'
+  },
+  {
+    id: 'eg-soda-6',
+    name: 'سبيرو سباتس ليمون 350 مل',
+    description: 'مياه غازية مصرية بطعم الليمون الطبيعي',
+    price: 18,
+    category: 'المياه الغازية',
+    subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
+    image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=700&q=85',
+    brand: 'سبيرو سباتس',
+    variant: 'ليمون',
+    packSize: '350 مل',
+    availability: 'available'
+  },
+  {
+    id: 'eg-soda-7',
+    name: 'فانتا برتقال كانز 330 مل',
+    description: 'مشروب غازي بنكهة البرتقال المنعشة',
+    price: 15,
+    category: 'المياه الغازية',
+    subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
+    image: 'https://images.unsplash.com/photo-1624517452488-04869289c4ca?auto=format&fit=crop&w=700&q=85',
+    brand: 'فانتا',
+    variant: 'برتقال',
+    packSize: '330 مل',
+    availability: 'available'
+  },
+  {
+    id: 'eg-soda-8',
+    name: 'سبرايت ليمون كانز 330 مل',
+    description: 'مشروب غازي بنكهة الليمون واللايم',
+    price: 15,
+    category: 'المياه الغازية',
+    subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
+    image: 'https://images.unsplash.com/photo-1625772299848-391b6a87d7b3?auto=format&fit=crop&w=700&q=85',
+    brand: 'سبرايت',
+    variant: 'ليمون',
+    packSize: '330 مل',
+    availability: 'available'
+  },
+  {
+    id: 'eg-soda-9',
+    name: 'سفن أب ليمون كانز 330 مل',
+    description: 'مشروب غازي سفن أب بنكهة الليمون',
+    price: 15,
+    category: 'المياه الغازية',
+    subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
+    image: 'https://images.unsplash.com/photo-1527960471264-932f39eb5846?auto=format&fit=crop&w=700&q=85',
+    brand: 'سفن أب',
+    variant: 'ليمون',
+    packSize: '330 مل',
+    availability: 'available'
+  },
+  {
+    id: 'eg-soda-10',
+    name: 'شويبس جولد / تفاح 300 مل',
+    description: 'مياه غازية شويبس المتداولة في مصر',
+    price: 16,
+    category: 'المياه الغازية',
+    subcategory: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
+    image: 'https://images.unsplash.com/photo-1543253687-c931c8e01867?auto=format&fit=crop&w=700&q=85',
+    brand: 'شويبس',
+    variant: 'تفاح / جولد',
+    packSize: '300 مل',
+    availability: 'available'
+  }
+];
+
+const mergedCatalog = [
+  ...catalog,
+  ...extraEgyptCategories.filter(
+    (extraCat) => !catalog.some((existingCat) => existingCat.name === extraCat.name)
+  )
 ];
 
 const categoryImages: Record<string, string> = {
@@ -313,7 +626,9 @@ const categoryImages: Record<string, string> = {
   'الكافيهات والمشروبات الساخنة': 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=85',
   'المنظفات والمنزل': 'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85',
   'العناية الشخصية': 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=700&q=85',
-  'مستحضرات التجميل والعناية بالبشرة': 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=85'
+  'مستحضرات التجميل والعناية بالبشرة': 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=85',
+  'التسالي والمقرمشات والشيبس': 'https://images.unsplash.com/photo-1621447504864-d8686e12698c?auto=format&fit=crop&w=700&q=85',
+  'المياه الغازية': 'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=700&q=85'
 };
 
 const categorySubtitles: Record<string, { ar: string; en: string }> = {
@@ -325,7 +640,9 @@ const categorySubtitles: Record<string, { ar: string; en: string }> = {
   'المشروبات والعصائر': { ar: 'انتعاش في كل وقت', en: 'Refreshments for every moment' },
   'المجمدات': { ar: 'سهولة وسرعة التحضير', en: 'Easy and quick preparation' },
   'المخبوزات والمعجنات': { ar: 'طازجة وشهية', en: 'Fresh and delicious' },
-  'الحلويات والآيس كريم': { ar: 'حلاوة كل يوم', en: 'A little sweetness every day' }
+  'الحلويات والآيس كريم': { ar: 'حلاوة كل يوم', en: 'A little sweetness every day' },
+  'التسالي والمقرمشات والشيبس': { ar: 'شيبسي ومسليات ومقرمشات', en: 'Snacks, chips & crisps' },
+  'المياه الغازية': { ar: 'أشهر الأنواع في مصر', en: 'Top Egyptian sodas' }
 };
 
 const foodCategories = new Set([
@@ -340,7 +657,9 @@ const foodCategories = new Set([
   'الحلويات والآيس كريم',
   'المطاعم والوجبات الجاهزة',
   'البيتزا والفطائر',
-  'الكافيهات والمشروبات الساخنة'
+  'الكافيهات والمشروبات الساخنة',
+  'التسالي والمقرمشات والشيبس',
+  'المياه الغازية'
 ]);
 
 const normalizeText = (value: string): string =>
@@ -372,12 +691,12 @@ const detailedProducts: StoreProduct[] = catalogProducts.map((item) => ({
 }));
 
 const existingProductKeys = new Set(
-  detailedProducts.map(
+  [...detailedProducts, ...egyptSnacksAndSodaProducts].map(
     (item) => `${item.category}|${normalizeText(item.subcategory)}|${normalizeText(item.name)}`
   )
 );
 
-const additionalCatalogProducts: StoreProduct[] = catalog.flatMap((category, categoryIndex) =>
+const additionalCatalogProducts: StoreProduct[] = mergedCatalog.flatMap((category, categoryIndex) =>
   category.subcategories.flatMap((subcategory, subcategoryIndex) =>
     subcategory.products
       .map((productName, productIndex) => {
@@ -402,7 +721,11 @@ const additionalCatalogProducts: StoreProduct[] = catalog.flatMap((category, cat
   )
 );
 
-const products: StoreProduct[] = [...detailedProducts, ...additionalCatalogProducts];
+const products: StoreProduct[] = [
+  ...egyptSnacksAndSodaProducts,
+  ...detailedProducts,
+  ...additionalCatalogProducts
+];
 
 const isFoodOrDrink = (item: StoreProduct): boolean => foodCategories.has(item.category);
 
@@ -445,6 +768,27 @@ export default function App() {
       return 'ar';
     }
   });
+
+  const [liveClock, setLiveClock] = useState<string>(() =>
+    new Date().toLocaleTimeString('ar-EG', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    })
+  );
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setLiveClock(
+        new Date().toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        })
+      );
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [language]);
 
   const [showSessionSplash, setShowSessionSplash] = useState<boolean>(() => {
     try {
@@ -502,7 +846,7 @@ export default function App() {
   const [adminGoogleCodeInput, setAdminGoogleCodeInput] = useState('');
   const [superAdminUnlocked, setSuperAdminUnlocked] = useState(false);
   const [superAdminTab, setSuperAdminTab] = useState<
-    'subscribers' | 'orders' | 'delivered' | 'returned' | 'accounts' | 'ledger' | 'pnl'
+    'subscribers' | 'orders' | 'delivered' | 'returned' | 'accounts' | 'ledger' | 'pnl' | 'products_manager'
   >('subscribers');
 
   const [activeRoleWorkspace, setActiveRoleWorkspace] = useState<ActiveWorkspaceRole>(null);
@@ -578,13 +922,17 @@ export default function App() {
       return initialMerchantDrafts;
     }
   });
+  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
   const [newProdName, setNewProdName] = useState('');
   const [newProdPrice, setNewProdPrice] = useState('');
+  const [newProdWeightOrVolume, setNewProdWeightOrVolume] = useState('');
   const [newProdDetails, setNewProdDetails] = useState('');
   const [newProdStock, setNewProdStock] = useState('10');
-  const [newProdCategory, setNewProdCategory] = useState(catalog[0]?.name || 'البقالة والحبوب');
+  const [newProdCategory, setNewProdCategory] = useState(
+    mergedCatalog[0]?.name || 'البقالة والحبوب'
+  );
   const [newProdSubcategory, setNewProdSubcategory] = useState(
-    catalog[0]?.subcategories[0]?.name || 'أساسيات'
+    mergedCatalog[0]?.subcategories[0]?.name || 'أساسيات'
   );
   const [newProdImage, setNewProdImage] = useState('');
 
@@ -738,7 +1086,7 @@ export default function App() {
     }
   }, [showCart]);
 
-  const selectedCatalogCategory = catalog.find((category) => category.name === selectedCategory);
+  const selectedCatalogCategory = mergedCatalog.find((category) => category.name === selectedCategory);
 
   const availableSubcategories = useMemo(() => {
     const productSubcategories = products
@@ -755,12 +1103,12 @@ export default function App() {
 
   const merchantSubcategories = useMemo(() => {
     return (
-      catalog.find((cat) => cat.name === newProdCategory)?.subcategories.map((s) => s.name) || []
+      mergedCatalog.find((cat) => cat.name === newProdCategory)?.subcategories.map((s) => s.name) || []
     );
   }, [newProdCategory]);
 
   const filteredCategories = useMemo(() => {
-    return catalog.filter((category) =>
+    return mergedCatalog.filter((category) =>
       normalizeText(category.name).includes(normalizeText(search))
     );
   }, [search]);
@@ -898,6 +1246,58 @@ export default function App() {
       ...prev,
       lastVisitedSection: 'الصفحة الرئيسية'
     }));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleLogoutRole = () => {
+    setActiveRoleWorkspace(null);
+    setAuthenticatedMemberRole(null);
+    setShowOwnerRoleConfirmation(false);
+    setSuperAdminUnlocked(false);
+    setShowHiddenChannelsForGM(false);
+    setCustomerConfirmedWelcome(false);
+    setPanelFeedback('');
+  };
+
+  const handleExitButtonClick = () => {
+    handleLogoutRole();
+    setBottomPanel(null);
+    setShowCart(false);
+    setShowSearch(false);
+    setSelectedProduct(null);
+    setSelectedCategory(null);
+    setSelectedSubcategory(null);
+    setSearch('');
+    setCustomerCodeInput('');
+    setPartnerCodeInput('');
+    setAdminPinInput('');
+    setAdminGoogleCodeInput('');
+    setEditingDraftId(null);
+
+    const freshSub: CustomerSubscriptionData = {
+      name: '',
+      email: '',
+      password: '',
+      address: '',
+      phone: '',
+      activationCode: generateActivationCode(),
+      isVerified: false,
+      isPaid: false,
+      lastVisitedSection: 'الصفحة الرئيسية'
+    };
+    setCustomerSub(freshSub);
+
+    try {
+      localStorage.removeItem('tavila-customer-sub');
+      localStorage.removeItem('tavila-temp-subscription');
+      sessionStorage.removeItem('tavila-temp-subscription');
+      if (window.location.pathname !== '/') {
+        window.history.pushState({}, '', '/');
+      }
+      setCurrentPath('/');
+    } catch {
+      // تجاهل خطأ التخزين
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -1120,16 +1520,6 @@ export default function App() {
     }
   };
 
-  const handleLogoutRole = () => {
-    setActiveRoleWorkspace(null);
-    setAuthenticatedMemberRole(null);
-    setShowOwnerRoleConfirmation(false);
-    setSuperAdminUnlocked(false);
-    setShowHiddenChannelsForGM(false);
-    setCustomerConfirmedWelcome(false);
-    setPanelFeedback('');
-  };
-
   const updateOrderStage = (orderId: string, stage: OrderStage) => {
     setDeliveryOrders((prev) =>
       prev.map((ord) => {
@@ -1153,39 +1543,85 @@ export default function App() {
     setHighlightedOrderIds((prev) => ({ ...prev, [orderId]: !prev[orderId] }));
   };
 
-  const handleCreateMerchantProductDraft = (e: React.FormEvent) => {
+  const handleStartEditDraft = (draft: MerchantProductDraft) => {
+    setEditingDraftId(draft.id);
+    setNewProdName(draft.name);
+    setNewProdPrice(draft.price);
+    setNewProdWeightOrVolume(draft.weightOrVolume || '');
+    setNewProdDetails(draft.details);
+    setNewProdStock(draft.stockCount);
+    setNewProdCategory(draft.category);
+    setNewProdSubcategory(draft.subcategory);
+    setNewProdImage(draft.imageUrl);
+  };
+
+  const handleSaveMerchantProductDraft = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newProdName.trim()) return;
     const numericPrice = Number(newProdPrice) || 0;
-    const created: MerchantProductDraft = {
-      id: `MP-${Date.now().toString().slice(-4)}`,
-      name: sanitizeInput(newProdName.trim()),
-      price: newProdPrice || '0',
-      details: sanitizeInput(newProdDetails.trim()) || 'تفاصيل المنتج للعميل',
-      stockCount: newProdStock || '1',
-      category: newProdCategory,
-      subcategory: newProdSubcategory,
-      imageUrl: newProdImage || LOGO_IMAGE,
-      approvalStatus: 'pending_approval',
-      soldLog: {
-        saleId: `SL-${Date.now().toString().slice(-4)}`,
-        courierName: selectedCourierName,
-        dateTime: new Date().toISOString().slice(0, 16).replace('T', ' '),
-        value: numericPrice,
-        priceReceived: false
-      }
-    };
-    setMerchantDrafts((prev) => [created, ...prev]);
+
+    if (editingDraftId) {
+      setMerchantDrafts((prev) =>
+        prev.map((d) =>
+          d.id === editingDraftId
+            ? {
+                ...d,
+                name: sanitizeInput(newProdName.trim()),
+                price: newProdPrice || '0',
+                weightOrVolume: sanitizeInput(newProdWeightOrVolume.trim()),
+                details: sanitizeInput(newProdDetails.trim()) || 'تفاصيل المنتج للعميل',
+                stockCount: newProdStock || '0',
+                category: newProdCategory,
+                subcategory: newProdSubcategory,
+                imageUrl: newProdImage || d.imageUrl || LOGO_IMAGE,
+                soldLog: {
+                  ...d.soldLog,
+                  value: numericPrice
+                }
+              }
+            : d
+        )
+      );
+      setEditingDraftId(null);
+      setPanelFeedback(
+        isArabic
+          ? 'تم تحديث بيانات المنتج والوزن/الحجم والسعر والمخزون بنجاح.'
+          : 'Product details, weight/volume, price, and stock updated.'
+      );
+    } else {
+      const created: MerchantProductDraft = {
+        id: `MP-${Date.now().toString().slice(-4)}`,
+        name: sanitizeInput(newProdName.trim()),
+        price: newProdPrice || '0',
+        weightOrVolume: sanitizeInput(newProdWeightOrVolume.trim()),
+        details: sanitizeInput(newProdDetails.trim()) || 'تفاصيل المنتج للعميل',
+        stockCount: newProdStock || '1',
+        category: newProdCategory,
+        subcategory: newProdSubcategory,
+        imageUrl: newProdImage || LOGO_IMAGE,
+        approvalStatus: 'pending_approval',
+        soldLog: {
+          saleId: `SL-${Date.now().toString().slice(-4)}`,
+          courierName: selectedCourierName,
+          dateTime: new Date().toISOString().slice(0, 16).replace('T', ' '),
+          value: numericPrice,
+          priceReceived: false
+        }
+      };
+      setMerchantDrafts((prev) => [created, ...prev]);
+      setPanelFeedback(
+        isArabic
+          ? 'تم إرسال المنتج للنشر؛ لن يتم نشره للعميل إلا بعد موافقة الإدارة والمدير العام.'
+          : 'Product sent for publication; awaits Management & General Manager approval.'
+      );
+    }
+
     setNewProdName('');
     setNewProdPrice('');
+    setNewProdWeightOrVolume('');
     setNewProdDetails('');
     setNewProdStock('10');
     setNewProdImage('');
-    setPanelFeedback(
-      isArabic
-        ? 'تم إرسال المنتج للنشر؛ لن يتم نشره للعميل إلا بعد موافقة الإدارة والمدير العام.'
-        : 'Product sent for publication; awaits Management & General Manager approval.'
-    );
   };
 
   const handleApproveMerchantProduct = (draftId: string) => {
@@ -1194,6 +1630,13 @@ export default function App() {
         d.id === draftId ? { ...d, approvalStatus: 'approved_by_management_and_admin' } : d
       )
     );
+  };
+
+  const handleDeleteMerchantDraft = (draftId: string) => {
+    setMerchantDrafts((prev) => prev.filter((d) => d.id !== draftId));
+    if (editingDraftId === draftId) {
+      setEditingDraftId(null);
+    }
   };
 
   const deliveredOrders = deliveryOrders.filter(
@@ -1207,6 +1650,283 @@ export default function App() {
   const totalSalesAmount = deliveryOrders.reduce((s, o) => s + o.amount, 0);
   const totalDeliveryFees = deliveryOrders.reduce((s, o) => s + o.deliveryFee, 0);
   const todayDateString = new Date().toISOString().slice(0, 10);
+
+  const marqueeItems = useMemo(
+    () => [
+      ...mergedCatalog.map((cat) => ({
+        id: `cat-${cat.name}`,
+        label: translateCategory(language, cat.name),
+        onClick: () => openCategory(cat.name)
+      })),
+      ...egyptSnacksAndSodaProducts.slice(0, 8).map((prod) => ({
+        id: `prod-${prod.id}`,
+        label: `${prod.name} — ${prod.price ? formatMoney(language, prod.price) : ''}`,
+        onClick: () => openProductDetails(prod)
+      }))
+    ],
+    [language]
+  );
+
+  const renderProductAddEditSection = (panelTitle: string) => (
+    <div className="tavila-order-card" style={{ background: '#fff', marginTop: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+        <strong style={{ color: '#14532d', fontSize: 13 }}>{panelTitle}</strong>
+        {editingDraftId && (
+          <button
+            type="button"
+            className="tavila-role-chip"
+            onClick={() => {
+              setEditingDraftId(null);
+              setNewProdName('');
+              setNewProdPrice('');
+              setNewProdWeightOrVolume('');
+              setNewProdDetails('');
+              setNewProdStock('10');
+              setNewProdImage('');
+            }}
+          >
+            {isArabic ? 'إلغاء التعديل' : 'Cancel Edit'}
+          </button>
+        )}
+      </div>
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+          gap: 14
+        }}
+      >
+        <form onSubmit={handleSaveMerchantProductDraft} style={{ display: 'grid', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <select
+              className="tavila-input"
+              value={newProdCategory}
+              onChange={(e) => {
+                const nextCat = e.target.value;
+                setNewProdCategory(nextCat);
+                const firstSub =
+                  mergedCatalog.find((c) => c.name === nextCat)?.subcategories[0]?.name || '';
+                setNewProdSubcategory(firstSub);
+              }}
+            >
+              {mergedCatalog.map((cat) => (
+                <option key={cat.name} value={cat.name}>
+                  {translateCategory(language, cat.name)}
+                </option>
+              ))}
+            </select>
+            <select
+              className="tavila-input"
+              value={newProdSubcategory}
+              onChange={(e) => setNewProdSubcategory(e.target.value)}
+            >
+              {merchantSubcategories.map((sub) => (
+                <option key={sub} value={sub}>
+                  {sub}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <input
+            type="text"
+            required
+            className="tavila-input"
+            value={newProdName}
+            onChange={(e) => setNewProdName(e.target.value)}
+            placeholder={isArabic ? 'اسم المنتج' : 'Product name'}
+          />
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+            <input
+              type="number"
+              required
+              className="tavila-input"
+              value={newProdPrice}
+              onChange={(e) => setNewProdPrice(e.target.value)}
+              placeholder={isArabic ? 'السعر' : 'Price'}
+            />
+            <input
+              type="text"
+              className="tavila-input"
+              value={newProdWeightOrVolume}
+              onChange={(e) => setNewProdWeightOrVolume(e.target.value)}
+              placeholder={isArabic ? 'الوزن أو الحجم' : 'Weight / Volume'}
+            />
+            <input
+              type="number"
+              required
+              className="tavila-input"
+              value={newProdStock}
+              onChange={(e) => setNewProdStock(e.target.value)}
+              placeholder={isArabic ? 'العدد في المخزن' : 'Stock count'}
+            />
+          </div>
+
+          <input
+            type="text"
+            required
+            className="tavila-input"
+            value={newProdDetails}
+            onChange={(e) => setNewProdDetails(e.target.value)}
+            placeholder={isArabic ? 'تفاصيل المنتج' : 'Product details'}
+          />
+
+          <label className="tavila-upload-box">
+            <span>
+              <Upload size={13} /> {isArabic ? 'صورة المنتج' : 'Product image'}
+            </span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => handleImageUpload(e.target.files?.[0], setNewProdImage)}
+            />
+          </label>
+
+          <button type="submit" className="tavila-primary">
+            {editingDraftId
+              ? isArabic
+                ? 'حفظ تعديل المنتج'
+                : 'Save Product Edit'
+              : isArabic
+                ? 'إضافة المنتج وحفظه'
+                : 'Add & Save Product'}
+          </button>
+        </form>
+
+        <div
+          style={{
+            border: '1px solid #f1e5dc',
+            borderRadius: 12,
+            padding: 10,
+            background: '#fffaf5'
+          }}
+        >
+          <div style={{ fontSize: 11.5, fontWeight: 800, color: '#14532d', marginBottom: 6 }}>
+            <Eye size={13} style={{ verticalAlign: 'middle', color: '#f97316' }} />{' '}
+            {isArabic ? 'معاينة المنتج والتفاصيل' : 'Product Preview'}
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              gap: 10,
+              alignItems: 'center',
+              background: '#fff',
+              padding: 8,
+              borderRadius: 10,
+              border: '1px solid #f1e5dc'
+            }}
+          >
+            <img
+              src={newProdImage || LOGO_IMAGE}
+              alt={newProdName || 'Preview'}
+              loading="lazy"
+              style={{
+                width: 72,
+                height: 72,
+                objectFit: 'contain',
+                borderRadius: 8,
+                background: '#fafafa'
+              }}
+            />
+            <div style={{ textAlign: 'start' }}>
+              <strong style={{ fontSize: 12.5 }}>
+                {newProdName || (isArabic ? 'اسم المنتج' : 'Product name')}
+              </strong>
+              <div style={{ fontSize: 11, color: '#666', marginTop: 2 }}>
+                {translateCategory(language, newProdCategory)} • {newProdSubcategory}
+              </div>
+              <div style={{ fontSize: 13, fontWeight: 900, color: '#14532d', marginTop: 3 }}>
+                {Number(newProdPrice) > 0
+                  ? formatMoney(language, Number(newProdPrice))
+                  : isArabic
+                    ? 'السعر'
+                    : 'Price'}
+              </div>
+              <div style={{ fontSize: 11, color: '#333', fontWeight: 700, marginTop: 2 }}>
+                {isArabic ? 'الوزن/الحجم:' : 'Weight/Vol:'} {newProdWeightOrVolume || '-'}
+              </div>
+              <div style={{ fontSize: 11, color: '#ea580c', fontWeight: 700, marginTop: 2 }}>
+                <Package size={12} style={{ verticalAlign: 'middle' }} />{' '}
+                {isArabic
+                  ? `العدد المتوفر في المخزن: ${newProdStock || 0}`
+                  : `Available in stock: ${newProdStock || 0}`}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {merchantDrafts.map((draft) => (
+        <div className="tavila-order-card" key={draft.id}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <div>
+              <strong>{draft.name}</strong> — {translateCategory(language, draft.category)} / {draft.subcategory}
+            </div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                className="tavila-role-chip"
+                onClick={() => handleStartEditDraft(draft)}
+              >
+                <Edit3 size={12} style={{ verticalAlign: 'middle' }} />{' '}
+                {isArabic ? 'تعديل' : 'Edit'}
+              </button>
+              <button
+                type="button"
+                className="tavila-role-chip"
+                onClick={() => handleDeleteMerchantDraft(draft.id)}
+              >
+                {isArabic ? 'حذف' : 'Delete'}
+              </button>
+            </div>
+          </div>
+          <div style={{ marginTop: 4 }}>
+            {isArabic ? 'السعر:' : 'Price:'} <strong>{draft.price}</strong> |{' '}
+            {isArabic ? 'الوزن/الحجم:' : 'Weight/Vol:'} <strong>{draft.weightOrVolume || '-'}</strong> |{' '}
+            {isArabic ? 'العدد في المخزن:' : 'Stock:'} <strong>{draft.stockCount}</strong>
+          </div>
+          <div style={{ marginTop: 3 }}>
+            {isArabic ? 'التفاصيل:' : 'Details:'} {draft.details}
+          </div>
+          <div style={{ marginTop: 3 }}>
+            {isArabic ? 'حالة النشر:' : 'Status:'}{' '}
+            {draft.approvalStatus === 'approved_by_management_and_admin'
+              ? isArabic
+                ? 'معتمد للنشر بعد موافقة الإدارة والمدير'
+                : 'Approved'
+              : isArabic
+                ? 'قيد المراجعة — لا يُنشر إلا بموافقة الإدارة والمدير'
+                : 'Pending approval'}
+          </div>
+          <div style={{ marginTop: 4 }}>
+            {isArabic ? 'حركة البيع:' : 'Sale log:'} {draft.soldLog.saleId} |{' '}
+            {isArabic ? 'المندوب:' : 'Courier:'} {draft.soldLog.courierName} |{' '}
+            {draft.soldLog.dateTime} | {isArabic ? 'القيمة:' : 'Value:'} {draft.soldLog.value} |{' '}
+            {isArabic ? 'استلام السعر:' : 'Price received:'}{' '}
+            {draft.soldLog.priceReceived
+              ? isArabic
+                ? 'تم الاستلام'
+                : 'Received'
+              : isArabic
+                ? 'لم يتم الاستلام'
+                : 'Not received'}
+          </div>
+          {draft.approvalStatus !== 'approved_by_management_and_admin' && (
+            <button
+              type="button"
+              className="tavila-role-chip"
+              style={{ marginTop: 6 }}
+              onClick={() => handleApproveMerchantProduct(draft.id)}
+            >
+              {isArabic ? 'اعتماد موافقة الإدارة والمدير' : 'Approve'}
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
 
   if (currentPath === '/checkout') {
     return (
@@ -1238,18 +1958,27 @@ export default function App() {
   return (
     <div className={`app tavila-app ${selectedCategory ? 'category-open' : ''}`} dir={direction} lang={language}>
       <style>{`
-        .tavila-app { --tavila-green: #14532d; --tavila-orange: #f97316; --tavila-pale: #fff7ed; --tavila-border: #f1e5dc; background: #fff; color: #252525; padding-bottom: 84px; min-height: 100vh; }
-        .tavila-app * { box-sizing: border-box; }
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
+        .tavila-app { --tavila-green: #14532d; --tavila-orange: #f97316; --tavila-pale: #fff7ed; --tavila-border: #f1e5dc; background: #fff; color: #252525; padding-bottom: 84px; min-height: 100vh; font-family: 'Cairo', sans-serif; }
+        .tavila-app * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
         .tavila-header { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 4%; background: rgba(255,255,255,.97); border-bottom: 1px solid #f2eee9; backdrop-filter: blur(12px); }
         .tavila-brand { display:flex; align-items:center; gap:8px; min-width:0; }
         .tavila-brand img { width:40px; height:40px; object-fit:contain; border-radius:10px; }
         .tavila-brand h1 { margin:0; color:var(--tavila-green); font-size:20px; font-weight:900; letter-spacing:.5px; }
         .tavila-brand p { margin:1px 0 0; color:var(--tavila-orange); font-size:10px; font-weight:700; }
         .tavila-owner-name-btn { margin-top:2px; border:1px solid #fed7aa; background:#fff7ed; color:#14532d; border-radius:8px; padding:2px 8px; font-size:11px; font-weight:800; cursor:pointer; }
-        .tavila-header-actions { display:flex; align-items:center; gap:6px; }
-        .tavila-icon-btn,.tavila-language-btn { position:relative; width:36px; height:36px; border:1px solid #f2e7dc; border-radius:11px; background:#fff; color:var(--tavila-green); display:grid; place-items:center; cursor:pointer; }
+        .tavila-header-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+        .tavila-live-clock { display:inline-flex; align-items:center; gap:4px; padding:4px 8px; border-radius:10px; background:#fffaf5; border:1px solid var(--tavila-border); color:var(--tavila-green); font-size:10.5px; font-weight:800; white-space:nowrap; }
+        .tavila-icon-btn,.tavila-language-btn,.tavila-exit-btn { position:relative; width:36px; height:36px; border:1px solid #f2e7dc; border-radius:11px; background:#fff; color:var(--tavila-green); display:grid; place-items:center; cursor:pointer; }
         .tavila-language-btn { width:auto; min-width:38px; padding:0 8px; font-weight:800; font-size:12px; }
+        .tavila-exit-btn { width:auto; padding:0 9px; gap:4px; display:inline-flex; align-items:center; background:#fff5f5; border-color:#fecaca; color:#b91c1c; font-size:11px; font-weight:800; }
         .tavila-count { position:absolute; top:-5px; inset-inline-end:-5px; min-width:17px; height:17px; padding:0 4px; border-radius:20px; display:grid; place-items:center; background:var(--tavila-orange); color:#fff; font-size:10px; font-weight:900; }
+        .tavila-marquee-bar { overflow:hidden; background:#14532d; color:#fff; padding:6px 0; border-bottom:2px solid #f97316; }
+        .tavila-marquee-track { display:flex; align-items:center; gap:10px; width:max-content; animation:tavilaMarqueeLeft 28s linear infinite; }
+        .tavila-marquee-track:hover { animation-play-state:paused; }
+        .tavila-marquee-pill { border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.1); color:#fff; border-radius:999px; padding:3px 10px; font-size:10.5px; font-weight:700; cursor:pointer; white-space:nowrap; }
+        .tavila-marquee-pill:hover { background:#f97316; border-color:#f97316; }
+        @keyframes tavilaMarqueeLeft { 0% { transform: translateX(-50%); } 100% { transform: translateX(0%); } }
         .tavila-location { padding:6px 4%; background:#fffaf5; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
         .tavila-mini-cats-bar { padding:6px 4%; background:#fff; border-bottom:1px solid #f2eee9; display:flex; gap:6px; overflow-x:auto; justify-content:center; }
         .tavila-mini-cat-btn { border:1px solid var(--tavila-border); background:#fffaf5; color:var(--tavila-green); border-radius:999px; padding:4px 9px; font-size:10.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
@@ -1335,7 +2064,7 @@ export default function App() {
         .tavila-benefits div { text-align:center; color:var(--tavila-green); font-size:10px; }
         .tavila-benefits p { color:#888; margin:3px 0; }
         .tavila-footer { text-align:center; padding:16px 10px; color:#888; font-size:11px; background:#fffaf5; }
-        @media(max-width:650px) { .tavila-nearby-compact-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+        @media(max-width:650px) { .tavila-nearby-compact-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .tavila-live-clock { display:none; } }
         @media(min-width:700px) { .tavila-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } .tavila-compact-hero,.tavila-nearby-compact,.tavila-private-access-bar,.tavila-workspace-box { max-width:1000px; margin:10px auto; } .tavila-section,.tavila-search-box { max-width:1100px; margin:18px auto; } }
       `}</style>
 
@@ -1420,6 +2149,10 @@ export default function App() {
         </div>
 
         <div className="tavila-header-actions">
+          <span className="tavila-live-clock" aria-label={isArabic ? 'الساعة الحية' : 'Live clock'}>
+            <Clock size={12} />
+            {liveClock}
+          </span>
           <button
             type="button"
             className="tavila-language-btn"
@@ -1448,11 +2181,35 @@ export default function App() {
           >
             <User size={19} />
           </button>
+          <button
+            type="button"
+            className="tavila-exit-btn"
+            onClick={handleExitButtonClick}
+            aria-label={isArabic ? 'خروج' : 'Exit'}
+          >
+            <LogOut size={14} />
+            <span>{isArabic ? 'خروج' : 'Exit'}</span>
+          </button>
         </div>
       </header>
 
+      <div className="tavila-marquee-bar" aria-label={isArabic ? 'شريط الأقسام المتحرك' : 'Scrolling categories'}>
+        <div className="tavila-marquee-track">
+          {[...marqueeItems, ...marqueeItems].map((entry, index) => (
+            <button
+              key={`${entry.id}-${index}`}
+              type="button"
+              className="tavila-marquee-pill"
+              onClick={entry.onClick}
+            >
+              {entry.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="tavila-mini-cats-bar" aria-label={isArabic ? 'الأقسام المصغرة' : 'Mini categories'}>
-        {catalog.slice(0, 6).map((cat) => (
+        {mergedCatalog.slice(0, 8).map((cat) => (
           <button
             key={cat.name}
             type="button"
@@ -1592,6 +2349,13 @@ export default function App() {
               <div className="tavila-role-row">
                 <button
                   type="button"
+                  className={`tavila-role-chip ${superAdminTab === 'products_manager' ? 'active' : ''}`}
+                  onClick={() => setSuperAdminTab('products_manager')}
+                >
+                  {isArabic ? 'إضافة وتعديل المنتجات والأقسام' : 'Add & Edit Products'}
+                </button>
+                <button
+                  type="button"
                   className={`tavila-role-chip ${superAdminTab === 'subscribers' ? 'active' : ''}`}
                   onClick={() => setSuperAdminTab('subscribers')}
                 >
@@ -1640,6 +2404,13 @@ export default function App() {
                   {isArabic ? 'الفترة والمكسب والخسارة' : 'Period P&L'}
                 </button>
               </div>
+
+              {superAdminTab === 'products_manager' &&
+                renderProductAddEditSection(
+                  isArabic
+                    ? 'إضافة وتعديل المنتجات داخل الأقسام الرئيسية والفرعية (المدير العام)'
+                    : 'Add & Edit Products Across Categories (General Manager)'
+                )}
 
               <div className="tavila-order-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -1939,13 +2710,13 @@ export default function App() {
               <div>
                 <h2>
                   {isArabic
-                    ? 'صفحة الإدارة (متابعة تشغيلية مع تقليص الصلاحيات المالية)'
-                    : 'Management Page (Reduced Financial Permissions)'}
+                    ? 'صفحة الإدارة (متابعة تشغيلية وإضافة/تعديل المنتجات مع تقليص الصلاحيات المالية)'
+                    : 'Management Page (Product Add/Edit & Reduced Financial Permissions)'}
                 </h2>
                 <p>
                   {isArabic
-                    ? 'متابعة الطلبات والمنتجات والتسليم بدون تعديل مالي مباشر'
-                    : 'Operational tracking without direct financial ledger editing'}
+                    ? 'إضافة وتعديل المنتجات ومتابعة الطلبات والتسليم بدون تعديل مالي مباشر'
+                    : 'Add/edit products and track orders without direct financial ledger editing'}
                 </p>
               </div>
               <div style={{ display: 'flex', gap: 6 }}>
@@ -1957,6 +2728,13 @@ export default function App() {
                 </button>
               </div>
             </div>
+
+            {renderProductAddEditSection(
+              isArabic
+                ? 'إضافة وتعديل المنتجات داخل الأقسام الرئيسية والفرعية (الإدارة)'
+                : 'Add & Edit Products Across Categories (Management)'
+            )}
+
             {deliveryOrders.map((ord) => (
               <div className="tavila-order-card" key={ord.id}>
                 <strong>{ord.id}</strong> — {ord.customerName} | {ord.merchantName} | {ord.courierName}{' '}
@@ -1973,13 +2751,13 @@ export default function App() {
               <div>
                 <h2>
                   {isArabic
-                    ? 'الصفحة الأولى للتاجر — إضافة منتج للعميل'
-                    : 'Merchant First Page — Add Customer Product'}
+                    ? 'الصفحة الأولى للتاجر — إضافة وتعديل منتج للعميل'
+                    : 'Merchant First Page — Add & Edit Customer Product'}
                 </h2>
                 <p>
                   {isArabic
-                    ? 'إضافة منتج وسعر وتفاصيل وتوفر المخزون بالعدد والصورة؛ لا يُنشر إلا بموافقة الإدارة والمدير'
-                    : 'Add product, price, stock count & image; publishes only with Management & GM approval'}
+                    ? 'إضافة وتعديل منتج وسعر ووزن/حجم وتفاصيل وتوفر المخزون بالعدد والصورة؛ لا يُنشر إلا بموافقة الإدارة والمدير'
+                    : 'Add/edit product, price, weight/volume, stock count & image; publishes only with Management & GM approval'}
                 </p>
               </div>
               <div style={{ display: 'flex', gap: 6 }}>
@@ -2025,195 +2803,11 @@ export default function App() {
               </button>
             </div>
 
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                gap: 14,
-                marginTop: 10
-              }}
-            >
-              <form onSubmit={handleCreateMerchantProductDraft} style={{ display: 'grid', gap: 8 }}>
-                <input
-                  type="text"
-                  required
-                  className="tavila-input"
-                  value={newProdName}
-                  onChange={(e) => setNewProdName(e.target.value)}
-                  placeholder={isArabic ? 'اسم المنتج للعميل' : 'Product name for customer'}
-                />
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <input
-                    type="number"
-                    required
-                    className="tavila-input"
-                    value={newProdPrice}
-                    onChange={(e) => setNewProdPrice(e.target.value)}
-                    placeholder={isArabic ? 'السعر' : 'Price'}
-                  />
-                  <input
-                    type="number"
-                    required
-                    className="tavila-input"
-                    value={newProdStock}
-                    onChange={(e) => setNewProdStock(e.target.value)}
-                    placeholder={isArabic ? 'توفر المخزون بالعدد' : 'Stock count'}
-                  />
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <select
-                    className="tavila-input"
-                    value={newProdCategory}
-                    onChange={(e) => {
-                      const nextCat = e.target.value;
-                      setNewProdCategory(nextCat);
-                      const firstSub =
-                        catalog.find((c) => c.name === nextCat)?.subcategories[0]?.name || '';
-                      setNewProdSubcategory(firstSub);
-                    }}
-                  >
-                    {catalog.map((cat) => (
-                      <option key={cat.name} value={cat.name}>
-                        {translateCategory(language, cat.name)}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    className="tavila-input"
-                    value={newProdSubcategory}
-                    onChange={(e) => setNewProdSubcategory(e.target.value)}
-                  >
-                    {merchantSubcategories.map((sub) => (
-                      <option key={sub} value={sub}>
-                        {sub}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <input
-                  type="text"
-                  required
-                  className="tavila-input"
-                  value={newProdDetails}
-                  onChange={(e) => setNewProdDetails(e.target.value)}
-                  placeholder={isArabic ? 'تفاصيل المنتج' : 'Product details'}
-                />
-                <label className="tavila-upload-box">
-                  <span>
-                    <Upload size={13} />{' '}
-                    {isArabic ? 'صورة المنتج (تظهر جانب السعر للعميل)' : 'Product image'}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleImageUpload(e.target.files?.[0], setNewProdImage)}
-                  />
-                </label>
-                <button type="submit" className="tavila-primary">
-                  {isArabic
-                    ? 'إرسال للنشر (لا يُنشر إلا بموافقة الإدارة والمدير)'
-                    : 'Submit for Approval'}
-                </button>
-              </form>
-
-              <div
-                style={{
-                  border: '1px solid #f1e5dc',
-                  borderRadius: 12,
-                  padding: 10,
-                  background: '#fffaf5'
-                }}
-              >
-                <div style={{ fontSize: 11.5, fontWeight: 800, color: '#14532d', marginBottom: 6 }}>
-                  <Eye size={13} style={{ verticalAlign: 'middle', color: '#f97316' }} />{' '}
-                  {isArabic ? 'معاينة المنتج جانب السعر للعميل' : 'Customer Preview'}
-                </div>
-                <div
-                  style={{
-                    display: 'flex',
-                    gap: 10,
-                    alignItems: 'center',
-                    background: '#fff',
-                    padding: 8,
-                    borderRadius: 10,
-                    border: '1px solid #f1e5dc'
-                  }}
-                >
-                  <img
-                    src={newProdImage || LOGO_IMAGE}
-                    alt={newProdName || 'Preview'}
-                    loading="lazy"
-                    style={{
-                      width: 72,
-                      height: 72,
-                      objectFit: 'contain',
-                      borderRadius: 8,
-                      background: '#fafafa'
-                    }}
-                  />
-                  <div>
-                    <strong style={{ fontSize: 12.5 }}>
-                      {newProdName || (isArabic ? 'اسم المنتج' : 'Product name')}
-                    </strong>
-                    <div style={{ fontSize: 13, fontWeight: 900, color: '#14532d', marginTop: 3 }}>
-                      {Number(newProdPrice) > 0
-                        ? formatMoney(language, Number(newProdPrice))
-                        : isArabic
-                          ? 'السعر'
-                          : 'Price'}
-                    </div>
-                    <div style={{ fontSize: 11, color: '#ea580c', fontWeight: 700, marginTop: 2 }}>
-                      <Package size={12} style={{ verticalAlign: 'middle' }} />{' '}
-                      {isArabic
-                        ? `المخزون بالعدد: ${newProdStock || 0}`
-                        : `Stock: ${newProdStock || 0}`}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {merchantDrafts.map((draft) => (
-              <div className="tavila-order-card" key={draft.id}>
-                <div>
-                  <strong>{draft.name}</strong> — {isArabic ? 'السعر:' : 'Price:'} {draft.price} |{' '}
-                  {isArabic ? 'المخزون:' : 'Stock:'} {draft.stockCount}
-                </div>
-                <div>
-                  {isArabic ? 'حالة النشر:' : 'Status:'}{' '}
-                  {draft.approvalStatus === 'approved_by_management_and_admin'
-                    ? isArabic
-                      ? 'معتمد للنشر بعد موافقة الإدارة والمدير'
-                      : 'Approved'
-                    : isArabic
-                      ? 'قيد المراجعة — لا يُنشر إلا بموافقة الإدارة والمدير'
-                      : 'Pending approval'}
-                </div>
-                <div style={{ marginTop: 4 }}>
-                  {isArabic ? 'حركة البيع:' : 'Sale log:'} {draft.soldLog.saleId} |{' '}
-                  {isArabic ? 'المندوب:' : 'Courier:'} {draft.soldLog.courierName} |{' '}
-                  {draft.soldLog.dateTime} | {isArabic ? 'القيمة:' : 'Value:'} {draft.soldLog.value} |{' '}
-                  {isArabic ? 'استلام السعر:' : 'Price received:'}{' '}
-                  {draft.soldLog.priceReceived
-                    ? isArabic
-                      ? 'تم الاستلام'
-                      : 'Received'
-                    : isArabic
-                      ? 'لم يتم الاستلام'
-                      : 'Not received'}
-                </div>
-                {draft.approvalStatus !== 'approved_by_management_and_admin' && (
-                  <button
-                    type="button"
-                    className="tavila-role-chip"
-                    style={{ marginTop: 6 }}
-                    onClick={() => handleApproveMerchantProduct(draft.id)}
-                  >
-                    {isArabic ? 'اعتماد موافقة الإدارة والمدير' : 'Approve'}
-                  </button>
-                )}
-              </div>
-            ))}
+            {renderProductAddEditSection(
+              isArabic
+                ? 'صفحة الإضافة والتعديل للمنتجات داخل الأقسام (التاجر)'
+                : 'Product Add & Edit Page Inside Categories (Merchant)'
+            )}
           </section>
         )}
 
@@ -3101,9 +3695,14 @@ export default function App() {
                       ? 'اشتراك الشريك'
                       : 'Partner Subscription'}
               </h2>
-              <button type="button" className="tavila-view-all" onClick={() => setBottomPanel(null)}>
-                <X size={18} />
-              </button>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <button type="button" className="tavila-role-chip" onClick={handleExitButtonClick}>
+                  {isArabic ? 'تسجيل خروج' : 'Logout'}
+                </button>
+                <button type="button" className="tavila-view-all" onClick={() => setBottomPanel(null)}>
+                  <X size={18} />
+                </button>
+              </div>
             </div>
 
             {bottomPanel === 'account' && (
@@ -3685,4 +4284,4 @@ export default function App() {
       )}
     </div>
   );
-}
+    }

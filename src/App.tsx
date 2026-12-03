@@ -165,9 +165,11 @@ const SUPER_ADMIN_DEFAULT_PIN = 'TAVILA-GM-2026';
 const SUPER_ADMIN_DEFAULT_GOOGLE_CODE = 'G-774920';
 
 const LOGO_IMAGE = '/1000251233.png';
+const TAVILA_LOGO_BAG = '/1000252654.png';
+const TAVILA_LOGO_BANNER = '/1000251233_2.png';
 const HERO_IMAGE = '/file_000000007f1c81f49c9c06c7c3d3cf9b.png?v=3';
 const SPLASH_IMAGE = '/1000252655.png';
-const CLEAN_REFERENCE_IMAGE = '/1000251233.png';
+const CLEAN_REFERENCE_IMAGE = '/1000251233_2.png';
 
 const INITIAL_HIDDEN_INSTAPAY = '01224966506';
 const INITIAL_HIDDEN_WALLET = '01096549960';
@@ -406,7 +408,6 @@ const extraEgyptCategories = [
 ];
 
 const egyptSnacksAndSodaProducts: StoreProduct[] = [
-  // قسم المأكولات المحلية - برجر وسجق وكبدة وتقاطيع سريعة
   {
     id: 'local-food-1',
     name: 'برجر لحم بلدي مشوي',
@@ -459,8 +460,6 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     packSize: 'صينية تقديم',
     availability: 'available'
   },
-
-  // قسم التسالي - شيبس ومقرمشات وإندومي وشيتوس
   {
     id: 'eg-snack-1',
     name: 'شيبسي عائلي بالجبنة المتبلة',
@@ -565,8 +564,6 @@ const egyptSnacksAndSodaProducts: StoreProduct[] = [
     packSize: '250 جم',
     availability: 'available'
   },
-
-  // قسم المياه الغازية والمشروبات (الفيروز والتويست والجولد والفيوري بالمانجو والشعير والتويست)
   {
     id: 'eg-soda-1',
     name: 'كوكاكولا كانز 330 مل',
@@ -2175,7 +2172,7 @@ export default function App() {
           }}
         >
           <div style={{ fontSize: 11.5, fontWeight: 800, color: '#14532d', marginBottom: 6 }}>
-            <Eye size={13} style={{ verticalAlign: 'middle', color: '#f97316' }} />{' '}
+            <Eye size={13} style={{ verticalAlign: 'middle', color: '#15803d' }} />{' '}
             {isArabic ? 'معاينة المنتج والتفاصيل' : 'Product Preview'}
           </div>
           <div
@@ -2190,7 +2187,7 @@ export default function App() {
             }}
           >
             <img
-              src={newProdImage || LOGO_IMAGE}
+              src={newProdImage || TAVILA_LOGO_BAG}
               alt={newProdName || 'Preview'}
               loading="lazy"
               style={{
@@ -2218,7 +2215,7 @@ export default function App() {
               <div style={{ fontSize: 11, color: '#333', fontWeight: 700, marginTop: 2 }}>
                 {isArabic ? 'الوزن/الحجم:' : 'Weight/Vol:'} {newProdWeightOrVolume || '-'}
               </div>
-              <div style={{ fontSize: 11, color: '#ea580c', fontWeight: 700, marginTop: 2 }}>
+              <div style={{ fontSize: 11, color: '#15803d', fontWeight: 700, marginTop: 2 }}>
                 <Package size={12} style={{ verticalAlign: 'middle' }} />{' '}
                 {isArabic
                   ? `العدد المتوفر في المخزن: ${newProdStock || 0}`
@@ -2332,38 +2329,41 @@ export default function App() {
     <div className={`app tavila-app ${selectedCategory ? 'category-open' : ''}`} dir={direction} lang={language}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
-        .tavila-app { --tavila-green: #14532d; --tavila-orange: #f97316; --tavila-pale: #fff7ed; --tavila-border: #f1e5dc; background: #fff; color: #252525; padding-bottom: 84px; min-height: 100vh; font-family: 'Cairo', sans-serif; }
+        .tavila-app { --tavila-green: #14532d; --tavila-green-soft: #15803d; --tavila-pale: #f6fbf7; --tavila-border: #e2ede5; background: #fff; color: #252525; padding-bottom: 84px; min-height: 100vh; font-family: 'Cairo', sans-serif; }
         .tavila-app * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
-        .tavila-header { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 4%; background: rgba(255,255,255,.97); border-bottom: 1px solid #f2eee9; backdrop-filter: blur(12px); }
+        .tavila-header { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 4%; background: rgba(255,255,255,.97); border-bottom: 1px solid #e6efe8; backdrop-filter: blur(12px); }
         .tavila-brand { display:flex; align-items:center; gap:8px; min-width:0; }
         .tavila-brand img { width:40px; height:40px; object-fit:contain; border-radius:10px; }
         .tavila-brand h1 { margin:0; color:var(--tavila-green); font-size:20px; font-weight:900; letter-spacing:.5px; }
-        .tavila-brand p { margin:1px 0 0; color:var(--tavila-orange); font-size:10px; font-weight:700; }
-        .tavila-owner-name-btn { margin-top:2px; border:1px solid #fed7aa; background:#fff7ed; color:#14532d; border-radius:8px; padding:2px 8px; font-size:11px; font-weight:800; cursor:pointer; }
+        .tavila-brand p { margin:1px 0 0; color:var(--tavila-green-soft); font-size:10px; font-weight:700; }
+        .tavila-owner-name-btn { margin-top:2px; border:1px solid #bbf7d0; background:#f0fdf4; color:#14532d; border-radius:8px; padding:2px 8px; font-size:11px; font-weight:800; cursor:pointer; }
         .tavila-header-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-        .tavila-live-clock { display:inline-flex; align-items:center; gap:4px; padding:4px 8px; border-radius:10px; background:#fff7ed; border:1.5px solid #f97316; color:var(--tavila-green); font-size:10.5px; font-weight:800; white-space:nowrap; }
-        .tavila-icon-btn,.tavila-language-btn,.tavila-exit-btn { position:relative; width:34px; height:34px; border:1.5px solid #fed7aa; border-radius:10px; background:#fff; color:var(--tavila-green); display:grid; place-items:center; cursor:pointer; }
+        .tavila-mini-green-cart { position:relative; display:inline-flex; align-items:center; gap:4px; padding:5px 9px; border-radius:999px; background:#15803d; color:#fff; border:0; font-size:11px; font-weight:800; cursor:pointer; box-shadow:0 2px 8px #15803d26; }
+        .tavila-mini-green-cart-count { min-width:16px; height:16px; padding:0 4px; border-radius:999px; background:#fff; color:#14532d; font-size:10px; font-weight:900; display:grid; place-items:center; }
+        .tavila-live-clock { display:inline-flex; align-items:center; gap:4px; padding:4px 9px; border-radius:999px; background:#f0fdf4; color:var(--tavila-green); font-size:10.5px; font-weight:800; white-space:nowrap; }
+        .tavila-icon-btn,.tavila-language-btn,.tavila-exit-btn { position:relative; width:34px; height:34px; border:1px solid #e2ede5; border-radius:10px; background:#f8faf9; color:var(--tavila-green); display:grid; place-items:center; cursor:pointer; }
         .tavila-language-btn { width:auto; min-width:34px; padding:0 7px; font-weight:800; font-size:11.5px; }
-        .tavila-exit-btn { width:auto; height:30px; padding:0 8px; gap:3px; display:inline-flex; align-items:center; background:#fff5f5; border-color:#fca5a5; color:#b91c1c; font-size:10.5px; font-weight:800; }
-        .tavila-count { position:absolute; top:-5px; inset-inline-end:-5px; min-width:17px; height:17px; padding:0 4px; border-radius:20px; display:grid; place-items:center; background:var(--tavila-orange); color:#fff; font-size:10px; font-weight:900; }
-        .tavila-marquee-bar { overflow:hidden; background:#fffaf5; color:#14532d; padding:6px 0; border-bottom:1.5px solid #f97316; }
+        .tavila-exit-btn { width:auto; height:30px; padding:0 9px; gap:4px; display:inline-flex; align-items:center; background:#f1f5f9; border-color:#cbd5e1; color:#334155; font-size:10.5px; font-weight:800; }
+        .tavila-count { position:absolute; top:-5px; inset-inline-end:-5px; min-width:17px; height:17px; padding:0 4px; border-radius:20px; display:grid; place-items:center; background:var(--tavila-green-soft); color:#fff; font-size:10px; font-weight:900; }
+        .tavila-marquee-bar { overflow:hidden; background:#f6fbf7; color:#14532d; padding:6px 0; border-bottom:1px solid #e2ede5; }
         .tavila-marquee-track { display:flex; align-items:center; gap:8px; width:max-content; animation:tavilaMarqueeLeft 28s linear infinite; }
         .tavila-marquee-track:hover { animation-play-state:paused; }
-        .tavila-marquee-pill { border:1.5px solid #f97316; background:#fff; color:#14532d; border-radius:999px; padding:3px 10px; font-size:10.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
-        .tavila-marquee-pill:hover { background:#f97316; color:#fff; }
+        .tavila-marquee-pill { border:1.5px solid #15803d; background:#fff; color:#14532d; border-radius:999px; padding:4px 12px; font-size:10.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
+        .tavila-marquee-pill:hover { background:#15803d; color:#fff; }
         @keyframes tavilaMarqueeLeft { 0% { transform: translateX(-50%); } 100% { transform: translateX(0%); } }
-        .tavila-location { padding:6px 4%; background:#fffaf5; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
-        .tavila-mini-cats-bar { padding:6px 4%; background:#fff; border-bottom:1px solid #f2eee9; display:flex; gap:6px; overflow-x:auto; justify-content:center; }
-        .tavila-mini-cat-btn { border:1.5px solid #f97316; background:#fffaf5; color:var(--tavila-green); border-radius:999px; padding:4px 9px; font-size:10.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
+        .tavila-location { padding:6px 4%; background:#f6fbf7; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+        .tavila-mini-cats-bar { padding:7px 4%; background:#fff; border-bottom:1px solid #e6efe8; display:flex; gap:6px; overflow-x:auto; justify-content:flex-start; }
+        .tavila-mini-cat-btn { border:1.5px solid #15803d; background:#f0fdf4; color:var(--tavila-green); border-radius:999px; padding:4px 11px; font-size:10.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
+        .tavila-mini-cat-btn:hover { background:#15803d; color:#fff; }
         .tavila-workspace-box { margin:10px 4%; padding:14px; border-radius:15px; background:#fff; border:1px solid var(--tavila-border); box-shadow:0 5px 18px #00000008; text-align:center; }
-        .tavila-order-card { border:1px solid var(--tavila-border); border-radius:12px; padding:10px; margin-top:8px; background:#fffaf5; font-size:11.5px; text-align:start; }
-        .tavila-order-card.highlighted { background:#fef3c7; border-color:#f59e0b; }
-        .tavila-compact-hero { margin:8px 4%; padding:8px 12px; border-radius:14px; background:linear-gradient(115deg,#fff4e8,#f2f9f0); border:1px solid var(--tavila-border); display:flex; align-items:center; justify-content:center; gap:10px; text-align:center; }
+        .tavila-order-card { border:1px solid var(--tavila-border); border-radius:12px; padding:10px; margin-top:8px; background:#f6fbf7; font-size:11.5px; text-align:start; }
+        .tavila-order-card.highlighted { background:#fef9c3; border-color:#eab308; }
+        .tavila-compact-hero { margin:8px 4%; padding:8px 12px; border-radius:14px; background:linear-gradient(115deg,#f0fdf4,#f8fafc); border:1px solid var(--tavila-border); display:flex; align-items:center; justify-content:center; gap:10px; text-align:center; }
         .tavila-compact-hero-left { display:flex; align-items:center; gap:9px; min-width:0; }
         .tavila-compact-hero img { width:42px; height:42px; object-fit:contain; border-radius:10px; background:#fff; padding:3px; flex-shrink:0; }
         .tavila-compact-hero h2 { color:var(--tavila-green); font-size:16px; font-weight:900; margin:0; line-height:1.2; }
         .tavila-compact-hero p { color:#666; font-size:10px; margin:2px 0 0; }
-        .tavila-nearby-compact { margin:8px 4%; padding:8px 10px; border-radius:13px; background:#fffaf5; border:1px solid var(--tavila-border); }
+        .tavila-nearby-compact { margin:8px 4%; padding:8px 10px; border-radius:13px; background:#f6fbf7; border:1px solid var(--tavila-border); }
         .tavila-nearby-compact-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
         .tavila-nearby-compact-head strong { color:var(--tavila-green); font-size:12px; }
         .tavila-nearby-compact-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
@@ -2373,15 +2373,16 @@ export default function App() {
         .tavila-mini-tag { font-size:8.5px; font-weight:700; padding:1px 5px; border-radius:999px; }
         .tavila-mini-tag.active { background:#dcfce7; color:#14532d; }
         .tavila-mini-tag.inactive { background:#f3f4f6; color:#6b7280; }
-        .tavila-mini-tag.sub { background:#fff0e5; color:#ea580c; }
-        .tavila-primary { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:0; border-radius:11px; padding:10px 14px; color:#fff; background:var(--tavila-orange); font-weight:800; cursor:pointer; }
+        .tavila-mini-tag.sub { background:#e0f2fe; color:#0369a1; }
+        .tavila-primary { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:0; border-radius:11px; padding:10px 14px; color:#fff; background:var(--tavila-green-soft); font-weight:800; cursor:pointer; }
+        .tavila-primary:hover { background:var(--tavila-green); }
         .tavila-section { margin:14px 4%; }
         .tavila-section-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; text-align:center; }
         .tavila-section-head h2 { color:var(--tavila-green); font-size:16px; margin:0; }
         .tavila-section-head p { color:#888; font-size:10px; margin:2px 0 0; }
-        .tavila-view-all { border:0; background:transparent; color:var(--tavila-orange); font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap; }
+        .tavila-view-all { border:0; background:transparent; color:var(--tavila-green-soft); font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap; }
         .tavila-category-grid-3x3 { display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); grid-auto-flow:column; grid-auto-columns:calc((100% - 14px) / 3); gap:7px; overflow-x:auto; padding:2px 1px 8px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
-        .tavila-category-tile { scroll-snap-align:start; border:1.5px solid #f97316; border-radius:11px; background:#fff; padding:5px; text-align:center; cursor:pointer; display:flex; flex-direction:column; align-items:center; }
+        .tavila-category-tile { scroll-snap-align:start; border:1px solid var(--tavila-border); border-radius:11px; background:#fff; padding:5px; text-align:center; cursor:pointer; display:flex; flex-direction:column; align-items:center; }
         .tavila-category-tile img { width:100%; height:48px; border-radius:7px; object-fit:cover; }
         .tavila-category-tile strong { display:block; color:#252525; font-size:10px; line-height:1.3; margin-top:4px; }
         .tavila-category-tile small { display:block; color:#888; font-size:8px; margin-top:1px; line-height:1.2; }
@@ -2393,9 +2394,9 @@ export default function App() {
         .tavila-product-price { display:block; color:var(--tavila-green); font-size:11px; line-height:1.5; margin-top:5px; }
         .tavila-coming-price { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px; margin-top:5px; font-size:10.5px; }
         .tavila-coming-price span { color:#999; text-decoration:line-through; }
-        .tavila-coming-price strong { color:var(--tavila-orange); }
+        .tavila-coming-price strong { color:var(--tavila-green-soft); }
         .tavila-card-btn { width:100%; border:0; border-radius:8px; padding:7px 5px; background:var(--tavila-green); color:#fff; font-size:10.5px; font-weight:800; cursor:pointer; margin-top:6px; }
-        .tavila-card-btn.orange { background:var(--tavila-orange); }
+        .tavila-card-btn.orange { background:var(--tavila-green-soft); }
         .tavila-card-btn:disabled { background:#aaa; cursor:not-allowed; }
         .tavila-search-box { margin:10px 4%; text-align:center; }
         .tavila-search-box h2 { color:var(--tavila-green); font-size:15px; margin:0 0 7px; }
@@ -2404,11 +2405,11 @@ export default function App() {
         .tavila-product-grid .tavila-product-card img { height:122px; }
         .tavila-bottom-cta-wrap { margin:12px 4% 16px; display:flex; justify-content:center; }
         .tavila-bottom-cta-btn { width:100%; max-width:440px; padding:12px 18px; border-radius:12px; font-size:14px; }
-        .tavila-bottom-nav { position:fixed; bottom:0; inset-inline:0; z-index:10020; display:grid; grid-template-columns:repeat(4,1fr); gap:3px; padding:6px 5px calc(6px + env(safe-area-inset-bottom)); background:rgba(255,255,255,.98); border-top:1px solid #eee; box-shadow:0 -5px 18px #0000000a; }
+        .tavila-bottom-nav { position:fixed; bottom:0; inset-inline:0; z-index:10020; display:grid; grid-template-columns:repeat(4,1fr); gap:3px; padding:6px 5px calc(6px + env(safe-area-inset-bottom)); background:rgba(255,255,255,.98); border-top:1px solid #e2ede5; box-shadow:0 -5px 18px #0000000a; }
         .tavila-nav-item { position:relative; border:0; background:transparent; color:#777; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:48px; font-size:10px; font-weight:700; cursor:pointer; }
         .tavila-nav-item.active { color:var(--tavila-green); }
-        .tavila-nav-item.cart-nav svg { color:var(--tavila-orange); }
-        .tavila-floating-search,.tavila-top-btn { position:fixed; right:12px; z-index:10010; width:38px; height:38px; border:1.5px solid #fed7aa; border-radius:12px; background:#fff; color:var(--tavila-orange); box-shadow:0 4px 15px #0002; display:grid; place-items:center; cursor:pointer; }
+        .tavila-nav-item.cart-nav svg { color:var(--tavila-green-soft); }
+        .tavila-floating-search,.tavila-top-btn { position:fixed; right:12px; z-index:10010; width:38px; height:38px; border:1px solid var(--tavila-border); border-radius:12px; background:#fff; color:var(--tavila-green); box-shadow:0 4px 15px #0002; display:grid; place-items:center; cursor:pointer; }
         .tavila-floating-search { top:80px; }
         .tavila-top-btn { bottom:72px; }
         .tavila-floating-search-panel { position:fixed; top:128px; right:12px; left:12px; z-index:10011; background:#fff; padding:9px; border-radius:13px; box-shadow:0 5px 22px #0002; }
@@ -2418,22 +2419,25 @@ export default function App() {
         .tavila-panel-row { display:flex; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px solid #eee; color:#333; font-size:13px; }
         .tavila-panel-row button { border:0; background:transparent; color:inherit; font:inherit; width:100%; text-align:start; cursor:pointer; }
         .tavila-input { width:100%; padding:9px 11px; border:1px solid var(--tavila-border); border-radius:10px; font-size:12px; margin-top:4px; background:#fff; text-align:center; }
-        .tavila-upload-box { border:1px dashed #d6c5b7; border-radius:10px; padding:8px 10px; background:#fffaf5; font-size:11px; display:flex; flex-direction:column; gap:5px; }
+        .tavila-upload-box { border:1px dashed #cbd5e1; border-radius:10px; padding:8px 10px; background:#f8fafc; font-size:11px; display:flex; flex-direction:column; gap:5px; }
         .tavila-code-banner { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:10px; background:#f2f9f0; border:1px solid #bbf7d0; font-size:11px; font-weight:700; color:#14532d; }
         .tavila-role-row { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; justify-content:center; }
-        .tavila-role-chip { padding:6px 10px; border-radius:9px; font-size:11px; font-weight:700; background:#fff7ed; color:#ea580c; border:1px solid #fed7aa; cursor:pointer; }
+        .tavila-role-chip { padding:6px 10px; border-radius:9px; font-size:11px; font-weight:700; background:#f0fdf4; color:#14532d; border:1px solid #bbf7d0; cursor:pointer; }
         .tavila-role-chip.active { background:#14532d; color:#fff; border-color:#14532d; }
-        .tavila-payment-choice { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 11px; border-radius:10px; border:1px solid var(--tavila-border); background:#fffaf5; font-size:12px; font-weight:700; cursor:pointer; }
-        .tavila-payment-choice.selected { border-color:#14532d; background:#f2f9f0; color:#14532d; }
-        .tavila-welcome-card { text-align:center; padding:14px; border-radius:14px; background:#fffaf5; border:1px solid var(--tavila-border); display:grid; gap:10px; }
+        .tavila-payment-choice { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 11px; border-radius:10px; border:1px solid var(--tavila-border); background:#f6fbf7; font-size:12px; font-weight:700; cursor:pointer; }
+        .tavila-payment-choice.selected { border-color:#14532d; background:#dcfce7; color:#14532d; }
+        .tavila-welcome-card { text-align:center; padding:14px; border-radius:14px; background:#f6fbf7; border:1px solid var(--tavila-border); display:grid; gap:10px; }
         .tavila-cart-section,.tavila-category-panel { margin:16px 4%; padding:14px; border:1px solid var(--tavila-border); border-radius:15px; background:#fff; box-shadow:0 5px 18px #00000008; }
         .tavila-cart-line { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 0; border-bottom:1px solid #eee; }
         .tavila-quantity { display:flex; align-items:center; gap:8px; }
-        .tavila-quantity button { width:28px; height:28px; border:1px solid #eee; border-radius:8px; background:#fff; color:var(--tavila-green); }
+        .tavila-quantity button { width:28px; height:28px; border:1px solid #e2ede5; border-radius:8px; background:#fff; color:var(--tavila-green); }
         .tavila-benefits { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:18px 4%; }
         .tavila-benefits div { text-align:center; color:var(--tavila-green); font-size:10px; }
         .tavila-benefits p { color:#888; margin:3px 0; }
-        .tavila-footer { text-align:center; padding:16px 10px; color:#888; font-size:11px; background:#fffaf5; }
+        .tavila-footer { text-align:center; padding:16px 10px; color:#888; font-size:11px; background:#f6fbf7; border-top:1px solid var(--tavila-border); }
+        .tavila-footer-showcase { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px; margin:10px auto; }
+        .tavila-footer-img-btn { border:1px solid var(--tavila-border); background:#fff; border-radius:14px; padding:8px; cursor:pointer; transition:transform .18s ease, box-shadow .18s ease; box-shadow:0 4px 12px #00000008; }
+        .tavila-footer-img-btn:hover { transform:translateY(-2px); box-shadow:0 6px 16px #14532d18; }
         @media(max-width:650px) { .tavila-nearby-compact-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
         @media(min-width:700px) { .tavila-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } .tavila-compact-hero,.tavila-nearby-compact,.tavila-workspace-box { max-width:1000px; margin:10px auto; } .tavila-section,.tavila-search-box { max-width:1100px; margin:18px auto; } }
       `}</style>
@@ -2467,7 +2471,7 @@ export default function App() {
               alt="TAVILA"
               loading="lazy"
               onError={(e) => {
-                e.currentTarget.src = LOGO_IMAGE;
+                e.currentTarget.src = TAVILA_LOGO_BAG;
               }}
               style={{ width: '100%', maxHeight: 220, objectFit: 'contain', borderRadius: 12 }}
             />
@@ -2491,11 +2495,23 @@ export default function App() {
             alt="TAVILA"
             loading="lazy"
             onError={(e) => {
-              e.currentTarget.src = CLEAN_REFERENCE_IMAGE;
+              e.currentTarget.src = TAVILA_LOGO_BAG;
             }}
           />
           <div>
-            <h1>TAVILA</h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <h1>TAVILA</h1>
+              <button
+                type="button"
+                className="tavila-mini-green-cart"
+                onClick={() => setShowCart((value) => !value)}
+                aria-label={isArabic ? 'السلة الخضراء المصغرة' : 'Mini green cart'}
+              >
+                <ShoppingCart size={13} />
+                <span>{isArabic ? 'السلة' : 'Cart'}</span>
+                <span className="tavila-mini-green-cart-count">{cartCount}</span>
+              </button>
+            </div>
             {headerFirstNameOnly ? (
               <button
                 type="button"
@@ -2578,8 +2594,8 @@ export default function App() {
         </div>
       </div>
 
-      <div className="tavila-mini-cats-bar" aria-label={isArabic ? 'الأقسام المصغرة' : 'Mini categories'}>
-        {activeCategories.slice(0, 8).map((cat) => (
+      <div className="tavila-mini-cats-bar" aria-label={isArabic ? 'كل الأقسام المصغرة' : 'All mini categories'}>
+        {activeCategories.map((cat) => (
           <button
             key={cat.name}
             type="button"
@@ -2596,7 +2612,7 @@ export default function App() {
       </div>
 
       {showOwnerRoleConfirmation && isAuthorizedOwner && (
-        <section className="tavila-workspace-box" style={{ borderColor: '#f59e0b', background: '#fffdf7' }}>
+        <section className="tavila-workspace-box" style={{ background: '#f6fbf7' }}>
           <div className="tavila-section-head">
             <div>
               <h2>
@@ -2826,7 +2842,7 @@ export default function App() {
                   </button>
                 </div>
 
-                <div style={{ display: 'grid', gap: 6, marginTop: 10, paddingTop: 8, borderTop: '1px solid #f1e5dc' }}>
+                <div style={{ display: 'grid', gap: 6, marginTop: 10, paddingTop: 8, borderTop: '1px solid #e2ede5' }}>
                   <input
                     type="text"
                     className="tavila-input"
@@ -3443,7 +3459,7 @@ export default function App() {
             />
             <div>
               <h2>
-                <Sparkles size={13} style={{ verticalAlign: 'middle', color: '#f97316' }} />{' '}
+                <Sparkles size={13} style={{ verticalAlign: 'middle', color: '#15803d' }} />{' '}
                 TAVILA
               </h2>
               <p>{isArabic ? 'كل احتياجاتك في مكان واحد' : 'Everything in one place'}</p>
@@ -3510,7 +3526,7 @@ export default function App() {
         <section className="tavila-nearby-compact" aria-label={isArabic ? 'متجر قريب منك' : 'Nearby stores'}>
           <div className="tavila-nearby-compact-head">
             <strong>
-              <MapPin size={12} style={{ verticalAlign: 'middle', color: '#f97316' }} />{' '}
+              <MapPin size={12} style={{ verticalAlign: 'middle', color: '#15803d' }} />{' '}
               {isArabic ? 'متجر قريب منك' : 'Nearby stores'}
             </strong>
             <button type="button" className="tavila-view-all" onClick={handleRefreshNearbyStores}>
@@ -3596,7 +3612,7 @@ export default function App() {
               type="button"
               className="tavila-primary"
               style={{
-                background: selectedSubcategory ? '#fff7ed' : '#14532d',
+                background: selectedSubcategory ? '#f0fdf4' : '#14532d',
                 color: selectedSubcategory ? '#14532d' : '#fff',
                 whiteSpace: 'nowrap'
               }}
@@ -3610,7 +3626,7 @@ export default function App() {
                 key={subcategory}
                 className="tavila-primary"
                 style={{
-                  background: selectedSubcategory === subcategory ? '#14532d' : '#fff7ed',
+                  background: selectedSubcategory === subcategory ? '#14532d' : '#f0fdf4',
                   color: selectedSubcategory === subcategory ? '#fff' : '#14532d',
                   whiteSpace: 'nowrap'
                 }}
@@ -3911,7 +3927,7 @@ export default function App() {
                       type="button"
                       onClick={() => removeFromCart(item.id)}
                       aria-label={isArabic ? 'حذف' : 'Remove'}
-                      style={{ border: 0, color: '#dc2626', background: 'transparent' }}
+                      style={{ border: 0, color: '#14532d', background: 'transparent' }}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -3933,9 +3949,9 @@ export default function App() {
               {cartWarning && (
                 <p
                   style={{
-                    color: '#b91c1c',
-                    background: '#fef2f2',
-                    border: '1px solid #fecaca',
+                    color: '#14532d',
+                    background: '#f0fdf4',
+                    border: '1px solid #bbf7d0',
                     padding: 10,
                     borderRadius: 10,
                     fontSize: 12,
@@ -3949,8 +3965,8 @@ export default function App() {
               {pendingPriceCount > 0 && (
                 <p
                   style={{
-                    color: '#9a3412',
-                    background: '#fff0e5',
+                    color: '#14532d',
+                    background: '#f0fdf4',
                     padding: 11,
                     borderRadius: 10,
                     fontSize: 12,
@@ -3995,25 +4011,70 @@ export default function App() {
         </div>
       </section>
 
-      <footer className="tavila-footer">
+      <footer className="tavila-footer" id="tavila-bottom-brand">
         <strong style={{ color: '#14532d', fontSize: 16 }}>تافيلا | TAVILA</strong>
-        <div style={{ margin: '10px auto', maxWidth: 220 }}>
-          <img
-            src={LOGO_IMAGE}
-            alt="تافيلا"
-            loading="lazy"
-            style={{
-              width: '100%',
-              maxHeight: 140,
-              objectFit: 'contain',
-              borderRadius: 12
-            }}
-          />
+        <div className="tavila-footer-showcase">
+          <button
+            type="button"
+            className="tavila-footer-img-btn"
+            onClick={goToHome}
+            title={isArabic ? 'الانتقال إلى الصفحة الرئيسية لـ Tavila' : 'Go to Tavila Home'}
+          >
+            <img
+              src={TAVILA_LOGO_BAG}
+              alt="Tavila"
+              loading="lazy"
+              onError={(e) => {
+                e.currentTarget.src = LOGO_IMAGE;
+              }}
+              style={{
+                width: 130,
+                height: 110,
+                objectFit: 'contain',
+                borderRadius: 10,
+                display: 'block'
+              }}
+            />
+          </button>
+
+          <button
+            type="button"
+            className="tavila-footer-img-btn"
+            onClick={goToProducts}
+            title={isArabic ? 'تصفح كل منتجات Tavila' : 'Browse all Tavila products'}
+          >
+            <img
+              src={TAVILA_LOGO_BANNER}
+              alt="تافيلا - كل احتياجاتك في مكان واحد"
+              loading="lazy"
+              onError={(e) => {
+                e.currentTarget.src = LOGO_IMAGE;
+              }}
+              style={{
+                width: 175,
+                height: 110,
+                objectFit: 'contain',
+                borderRadius: 10,
+                display: 'block'
+              }}
+            />
+          </button>
         </div>
-        <p style={{ color: '#14532d', fontWeight: 800, fontSize: 12.5, margin: '6px 0' }}>
-          {isArabic ? 'كل ما تحتاجه في مكان واحد' : 'Everything you need in one place'}
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginTop: 8 }}>
+          <button type="button" className="tavila-role-chip active" onClick={goToHome}>
+            {isArabic ? 'تفعيل Tavila • الرئيسية' : 'Activate Tavila • Home'}
+          </button>
+          <button type="button" className="tavila-role-chip" onClick={goToProducts}>
+            {isArabic ? 'كل المنتجات' : 'All Products'}
+          </button>
+          <button type="button" className="tavila-role-chip" onClick={() => setShowCart(true)}>
+            {isArabic ? `فتح السلة (${cartCount})` : `Open Cart (${cartCount})`}
+          </button>
+        </div>
+        <p style={{ color: '#14532d', fontWeight: 800, fontSize: 12.5, margin: '8px 0 4px' }}>
+          {isArabic ? 'كل احتياجاتك في مكان واحد' : 'Everything you need in one place'}
         </p>
-        <p>© TAVILA</p>
+        <p style={{ margin: 0 }}>© TAVILA</p>
       </footer>
 
       {showSearchIcon && (
@@ -4124,7 +4185,7 @@ export default function App() {
                 {customerConfirmedWelcome ? (
                   <div className="tavila-welcome-card">
                     <img
-                      src={LOGO_IMAGE}
+                      src={TAVILA_LOGO_BAG}
                       alt="TAVILA"
                       loading="lazy"
                       style={{
@@ -4322,7 +4383,7 @@ export default function App() {
                     </form>
 
                     <div className="tavila-panel-row" style={{ marginTop: 10 }}>
-                      <Store size={17} color="#f97316" />
+                      <Store size={17} color="#15803d" />
                       <button
                         type="button"
                         onClick={() => {

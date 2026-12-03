@@ -2,30 +2,31 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
 /**
- * TAVILA HYPERMARKET V2 - UNIFIED SINGLE-FILE APPLICATION
- * General Manager: هشام أحمد رأفت محمد حلمي عبد العزيز الفيومي
- * Brand Identity: Green (#16a34a) & Orange (#ea580c) + Arabic RTL/LTR i18n
+ * TAVILA HYPERMARKET V2 - MAIN APPLICATION (src/App.tsx)
+ * General Manager (Sole): هشام أحمد رأفت محمد حلمي عبد العزيز الفيومي
+ * Identity: Green (#16a34a) & Orange (#ea580c) | RTL/LTR i18n
  */
 
-// ==========================================
-// 1. SUPABASE CLIENT & CONFIGURATION
-// ==========================================
 const SUPABASE_URL =
   import.meta.env?.VITE_SUPABASE_URL || 'https://your-project.supabase.co';
 const SUPABASE_ANON_KEY =
   import.meta.env?.VITE_SUPABASE_ANON_KEY || 'your-anon-key';
 
-const supabase =
+export const supabase =
   SUPABASE_URL.startsWith('http') &&
   !SUPABASE_URL.includes('your-project.supabase.co') &&
   SUPABASE_ANON_KEY !== 'your-anon-key'
     ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     : null;
 
-// ==========================================
-// 2. TYPES & INTERFACES
-// ==========================================
-export type UserRole = 'general_manager' | 'admin' | 'customer' | 'merchant' | 'courier' | 'delivery_company';
+export type UserRole =
+  | 'general_manager'
+  | 'admin'
+  | 'customer'
+  | 'merchant'
+  | 'courier'
+  | 'delivery_company';
+
 export type Lang = 'ar' | 'en';
 
 export interface SubscriberUser {
@@ -69,7 +70,7 @@ export interface AdSlot {
   titleEn: string;
   subtitleAr: string;
   imageUrl: string;
-  placement: 'top_banner' | 'mid_strip' | 'category_featured';
+  placement: 'top_banner' | 'mid_strip';
   active: boolean;
 }
 
@@ -86,10 +87,7 @@ export interface CartEntry {
   qty: number;
 }
 
-// ==========================================
-// 3. CYBERSECURITY & SANITIZATION ENGINE
-// ==========================================
-const SecurityGuard = {
+export const SecurityGuard = {
   sanitizeInput(raw: string): string {
     return raw
       .replace(/&/g, '&amp;')
@@ -135,16 +133,13 @@ const SecurityGuard = {
     try {
       sessionStorage.setItem(storageKey, JSON.stringify(valid));
     } catch {
-      // ignore storage quota errors
+      // ignore storage errors
     }
     return { allowed: true, remaining: maxAttempts - valid.length };
   },
 };
 
-// ==========================================
-// 4. INITIAL DATA (GM, CATEGORIES, PRODUCTS, ADS)
-// ==========================================
-const GM_IDENTITY: SubscriberUser = {
+export const GM_IDENTITY: SubscriberUser = {
   id: 'GM-001-TAVILA',
   fullName: 'هشام أحمد رأفت محمد حلمي عبد العزيز الفيومي',
   phone: '+201096549960',
@@ -328,11 +323,7 @@ const ROLE_LABELS: Record<UserRole, { ar: string; en: string }> = {
   delivery_company: { ar: 'شركة التوصيل', en: 'Delivery Company' },
 };
 
-// ==========================================
-// 5. MAIN TAVILA APPLICATION COMPONENT
-// ==========================================
-export default function TavilaHypermarketApp() {
-  // One-time welcome splash per browser session (1000252655 identity)
+export default function App() {
   const [showSplash, setShowSplash] = useState<boolean>(() => {
     try {
       return !sessionStorage.getItem('tavila_welcome_seen_v2');
@@ -346,12 +337,9 @@ export default function TavilaHypermarketApp() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [deliveryZone, setDeliveryZone] = useState<string>('حي الضواحي - بورسعيد');
 
-  // Subscribers & Active User Session
   const [subscribers, setSubscribers] = useState<SubscriberUser[]>(INITIAL_SUBSCRIBERS);
-  // Active logged-in user (can be GM, customer, merchant, courier, delivery_company, or null)
   const [currentUser, setCurrentUser] = useState<SubscriberUser | null>(GM_IDENTITY);
 
-  // Admin Access Code (Free instant generator + editable via Gmail approval)
   const [adminAccessCode, setAdminAccessCode] = useState<string>('TAV-GM-2026');
   const [pendingGmailApprovalCode, setPendingGmailApprovalCode] = useState<string>('');
   const [gmailApprovalInput, setGmailApprovalInput] = useState<string>('');
@@ -359,16 +347,12 @@ export default function TavilaHypermarketApp() {
   const [isAdminUnlocked, setIsAdminUnlocked] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<'shop' | 'admin' | 'activation' | 'cart'>('shop');
 
-  // Free Activation Code Generator State
   const [targetPhone, setTargetPhone] = useState<string>('+201096549960');
   const [targetEmail, setTargetEmail] = useState<string>('hesham.rafat.tavila@gmail.com');
   const [generatedCode, setGeneratedCode] = useState<string>(() => SecurityGuard.generateActivationCode());
   const [codeStatusMsg, setCodeStatusMsg] = useState<string>('');
 
-  // Cart & Financial Approval State (Strictly tied to GM approval)
-  const [cart, setCart] = useState<CartEntry[]>([
-    { product: PRODUCTS[1], qty: 1 },
-  ]);
+  const [cart, setCart] = useState<CartEntry[]>([{ product: PRODUCTS[1], qty: 1 }]);
   const [financialLedger, setFinancialLedger] = useState<
     Array<{ id: string; title: string; amount: number; approvedByGM: boolean; date: string }>
   >([
@@ -376,7 +360,6 @@ export default function TavilaHypermarketApp() {
     { id: 'FIN-02', title: 'دفعة تشغيل شركة الدلتا السريعة', amount: 6800, approvedByGM: false, date: '2026-12-03' },
   ]);
 
-  // Ads & Security Alerts State
   const [ads, setAds] = useState<AdSlot[]>(INITIAL_ADS);
   const [newAdTitleAr, setNewAdTitleAr] = useState<string>('');
   const [newAdSubtitleAr, setNewAdSubtitleAr] = useState<string>('');
@@ -391,7 +374,8 @@ export default function TavilaHypermarketApp() {
       id: 'SEC-1',
       timestamp: new Date().toLocaleTimeString('ar-EG'),
       level: 'info',
-      message: 'تم تفعيل الهوية الحصرية للمدير العام (هشام أحمد رأفت محمد حلمي عبد العزيز الفيومي) وقفل التعديل/الشطب على غيره.',
+      message:
+        'تم تفعيل الهوية الحصرية للمدير العام (هشام أحمد رأفت محمد حلمي عبد العزيز الفيومي) وقفل التعديل/الشطب على غيره.',
       ipOrSource: 'GM-SESSION-GUARD',
     },
   ]);
@@ -411,7 +395,6 @@ export default function TavilaHypermarketApp() {
     ]);
   };
 
-  // Sync optional Supabase snapshot if configured
   useEffect(() => {
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = lang;
@@ -438,7 +421,6 @@ export default function TavilaHypermarketApp() {
     setShowSplash(false);
   };
 
-  // Free Instant Activation Code Generator + WhatsApp/SMS/Call/Mail dispatch
   const handleGenerateFreeCode = () => {
     const rate = SecurityGuard.checkRateLimit('gen_code', 15, 60000);
     if (!rate.allowed) {
@@ -461,9 +443,7 @@ export default function TavilaHypermarketApp() {
   const whatsappUrl = useMemo(() => {
     const waPhone = cleanPhoneForWhatsApp(targetPhone);
     const text = encodeURIComponent(
-      `مرحباً بك في تافيلا (TAVILA) 🍊🌿
-كود التفعيل المجاني الخاص بك هو: ${generatedCode}
-يرجى إدخاله لتفعيل حسابك.`
+      `مرحباً بك في تافيلا (TAVILA) 🍊🌿\nكود التفعيل المجاني الخاص بك هو: ${generatedCode}\nيرجى إدخاله لتفعيل حسابك.`
     );
     return `https://wa.me/${waPhone}?text=${text}`;
   }, [targetPhone, generatedCode]);
@@ -479,7 +459,6 @@ export default function TavilaHypermarketApp() {
     return `mailto:${targetEmail}?subject=${subject}&body=${body}`;
   }, [targetEmail, generatedCode]);
 
-  // Admin Login & Gmail-Approved Admin Code Change
   const handleAdminLogin = (e: React.FormEvent) => {
     e.preventDefault();
     const rate = SecurityGuard.checkRateLimit('admin_login', 5, 60000);
@@ -516,11 +495,9 @@ export default function TavilaHypermarketApp() {
     setAdminAccessCode(sanitizedCode);
     setPendingGmailApprovalCode('');
     setGmailApprovalInput('');
-    logSecurityAlert('info', `تم اعتماد وتحديث كود دخول الإدارة بنجاح عبر موافقة بريد Gmail.`);
+    logSecurityAlert('info', 'تم اعتماد وتحديث كود دخول الإدارة بنجاح عبر موافقة بريد Gmail.');
   };
 
-  // Promote / Change Role of Any Subscriber (Customer -> Admin / Merchant / Courier / Delivery Company)
-  // Strictly locked to General Manager only
   const handleRoleChange = (userId: string, nextRole: UserRole) => {
     if (!isGM) {
       logSecurityAlert('critical', 'محاولة غير مصرح بها لترقية أو تعديل صلاحيات مشترك من خارج المدير العام.');
@@ -535,9 +512,7 @@ export default function TavilaHypermarketApp() {
       return;
     }
 
-    setSubscribers((prev) =>
-      prev.map((u) => (u.id === userId ? { ...u, role: nextRole } : u))
-    );
+    setSubscribers((prev) => prev.map((u) => (u.id === userId ? { ...u, role: nextRole } : u)));
     if (currentUser?.id === userId) {
       setCurrentUser((prev) => (prev ? { ...prev, role: nextRole } : prev));
     }
@@ -547,7 +522,6 @@ export default function TavilaHypermarketApp() {
     );
   };
 
-  // Delete / Modify Subscriber — strictly locked to GM only
   const handleDeleteSubscriber = (userId: string) => {
     if (!isGM) {
       logSecurityAlert('critical', 'محاولة شطب مشترك بواسطة مستخدم غير مخول.');
@@ -561,7 +535,6 @@ export default function TavilaHypermarketApp() {
     logSecurityAlert('warning', `تم شطب المشترك (${userId}) بمعرفة المدير العام فقط.`);
   };
 
-  // Financial approval — strictly tied to GM approval
   const handleApproveFinancial = (finId: string) => {
     if (!isGM) {
       logSecurityAlert('critical', 'محاولة اعتماد معاملة مالية بدون موافقة المدير العام.');
@@ -573,7 +546,6 @@ export default function TavilaHypermarketApp() {
     logSecurityAlert('info', `تم اعتماد المعاملة المالية (${finId}) رسمياً بموافقة المدير العام.`);
   };
 
-  // Add Ad Slot from Admin Page
   const handleAddAdSlot = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isGM && currentUser?.role !== 'admin') return;
@@ -593,7 +565,6 @@ export default function TavilaHypermarketApp() {
     logSecurityAlert('info', `تمت إضافة مساحة إعلانية جديدة: ${created.titleAr}`);
   };
 
-  // Logout for ANY subscriber (customer, merchant, courier, delivery_company, admin, GM)
   const handleLogout = () => {
     const prevName = currentUser?.fullName || 'مستخدم';
     setCurrentUser(null);
@@ -601,7 +572,6 @@ export default function TavilaHypermarketApp() {
     logSecurityAlert('info', `تم تسجيل خروج (${prevName}) بنجاح.`);
   };
 
-  // Cart Operations
   const addToCart = (product: ProductItem) => {
     setCart((prev) => {
       const existing = prev.find((c) => c.product.id === product.id);
@@ -618,7 +588,6 @@ export default function TavilaHypermarketApp() {
     [cart]
   );
 
-  // Filtered Products
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return PRODUCTS.filter((p) => {
@@ -632,12 +601,8 @@ export default function TavilaHypermarketApp() {
     });
   }, [activeCategory, searchQuery]);
 
-  // "منتجات تهمك" (Localized Arabic section — never left untranslated)
   const productsForYou = useMemo(() => PRODUCTS.slice(0, 4), []);
 
-  // ==========================================
-  // ONE-TIME TAVILA SPLASH SCREEN (1000252655 IDENTITY)
-  // ==========================================
   if (showSplash) {
     return (
       <div
@@ -669,12 +634,8 @@ export default function TavilaHypermarketApp() {
 
   return (
     <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-orange-50/40 text-slate-900 pb-24">
-      {/* ==========================================
-          TOP HEADER BAR (TAVILA GREEN & ORANGE)
-         ========================================== */}
       <header className="sticky top-0 z-40 bg-gradient-to-r from-green-700 via-green-600 to-orange-500 text-white shadow-md">
         <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          {/* Brand + Delivery Zone + GM Badge */}
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-green-700 font-black text-xl shadow">
@@ -700,13 +661,11 @@ export default function TavilaHypermarketApp() {
               </div>
             </div>
 
-            {/* Sole General Manager Identity & Status */}
             <div className="text-[11px] bg-black/20 rounded-lg px-2.5 py-1 text-amber-100 font-semibold">
               المدير العام الحصري: {GM_IDENTITY.fullName} • {GM_IDENTITY.phone} • {GM_IDENTITY.email}
             </div>
           </div>
 
-          {/* Right Controls: Language, Admin Access, Free Code, Logout */}
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -744,10 +703,6 @@ export default function TavilaHypermarketApp() {
           </div>
         </div>
 
-        {/* ==========================================
-            MINI CATEGORY STRIP DIRECTLY BELOW TAVILA
-            (Talabat-style compact bar right below brand)
-           ========================================== */}
         <nav
           aria-label="شريط الأقسام المصغر"
           className="bg-orange-50 text-slate-800 border-t border-orange-200 px-3 py-2 overflow-x-auto"
@@ -772,7 +727,7 @@ export default function TavilaHypermarketApp() {
                   <span>{cat.icon}</span>
                   <span>{lang === 'ar' ? cat.nameAr : cat.nameEn}</span>
                   {cat.badge && (
-                    <span className="rounded-full bg-orange-500 text-white text-[10px] px-1.5 py-0.2">
+                    <span className="rounded-full bg-orange-500 text-white text-[10px] px-1.5 py-0.5">
                       {cat.badge}
                     </span>
                   )}
@@ -783,11 +738,7 @@ export default function TavilaHypermarketApp() {
         </nav>
       </header>
 
-      {/* ==========================================
-          MAIN CONTENT CONTAINER
-         ========================================== */}
       <main className="max-w-6xl mx-auto px-4 pt-5 space-y-6">
-        {/* Active Subscriber Status Strip */}
         <section className="rounded-2xl bg-white border border-green-200 p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs">
           {currentUser ? (
             <>
@@ -821,12 +772,8 @@ export default function TavilaHypermarketApp() {
           )}
         </section>
 
-        {/* ==========================================
-            TAB 1: STOREFRONT (TALABAT & AMAZON STYLE)
-           ========================================== */}
         {activeTab === 'shop' && (
           <>
-            {/* Search Box */}
             <div className="bg-white rounded-2xl p-3 shadow-sm border border-orange-200/70 flex items-center gap-2">
               <span className="text-lg">🔍</span>
               <input
@@ -842,7 +789,6 @@ export default function TavilaHypermarketApp() {
               />
             </div>
 
-            {/* Top Promotional Banner (Centered Text, Red Box Removed) */}
             {ads
               .filter((a) => a.active && a.placement === 'top_banner')
               .map((banner) => (
@@ -862,7 +808,6 @@ export default function TavilaHypermarketApp() {
                 </div>
               ))}
 
-            {/* Geometric Side-by-Side Categories Grid (Talabat & Amazon inspired) */}
             <section className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-base font-black text-slate-900">
@@ -898,7 +843,6 @@ export default function TavilaHypermarketApp() {
               </div>
             </section>
 
-            {/* Localized Arabic Section: "منتجات تهمك" (Always properly translated in Arabic) */}
             <section className="bg-white rounded-3xl p-4 shadow-sm border border-green-100">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-base font-black text-green-800">منتجات تهمك</h3>
@@ -959,7 +903,6 @@ export default function TavilaHypermarketApp() {
               </div>
             </section>
 
-            {/* Mid Ad Strip */}
             {ads
               .filter((a) => a.active && a.placement === 'mid_strip')
               .map((ad) => (
@@ -987,7 +930,6 @@ export default function TavilaHypermarketApp() {
                 </div>
               ))}
 
-            {/* All Filtered Products */}
             <section className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
               <h3 className="text-base font-black text-slate-900 mb-3">
                 {lang === 'ar' ? 'جميع المنتجات المتاحة' : 'All Available Products'} ({filteredProducts.length})
@@ -1031,9 +973,6 @@ export default function TavilaHypermarketApp() {
           </>
         )}
 
-        {/* ==========================================
-            TAB 2: FREE ACTIVATION CODE CENTER
-           ========================================== */}
         {activeTab === 'activation' && (
           <section className="rounded-3xl bg-white border border-green-200 p-6 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1077,15 +1016,12 @@ export default function TavilaHypermarketApp() {
               </div>
             </div>
 
-            {/* Generated Code Box */}
             <div className="rounded-2xl bg-orange-50 border-2 border-dashed border-orange-400 p-5 text-center space-y-3">
               <div className="text-xs font-bold text-orange-700">كود التفعيل الجاهز الآن:</div>
               <div className="text-3xl font-black tracking-widest text-green-800 font-mono">
                 {generatedCode}
               </div>
-              {codeStatusMsg && (
-                <div className="text-xs font-bold text-green-700">{codeStatusMsg}</div>
-              )}
+              {codeStatusMsg && <div className="text-xs font-bold text-green-700">{codeStatusMsg}</div>}
 
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
                 <button
@@ -1130,16 +1066,9 @@ export default function TavilaHypermarketApp() {
                 </a>
               </div>
             </div>
-
-            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600 leading-relaxed">
-              <strong>ملاحظة تقنية:</strong> الأزرار الفورية تفتح الواتساب (`wa.me`) أو الرسائل (`sms:`) أو الاتصال (`tel:`) أو البريد (`mailto:`) بالكود المولّد مباشرة، بينما الإرسال الآلي الصامت في الخلفية دون تدخل يدوي يتم عبر ربط Supabase Edge Functions مع WhatsApp Cloud API أو مزود SMS.
-            </div>
           </section>
         )}
 
-        {/* ==========================================
-            TAB 3: ADMIN PAGE, ROLE PROMOTIONS, GMAIL CODE & SECURITY
-           ========================================== */}
         {activeTab === 'admin' && (
           <section className="space-y-6">
             {!isAdminUnlocked ? (
@@ -1153,8 +1082,8 @@ export default function TavilaHypermarketApp() {
                 </p>
                 <input
                   type="password"
-                  value={adminAccessCodeInput}
-                  onChange={(e) => setAdminAccessCodeInput(e.target.value)}
+                  value={adminCodeInput}
+                  onChange={(e) => setAdminCodeInput(e.target.value)}
                   placeholder="أدخل كود الدخول الإداري"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
@@ -1167,7 +1096,6 @@ export default function TavilaHypermarketApp() {
               </form>
             ) : (
               <>
-                {/* General Manager Profile & Lock Notice */}
                 <div className="rounded-3xl bg-gradient-to-r from-green-800 to-slate-900 text-white p-6 shadow-md">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -1187,7 +1115,6 @@ export default function TavilaHypermarketApp() {
                   </div>
                 </div>
 
-                {/* Admin Access Code + Gmail Approval Change */}
                 <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm space-y-3">
                   <h3 className="text-base font-black text-slate-900">
                     كود دخول الإدارة وتحديثه عبر موافقة بريد Gmail
@@ -1199,4 +1126,79 @@ export default function TavilaHypermarketApp() {
                     <button
                       type="button"
                       onClick={handleRequestGmailCodeChange}
-                 
+                      className="rounded-xl bg-orange-500 hover:bg-orange-600 text-white px-3.5 py-2 font-extrabold cursor-pointer"
+                    >
+                      إرسال رمز موافقة إلى Gmail ({GM_IDENTITY.email})
+                    </button>
+                    {pendingGmailApprovalCode && (
+                      <span className="rounded-lg bg-amber-100 text-amber-900 px-3 py-1.5 font-mono font-bold">
+                        رمز بريد Gmail المرسل: {pendingGmailApprovalCode}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                    <input
+                      type="text"
+                      value={gmailApprovalInput}
+                      onChange={(e) => setGmailApprovalInput(e.target.value)}
+                      placeholder="أدخل رمز الموافقة من بريد Gmail"
+                      className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    />
+                    <input
+                      type="text"
+                      id="newAdminCodeField"
+                      placeholder="أدخل كود الدخول الإداري الجديد"
+                      className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const el = document.getElementById('newAdminCodeField') as HTMLInputElement | null;
+                        if (el) handleConfirmGmailCodeChange(el.value);
+                      }}
+                      className="rounded-xl bg-green-600 hover:bg-green-700 text-white px-3 py-2 text-xs font-extrabold cursor-pointer"
+                    >
+                      اعتماد الكود الجديد بعد موافقة Gmail
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm space-y-3">
+                  <h3 className="text-base font-black text-slate-900">
+                    إدارة المشتركين وترقية العملاء (إلى مدير / تاجر / مندوب / شركة التوصيل)
+                  </h3>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs border-collapse">
+                      <thead>
+                        <tr className="bg-slate-100 text-slate-800">
+                          <th className="p-2.5 text-start">الاسم</th>
+                          <th className="p-2.5 text-start">التواصل</th>
+                          <th className="p-2.5 text-start">الصفة الحالية</th>
+                          <th className="p-2.5 text-start">ترقية / تغيير الدور</th>
+                          <th className="p-2.5 text-start">إجراء الشطب</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {subscribers.map((sub) => (
+                          <tr key={sub.id} className="border-t border-slate-200">
+                            <td className="p-2.5 font-bold">{sub.fullName}</td>
+                            <td className="p-2.5 text-slate-600">
+                              <div>{sub.phone}</div>
+                              <div>{sub.email}</div>
+                            </td>
+                            <td className="p-2.5">
+                              <span className="rounded-md bg-green-100 text-green-800 px-2 py-0.5 font-bold">
+                                {ROLE_LABELS[sub.role].ar}
+                              </span>
+                            </td>
+                            <td className="p-2.5">
+                              <select
+                                aria-label={`ترقية ${sub.fullName}`}
+                                disabled={!isGM || sub.id === GM_IDENTITY.id}
+                                value={sub.role}
+                                onChange={(e) => handleRoleChange(sub.id, e.target.value as UserRole)}
+                                className="rounded-lg border border-slate-300 px-2 py-1 text-xs bg-white disabled:opacity-50"
+                              >
+                                <option value="customer">عميل</option>
+                                <o

@@ -43,18 +43,20 @@ import CustomerLocation from './CustomerLocation';
 import Checkout from './Checkout';
 import { translate, translateCategory, formatMoney } from './translations';
 import MobileCameraUploader from './MobileCameraUploader';
-import CallCenterDashboard, {
+import {
+  hasConfiguredSupabase,
+  normalizeInternationalPhone,
+  supabase
+} from './lib/supabase';
+
+  import CallCenterDashboard, {
   CallCenterActivityLogRecord,
   CallCenterComplaintRecord,
   CallCenterComplaintStatus,
   CallCenterPartnerRecord,
   CallCenterPermissions
 } from './CallCenterDashboard';
-import {
-  hasConfiguredSupabase,
-  normalizeInternationalPhone,
-  supabase
-} from './supabase';
+
 
 type Language = 'ar' | 'en';
 

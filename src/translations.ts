@@ -1,4 +1,3 @@
-
 export type Language = 'ar' | 'en';
 
 export const translations = {
@@ -90,7 +89,65 @@ export const translations = {
     locationSavedSessionOnly: 'تم تحديد الموقع لهذه الجلسة، لكن تعذر حفظه على الجهاز.',
     english: 'English',
     arabic: 'العربية',
-    pound: 'جنيه'
+    pound: 'جنيه',
+
+    // إضافات عدسة الموبايل ورفع المستندات
+    mobileCameraLens: 'عدسة الموبايل (تصوير مباشر)',
+    captureDocumentPhoto: 'التقاط صورة المستند',
+    retakePhoto: 'إعادة التصوير',
+    confirmAndUploadPhoto: 'اعتماد الصورة ورفعها',
+    cameraPreviewTitle: 'معاينة الصورة الملتقطة',
+    cameraPermissionDenied: 'تم رفض صلاحية الوصول للكاميرا. يرجى السماح للكاميرا من إعدادات المتصفح أو استخدام رفع الملفات.',
+    cameraNotSupported: 'هذا الجهاز أو المتصفح لا يدعم فتح الكاميرا مباشرة. استخدم زر رفع الملفات التقليدي.',
+    cameraUploading: 'جارٍ حفظ الصورة في التخزين...',
+    cameraUploadSuccess: 'تم اعتماد وحفظ الصورة بنجاح.',
+    fileUploadedReady: 'تم إرفاق الملف بنجاح',
+
+    // إضافات شريك الكول سنتر ولوحة الكول سنتر
+    callCenterPartner: 'شريك الكول سنتر – Call Center Partner',
+    callCenterDashboardTitle: 'لوحة تحكم الكول سنتر – Call Center Dashboard',
+    callCenterDashboardSubtitle: 'استقبال الطلبات، متابعة شكاوى العملاء، التواصل المباشر، وإسناد الطلبات للتاجر والمندوب',
+    callCenterLoginTitle: 'تسجيل دخول شريك الكول سنتر',
+    callCenterPendingNotice: 'طلب انضمامك كشريك كول سنتر قيد المراجعة. لا يُسمح باستخدام وظائف الكول سنتر قبل موافقة الإدارة.',
+    callCenterSuspendedNotice: 'تم إيقاف حساب الكول سنتر مؤقتاً من قبل الإدارة.',
+    callCenterActiveStatus: 'نشط',
+    callCenterSuspendedStatus: 'موقوف',
+    callCenterPendingStatus: 'انتظار المراجعة',
+    ccTabOrders: 'استقبال الطلبات',
+    ccTabComplaints: 'شكاوى العملاء',
+    ccTabAssignMerchant: 'إسناد للتاجر',
+    ccTabAssignCourier: 'إسناد للمندوب',
+    ccTabLogs: 'سجل المتابعة',
+    ccTabProfile: 'الملف الشخصي',
+    ccNewComplaint: 'تسجيل شكوى جديدة',
+    ccComplaintType: 'نوع الشكوى',
+    ccComplaintOrder: 'رقم الطلب المرتبط',
+    ccComplaintDetails: 'تفاصيل الشكوى',
+    ccComplaintNotes: 'ملاحظات المتابعة',
+    ccSaveComplaint: 'حفظ الشكوى',
+    complaintStatusNew: 'جديدة',
+    complaintStatusInProgress: 'قيد المتابعة',
+    complaintStatusContacted: 'تم التواصل',
+    complaintStatusResolved: 'تم الحل',
+    complaintStatusClosed: 'مغلقة',
+    ccCallPhone: 'اتصال هاتفي',
+    ccWhatsApp: 'واتساب',
+    ccSendMessage: 'إرسال رسالة',
+    ccContactResult: 'نتيجة التواصل',
+    ccRecordAction: 'تسجيل الإجراء في السجل',
+
+    // إضافات إدارة الواجهة الرئيسية وخدمة العملاء وواتساب
+    homepageManagementTitle: 'إدارة الواجهة الرئيسية – Homepage Management',
+    contactSettingsTitle: 'إعدادات التواصل وخدمة العملاء',
+    customerServicePhoneLabel: 'رقم خدمة العملاء',
+    whatsappNumberLabel: 'رقم واتساب TAVILA',
+    whatsappMessageLabel: 'رسالة الترحيب التلقائية في واتساب',
+    saveContactSettings: 'حفظ إعدادات التواصل',
+    invalidPhoneFormat: 'يرجى إدخال رقم هاتف دولي أو مصري صحيح قبل الحفظ.',
+    whatsappButtonLabel: 'واتساب TAVILA',
+    whatsappSubLabel: 'تواصل فوري',
+    whatsappDefaultGreeting: 'مرحباً، أتواصل مع خدمة عملاء TAVILA وأحتاج إلى المساعدة.',
+    nearbyStoresLabel: 'المتاجر القريبة'
   },
   en: {
     welcome: 'Welcome to TAVILA',
@@ -180,7 +237,65 @@ export const translations = {
     locationSavedSessionOnly: 'Your location was set for this session, but could not be saved on this device.',
     english: 'English',
     arabic: 'العربية',
-    pound: 'EGP'
+    pound: 'EGP',
+
+    // Mobile Camera Lens & Document Upload
+    mobileCameraLens: 'Mobile Camera Lens (Capture)',
+    captureDocumentPhoto: 'Capture Document Photo',
+    retakePhoto: 'Retake Photo',
+    confirmAndUploadPhoto: 'Confirm & Upload Photo',
+    cameraPreviewTitle: 'Captured Photo Preview',
+    cameraPermissionDenied: 'Camera permission was denied. Please enable camera access in browser settings or use standard file upload.',
+    cameraNotSupported: 'This device or browser does not support direct camera capture. Please use the standard file upload button.',
+    cameraUploading: 'Saving photo to storage...',
+    cameraUploadSuccess: 'Photo confirmed and saved successfully.',
+    fileUploadedReady: 'File attached successfully',
+
+    // Call Center Partner & Dashboard
+    callCenterPartner: 'Call Center Partner',
+    callCenterDashboardTitle: 'Call Center Dashboard',
+    callCenterDashboardSubtitle: 'Receive orders, manage customer complaints, direct communication & assign merchants/couriers',
+    callCenterLoginTitle: 'Call Center Partner Login',
+    callCenterPendingNotice: 'Your Call Center Partner application is awaiting review. Call Center features are locked until Management approval.',
+    callCenterSuspendedNotice: 'Your Call Center account has been suspended by Management.',
+    callCenterActiveStatus: 'Active',
+    callCenterSuspendedStatus: 'Suspended',
+    callCenterPendingStatus: 'Pending Review',
+    ccTabOrders: 'Incoming Orders',
+    ccTabComplaints: 'Customer Complaints',
+    ccTabAssignMerchant: 'Assign Merchant',
+    ccTabAssignCourier: 'Assign Courier',
+    ccTabLogs: 'Activity Log',
+    ccTabProfile: 'Profile',
+    ccNewComplaint: 'Register New Complaint',
+    ccComplaintType: 'Complaint Type',
+    ccComplaintOrder: 'Related Order ID',
+    ccComplaintDetails: 'Complaint Details',
+    ccComplaintNotes: 'Follow-up Notes',
+    ccSaveComplaint: 'Save Complaint',
+    complaintStatusNew: 'New',
+    complaintStatusInProgress: 'In Progress',
+    complaintStatusContacted: 'Contacted',
+    complaintStatusResolved: 'Resolved',
+    complaintStatusClosed: 'Closed',
+    ccCallPhone: 'Phone Call',
+    ccWhatsApp: 'WhatsApp',
+    ccSendMessage: 'Send Message',
+    ccContactResult: 'Contact Result',
+    ccRecordAction: 'Log Action',
+
+    // Homepage Management, Customer Service & WhatsApp
+    homepageManagementTitle: 'Homepage Management',
+    contactSettingsTitle: 'Contact & Customer Service Settings',
+    customerServicePhoneLabel: 'Customer Service Phone',
+    whatsappNumberLabel: 'TAVILA WhatsApp Number',
+    whatsappMessageLabel: 'Default WhatsApp Greeting Message',
+    saveContactSettings: 'Save Contact Settings',
+    invalidPhoneFormat: 'Please enter a valid international or Egyptian phone number before saving.',
+    whatsappButtonLabel: 'TAVILA WhatsApp',
+    whatsappSubLabel: 'Instant Chat',
+    whatsappDefaultGreeting: 'Hello, I am contacting TAVILA Customer Service and need assistance.',
+    nearbyStoresLabel: 'Nearby Stores'
   }
 } as const;
 
@@ -200,10 +315,6 @@ export function formatTranslation(
   );
 }
 
-/**
- * أسماء الأقسام المعروضة للمستخدم.
- * المفاتيح هي الأسماء الأصلية في الكتالوج؛ لا نغيّر بيانات المنتجات.
- */
 export const categoryTranslations: Record<string, { ar: string; en: string }> = {
   'الخضروات والفاكهة': { ar: 'الخضروات والفاكهة', en: 'Fruit & Vegetables' },
   'اللحوم والدواجن': { ar: 'اللحوم والدواجن', en: 'Meat & Poultry' },

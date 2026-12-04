@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
 
@@ -23,8 +22,8 @@ type GlobalProductSearchProps = {
   compact?: boolean;
 };
 
-const normalize = (value: string) =>
-  value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
+const normalize = (value?: string | null) =>
+  (value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
 
 export default function GlobalProductSearch({
   products,
@@ -62,16 +61,15 @@ export default function GlobalProductSearch({
 
     return products
       .map(product => {
-        const name = normalize(product.name || '');
-const searchableText = normalize([
-  product.name || '',
-  product.category || '',
-  product.subcategory || '',
-  product.description || '',
-  product.brand || '',
-  product.packSize || ''
-].join(' '));
-
+        const name = normalize(product.name);
+        const searchableText = normalize([
+          product.name,
+          product.category,
+          product.subcategory,
+          product.description,
+          product.brand,
+          product.packSize
+        ].join(' '));
 
         const score = words.reduce((total, word) => {
           if (name.startsWith(word)) return total + 5;

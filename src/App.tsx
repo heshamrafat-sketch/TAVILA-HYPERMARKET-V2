@@ -27,7 +27,12 @@ import {
   Handshake,
   ZoomIn,
   ZoomOut,
-  Sparkles
+  Sparkles,
+  Tag,
+  Megaphone,
+  Image as ImageIcon,
+  Layers,
+  TrendingUp
 } from 'lucide-react';
 
 import GlobalProductSearch from './GlobalProductSearch';
@@ -51,6 +56,30 @@ type StoreProduct = {
   variant: string;
   packSize: string;
   availability: 'available' | 'out_of_stock' | 'coming_soon' | 'price_pending';
+};
+
+type StorefrontCampaignType = 'ad' | 'poster' | 'special_offer' | 'okazion';
+
+type StorefrontCampaign = {
+  id: string;
+  type: StorefrontCampaignType;
+  title: string;
+  subtitle: string;
+  badgeText: string;
+  discountLabel?: string;
+  imageUrl: string;
+  targetCategory: string;
+  active: boolean;
+  priority: number;
+};
+
+type ShowcaseValueItem = {
+  id: string;
+  labelAr: string;
+  labelEn: string;
+  valueText: string;
+  sectionKey: 'banner' | 'partner_cta' | 'main_cats' | 'featured_products' | 'interesting_cats' | 'opening_soon';
+  visible: boolean;
 };
 
 type BottomPanel = 'account' | 'payment' | 'partner' | null;
@@ -206,20 +235,59 @@ const FRONT_PRIORITY_ORDER = [
   'الملابس الرجالي'
 ];
 
-// الأقسام التي تظهر في آخر القائمة الأفقية العليا تُعرض في صفين أفقيين تحت اسم "تصنيفات تهمك"
-const INTERESTING_TWO_ROW_ORDER = [
-  'العناية الشخصية',
-  'إلكترونيات',
-  'المكياج',
-  'إكسسوارات',
-  'شنط المدارس والسفر',
-  'الشنط الحريمي',
-  'الأحذية',
-  'ملابس الأطفال',
-  'اللانجيري',
-  'الملابس الحريمي',
-  'الملابس الرجالي'
-];
+// مؤشر مبيعات السوق للسلع غير الغذائية (الأعلى مبيعاً أولاً في "تصنيفات تهمك")
+const MARKET_BEST_SELLER_SCORE: Record<string, number> = {
+  'إلكترونيات': 990,
+  'العناية الشخصية': 945,
+  'الملابس الرجالي': 910,
+  'الملابس الحريمي': 895,
+  'الأحذية': 860,
+  'ملابس الأطفال': 835,
+  'المكياج': 810,
+  'الشنط الحريمي': 785,
+  'إكسسوارات': 760,
+  'شنط المدارس والسفر': 735,
+  'اللانجيري': 710,
+  'المنظفات والمنزل': 690
+};
+
+const isFoodOrBeverageCategory = (catName: string): boolean => {
+  const normalized = catName.trim();
+  const foodKeywords = [
+    'الماركت',
+    'الأغذية',
+    'الغذاء',
+    'طعام',
+    'شراب',
+    'مشروب',
+    'عصير',
+    'مياه',
+    'غازية',
+    'ألبان',
+    'جبن',
+    'حلويات',
+    'آيس كريم',
+    'مجمدات',
+    'مخبوزات',
+    'معجنات',
+    'لحوم',
+    'دواجن',
+    'أسماك',
+    'بحرية',
+    'بقالة',
+    'حبوب',
+    'خضروات',
+    'فاكهة',
+    'تسالي',
+    'مقرمشات',
+    'شيبس',
+    'مطاعم',
+    'كافيهات',
+    'بيتزا',
+    'فطائر'
+  ];
+  return foodKeywords.some((kw) => normalized.includes(kw));
+};
 
 const isIsisItem = (...parts: Array<string | null | undefined>): boolean => {
   const combined = parts.filter(Boolean).join(' ').toLowerCase();
@@ -427,6 +495,84 @@ const initialMerchantDrafts: MerchantProductDraft[] = [
   }
 ];
 
+const initialCampaigns: StorefrontCampaign[] = [
+  {
+    id: 'CMP-1',
+    type: 'special_offer',
+    title: 'عرض خاص على سلة الماركت اليومية',
+    subtitle: 'توصيل سريع مباشرة إلى باب منزلك بأفضل جودة',
+    badgeText: 'عرض خاص',
+    discountLabel: 'وفر حتى 15%',
+    imageUrl: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
+    targetCategory: 'الماركت',
+    active: true,
+    priority: 1
+  },
+  {
+    id: 'CMP-2',
+    type: 'okazion',
+    title: 'أوكازيون الأزياء والإلكترونيات الموسمية',
+    subtitle: 'تخفيضات قوية على مختارات مختارة من السوق',
+    badgeText: 'أوكازيون',
+    discountLabel: 'خصم حتى 30%',
+    imageUrl: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85',
+    targetCategory: 'الملابس الحريمي',
+    active: true,
+    priority: 2
+  }
+];
+
+const initialShowcaseValues: ShowcaseValueItem[] = [
+  {
+    id: 'SV-1',
+    labelAr: 'بنر الهوية والشعار الرئيسي',
+    labelEn: 'Main Brand Banner',
+    valueText: 'قيمة 1 • الصدارة',
+    sectionKey: 'banner',
+    visible: true
+  },
+  {
+    id: 'SV-2',
+    labelAr: 'إعلان انضمام الشركاء',
+    labelEn: 'Partner Join Banner',
+    valueText: 'قيمة 2 • الشراكة',
+    sectionKey: 'partner_cta',
+    visible: true
+  },
+  {
+    id: 'SV-3',
+    labelAr: 'شبكة الأقسام الرئيسية',
+    labelEn: 'Main Categories Grid',
+    valueText: 'قيمة 3 • الأقسام',
+    sectionKey: 'main_cats',
+    visible: true
+  },
+  {
+    id: 'SV-4',
+    labelAr: 'شريط المنتجات المميزة',
+    labelEn: 'Featured Products Strip',
+    valueText: 'قيمة 4 • المنتجات',
+    sectionKey: 'featured_products',
+    visible: true
+  },
+  {
+    id: 'SV-5',
+    labelAr: 'تصنيفات تهمك (الأعلى مبيعاً)',
+    labelEn: 'Categories You May Like',
+    valueText: 'قيمة 5 • الأعلى مبيعاً',
+    sectionKey: 'interesting_cats',
+    visible: true
+  },
+  {
+    id: 'SV-6',
+    labelAr: 'بطاقة ترقبوا الافتتاح',
+    labelEn: 'Opening Soon Card',
+    valueText: 'قيمة 6 • الافتتاح',
+    sectionKey: 'opening_soon',
+    visible: true
+  }
+];
+
 const newRequestedCategories = [
   {
     name: 'الأغذية',
@@ -528,7 +674,7 @@ const newRequestedCategories = [
       },
       {
         name: 'شنط سفر',
-        products: ['حقيبة سفر بعجل متينة', 'شنطة سفر هاند باج خفيفة']
+        products: ['حقيبة سفر بعجل متينة', 'حقيبة سفر هاند باج خفيفة']
       }
     ]
   },
@@ -636,58 +782,6 @@ const requestedSectionProducts: StoreProduct[] = [
     brand: 'تافيلا ماركت',
     variant: 'باقة يومية متكاملة',
     packSize: '5 أصناف',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-dairy-1',
-    name: 'تشكيلة الألبان والجبن الطازجة',
-    description: 'حليب طازج + جبن أبيض ورومي • ضمن الماركت',
-    price: 95,
-    category: 'الماركت',
-    subcategory: 'الألبان والجبن',
-    image: 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=700&q=85',
-    brand: 'ألبان الماركت',
-    variant: 'ألبان وجبن',
-    packSize: 'عبوة عائلية',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-sweets-1',
-    name: 'حلويات وآيس كريم الماركت',
-    description: 'حلويات شرقية وغربية وآيس كريم • ضمن الماركت',
-    price: 75,
-    category: 'الماركت',
-    subcategory: 'الحلويات والآيس كريم',
-    image: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=85',
-    brand: 'حلويات الماركت',
-    variant: 'حلويات وآيس كريم',
-    packSize: 'تشكيلة مختارة',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-top-2',
-    name: 'بط مجمد كامل ~2.2 كجم',
-    description: 'مجمدات عالية الجودة للولائم',
-    price: 340,
-    category: 'الماركت',
-    subcategory: 'المجمدات',
-    image: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=700&q=85',
-    brand: 'مجمدات تافيلا',
-    variant: 'بط كامل مجمد',
-    packSize: '2.2 كجم',
-    availability: 'available'
-  },
-  {
-    id: 'mkt-top-3',
-    name: 'برجر لحم بقري مجمد 10 قطع',
-    description: 'برجر متبل جاهز للتحمير السريع',
-    price: 135,
-    category: 'الماركت',
-    subcategory: 'المجمدات',
-    image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=700&q=85',
-    brand: 'مجمدات تافيلا',
-    variant: 'برجر لحم',
-    packSize: '600 جم',
     availability: 'available'
   },
   {
@@ -883,6 +977,9 @@ const readFileAsDataUrl = (file: File): Promise<string> =>
     reader.readAsDataURL(file);
   });
 
+type CatalogSubcategoryDef = { name: string; products: string[] };
+type CatalogCategoryDef = { name: string; subcategories: CatalogSubcategoryDef[] };
+
 const filteredCatalogBase = catalog.filter(
   (cat) => !isIsisItem(cat.name) && !cat.subcategories.some((s) => isIsisItem(s.name))
 );
@@ -901,53 +998,54 @@ const rawCombinedCategories = [
   ...extraEgyptCategories
 ];
 
-type CatalogSubcategoryDef = { name: string; products: string[] };
-type CatalogCategoryDef = { name: string; subcategories: CatalogSubcategoryDef[] };
+const buildInitialCatalogMap = (): Map<string, CatalogCategoryDef> => {
+  const map = new Map<string, CatalogCategoryDef>();
 
-const mergedCatalogMap = new Map<string, CatalogCategoryDef>();
+  const ensureCat = (catName: string): CatalogCategoryDef => {
+    const targetName = normalizeMergedCategory(catName);
+    if (!map.has(targetName)) {
+      map.set(targetName, { name: targetName, subcategories: [] });
+    }
+    return map.get(targetName)!;
+  };
 
-const ensureCategoryInMap = (catName: string): CatalogCategoryDef => {
-  const targetName = normalizeMergedCategory(catName);
-  if (!mergedCatalogMap.has(targetName)) {
-    mergedCatalogMap.set(targetName, { name: targetName, subcategories: [] });
-  }
-  return mergedCatalogMap.get(targetName)!;
-};
+  ensureCat('الماركت');
 
-ensureCategoryInMap('الماركت');
+  for (const rawCat of rawCombinedCategories) {
+    const targetCat = ensureCat(rawCat.name);
+    const wasMergedIntoMarket =
+      targetCat.name === 'الماركت' && rawCat.name.trim() !== 'الماركت';
 
-for (const rawCat of rawCombinedCategories) {
-  const targetCat = ensureCategoryInMap(rawCat.name);
-  const wasMergedIntoMarket =
-    targetCat.name === 'الماركت' && rawCat.name.trim() !== 'الماركت';
-
-  for (const sub of rawCat.subcategories) {
-    const subLabel = wasMergedIntoMarket
-      ? `${rawCat.name} - ${sub.name}`
-      : sub.name;
-    const existingSub = targetCat.subcategories.find(
-      (s) => normalizeText(s.name) === normalizeText(subLabel)
-    );
-    if (existingSub) {
-      for (const prodName of sub.products) {
-        if (
-          !existingSub.products.some(
-            (p) => normalizeText(p) === normalizeText(prodName)
-          )
-        ) {
-          existingSub.products.push(prodName);
+    for (const sub of rawCat.subcategories) {
+      const subLabel = wasMergedIntoMarket
+        ? `${rawCat.name} - ${sub.name}`
+        : sub.name;
+      const existingSub = targetCat.subcategories.find(
+        (s) => normalizeText(s.name) === normalizeText(subLabel)
+      );
+      if (existingSub) {
+        for (const prodName of sub.products) {
+          if (
+            !existingSub.products.some(
+              (p) => normalizeText(p) === normalizeText(prodName)
+            )
+          ) {
+            existingSub.products.push(prodName);
+          }
         }
+      } else {
+        targetCat.subcategories.push({
+          name: subLabel,
+          products: Array.from(new Set(sub.products))
+        });
       }
-    } else {
-      targetCat.subcategories.push({
-        name: subLabel,
-        products: Array.from(new Set(sub.products))
-      });
     }
   }
-}
 
-const mergedCatalog: CatalogCategoryDef[] = Array.from(mergedCatalogMap.values());
+  return map;
+};
+
+const initialMergedCatalog: CatalogCategoryDef[] = Array.from(buildInitialCatalogMap().values());
 
 const detailedProducts: StoreProduct[] = catalogProducts
   .filter(
@@ -1015,7 +1113,7 @@ const uniqueInitialProducts: StoreProduct[] = [
     return true;
   });
 
-const additionalCatalogProducts: StoreProduct[] = mergedCatalog.flatMap((category, categoryIndex) =>
+const additionalCatalogProducts: StoreProduct[] = initialMergedCatalog.flatMap((category, categoryIndex) =>
   category.subcategories.flatMap((subcategory, subcategoryIndex) =>
     subcategory.products
       .filter((productName) => !isIsisItem(productName, category.name, subcategory.name))
@@ -1071,7 +1169,6 @@ function ProductCardDetails({
   onDetails: (item: StoreProduct) => void;
 }) {
   const isAr = language === 'ar';
-  // عرض أفقي واضح ومختصر تحت الصورة (مع تفاصيل كاملة عند الضغط على التفاصيل)
   const briefSpecs = [item.brand, item.packSize].filter(Boolean).join(' • ');
 
   return (
@@ -1135,9 +1232,37 @@ export default function App() {
     return 100;
   });
 
-  const [renamedCategories] = useState<Record<string, string>>({});
-  const [removedCategories] = useState<string[]>([]);
-  const [customCategoryImages] = useState<Record<string, string>>({});
+  // تحكم المدير العام الكامل في الأقسام والأقسام الفرعية والمنتجات والترتيب والعروض
+  const [renamedCategories, setRenamedCategories] = useState<Record<string, string>>({});
+  const [removedCategories, setRemovedCategories] = useState<string[]>([]);
+  const [customCategoryImages, setCustomCategoryImages] = useState<Record<string, string>>({});
+  const [customCategoryOrder, setCustomCategoryOrder] = useState<string[]>([]);
+  const [displayLayoutMode, setDisplayLayoutMode] = useState<'priority' | 'best_selling' | 'alphabetical'>('priority');
+  const [extraSubcategoriesByCat, setExtraSubcategoriesByCat] = useState<Record<string, string[]>>({});
+  const [customCatalogProducts, setCustomCatalogProducts] = useState<StoreProduct[]>([]);
+  const [categorySalesBoost, setCategorySalesBoost] = useState<Record<string, number>>({});
+
+  const [showcaseValues, setShowcaseValues] = useState<ShowcaseValueItem[]>(initialShowcaseValues);
+  const [campaigns, setCampaigns] = useState<StorefrontCampaign[]>(initialCampaigns);
+
+  // حقول نموذج إنشاء قسم / قسم فرعي / منتج للواجهة من المدير العام
+  const [gmNewCatName, setGmNewCatName] = useState('');
+  const [gmNewCatSalesScore, setGmNewCatSalesScore] = useState('750');
+  const [gmNewCatImage, setGmNewCatImage] = useState('');
+  const [gmSubParentCat, setGmSubParentCat] = useState('إلكترونيات');
+  const [gmNewSubName, setGmNewSubName] = useState('');
+  const [gmRenameTargetCat, setGmRenameTargetCat] = useState('إلكترونيات');
+  const [gmRenameNewLabel, setGmRenameNewLabel] = useState('');
+
+  // حقول إضافة إعلان / بوستر / عرض خاص / أوكازيون
+  const [cmpType, setCmpType] = useState<StorefrontCampaignType>('special_offer');
+  const [cmpTitle, setCmpTitle] = useState('');
+  const [cmpSubtitle, setCmpSubtitle] = useState('');
+  const [cmpBadgeText, setCmpBadgeText] = useState('');
+  const [cmpDiscountLabel, setCmpDiscountLabel] = useState('');
+  const [cmpTargetCategory, setCmpTargetCategory] = useState('الماركت');
+  const [cmpImageUrl, setCmpImageUrl] = useState('');
+
   const [removedProductIds] = useState<string[]>([]);
   const [productOverrides] = useState<
     Record<
@@ -1243,8 +1368,16 @@ export default function App() {
   const [adminGoogleCodeInput, setAdminGoogleCodeInput] = useState('');
   const [superAdminUnlocked, setSuperAdminUnlocked] = useState(false);
   const [superAdminTab, setSuperAdminTab] = useState<
-    'subscribers' | 'orders' | 'delivered' | 'returned' | 'accounts' | 'ledger' | 'pnl' | 'products_manager'
-  >('subscribers');
+    | 'storefront_studio'
+    | 'subscribers'
+    | 'orders'
+    | 'delivered'
+    | 'returned'
+    | 'accounts'
+    | 'ledger'
+    | 'pnl'
+    | 'products_manager'
+  >('storefront_studio');
 
   const [activeRoleWorkspace, setActiveRoleWorkspace] = useState<ActiveWorkspaceRole>(null);
 
@@ -1362,7 +1495,6 @@ export default function App() {
   const [cartWarning, setCartWarning] = useState('');
 
   const [search, setSearch] = useState('');
-  // تصفير السلة عند بدء الجلسة وإزالة أي رقم عالق سابق مثل 5
   const [cart, setCart] = useState<Record<string, number>>(() => {
     safeStorageRemove('tavila-cart');
     return {};
@@ -1397,44 +1529,87 @@ export default function App() {
   const isArabic = language === 'ar';
   const direction = isArabic ? 'rtl' : 'ltr';
 
-  const activeCategories = useMemo(() => {
-    const list = mergedCatalog.filter(
+  const getCategoryMarketScore = (catName: string): number => {
+    const normalized = normalizeMergedCategory(catName);
+    const baseScore = MARKET_BEST_SELLER_SCORE[normalized] ?? 500;
+    const boost = categorySalesBoost[normalized] ?? 0;
+    return baseScore + boost;
+  };
+
+  const activeCategories = useMemo<CatalogCategoryDef[]>(() => {
+    const baseList = initialMergedCatalog.filter(
       (cat) =>
         !removedCategories.includes(cat.name) &&
         !isIsisItem(cat.name) &&
         !MERGED_MARKET_SOURCE_CATEGORIES.has(cat.name)
     );
 
+    const enrichedList: CatalogCategoryDef[] = baseList.map((cat) => {
+      const extraSubs = extraSubcategoriesByCat[cat.name] || [];
+      const existingNames = new Set(cat.subcategories.map((s) => normalizeText(s.name)));
+      const mergedSubs = [...cat.subcategories];
+      for (const extraSubName of extraSubs) {
+        if (!existingNames.has(normalizeText(extraSubName))) {
+          mergedSubs.push({ name: extraSubName, products: [] });
+          existingNames.add(normalizeText(extraSubName));
+        }
+      }
+      return {
+        ...cat,
+        subcategories: mergedSubs
+      };
+    });
+
+    if (displayLayoutMode === 'best_selling') {
+      return [...enrichedList].sort(
+        (a, b) => getCategoryMarketScore(b.name) - getCategoryMarketScore(a.name)
+      );
+    }
+
+    if (displayLayoutMode === 'alphabetical') {
+      return [...enrichedList].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    }
+
+    if (customCategoryOrder.length > 0) {
+      const orderRank = new Map<string, number>(
+        customCategoryOrder.map((name, idx) => [name, idx])
+      );
+      return [...enrichedList].sort((a, b) => {
+        const rankA = orderRank.has(a.name) ? orderRank.get(a.name)! : 999;
+        const rankB = orderRank.has(b.name) ? orderRank.get(b.name)! : 999;
+        if (rankA !== rankB) return rankA - rankB;
+        return 0;
+      });
+    }
+
     const priorityRank = new Map<string, number>(
       FRONT_PRIORITY_ORDER.map((name, idx) => [name, idx])
     );
 
-    return [...list].sort((a, b) => {
+    return [...enrichedList].sort((a, b) => {
       const rankA = priorityRank.has(a.name) ? priorityRank.get(a.name)! : 500;
       const rankB = priorityRank.has(b.name) ? priorityRank.get(b.name)! : 500;
       if (rankA !== rankB) return rankA - rankB;
       return 0;
     });
-  }, [removedCategories]);
+  }, [
+    removedCategories,
+    extraSubcategoriesByCat,
+    displayLayoutMode,
+    customCategoryOrder,
+    categorySalesBoost
+  ]);
 
-  // باقي الأقسام التي تظهر في آخر القائمة الأفقية العليا تُعرض هنا في صفين أفقيين
-  const interestingTwoRowCategories = useMemo(() => {
-    const mapByName = new Map<string, CatalogCategoryDef>();
-    for (const cat of activeCategories) {
-      mapByName.set(cat.name, cat);
-    }
-    for (const reqName of INTERESTING_TWO_ROW_ORDER) {
-      if (!mapByName.has(reqName) && !removedCategories.includes(reqName)) {
-        mapByName.set(reqName, {
-          name: reqName,
-          subcategories: []
-        });
-      }
-    }
-    return INTERESTING_TWO_ROW_ORDER.map((name) => mapByName.get(name)).filter(
-      (c): c is CatalogCategoryDef => Boolean(c)
+  // "تصنيفات تهمك": كل الأقسام ما عدا الطعام والشراب، ومرتبة بناءً على السلعة الأعلى مبيعاً في السوق
+  const interestingMarketBestSellerCategories = useMemo<CatalogCategoryDef[]>(() => {
+    const nonFoodCategories = activeCategories.filter(
+      (cat) => !isFoodOrBeverageCategory(cat.name)
     );
-  }, [activeCategories, removedCategories]);
+
+    return [...nonFoodCategories].sort(
+      (a, b) => getCategoryMarketScore(b.name) - getCategoryMarketScore(a.name)
+    );
+  }, [activeCategories, categorySalesBoost]);
 
   const getDisplayCategoryName = (rawName: string): string => {
     const normalized = normalizeMergedCategory(rawName);
@@ -1483,7 +1658,7 @@ export default function App() {
         };
       });
 
-    return [...approvedMerchantItems, ...baseProducts]
+    return [...customCatalogProducts, ...approvedMerchantItems, ...baseProducts]
       .filter(
         (item) =>
           !removedProductIds.includes(item.id) &&
@@ -1501,7 +1676,10 @@ export default function App() {
         const ov = productOverrides[item.id];
         const resolvedCat = normalizeMergedCategory(ov?.category ?? item.category);
         const safeImg = resolveSafeImage(
-          ov?.image ?? item.image ?? categoryImages[resolvedCat],
+          ov?.image ??
+            item.image ??
+            customCategoryImages[resolvedCat] ??
+            categoryImages[resolvedCat],
           LOGO_IMAGE
         );
         const resolvedPrice =
@@ -1530,7 +1708,14 @@ export default function App() {
           subcategory: ov.subcategory ?? item.subcategory
         };
       });
-  }, [merchantDrafts, removedCategories, removedProductIds, productOverrides]);
+  }, [
+    customCatalogProducts,
+    merchantDrafts,
+    removedCategories,
+    removedProductIds,
+    productOverrides,
+    customCategoryImages
+  ]);
 
   const isAuthorizedOwner = useMemo(() => {
     const subMatch = isOwnerIdentityMatch({
@@ -1692,6 +1877,174 @@ export default function App() {
     .reduce((sum, item) => sum + cart[item.id], 0);
 
   const isCartMinimumMet = knownTotal >= MIN_ORDER_TOTAL;
+
+  const isShowcaseSectionVisible = (key: ShowcaseValueItem['sectionKey']): boolean => {
+    const found = showcaseValues.find((sv) => sv.sectionKey === key);
+    return found ? found.visible : true;
+  };
+
+  const moveShowcaseValue = (index: number, directionStep: -1 | 1) => {
+    setShowcaseValues((prev) => {
+      const target = index + directionStep;
+      if (target < 0 || target >= prev.length) return prev;
+      const copy = [...prev];
+      const temp = copy[index];
+      copy[index] = copy[target];
+      copy[target] = temp;
+      return copy.map((item, idx) => ({
+        ...item,
+        valueText: `قيمة ${idx + 1}`
+      }));
+    });
+    recordAuditEntry('إعادة ترتيب قيم الواجهة بواسطة المدير العام');
+  };
+
+  const toggleShowcaseValueVisibility = (id: string) => {
+    setShowcaseValues((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, visible: !item.visible } : item))
+    );
+  };
+
+  const handleAddCampaign = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cmpTitle.trim()) return;
+    const defaultBadgeByType: Record<StorefrontCampaignType, string> = {
+      ad: 'إعلان',
+      poster: 'بوستر',
+      special_offer: 'عرض خاص',
+      okazion: 'أوكازيون'
+    };
+    const created: StorefrontCampaign = {
+      id: `CMP-${Date.now().toString().slice(-4)}`,
+      type: cmpType,
+      title: sanitizeInput(cmpTitle.trim()),
+      subtitle: sanitizeInput(cmpSubtitle.trim()) || BRAND_SLOGAN_AR,
+      badgeText: sanitizeInput(cmpBadgeText.trim()) || defaultBadgeByType[cmpType],
+      discountLabel: sanitizeInput(cmpDiscountLabel.trim()),
+      imageUrl: resolveSafeImage(cmpImageUrl || categoryImages[cmpTargetCategory], LOGO_IMAGE),
+      targetCategory: cmpTargetCategory,
+      active: true,
+      priority: campaigns.length + 1
+    };
+    setCampaigns((prev) => [created, ...prev]);
+    setCmpTitle('');
+    setCmpSubtitle('');
+    setCmpBadgeText('');
+    setCmpDiscountLabel('');
+    setCmpImageUrl('');
+    setPanelFeedback(
+      isArabic
+        ? `تمت إضافة (${created.badgeText}) إلى الواجهة بنجاح.`
+        : `${created.badgeText} added to storefront.`
+    );
+    recordAuditEntry(`إضافة ${created.badgeText}: ${created.title}`);
+  };
+
+  const moveCampaignOrder = (index: number, directionStep: -1 | 1) => {
+    setCampaigns((prev) => {
+      const target = index + directionStep;
+      if (target < 0 || target >= prev.length) return prev;
+      const copy = [...prev];
+      const temp = copy[index];
+      copy[index] = copy[target];
+      copy[target] = temp;
+      return copy.map((item, idx) => ({ ...item, priority: idx + 1 }));
+    });
+  };
+
+  const handleCreateCategoryByGM = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = sanitizeInput(gmNewCatName.trim());
+    if (!cleanName) return;
+
+    const exists = initialMergedCatalog.some(
+      (c) => normalizeText(c.name) === normalizeText(cleanName)
+    );
+    if (!exists) {
+      initialMergedCatalog.unshift({
+        name: cleanName,
+        subcategories: [{ name: 'عام', products: [] }]
+      });
+    }
+
+    setRemovedCategories((prev) => prev.filter((c) => c !== cleanName));
+    setCustomCategoryOrder((prev) => {
+      const current = prev.length > 0 ? prev : activeCategories.map((c) => c.name);
+      return [cleanName, ...current.filter((x) => x !== cleanName)];
+    });
+
+    if (gmNewCatImage.trim()) {
+      setCustomCategoryImages((prev) => ({
+        ...prev,
+        [cleanName]: resolveSafeImage(gmNewCatImage, LOGO_IMAGE)
+      }));
+    }
+
+    const scoreNum = Number(gmNewCatSalesScore) || 750;
+    setCategorySalesBoost((prev) => ({
+      ...prev,
+      [cleanName]: scoreNum - (MARKET_BEST_SELLER_SCORE[cleanName] ?? 500)
+    }));
+
+    setGmNewCatName('');
+    setGmNewCatImage('');
+    setPanelFeedback(
+      isArabic
+        ? `تم إنشاء القسم «${cleanName}» وتحديث ترتيبات العرض.`
+        : `Category "${cleanName}" created and display order updated.`
+    );
+    recordAuditEntry(`إنشاء قسم جديد في الواجهة: ${cleanName}`);
+  };
+
+  const handleAddSubcategoryByGM = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanSub = sanitizeInput(gmNewSubName.trim());
+    if (!cleanSub || !gmSubParentCat) return;
+    setExtraSubcategoriesByCat((prev) => {
+      const existing = prev[gmSubParentCat] || [];
+      if (existing.some((s) => normalizeText(s) === normalizeText(cleanSub))) return prev;
+      return {
+        ...prev,
+        [gmSubParentCat]: [...existing, cleanSub]
+      };
+    });
+    setGmNewSubName('');
+    setPanelFeedback(
+      isArabic
+        ? `تمت إضافة القسم الفرعي «${cleanSub}» داخل «${getDisplayCategoryName(gmSubParentCat)}».`
+        : `Subcategory "${cleanSub}" added under ${gmSubParentCat}.`
+    );
+    recordAuditEntry(`إضافة قسم فرعي ${cleanSub} إلى ${gmSubParentCat}`);
+  };
+
+  const handleRenameCategoryByGM = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanLabel = sanitizeInput(gmRenameNewLabel.trim());
+    if (!gmRenameTargetCat || !cleanLabel) return;
+    setRenamedCategories((prev) => ({
+      ...prev,
+      [gmRenameTargetCat]: cleanLabel
+    }));
+    setGmRenameNewLabel('');
+    setPanelFeedback(
+      isArabic ? 'تم تعديل اسم القسم بنجاح.' : 'Category name updated.'
+    );
+    recordAuditEntry(`تعديل اسم القسم ${gmRenameTargetCat} إلى ${cleanLabel}`);
+  };
+
+  const moveCategoryInOrder = (catName: string, directionStep: -1 | 1) => {
+    setDisplayLayoutMode('priority');
+    const currentOrder = activeCategories.map((c) => c.name);
+    const idx = currentOrder.indexOf(catName);
+    const targetIdx = idx + directionStep;
+    if (idx < 0 || targetIdx < 0 || targetIdx >= currentOrder.length) return;
+    const nextOrder = [...currentOrder];
+    const tmp = nextOrder[idx];
+    nextOrder[idx] = nextOrder[targetIdx];
+    nextOrder[targetIdx] = tmp;
+    setCustomCategoryOrder(nextOrder);
+    recordAuditEntry(`إعادة ترتيب القسم ${catName}`);
+  };
 
   const openPartnerSubscription = () => {
     setActiveRoleWorkspace(null);
@@ -2172,7 +2525,10 @@ export default function App() {
         category: normalizedCat,
         subcategory: newProdSubcategory,
         imageUrl: resolveSafeImage(newProdImage, LOGO_IMAGE),
-        approvalStatus: 'pending_approval',
+        approvalStatus:
+          activeRoleWorkspace === 'super_admin'
+            ? 'approved_by_management_and_admin'
+            : 'pending_approval',
         soldLog: {
           saleId: `SL-${Date.now().toString().slice(-4)}`,
           courierName: selectedCourierName,
@@ -2182,10 +2538,32 @@ export default function App() {
         }
       };
       setMerchantDrafts((prev) => [created, ...prev]);
+
+      if (activeRoleWorkspace === 'super_admin') {
+        const directProduct: StoreProduct = {
+          id: `gm-prod-${created.id}`,
+          name: created.name,
+          description: created.details,
+          price: numericPrice > 0 ? numericPrice : defaultMarketPriceByCategory[normalizedCat] ?? 45,
+          category: normalizedCat,
+          subcategory: created.subcategory || 'عام',
+          image: resolveSafeImage(created.imageUrl, categoryImages[normalizedCat] || LOGO_IMAGE),
+          brand: 'تافيلا',
+          variant: created.details,
+          packSize: created.weightOrVolume || 'متوفر',
+          availability: Number(created.stockCount) > 0 ? 'available' : 'out_of_stock'
+        };
+        setCustomCatalogProducts((prev) => [directProduct, ...prev]);
+      }
+
       setPanelFeedback(
-        isArabic
-          ? 'تم إرسال المنتج للنشر؛ لن يتم نشره للعميل إلا بعد موافقة الإدارة والمدير العام.'
-          : 'Product sent for publication; awaits Management & General Manager approval.'
+        activeRoleWorkspace === 'super_admin'
+          ? isArabic
+            ? 'تمت إضافة المنتج ونشره في الكتالوج مباشرة بواسطة المدير العام.'
+            : 'Product added and published directly by General Manager.'
+          : isArabic
+            ? 'تم إرسال المنتج للنشر؛ لن يتم نشره للعميل إلا بعد موافقة الإدارة والمدير العام.'
+            : 'Product sent for publication; awaits Management & General Manager approval.'
       );
     }
 
@@ -2263,7 +2641,7 @@ export default function App() {
                 const nextCat = normalizeMergedCategory(e.target.value);
                 setNewProdCategory(nextCat);
                 const firstSub =
-                  activeCategories.find((c) => c.name === nextCat)?.subcategories[0]?.name || '';
+                  activeCategories.find((c) => c.name === nextCat)?.subcategories[0]?.name || 'عام';
                 setNewProdSubcategory(firstSub);
               }}
             >
@@ -2278,11 +2656,15 @@ export default function App() {
               value={newProdSubcategory}
               onChange={(e) => setNewProdSubcategory(e.target.value)}
             >
-              {merchantSubcategories.map((sub) => (
-                <option key={sub} value={sub}>
-                  {sub}
-                </option>
-              ))}
+              {merchantSubcategories.length > 0 ? (
+                merchantSubcategories.map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
+                  </option>
+                ))
+              ) : (
+                <option value="عام">{isArabic ? 'عام' : 'General'}</option>
+              )}
             </select>
           </div>
 
@@ -2460,19 +2842,6 @@ export default function App() {
                 ? 'قيد المراجعة — لا يُنشر إلا بموافقة الإدارة والمدير'
                 : 'Pending approval'}
           </div>
-          <div style={{ marginTop: 3 }}>
-            {isArabic ? 'حركة البيع:' : 'Sale log:'} {draft.soldLog.saleId} |{' '}
-            {isArabic ? 'المندوب:' : 'Courier:'} {draft.soldLog.courierName} |{' '}
-            {draft.soldLog.dateTime} | {isArabic ? 'القيمة:' : 'Value:'} {draft.soldLog.value} |{' '}
-            {isArabic ? 'استلام السعر:' : 'Price received:'}{' '}
-            {draft.soldLog.priceReceived
-              ? isArabic
-                ? 'تم الاستلام'
-                : 'Received'
-              : isArabic
-                ? 'لم يتم الاستلام'
-                : 'Not received'}
-          </div>
           {draft.approvalStatus !== 'approved_by_management_and_admin' && (
             <button
               type="button"
@@ -2524,6 +2893,8 @@ export default function App() {
 
   const showStorefrontCatalogSection = !activeRoleWorkspace && !showOwnerRoleConfirmation;
 
+  const activeCampaigns = campaigns.filter((c) => c.active);
+
   return (
     <div
       className={`app tavila-app ${selectedCategory ? 'category-open' : ''}`}
@@ -2554,7 +2925,6 @@ export default function App() {
         .tavila-zoom-label { border:0; background:transparent; color:var(--tavila-green); font-size:10px; font-weight:900; padding:0 3px; cursor:pointer; }
         .tavila-exit-btn { margin-inline-start:auto; height:23px; padding:0 8px; gap:3px; border:1px solid #fed7aa; border-radius:8px; background:#fff; color:var(--tavila-green); display:inline-flex; align-items:center; font-size:9.5px; font-weight:800; cursor:pointer; }
         .tavila-exit-btn:hover { background:#fffaf5; border-color:var(--tavila-orange); color:var(--tavila-orange); }
-        .tavila-count { position:absolute; top:-4px; inset-inline-end:-4px; min-width:15px; height:15px; padding:0 3px; border-radius:20px; display:grid; place-items:center; background:var(--tavila-orange); color:#fff; font-size:9px; font-weight:900; }
         .tavila-location { padding:4px 3%; background:#fffaf5; display:flex; align-items:center; justify-content:space-between; gap:4px; flex-wrap:wrap; }
         .tavila-mini-cats-bar { padding:5px 3%; background:#fff; border-bottom:1px solid #fed7aa; display:flex; align-items:center; justify-content:center; gap:4px; }
         .tavila-mini-cats-scroll { display:flex; justify-content:flex-start; gap:5px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; flex:1; padding:1px 0; scrollbar-width:none; }
@@ -2567,6 +2937,11 @@ export default function App() {
         .tavila-attached-banner-card { margin:5px 3%; padding:8px; border-radius:11px; background:linear-gradient(125deg,#fff7ed,#fffaf5); border:1px solid var(--tavila-border); box-shadow:0 2px 8px #f9731612; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; }
         .tavila-attached-banner-card img { width:100%; max-width:calc(420px * var(--tavila-zoom)); max-height:calc(126px * var(--tavila-zoom)); object-fit:contain; border-radius:9px; background:#fff; padding:4px; }
         .tavila-banner-slogan-pill { display:inline-flex; align-items:center; gap:5px; padding:3px 12px; border-radius:999px; background:linear-gradient(90deg,#14532d,#ea580c); color:#fff; font-size:11px; font-weight:900; box-shadow:0 2px 6px #ea580c26; }
+        .tavila-campaigns-strip { margin:8px 3%; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:8px; }
+        .tavila-campaign-card { border:1.5px solid var(--tavila-border); border-radius:13px; background:#fff; padding:8px; display:flex; align-items:center; gap:9px; box-shadow:0 3px 10px #f9731614; text-align:start; }
+        .tavila-campaign-card img { width:68px; height:68px; border-radius:9px; object-fit:cover; flex-shrink:0; border:1px solid #fed7aa; }
+        .tavila-campaign-badge { display:inline-flex; align-items:center; gap:3px; padding:1px 8px; border-radius:999px; font-size:9px; font-weight:900; background:#fff7ed; color:#ea580c; border:1px solid #fed7aa; }
+        .tavila-campaign-discount { display:inline-block; margin-inline-start:5px; padding:1px 7px; border-radius:999px; font-size:9px; font-weight:900; background:#14532d; color:#fff; }
         .tavila-partner-ad-banner { margin:8px 3%; padding:10px 12px; border-radius:14px; background:linear-gradient(120deg,#14532d 0%,#166534 52%,#f97316 100%); color:#fff; border:1px solid #fed7aa; box-shadow:0 4px 14px #ea580c29; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:start; width:calc(100% - 6%); }
         .tavila-partner-ad-banner:hover { filter:brightness(1.03); }
         .tavila-partner-ad-badge { display:inline-flex; align-items:center; gap:4px; background:#fff7ed; color:#14532d; font-size:9.5px; font-weight:900; padding:2px 8px; border-radius:999px; }
@@ -2651,7 +3026,7 @@ export default function App() {
         .tavila-benefits p { color:#888; margin:2px 0; }
         .tavila-footer { text-align:center; padding:10px 8px; color:#888; font-size:10.5px; background:linear-gradient(90deg,#fff7ed 0%,#fffaf5 100%); border-top:1px solid #fed7aa; }
         @media(max-width:650px) { .tavila-live-clock { display:none; } .tavila-opening-soon-card { flex-direction:column; align-items:flex-start; } }
-        @media(min-width:700px) { .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-attached-banner-card,.tavila-workspace-box,.tavila-partner-ad-banner,.tavila-opening-soon-card { max-width:1040px; margin:7px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:10px auto; } }
+        @media(min-width:700px) { .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-attached-banner-card,.tavila-workspace-box,.tavila-partner-ad-banner,.tavila-opening-soon-card,.tavila-campaigns-strip { max-width:1040px; margin:7px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:10px auto; } }
       `}</style>
 
       {showSessionSplash && (
@@ -2861,7 +3236,7 @@ export default function App() {
         <CustomerLocation />
       </div>
 
-      {showStorefrontHomeBlocks && (
+      {showStorefrontHomeBlocks && isShowcaseSectionVisible('banner') && (
         <section
           className="tavila-attached-banner-card"
           aria-label={isArabic ? 'هوية تافيلا' : 'TAVILA Identity'}
@@ -2881,7 +3256,49 @@ export default function App() {
         </section>
       )}
 
-      {showStorefrontHomeBlocks && (
+      {showStorefrontHomeBlocks && activeCampaigns.length > 0 && (
+        <section
+          className="tavila-campaigns-strip"
+          aria-label={isArabic ? 'الإعلانات والبوسترات والعروض الخاصة والأوكازيون' : 'Ads, Posters, Special Offers & Okazion'}
+        >
+          {activeCampaigns.map((cmp) => (
+            <button
+              key={cmp.id}
+              type="button"
+              className="tavila-campaign-card"
+              onClick={() => openCategory(cmp.targetCategory || 'الماركت')}
+            >
+              <img
+                src={resolveSafeImage(cmp.imageUrl, LOGO_IMAGE)}
+                alt={cmp.title}
+                loading="lazy"
+                onError={(e) => {
+                  e.currentTarget.src = LOGO_IMAGE;
+                }}
+              />
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div>
+                  <span className="tavila-campaign-badge">
+                    <Tag size={10} />
+                    {cmp.badgeText}
+                  </span>
+                  {cmp.discountLabel && (
+                    <span className="tavila-campaign-discount">{cmp.discountLabel}</span>
+                  )}
+                </div>
+                <strong style={{ display: 'block', fontSize: 12, color: '#14532d', marginTop: 3 }}>
+                  {cmp.title}
+                </strong>
+                <span style={{ display: 'block', fontSize: 10, color: '#6b7280', marginTop: 1 }}>
+                  {cmp.subtitle}
+                </span>
+              </div>
+            </button>
+          ))}
+        </section>
+      )}
+
+      {showStorefrontHomeBlocks && isShowcaseSectionVisible('partner_cta') && (
         <button
           type="button"
           className="tavila-partner-ad-banner"
@@ -3009,7 +3426,9 @@ export default function App() {
                   : `General Manager Page — ${SUPER_ADMIN_OWNER_FIRST_NAME}`}
               </h2>
               <p>
-                {isArabic ? 'صفحة المدير العام الخاصة' : 'Private General Manager Page'}
+                {isArabic
+                  ? 'التحكم الكامل في الواجهة، الإعلانات، البوسترات، العروض، الأوكازيون، الأقسام والمنتجات والترتيب'
+                  : 'Full control over storefront layout, ads, posters, offers, okazion, categories, products & sorting'}
               </p>
             </div>
             <div style={{ display: 'flex', gap: 5 }}>
@@ -3050,17 +3469,25 @@ export default function App() {
               <div className="tavila-role-row">
                 <button
                   type="button"
+                  className={`tavila-role-chip ${superAdminTab === 'storefront_studio' ? 'active' : ''}`}
+                  onClick={() => setSuperAdminTab('storefront_studio')}
+                >
+                  <Layers size={11} style={{ verticalAlign: 'middle' }} />{' '}
+                  {isArabic ? 'الواجهة والعروض والأقسام والترتيب' : 'Storefront, Offers & Categories'}
+                </button>
+                <button
+                  type="button"
                   className={`tavila-role-chip ${superAdminTab === 'products_manager' ? 'active' : ''}`}
                   onClick={() => setSuperAdminTab('products_manager')}
                 >
-                  {isArabic ? 'إضافة وتعديل المنتجات والأقسام' : 'Add & Edit Products'}
+                  {isArabic ? 'إضافة وتعديل المنتجات' : 'Add & Edit Products'}
                 </button>
                 <button
                   type="button"
                   className={`tavila-role-chip ${superAdminTab === 'subscribers' ? 'active' : ''}`}
                   onClick={() => setSuperAdminTab('subscribers')}
                 >
-                  {isArabic ? 'المشتركون (تجار/عملاء/مناديب/شركات)' : 'Subscribers'}
+                  {isArabic ? 'المشتركون' : 'Subscribers'}
                 </button>
                 <button
                   type="button"
@@ -3088,23 +3515,387 @@ export default function App() {
                   className={`tavila-role-chip ${superAdminTab === 'accounts' ? 'active' : ''}`}
                   onClick={() => setSuperAdminTab('accounts')}
                 >
-                  {isArabic ? 'الحسابات والتقرير والرسم البياني' : 'Accounts & Chart'}
+                  {isArabic ? 'الحسابات والرسم البياني' : 'Accounts & Chart'}
                 </button>
                 <button
                   type="button"
                   className={`tavila-role-chip ${superAdminTab === 'ledger' ? 'active' : ''}`}
                   onClick={() => setSuperAdminTab('ledger')}
                 >
-                  {isArabic ? 'دفتر الأستاذ اليومي والعام' : 'Daily & General Ledger'}
+                  {isArabic ? 'دفتر الأستاذ' : 'Ledger'}
                 </button>
                 <button
                   type="button"
                   className={`tavila-role-chip ${superAdminTab === 'pnl' ? 'active' : ''}`}
                   onClick={() => setSuperAdminTab('pnl')}
                 >
-                  {isArabic ? 'الفترة والمكسب والخسارة' : 'Period P&L'}
+                  {isArabic ? 'المكسب والخسارة' : 'P&L'}
                 </button>
               </div>
+
+              {superAdminTab === 'storefront_studio' && (
+                <div style={{ display: 'grid', gap: 10, marginTop: 8 }}>
+                  {/* 1. ترتيب قيم الواجهة والتحكم في العرض */}
+                  <div className="tavila-order-card" style={{ background: '#fff' }}>
+                    <strong style={{ color: '#14532d', fontSize: 12.5 }}>
+                      {isArabic
+                        ? 'ترتيب قيم الواجهة والتحكم في إظهار/إخفاء عناصر العرض'
+                        : 'Arrange Storefront Values & Visibility'}
+                    </strong>
+                    <div style={{ display: 'grid', gap: 5, marginTop: 6 }}>
+                      {showcaseValues.map((sv, idx) => (
+                        <div
+                          key={sv.id}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 6,
+                            padding: '5px 8px',
+                            borderRadius: 8,
+                            background: '#fffaf5',
+                            border: '1px solid #fed7aa'
+                          }}
+                        >
+                          <span style={{ fontWeight: 800 }}>
+                            {sv.valueText} — {isArabic ? sv.labelAr : sv.labelEn}
+                          </span>
+                          <div style={{ display: 'flex', gap: 4 }}>
+                            <button
+                              type="button"
+                              className="tavila-role-chip"
+                              disabled={idx === 0}
+                              onClick={() => moveShowcaseValue(idx, -1)}
+                            >
+                              ↑
+                            </button>
+                            <button
+                              type="button"
+                              className="tavila-role-chip"
+                              disabled={idx === showcaseValues.length - 1}
+                              onClick={() => moveShowcaseValue(idx, 1)}
+                            >
+                              ↓
+                            </button>
+                            <button
+                              type="button"
+                              className={`tavila-role-chip ${sv.visible ? 'active' : ''}`}
+                              onClick={() => toggleShowcaseValueVisibility(sv.id)}
+                            >
+                              {sv.visible
+                                ? isArabic
+                                  ? 'ظاهر'
+                                  : 'Visible'
+                                : isArabic
+                                  ? 'مخفي'
+                                  : 'Hidden'}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 2. إضافة إعلان / بوستر / عرض خاص / أوكازيون */}
+                  <div className="tavila-order-card" style={{ background: '#fff' }}>
+                    <strong style={{ color: '#14532d', fontSize: 12.5 }}>
+                      <Megaphone size={13} style={{ verticalAlign: 'middle', color: '#ea580c' }} />{' '}
+                      {isArabic
+                        ? 'إضافة إعلان • بوستر • عرض خاص • أوكازيون للواجهة'
+                        : 'Add Ad • Poster • Special Offer • Okazion'}
+                    </strong>
+                    <form onSubmit={handleAddCampaign} style={{ display: 'grid', gap: 6, marginTop: 6 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                        <select
+                          className="tavila-input"
+                          value={cmpType}
+                          onChange={(e) => setCmpType(e.target.value as StorefrontCampaignType)}
+                        >
+                          <option value="ad">{isArabic ? 'إعلان' : 'Ad'}</option>
+                          <option value="poster">{isArabic ? 'بوستر' : 'Poster'}</option>
+                          <option value="special_offer">{isArabic ? 'عرض خاص' : 'Special Offer'}</option>
+                          <option value="okazion">{isArabic ? 'أوكازيون' : 'Okazion'}</option>
+                        </select>
+                        <select
+                          className="tavila-input"
+                          value={cmpTargetCategory}
+                          onChange={(e) => setCmpTargetCategory(e.target.value)}
+                        >
+                          {activeCategories.map((c) => (
+                            <option key={c.name} value={c.name}>
+                              {getDisplayCategoryName(c.name)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <input
+                        type="text"
+                        required
+                        className="tavila-input"
+                        value={cmpTitle}
+                        onChange={(e) => setCmpTitle(e.target.value)}
+                        placeholder={
+                          isArabic
+                            ? 'عنوان الإعلان أو البوستر أو العرض الخاص أو الأوكازيون'
+                            : 'Campaign / Offer / Okazion title'
+                        }
+                      />
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                        <input
+                          type="text"
+                          className="tavila-input"
+                          value={cmpBadgeText}
+                          onChange={(e) => setCmpBadgeText(e.target.value)}
+                          placeholder={isArabic ? 'شارة مخصصة (اختياري)' : 'Custom badge (optional)'}
+                        />
+                        <input
+                          type="text"
+                          className="tavila-input"
+                          value={cmpDiscountLabel}
+                          onChange={(e) => setCmpDiscountLabel(e.target.value)}
+                          placeholder={isArabic ? 'نسبة الخصم (مثال: خصم 25%)' : 'Discount (e.g. 25% OFF)'}
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        className="tavila-input"
+                        value={cmpSubtitle}
+                        onChange={(e) => setCmpSubtitle(e.target.value)}
+                        placeholder={isArabic ? 'وصف مختصر للعرض أو البوستر' : 'Short description'}
+                      />
+                      <label className="tavila-upload-box">
+                        <span>
+                          <ImageIcon size={12} style={{ verticalAlign: 'middle' }} />{' '}
+                          {isArabic ? 'صورة البوستر أو الإعلان' : 'Poster / Ad image'}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleImageUpload(e.target.files?.[0], setCmpImageUrl)}
+                        />
+                      </label>
+                      <button type="submit" className="tavila-primary">
+                        {isArabic ? 'نشر في الواجهة' : 'Publish to Storefront'}
+                      </button>
+                    </form>
+
+                    {campaigns.map((cmp, idx) => (
+                      <div className="tavila-order-card" key={cmp.id}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                          <div>
+                            <strong>[{cmp.badgeText}]</strong> {cmp.title}{' '}
+                            {cmp.discountLabel ? `(${cmp.discountLabel})` : ''}
+                          </div>
+                          <div style={{ display: 'flex', gap: 4 }}>
+                            <button
+                              type="button"
+                              className="tavila-role-chip"
+                              disabled={idx === 0}
+                              onClick={() => moveCampaignOrder(idx, -1)}
+                            >
+                              ↑
+                            </button>
+                            <button
+                              type="button"
+                              className="tavila-role-chip"
+                              disabled={idx === campaigns.length - 1}
+                              onClick={() => moveCampaignOrder(idx, 1)}
+                            >
+                              ↓
+                            </button>
+                            <button
+                              type="button"
+                              className={`tavila-role-chip ${cmp.active ? 'active' : ''}`}
+                              onClick={() =>
+                                setCampaigns((prev) =>
+                                  prev.map((x) => (x.id === cmp.id ? { ...x, active: !x.active } : x))
+                                )
+                              }
+                            >
+                              {cmp.active ? (isArabic ? 'نشط' : 'Active') : (isArabic ? 'متوقف' : 'Paused')}
+                            </button>
+                            <button
+                              type="button"
+                              className="tavila-role-chip"
+                              onClick={() =>
+                                setCampaigns((prev) => prev.filter((x) => x.id !== cmp.id))
+                              }
+                            >
+                              {isArabic ? 'حذف' : 'Delete'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* 3. إنشاء وتعديل الأقسام والأقسام الفرعية والتحكم الكامل في ترتيبات العرض */}
+                  <div className="tavila-order-card" style={{ background: '#fff' }}>
+                    <strong style={{ color: '#14532d', fontSize: 12.5 }}>
+                      {isArabic
+                        ? 'إضافة وتعديل الأقسام والأقسام الفرعية والتحكم الكامل في ترتيبات العرض'
+                        : 'Create & Edit Categories, Subcategories & Full Display Arrangements'}
+                    </strong>
+
+                    <div className="tavila-role-row" style={{ marginTop: 6 }}>
+                      <button
+                        type="button"
+                        className={`tavila-role-chip ${displayLayoutMode === 'priority' ? 'active' : ''}`}
+                        onClick={() => setDisplayLayoutMode('priority')}
+                      >
+                        {isArabic ? 'ترتيب الأولوية المخصص' : 'Custom Priority'}
+                      </button>
+                      <button
+                        type="button"
+                        className={`tavila-role-chip ${displayLayoutMode === 'best_selling' ? 'active' : ''}`}
+                        onClick={() => setDisplayLayoutMode('best_selling')}
+                      >
+                        {isArabic ? 'ترتيب الأعلى مبيعاً في السوق' : 'Top Selling Order'}
+                      </button>
+                      <button
+                        type="button"
+                        className={`tavila-role-chip ${displayLayoutMode === 'alphabetical' ? 'active' : ''}`}
+                        onClick={() => setDisplayLayoutMode('alphabetical')}
+                      >
+                        {isArabic ? 'ترتيب أبجدي' : 'Alphabetical'}
+                      </button>
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+                        gap: 8,
+                        marginTop: 6
+                      }}
+                    >
+                      <form onSubmit={handleCreateCategoryByGM} style={{ display: 'grid', gap: 5 }}>
+                        <input
+                          type="text"
+                          required
+                          className="tavila-input"
+                          value={gmNewCatName}
+                          onChange={(e) => setGmNewCatName(e.target.value)}
+                          placeholder={isArabic ? 'اسم القسم الرئيسي الجديد' : 'New main category name'}
+                        />
+                        <input
+                          type="number"
+                          className="tavila-input"
+                          value={gmNewCatSalesScore}
+                          onChange={(e) => setGmNewCatSalesScore(e.target.value)}
+                          placeholder={isArabic ? 'مؤشر مبيعات السوق (مثال: 920)' : 'Market sales score'}
+                        />
+                        <label className="tavila-upload-box">
+                          <span>
+                            <Upload size={12} style={{ verticalAlign: 'middle' }} />{' '}
+                            {isArabic ? 'صورة القسم الجديد' : 'New category image'}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handleImageUpload(e.target.files?.[0], setGmNewCatImage)}
+                          />
+                        </label>
+                        <button type="submit" className="tavila-primary">
+                          {isArabic ? 'إنشاء قسم رئيسي' : 'Create Main Category'}
+                        </button>
+                      </form>
+
+                      <form onSubmit={handleAddSubcategoryByGM} style={{ display: 'grid', gap: 5 }}>
+                        <select
+                          className="tavila-input"
+                          value={gmSubParentCat}
+                          onChange={(e) => setGmSubParentCat(e.target.value)}
+                        >
+                          {activeCategories.map((c) => (
+                            <option key={c.name} value={c.name}>
+                              {getDisplayCategoryName(c.name)}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="text"
+                          required
+                          className="tavila-input"
+                          value={gmNewSubName}
+                          onChange={(e) => setGmNewSubName(e.target.value)}
+                          placeholder={isArabic ? 'اسم القسم الفرعي الجديد' : 'New subcategory name'}
+                        />
+                        <button type="submit" className="tavila-role-chip active">
+                          {isArabic ? 'إضافة قسم فرعي' : 'Add Subcategory'}
+                        </button>
+                      </form>
+
+                      <form onSubmit={handleRenameCategoryByGM} style={{ display: 'grid', gap: 5 }}>
+                        <select
+                          className="tavila-input"
+                          value={gmRenameTargetCat}
+                          onChange={(e) => setGmRenameTargetCat(e.target.value)}
+                        >
+                          {activeCategories.map((c) => (
+                            <option key={c.name} value={c.name}>
+                              {getDisplayCategoryName(c.name)}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="text"
+                          required
+                          className="tavila-input"
+                          value={gmRenameNewLabel}
+                          onChange={(e) => setGmRenameNewLabel(e.target.value)}
+                          placeholder={isArabic ? 'الاسم المعدل للقسم' : 'Updated category label'}
+                        />
+                        <button type="submit" className="tavila-role-chip">
+                          {isArabic ? 'تعديل اسم القسم' : 'Rename Category'}
+                        </button>
+                      </form>
+                    </div>
+
+                    <div style={{ display: 'grid', gap: 4, marginTop: 8 }}>
+                      {activeCategories.map((cat, idx) => (
+                        <div
+                          key={cat.name}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 6,
+                            padding: '4px 8px',
+                            borderRadius: 8,
+                            background: '#fffaf5',
+                            border: '1px solid #fed7aa'
+                          }}
+                        >
+                          <span>
+                            <strong>{getDisplayCategoryName(cat.name)}</strong> •{' '}
+                            {isArabic ? 'أقسام فرعية:' : 'Subs:'} {cat.subcategories.length} •{' '}
+                            {isArabic ? 'مؤشر السوق:' : 'Score:'} {getCategoryMarketScore(cat.name)}
+                          </span>
+                          <div style={{ display: 'flex', gap: 4 }}>
+                            <button
+                              type="button"
+                              className="tavila-role-chip"
+                              disabled={idx === 0}
+                              onClick={() => moveCategoryInOrder(cat.name, -1)}
+                            >
+                              ↑
+                            </button>
+                            <button
+                              type="button"
+                              className="tavila-role-chip"
+                              disabled={idx === activeCategories.length - 1}
+                              onClick={() => moveCategoryInOrder(cat.name, 1)}
+                            >
+                              ↓
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {superAdminTab === 'products_manager' &&
                 renderProductAddEditSection(
@@ -3774,7 +4565,7 @@ export default function App() {
         </section>
       )}
 
-      {showStorefrontHomeBlocks && (
+      {showStorefrontHomeBlocks && isShowcaseSectionVisible('main_cats') && (
         <section className="tavila-section">
           <div className="tavila-section-head">
             <div>
@@ -3936,19 +4727,22 @@ export default function App() {
             )}
           </div>
 
-          {currentPath !== '/products' && !selectedCategory && !search && (
-            <div className="tavila-featured-strip">
-              {filteredProducts.slice(0, 14).map((item) => (
-                <ProductCardDetails
-                  key={`featured-${item.id}`}
-                  item={item}
-                  language={language}
-                  onAdd={addToCart}
-                  onDetails={openProductDetails}
-                />
-              ))}
-            </div>
-          )}
+          {currentPath !== '/products' &&
+            !selectedCategory &&
+            !search &&
+            isShowcaseSectionVisible('featured_products') && (
+              <div className="tavila-featured-strip">
+                {filteredProducts.slice(0, 14).map((item) => (
+                  <ProductCardDetails
+                    key={`featured-${item.id}`}
+                    item={item}
+                    language={language}
+                    onAdd={addToCart}
+                    onDetails={openProductDetails}
+                  />
+                ))}
+              </div>
+            )}
 
           {(currentPath === '/products' || selectedCategory || search) && (
             <div className="tavila-product-grid">
@@ -3973,18 +4767,21 @@ export default function App() {
         </section>
       )}
 
-      {showStorefrontHomeBlocks && (
+      {showStorefrontHomeBlocks && isShowcaseSectionVisible('interesting_cats') && (
         <section
           className="tavila-section tavila-interesting-two-row-card"
           aria-label={isArabic ? 'تصنيفات تهمك' : 'Categories You May Like'}
         >
           <div className="tavila-section-head">
             <div>
-              <h2>{isArabic ? 'تصنيفات تهمك' : 'Categories You May Like'}</h2>
+              <h2>
+                <TrendingUp size={14} style={{ verticalAlign: 'middle', color: '#ea580c' }} />{' '}
+                {isArabic ? 'تصنيفات تهمك' : 'Categories You May Like'}
+              </h2>
               <p>
                 {isArabic
-                  ? `باقي الأقسام من القائمة العليا في صفين أفقيين • ${BRAND_SLOGAN_AR}`
-                  : `Remaining top categories in two horizontal rows • ${BRAND_SLOGAN_EN}`}
+                  ? `كل الأقسام ما عدا الطعام والشراب • مرتبة حسب الأعلى مبيعاً في السوق • ${BRAND_SLOGAN_AR}`
+                  : `All non-food/drink categories • Sorted by top-selling items in market • ${BRAND_SLOGAN_EN}`}
               </p>
             </div>
           </div>
@@ -4000,11 +4797,11 @@ export default function App() {
             </button>
 
             <div className="tavila-interesting-grid-2x" ref={interestingTwoRowRef}>
-              {interestingTwoRowCategories.map((category) => (
+              {interestingMarketBestSellerCategories.map((category, idx) => (
                 <button
                   type="button"
                   className="tavila-category-tile"
-                  key={`interesting-two-row-${category.name}`}
+                  key={`interesting-best-${category.name}`}
                   onClick={() => openCategory(category.name)}
                 >
                   <img
@@ -4016,7 +4813,15 @@ export default function App() {
                     }}
                   />
                   <strong>{getDisplayCategoryName(category.name)}</strong>
-                  <small>{isArabic ? 'الافتتاح قريباً' : 'Opening soon'}</small>
+                  <small>
+                    {idx === 0
+                      ? isArabic
+                        ? 'الأعلى مبيعاً بالسوق'
+                        : '#1 Best Seller'
+                      : isArabic
+                        ? `مبيعات السوق • #${idx + 1}`
+                        : `Market Rank #${idx + 1}`}
+                  </small>
                 </button>
               ))}
             </div>
@@ -4289,7 +5094,7 @@ export default function App() {
         </div>
       </section>
 
-      {showStorefrontHomeBlocks && (
+      {showStorefrontHomeBlocks && isShowcaseSectionVisible('opening_soon') && (
         <section
           className="tavila-opening-soon-card"
           aria-label={isArabic ? 'ترقبوا الافتتاح' : 'Coming Soon'}

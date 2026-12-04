@@ -62,15 +62,16 @@ export default function GlobalProductSearch({
 
     return products
       .map(product => {
-        const name = normalize(product.name);
-        const searchableText = normalize([
-          product.name,
-          product.category,
-          product.subcategory,
-          product.description,
-          product.brand,
-          product.packSize
-        ].join(' '));
+        const name = normalize(product.name || '');
+const searchableText = normalize([
+  product.name || '',
+  product.category || '',
+  product.subcategory || '',
+  product.description || '',
+  product.brand || '',
+  product.packSize || ''
+].join(' '));
+
 
         const score = words.reduce((total, word) => {
           if (name.startsWith(word)) return total + 5;

@@ -1,320 +1,271 @@
-import { supabase } from '../lib/supabase';
+// src/services/tavilaDataService.ts
+import {
+  hasConfiguredSupabase,
+  normalizeInternationalPhone,
+  supabase
+} from '../lib/supabase';
+import type {
+  CallCenterActivityLogRecord,
+  CallCenterPartnerRecord
+} from '../CallCenterDashboard';
 
-export type StoreSubscriptionStatus = 'subscribed' | 'unsubscribed';
-
-export interface NearbyStoreItem {
-  id: string;
-  nameAr: string;
-  nameEn: string;
-  isActive: boolean;
-  isSubscribed: boolean;
-  lat?: number;
-  lng?: number;
-}
-
-export interface CategoryItem {
-  id: string;
-  nameAr: string;
-  nameEn: string;
-  descriptionAr?: string;
-  descriptionEn?: string;
-  imageUrl: string;
-  badgeAr?: string;
-  badgeEn?: string;
-}
-
-export interface ProductItem {
-  id: string;
-  nameAr: string;
-  nameEn: string;
-  categoryId: string;
-  imageUrl: string;
-  tradingPrice: number;
-  currencyAr: string;
-  currencyEn: string;
-  isAvailable: boolean;
-}
-
-export interface CartEntry {
-  productId: string;
-  nameAr: string;
-  nameEn: string;
-  imageUrl: string;
-  unitPrice: number;
-  quantity: number;
-}
-
-export const FALLBACK_STORES: NearbyStoreItem[] = [
-  {
-    id: 'store-1',
-    nameAr: 'سوبر ماركت النور',
-    nameEn: 'Al-Nour Supermarket',
-    isActive: true,
-    isSubscribed: true,
-  },
-  {
-    id: 'store-2',
-    nameAr: 'هايبر بورسعيد',
-    nameEn: 'Port Said Hyper',
-    isActive: true,
-    isSubscribed: true,
-  },
-  {
-    id: 'store-3',
-    nameAr: 'أسواق المدينة',
-    nameEn: 'City Markets',
-    isActive: false,
-    isSubscribed: true,
-  },
-  {
-    id: 'store-4',
-    nameAr: 'متجر الخير',
-    nameEn: 'Al-Khair Store',
-    isActive: true,
-    isSubscribed: false,
-  },
+export const SUPER_ADMIN_FULL_NAME =
+  'هشام أحمد رأفت محمد حلمي عبد العزيز الفيومي';
+export const SUPER_ADMIN_OWNER_FIRST_NAME = 'هشام';
+export const SUPER_ADMIN_OWNER_EMAILS = [
+  'hesham.rafat@gmail.com',
+  'hesham.rafat@gmil.com'
+];
+export const SUPER_ADMIN_OWNER_PHONES = [
+  '01272007394',
+  '01224966506',
+  '01096549960'
 ];
 
-export const FALLBACK_CATEGORIES: CategoryItem[] = [
-  {
-    id: 'meats',
-    nameAr: 'اللحوم والدواجن',
-    nameEn: 'Meats & Poultry',
-    descriptionAr: 'جودة تختارها يومياً',
-    descriptionEn: 'Daily selected quality',
-    imageUrl:
-      'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'produce',
-    nameAr: 'الخضروات والفاكهة',
-    nameEn: 'Fruits & Vegetables',
-    descriptionAr: 'طازجة كل يوم',
-    descriptionEn: 'Fresh every day',
-    imageUrl:
-      'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'dairy',
-    nameAr: 'الألبان والمشروبات',
-    nameEn: 'Dairy & Beverages',
-    descriptionAr: 'أصناف طازجة ومبردة',
-    descriptionEn: 'Fresh and chilled items',
-    imageUrl:
-      'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'frozen',
-    nameAr: 'المجمدات',
-    nameEn: 'Frozen Foods',
-    descriptionAr: 'دواجن وبط ولحوم وبرجر وسجق',
-    descriptionEn: 'Poultry, duck, meats, burgers & sausage',
-    imageUrl:
-      'https://images.unsplash.com/photo-1604503468506-a8da13d82791?auto=format&fit=crop&w=800&q=80',
-  },
-];
+export const SUPER_ADMIN_DEFAULT_PIN = 'TAVILA-GM-2026';
+export const SUPER_ADMIN_DEFAULT_GOOGLE_CODE = 'G-774920';
 
-export const FALLBACK_PRODUCTS: ProductItem[] = [
-  {
-    id: 'prod-juhayna-milk',
-    nameAr: 'لبن جهينة كامل الدسم',
-    nameEn: 'Juhayna Full Cream Milk',
-    categoryId: 'dairy',
-    imageUrl:
-      'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=800&q=80',
-    tradingPrice: 38,
-    currencyAr: 'ج.م',
-    currencyEn: 'EGP',
-    isAvailable: true,
-  },
-  {
-    id: 'prod-almaraei-milk',
-    nameAr: 'لبن المراعي كامل الدسم',
-    nameEn: 'Almarai Full Cream Milk',
-    categoryId: 'dairy',
-    imageUrl:
-      'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=800&q=80',
-    tradingPrice: 40,
-    currencyAr: 'ج.م',
-    currencyEn: 'EGP',
-    isAvailable: true,
-  },
-  {
-    id: 'prod-fresh-beef',
-    nameAr: 'لحم بقري طازج',
-    nameEn: 'Fresh Beef Cuts',
-    categoryId: 'meats',
-    imageUrl:
-      'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=800&q=80',
-    tradingPrice: 380,
-    currencyAr: 'ج.م',
-    currencyEn: 'EGP',
-    isAvailable: true,
-  },
-  {
-    id: 'prod-fresh-tomato',
-    nameAr: 'طماطم طازجة',
-    nameEn: 'Fresh Tomatoes',
-    categoryId: 'produce',
-    imageUrl:
-      'https://images.unsplash.com/photo-1546094096-0df4bcaaa337?auto=format&fit=crop&w=800&q=80',
-    tradingPrice: 18,
-    currencyAr: 'ج.م',
-    currencyEn: 'EGP',
-    isAvailable: true,
-  },
-];
+export type HomepageContactSettings = {
+  customerServicePhone: string;
+  whatsappSupportNumber: string;
+  whatsappWelcomeMessage: string;
+  showNearbyStoresSection: boolean;
+};
 
-export async function getCurrentUserLocation(): Promise<{ lat: number; lng: number } | null> {
-  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+export const DEFAULT_HOMEPAGE_CONTACT_SETTINGS: HomepageContactSettings = {
+  customerServicePhone: '',
+  whatsappSupportNumber: '',
+  whatsappWelcomeMessage:
+    'مرحباً، أتواصل مع خدمة عملاء TAVILA وأحتاج إلى المساعدة.',
+  showNearbyStoresSection: true
+};
+
+export const sanitizeInput = (val: string): string =>
+  val
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    .replace(/<[^>]*>?/gm, '')
+    .replace(/javascript:/gi, '');
+
+export const normalizeDigits = (val: string): string =>
+  val.replace(/\D/g, '').trim();
+
+export const normalizeArabicName = (val: string): string =>
+  val
+    .replace(/[أإآا]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+export const isOwnerIdentityMatch = (params: {
+  name?: string;
+  email?: string;
+  phone?: string;
+}): boolean => {
+  const cleanEmail = (params.email || '').trim().toLowerCase();
+  const cleanPhone = normalizeDigits(params.phone || '');
+  const cleanName = normalizeArabicName(params.name || '');
+
+  const emailMatch = Boolean(
+    cleanEmail && SUPER_ADMIN_OWNER_EMAILS.includes(cleanEmail)
+  );
+  const phoneMatch = Boolean(
+    cleanPhone &&
+      SUPER_ADMIN_OWNER_PHONES.some((p) => normalizeDigits(p) === cleanPhone)
+  );
+  const nameMatch = Boolean(
+    cleanName &&
+      (cleanName.includes(normalizeArabicName(SUPER_ADMIN_OWNER_FIRST_NAME)) ||
+        cleanName.includes('هشام'))
+  );
+
+  return emailMatch && phoneMatch && nameMatch;
+};
+
+export const getFirstNameOnly = (fullName: string): string => {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  return parts[0] || '';
+};
+
+export const generateActivationCode = (): string =>
+  String(Math.floor(100000 + Math.random() * 900000));
+
+export const normalizeRoutePath = (rawPath: string): string => {
+  if (!rawPath || rawPath === '/') return '/';
+  const cleaned = rawPath.replace(/\/+$/, '');
+  return cleaned || '/';
+};
+
+export const safeStorageGet = (key: string): string | null => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
     return null;
   }
+};
 
-  return new Promise((resolve) => {
-    navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => resolve(null),
-      { enableHighAccuracy: true, timeout: 7000 }
-    );
+export const safeStorageSet = (key: string, value: string): void => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // تجاهل خطأ التخزين المحلي
+  }
+};
+
+export const safeStorageRemove = (key: string): void => {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // تجاهل خطأ الحذف
+  }
+};
+
+export const safeSessionGet = (key: string): string | null => {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+export const safeSessionSet = (key: string, value: string): void => {
+  try {
+    sessionStorage.setItem(key, value);
+  } catch {
+    // تجاهل خطأ sessionStorage
+  }
+};
+
+export const safeSessionRemove = (key: string): void => {
+  try {
+    sessionStorage.removeItem(key);
+  } catch {
+    // تجاهل خطأ حذف sessionStorage
+  }
+};
+
+export const loadLocalHomepageSettings = (): HomepageContactSettings => ({
+  customerServicePhone: safeStorageGet('tavila-cs-phone') || '',
+  whatsappSupportNumber: safeStorageGet('tavila-wa-number') || '',
+  whatsappWelcomeMessage:
+    safeStorageGet('tavila-wa-greeting') ||
+    DEFAULT_HOMEPAGE_CONTACT_SETTINGS.whatsappWelcomeMessage,
+  showNearbyStoresSection: safeStorageGet('tavila-nearby-stores') !== 'false'
+});
+
+export const persistLocalHomepageSettings = (
+  settings: HomepageContactSettings
+): void => {
+  safeStorageSet('tavila-cs-phone', settings.customerServicePhone);
+  safeStorageSet('tavila-wa-number', settings.whatsappSupportNumber);
+  safeStorageSet('tavila-wa-greeting', settings.whatsappWelcomeMessage);
+  safeStorageSet(
+    'tavila-nearby-stores',
+    String(settings.showNearbyStoresSection)
+  );
+};
+
+export const fetchRemoteHomepageSettings = async (
+  current: HomepageContactSettings
+): Promise<HomepageContactSettings | null> => {
+  if (!hasConfiguredSupabase) return null;
+
+  const { data, error } = await supabase
+    .from('tavila_homepage_settings')
+    .select('*')
+    .eq('id', 'default')
+    .maybeSingle();
+
+  if (error || !data) return null;
+
+  return {
+    customerServicePhone:
+      typeof data.customer_service_phone === 'string'
+        ? data.customer_service_phone
+        : current.customerServicePhone,
+    whatsappSupportNumber:
+      typeof data.whatsapp_number === 'string' && data.whatsapp_number
+        ? data.whatsapp_number
+        : current.whatsappSupportNumber,
+    whatsappWelcomeMessage:
+      typeof data.whatsapp_welcome_message === 'string' &&
+      data.whatsapp_welcome_message
+        ? data.whatsapp_welcome_message
+        : current.whatsappWelcomeMessage,
+    showNearbyStoresSection:
+      typeof data.nearby_stores_visible === 'boolean'
+        ? data.nearby_stores_visible
+        : current.showNearbyStoresSection
+  };
+};
+
+export const saveHomepageSettingsEverywhere = async (
+  settings: HomepageContactSettings
+): Promise<{ ok: boolean; invalidPhone?: boolean }> => {
+  const cleanCs = sanitizeInput(settings.customerServicePhone.trim());
+  const cleanWa = sanitizeInput(settings.whatsappSupportNumber.trim());
+  const cleanMsg = sanitizeInput(settings.whatsappWelcomeMessage.trim());
+
+  if (cleanCs && !normalizeInternationalPhone(cleanCs).isValid) {
+    return { ok: false, invalidPhone: true };
+  }
+  if (cleanWa && !normalizeInternationalPhone(cleanWa).isValid) {
+    return { ok: false, invalidPhone: true };
+  }
+
+  const normalized: HomepageContactSettings = {
+    customerServicePhone: cleanCs,
+    whatsappSupportNumber: cleanWa,
+    whatsappWelcomeMessage: cleanMsg,
+    showNearbyStoresSection: settings.showNearbyStoresSection
+  };
+
+  persistLocalHomepageSettings(normalized);
+
+  if (hasConfiguredSupabase) {
+    await supabase.from('tavila_homepage_settings').upsert({
+      id: 'default',
+      customer_service_phone: normalized.customerServicePhone,
+      whatsapp_number: normalized.whatsappSupportNumber,
+      whatsapp_welcome_message: normalized.whatsappWelcomeMessage,
+      nearby_stores_visible: normalized.showNearbyStoresSection,
+      updated_by: SUPER_ADMIN_FULL_NAME,
+      updated_at: new Date().toISOString()
+    });
+  }
+
+  return { ok: true };
+};
+
+export const syncCallCenterPartnerApplication = async (
+  partner: CallCenterPartnerRecord
+): Promise<void> => {
+  if (!hasConfiguredSupabase) return;
+
+  await supabase.from('call_center_profiles').insert({
+    full_name: partner.name,
+    phone: partner.phone,
+    whatsapp: partner.whatsapp,
+    email: partner.email || null,
+    address: partner.address,
+    id_card_url: partner.idCardImage,
+    documents_urls: partner.documentsImages,
+    status: partner.status,
+    permissions: partner.permissions
   });
-}
+};
 
-export async function fetchGoogleMapsSuggestedStores(
-  lat: number,
-  lng: number
-): Promise<string[]> {
-  const apiKey =
-    (import.meta as unknown as { env?: Record<string, string | undefined> }).env
-      ?.VITE_GOOGLE_MAPS_API_KEY;
+export const syncCallCenterActivityLog = async (
+  record: CallCenterActivityLogRecord
+): Promise<void> => {
+  if (!hasConfiguredSupabase) return;
 
-  if (!apiKey) {
-    return [];
-  }
-
-  try {
-    const endpoint = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${lat},${lng}&radius=5000&type=supermarket&key=${encodeURIComponent(
-      apiKey
-    )}`;
-    const response = await fetch(endpoint);
-    if (!response.ok) {
-      return [];
-    }
-    const data = await response.json();
-    const results: Array<{ name?: string }> = Array.isArray(data?.results)
-      ? data.results
-      : [];
-    return results
-      .map((item) => (item.name || '').trim())
-      .filter((name) => name.length > 0);
-  } catch {
-    return [];
-  }
-}
-
-export async function fetchNearbyStoresWithMapsAndSupabase(): Promise<NearbyStoreItem[]> {
-  const coords = await getCurrentUserLocation();
-  const mapsNames = coords
-    ? await fetchGoogleMapsSuggestedStores(coords.lat, coords.lng)
-    : [];
-
-  try {
-    const { data, error } = await supabase
-      .from('stores')
-      .select('id, name_ar, name_en, is_active, is_subscribed, lat, lng');
-
-    if (!error && Array.isArray(data) && data.length > 0) {
-      const mapped: NearbyStoreItem[] = data.map((row: Record<string, unknown>, idx: number) => ({
-        id: String(row.id ?? `store-${idx + 1}`),
-        nameAr: String(row.name_ar ?? row.name ?? `متجر ${idx + 1}`),
-        nameEn: String(row.name_en ?? row.name ?? `Store ${idx + 1}`),
-        isActive: Boolean(row.is_active ?? true),
-        isSubscribed: Boolean(row.is_subscribed ?? false),
-        lat: typeof row.lat === 'number' ? row.lat : undefined,
-        lng: typeof row.lng === 'number' ? row.lng : undefined,
-      }));
-
-      if (mapsNames.length > 0) {
-        const lowerSet = new Set(mapsNames.map((n) => n.toLowerCase()));
-        const matched = mapped.filter(
-          (s) => lowerSet.has(s.nameAr.toLowerCase()) || lowerSet.has(s.nameEn.toLowerCase())
-        );
-        if (matched.length > 0) {
-          return matched;
-        }
-      }
-
-      return mapped;
-    }
-  } catch {
-    // Fallback handled below
-  }
-
-  if (mapsNames.length > 0) {
-    return mapsNames.slice(0, 4).map((name, index) => ({
-      id: `maps-store-${index + 1}`,
-      nameAr: name,
-      nameEn: name,
-      isActive: true,
-      isSubscribed: false,
-    }));
-  }
-
-  return FALLBACK_STORES;
-}
-
-export async function fetchCategoriesFromSupabase(): Promise<CategoryItem[]> {
-  try {
-    const { data, error } = await supabase
-      .from('categories')
-      .select('id, name_ar, name_en, description_ar, description_en, image_url, badge_ar, badge_en');
-
-    if (!error && Array.isArray(data) && data.length > 0) {
-      return data.map((row: Record<string, unknown>, idx: number) => ({
-        id: String(row.id ?? `cat-${idx + 1}`),
-        nameAr: String(row.name_ar ?? `قسم ${idx + 1}`),
-        nameEn: String(row.name_en ?? `Category ${idx + 1}`),
-        descriptionAr: row.description_ar ? String(row.description_ar) : undefined,
-        descriptionEn: row.description_en ? String(row.description_en) : undefined,
-        imageUrl: String(row.image_url ?? FALLBACK_CATEGORIES[idx % FALLBACK_CATEGORIES.length].imageUrl),
-        badgeAr: row.badge_ar ? String(row.badge_ar) : undefined,
-        badgeEn: row.badge_en ? String(row.badge_en) : undefined,
-      }));
-    }
-  } catch {
-    // Fallback handled below
-  }
-
-  return FALLBACK_CATEGORIES;
-}
-
-export async function fetchProductsWithLiveTradingPrices(): Promise<ProductItem[]> {
-  try {
-    const { data, error } = await supabase
-      .from('products')
-      .select(
-        'id, name_ar, name_en, category_id, image_url, trading_price, price, currency_ar, currency_en, is_available'
-      );
-
-    if (!error && Array.isArray(data) && data.length > 0) {
-      return data.map((row: Record<string, unknown>, idx: number) => {
-        const rawPrice = Number(row.trading_price ?? row.price ?? 0);
-        const fallback = FALLBACK_PRODUCTS[idx % FALLBACK_PRODUCTS.length];
-        return {
-          id: String(row.id ?? `prod-${idx + 1}`),
-          nameAr: String(row.name_ar ?? fallback.nameAr),
-          nameEn: String(row.name_en ?? fallback.nameEn),
-          categoryId: String(row.category_id ?? fallback.categoryId),
-          imageUrl: String(row.image_url ?? fallback.imageUrl),
-          tradingPrice: Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : fallback.tradingPrice,
-          currencyAr: String(row.currency_ar ?? 'ج.م'),
-          currencyEn: String(row.currency_en ?? 'EGP'),
-          isAvailable: Boolean(row.is_available ?? true),
-        };
-      });
-    }
-  } catch {
-    // Fallback handled below
-  }
-
-  return FALLBACK_PRODUCTS;
-}
+  await supabase.from('call_center_activity_logs').insert({
+    actor_name: record.actorName,
+    actor_role: record.actorRole,
+    order_id: record.orderId,
+    action_type: record.actionType,
+    action_result: record.actionResult,
+    notes: record.notes
+  });
+};

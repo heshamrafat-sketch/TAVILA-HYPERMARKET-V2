@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Upload, RotateCcw, Check, X, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Language, translate } from './translations';
-import { uploadDocumentToSupabaseStorage } from './supabase';
+import { uploadDocumentToSupabaseStorage } from './lib/supabase';
 
 type MobileCameraUploaderProps = {
   language: Language;

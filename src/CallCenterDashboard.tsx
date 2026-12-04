@@ -14,7 +14,8 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { Language, translate, formatMoney } from './translations';
-import { normalizeInternationalPhone } from './supabase';
+import { normalizeInternationalPhone } from './lib/supabase';
+
 
 export type CallCenterAccountStatus = 'pending_approval' | 'active' | 'suspended' | 'rejected';
 

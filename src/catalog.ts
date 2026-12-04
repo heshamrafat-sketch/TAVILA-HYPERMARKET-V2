@@ -1,4 +1,3 @@
-
 export type CatalogSubcategory = {
   name: string;
   products: string[];

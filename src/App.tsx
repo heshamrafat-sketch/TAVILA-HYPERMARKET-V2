@@ -541,6 +541,19 @@ export function AdminControlCenter() {
     return () => clearTimeout(timer);
   }, [bannerNotice]);
 
+
+  // إغلاق نافذة الإشعارات أو عدسة البحث عند الضغط على Escape
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setFloatingSearchOpen(false);
+        setNotificationsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const unreadNotificationsCount = useMemo(
     () => notifications.filter((n) => !n.read).length,
     [notifications]
@@ -556,6 +569,14 @@ export function AdminControlCenter() {
       }
       return nextOpen;
     });
+  };
+
+
+  const handleViewSingleNotification = (id: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+    );
+    pushNotice('تم الاطلاع على الإشعار وتصفير تنبيهه.');
   };
 
   const handleMarkNotificationViewed = (id: string) => {
@@ -1098,7 +1119,7 @@ export function AdminControlCenter() {
                     {notifications.map((notif) => (
                       <div
                         key={notif.id}
-                        onClick={() => handleMarkNotificationViewed(notif.id)}
+                        onClick={() => handleViewSingleNotification(notif.id)}
                         className={`p-3 rounded-xl border text-xs cursor-pointer transition ${
                           notif.read
                             ? 'bg-slate-50 border-slate-200/80 text-slate-600'
@@ -1128,7 +1149,7 @@ export function AdminControlCenter() {
                 setScopeDraft(profile.scopeSummary);
                 setEditingProfile((prev) => !prev);
               }}
-              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs px-3.5 py-2 rounded-xl shadow cursor-pointer"
+              className="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs px-4 py-2.5 rounded-xl shadow-md ring-1 ring-emerald-300/60 cursor-pointer transition"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>تعديل صفة الإدارة</span>
@@ -2192,7 +2213,7 @@ export function AdminControlCenter() {
               <User className="w-3.5 h-3.5" /> الحساب
             </span>
           </div>
-          <div>src/App.tsx — تحديث كامل (App-v4.tsx)</div>
+          <div>src/App.tsx — تحديث كامل (App-v5.tsx)</div>
         </footer>
       </main>
     </div>
@@ -2225,4 +2246,4 @@ export default function App() {
       <AdminControlCenter />
     </div>
   );
-      }
+  }

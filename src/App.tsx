@@ -1920,16 +1920,78 @@ export default function App() {
     [whatsappSupportNumber]
   );
 
+  const [cmsSearchFilter, setCmsSearchFilter] = useState<string>('');
+  const [newQuickItemTitle, setNewQuickItemTitle] = useState<string>('');
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editingItemTitle, setEditingItemTitle] = useState<string>('');
+
+  const relocateItemToIndex = (fromIdx: number, toIdx: number) => {
+    setShowcaseValues((prev) => {
+      if (
+        fromIdx < 0 ||
+        fromIdx >= prev.length ||
+        toIdx < 0 ||
+        toIdx >= prev.length ||
+        fromIdx === toIdx
+      ) {
+        return prev;
+      }
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  };
+
+  const addShowcaseValueItem = () => {
+    const cleanTitle = sanitizeInput(newQuickItemTitle.trim());
+    if (!cleanTitle) return;
+    setShowcaseValues((prev) => [
+      ...prev,
+      {
+        id: `custom-sec-${Date.now().toString().slice(-5)}`,
+        labelAr: cleanTitle,
+        labelEn: cleanTitle,
+        visible: true
+      }
+    ]);
+    setNewQuickItemTitle('');
+  };
+
+  const deleteShowcaseValueItem = (id: string) => {
+    setShowcaseValues((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const saveShowcaseValueEdit = (id: string) => {
+    const cleanTitle = sanitizeInput(editingItemTitle.trim());
+    if (!cleanTitle) return;
+    setShowcaseValues((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, labelAr: cleanTitle, labelEn: cleanTitle } : item
+      )
+    );
+    setEditingItemId(null);
+    setEditingItemTitle('');
+  };
+
   const handleCustomerCallButtonClick = () => {
     setPanelFeedback('');
     if (parsedCustomerServicePhone.isValid) {
+      appendCallCenterLog({
+        actorName: customerSub.name || 'عميل / زائر',
+        actorRole: 'customer_call',
+        orderId: '-',
+        actionType: 'اتصال مباشر بالسماعة مع خدمة العملاء',
+        actionResult: 'بدء الاتصال الهاتفي',
+        notes: customerServicePhone
+      });
       window.location.href = parsedCustomerServicePhone.telHref;
       return;
     }
     setPanelFeedback(
       isArabic
-        ? 'رقم خدمة العملاء للاتصال المباشر يتم تحديده من قِبل المدير والإدارة.'
-        : 'Customer service direct call number is configured by Management & Admin.'
+        ? 'خدمة العملاء — يحدده المدير والإدارة: يتم تفعيل الاتصال المباشر فور اعتماد الرقم من قِبل الإدارة.'
+        : 'Customer Service — Set by Admin: Direct calling activates once configured by management.'
     );
   };
 
@@ -5197,6 +5259,218 @@ export default function App() {
 
                   <div
                     className="tavila-order-card"
+                    style={{ background: '#fff', border: '1px solid #fdba74' }}
+                  >
+                    <strong style={{ color: '#14532d', fontSize: 12.5 }}>
+                      {isArabic
+                        ? 'لوحة التحكم الإدارية الكاملة وشاشة عرض التعديلات (إضافة • تعديل • حذف • إخفاء • ترحيل)'
+                        : 'Master Admin Control & Live Changes Preview (Add • Edit • Delete • Hide • Relocate)'}
+                    </strong>
+
+                    <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                      <input
+                        type="text"
+                        className="tavila-input"
+                        value={newQuickItemTitle}
+                        onChange={(e) => setNewQuickItemTitle(e.target.value)}
+                        placeholder={
+                          isArabic
+                            ? 'أضف عنصراً أو قسماً أو قيمة جديدة للواجهة...'
+                            : 'Add new storefront item, section, or value...'
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="tavila-primary"
+                        style={{ padding: '6px 12px', whiteSpace: 'nowrap' }}
+                        onClick={addShowcaseValueItem}
+                      >
+                        {isArabic ? '+ إضافة' : '+ Add'}
+                      </button>
+                    </div>
+
+                    <input
+                      type="text"
+                      className="tavila-input"
+                      style={{ marginTop: 6 }}
+                      value={cmsSearchFilter}
+                      onChange={(e) => setCmsSearchFilter(e.target.value)}
+                      placeholder={
+                        isArabic
+                          ? 'بحث داخل عناصر الواجهة والترحيل...'
+                          : 'Search storefront items & positions...'
+                      }
+                    />
+
+                    <div style={{ display: 'grid', gap: 6, marginTop: 8 }}>
+                      {showcaseValues
+                        .map((sv, idx) => ({ sv, idx }))
+                        .filter(({ sv }) =>
+                          !cmsSearchFilter.trim()
+                            ? true
+                            : (sv.labelAr + ' ' + sv.labelEn)
+                                .toLowerCase()
+                                .includes(cmsSearchFilter.trim().toLowerCase())
+                        )
+                        .map(({ sv, idx }) => (
+                          <div
+                            key={sv.id}
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              gap: 6,
+                              padding: '6px 8px',
+                              borderRadius: 8,
+                              border: '1px solid #fed7aa',
+                              background: sv.visible ? '#fffaf5' : '#f3f4f6',
+                              flexWrap: 'wrap'
+                            }}
+                          >
+                            {editingItemId === sv.id ? (
+                              <div style={{ display: 'flex', gap: 4, flex: 1, minWidth: 170 }}>
+                                <input
+                                  type="text"
+                                  className="tavila-input"
+                                  value={editingItemTitle}
+                                  onChange={(e) => setEditingItemTitle(e.target.value)}
+                                />
+                                <button
+                                  type="button"
+                                  className="tavila-role-chip active"
+                                  onClick={() => saveShowcaseValueEdit(sv.id)}
+                                >
+                                  {isArabic ? 'حفظ' : 'Save'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="tavila-role-chip"
+                                  onClick={() => {
+                                    setEditingItemId(null);
+                                    setEditingItemTitle('');
+                                  }}
+                                >
+                                  {isArabic ? 'إلغاء' : 'Cancel'}
+                                </button>
+                              </div>
+                            ) : (
+                              <div style={{ flex: 1, minWidth: 140 }}>
+                                <strong style={{ color: '#ea580c' }}>#{idx + 1} </strong>
+                                <span>{isArabic ? sv.labelAr : sv.labelEn}</span>
+                              </div>
+                            )}
+
+                            <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                className="tavila-role-chip"
+                                onClick={() => moveShowcaseValue(idx, -1)}
+                                disabled={idx === 0}
+                                title={isArabic ? 'ترحيل لأعلى' : 'Move Up'}
+                              >
+                                ↑
+                              </button>
+                              <button
+                                type="button"
+                                className="tavila-role-chip"
+                                onClick={() => moveShowcaseValue(idx, 1)}
+                                disabled={idx === showcaseValues.length - 1}
+                                title={isArabic ? 'ترحيل لأسفل' : 'Move Down'}
+                              >
+                                ↓
+                              </button>
+                              <select
+                                className="tavila-input"
+                                style={{ width: 'auto', padding: '2px 6px', fontSize: 11 }}
+                                value={idx}
+                                onChange={(e) =>
+                                  relocateItemToIndex(idx, Number(e.target.value))
+                                }
+                                title={isArabic ? 'ترحيل إلى موضع' : 'Relocate to slot'}
+                              >
+                                {showcaseValues.map((_, targetIdx) => (
+                                  <option key={targetIdx} value={targetIdx}>
+                                    {isArabic
+                                      ? `ترحيل إلى #${targetIdx + 1}`
+                                      : `Move to #${targetIdx + 1}`}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                className="tavila-role-chip"
+                                onClick={() => {
+                                  setEditingItemId(sv.id);
+                                  setEditingItemTitle(isArabic ? sv.labelAr : sv.labelEn);
+                                }}
+                              >
+                                {isArabic ? 'تعديل' : 'Edit'}
+                              </button>
+                              <button
+                                type="button"
+                                className={`tavila-role-chip ${sv.visible ? 'active' : ''}`}
+                                onClick={() => toggleShowcaseValueVisibility(sv.id)}
+                              >
+                                {sv.visible
+                                  ? isArabic
+                                    ? 'إخفاء'
+                                    : 'Hide'
+                                  : isArabic
+                                    ? 'إظهار'
+                                    : 'Show'}
+                              </button>
+                              <button
+                                type="button"
+                                className="tavila-role-chip"
+                                style={{ borderColor: '#fca5a5', color: '#b91c1c' }}
+                                onClick={() => deleteShowcaseValueItem(sv.id)}
+                              >
+                                {isArabic ? 'حذف' : 'Delete'}
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+
+                    <div
+                      style={{
+                        marginTop: 10,
+                        padding: 8,
+                        borderRadius: 10,
+                        border: '1px dashed #16a34a',
+                        background: '#f0fdf4'
+                      }}
+                    >
+                      <strong style={{ color: '#14532d', fontSize: 12 }}>
+                        {isArabic
+                          ? 'شاشة عرض التعديلات الحية للواجهة:'
+                          : 'Live Storefront Changes Preview:'}
+                      </strong>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+                        {showcaseValues
+                          .filter((sv) => sv.visible)
+                          .map((sv, i) => (
+                            <span
+                              key={sv.id}
+                              style={{
+                                background: '#fff',
+                                border: '1px solid #86efac',
+                                color: '#14532d',
+                                borderRadius: 999,
+                                padding: '3px 10px',
+                                fontSize: 11,
+                                fontWeight: 700
+                              }}
+                            >
+                              {i + 1}. {isArabic ? sv.labelAr : sv.labelEn}
+                            </span>
+                          ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className="tavila-order-card"
                     style={{ background: '#fff' }}
                   >
                     <strong style={{ color: '#14532d', fontSize: 12.5 }}>
@@ -6775,7 +7049,7 @@ export default function App() {
                   <button
                     type="button"
                     className="tavila-whatsapp-tile"
-                    onClick={openCallCenterStaffEntryMenu}
+                    onClick={handleCustomerCallButtonClick}
                     style={{
                       border: '1px solid #86efac',
                       borderRadius: 11,
@@ -6785,13 +7059,14 @@ export default function App() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       cursor: 'pointer',
-                      fontSize: 9.5
+                      fontSize: 9.5,
+                      background: '#fff'
                     }}
                   >
                     <MessageCircle size={15} style={{ color: '#16a34a' }} />
                     <strong>{translate(language, 'whatsappService')}</strong>
                     <p style={{ color: '#15803d', margin: '2px 0 0' }}>
-                      {isArabic ? 'دخول الكول سنتر' : 'Call Center Staff'}
+                      {isArabic ? 'يحدده المدير والإدارة' : 'Set by Admin'}
                     </p>
                   </button>
                 )}
@@ -7091,9 +7366,7 @@ export default function App() {
                     />
 
                     <button type="submit" className="tavila-primary">
-                      {isArabic
-                        ? 'تأكيد الاشتراك والدخول'
-                        : 'Confirm & Enter'}
+                      {isArabic ? 'تسجيل الدخول' : 'Sign In'}
                     </button>
                   </form>
                 )}
@@ -7102,8 +7375,8 @@ export default function App() {
                   <button type="button" onClick={openPartnerSubscription}>
                     <Handshake size={14} style={{ verticalAlign: 'middle' }} />{' '}
                     {isArabic
-                      ? 'الانضمام كشريك (تاجر • مندوب • شركة توصيل • كول سنتر)'
-                      : 'Join as Partner (Merchant • Courier • Delivery • Call Center)'}
+                      ? 'اشتراك مجاني — الانضمام كشريك ضمن شركاء تافيلا (تاجر • مندوب • شركة توصيل)'
+                      : 'Free Subscription — Join Tavila Partners (Merchant • Courier • Delivery)'}
                   </button>
                 </div>
                 <div className="tavila-panel-row">

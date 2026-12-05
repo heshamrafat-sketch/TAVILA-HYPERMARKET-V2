@@ -1,444 +1,584 @@
-import React, { useEffect, useState } from "react";
-
-type TicketType = "طلب توصيل" | "شكوى منتج" | "استفسار شريك" | "مرتجع / استبدال";
-type TicketStatus = "مفتوحة" | "قيد المعالجة" | "تم الحل";
-type SlaStatus = "ضمن SLA" | "متأخرة";
-
-interface Ticket {
-  id: string;
-  customer: string;
-  type: TicketType;
-  agent: string;
-  frtMin: number;
-  ahtMin: number;
-  sla: SlaStatus;
-  status: TicketStatus;
-}
-
-interface SystemUser {
-  name: string;
-  role: string;
-  perms: string;
-  active: boolean;
-}
-
-const STORAGE_KEY = "tavila_stage2_tickets_react_v1";
-
-const DEFAULT_TICKETS: Ticket[] = [
-  { id: "TCK-2041", customer: "أحمد محمود — الضواحي", type: "طلب توصيل", agent: "سارة حسن", frtMin: 1.8, ahtMin: 5.4, sla: "ضمن SLA", status: "مفتوحة" },
-  { id: "TCK-2042", customer: "مينا عادل — بورفؤاد", type: "شكوى منتج", agent: "كريم سمير", frtMin: 4.9, ahtMin: 9.2, sla: "متأخرة", status: "قيد المعالجة" },
-  { id: "TCK-2043", customer: "متجر النور للشراكة", type: "استفسار شريك", agent: "هدى إبراهيم", frtMin: 2.1, ahtMin: 6.1, sla: "ضمن SLA", status: "تم الحل" },
-  { id: "TCK-2044", customer: "منى السيد — العرب", type: "مرتجع / استبدال", agent: "سارة حسن", frtMin: 2.6, ahtMin: 7.0, sla: "ضمن SLA", status: "قيد المعالجة" },
-];
-
-const INITIAL_USERS: SystemUser[] = [
-  { name: "هشام رأفت", role: "مدير عام / مالك المنصة", perms: "كامل الصلاحيات + التقارير التنفيذية + الإدارة", active: true },
-  { name: "أدمن العمليات", role: "أدمن النظام", perms: "إدارة المستخدمين، الصلاحيات، الفروع، والإعدادات", active: true },
-  { name: "سارة حسن", role: "مشرف كول سنتر", perms: "متابعة التذاكر، التوجيه، التصدير، وتطبيق SLA", active: true },
-  { name: "كريم سمير", role: "ممثل خدمة عملاء", perms: "الرد على المكالمات وتحديث حالة التذاكر", active: true },
-];
-
-export default function Stage2Dashboard() {
-  const [activeTab, setActiveTab] = useState<"callcenter" | "gm" | "admin">("callcenter");
-  const [tickets, setTickets] = useState<Ticket[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : DEFAULT_TICKETS;
-    } catch {
-      return DEFAULT_TICKETS;
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TAVILA — الكول سنتر، الأدمن، والمدير العام</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #16202a;
+      --muted: #5c6b7a;
+      --primary: #15803d;
+      --primary-soft: #dcfce7;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --border: #e2e8f0;
+      --radius: 12px;
     }
-  });
-  const [users, setUsers] = useState<SystemUser[]>(INITIAL_USERS);
-  const [adminMsg, setAdminMsg] = useState("");
-  const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState("ALL");
-  const [statusFilter, setStatusFilter] = useState("ALL");
-  const [slaFilter, setSlaFilter] = useState("ALL");
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
-    } catch {
-      // تجاهل أخطاء التخزين المحلي
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
     }
-  }, [tickets]);
 
-  const total = tickets.length;
-  const openCount = tickets.filter((t) => t.status !== "تم الحل").length;
-  const onSla = tickets.filter((t) => t.sla === "ضمن SLA").length;
-  const slaPct = total ? Math.round((onSla / total) * 100) : 0;
-  const avgFrt = total ? (tickets.reduce((a, b) => a + Number(b.frtMin), 0) / total).toFixed(1) : "0.0";
-  const avgAht = total ? (tickets.reduce((a, b) => a + Number(b.ahtMin), 0) / total).toFixed(1) : "0.0";
-  const lateTickets = tickets.filter((t) => t.sla === "متأخرة");
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px;
+    }
 
-  const filteredTickets = tickets.filter((t) => {
-    const q = search.trim().toLowerCase();
-    const matchQ =
-      !q ||
-      t.id.toLowerCase().includes(q) ||
-      t.customer.toLowerCase().includes(q) ||
-      t.agent.toLowerCase().includes(q);
-    const matchType = typeFilter === "ALL" || t.type === typeFilter;
-    const matchStatus = statusFilter === "ALL" || t.status === statusFilter;
-    const matchSla = slaFilter === "ALL" || t.sla === slaFilter;
-    return matchQ && matchType && matchStatus && matchSla;
-  });
+    .topbar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
 
-  const cycleStatus = (id: string) => {
-    const order: TicketStatus[] = ["مفتوحة", "قيد المعالجة", "تم الحل"];
-    setTickets((prev) =>
-      prev.map((t) => {
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .kpi .label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .kpi .value {
+      font-size: 24px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .filters, .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input, select {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 720px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+
+    th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .b-green { background: var(--primary-soft); color: var(--primary); }
+    .b-amber { background: var(--warn-soft); color: var(--warn); }
+    .b-red { background: var(--danger-soft); color: var(--danger); }
+    .b-blue { background: var(--info-soft); color: var(--info); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+
+    .alert-list {
+      margin: 8px 0 0;
+      padding-right: 18px;
+    }
+
+    .alert-list li {
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">TAVILA V2</div>
+        <div>
+          <h1>منظومة الكول سنتر والمتابعة التشغيلية</h1>
+          <p>إدارة خدمة العملاء، متابعة المدير العام، وصلاحيات الأدمن</p>
+        </div>
+      </div>
+
+      <nav class="tabs" aria-label="أقسام اللوحة">
+        <button type="button" class="tab-btn active" data-tab="callcenter">الكول سنتر والتذاكر</button>
+        <button type="button" class="tab-btn" data-tab="gm">لوحة المدير العام</button>
+        <button type="button" class="tab-btn" data-tab="admin">الأدمن والصلاحيات</button>
+      </nav>
+    </header>
+
+    <section class="kpis" id="kpiSection">
+      <div class="kpi">
+        <div class="label">إجمالي التذاكر اليوم</div>
+        <div class="value" id="kpiTotal">0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">التذاكر النشطة</div>
+        <div class="value" id="kpiOpen">0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">الالتزام بـ SLA</div>
+        <div class="value" id="kpiSla">0%</div>
+      </div>
+      <div class="kpi">
+        <div class="label">متوسط FRT</div>
+        <div class="value" id="kpiFrt">0.0 د</div>
+      </div>
+      <div class="kpi">
+        <div class="label">متوسط AHT</div>
+        <div class="value" id="kpiAht">0.0 د</div>
+      </div>
+    </section>
+
+    <section class="panel active" id="panel-callcenter">
+      <div class="card">
+        <div class="toolbar">
+          <div class="filters">
+            <input type="search" id="searchInput" placeholder="بحث برقم التذكرة أو العميل..." />
+            <select id="typeFilter">
+              <option value="ALL">كل الأنواع</option>
+              <option value="طلب توصيل">طلب توصيل</option>
+              <option value="شكوى منتج">شكوى منتج</option>
+              <option value="استفسار شريك">استفسار شريك</option>
+              <option value="مرتجع / استبدال">مرتجع / استبدال</option>
+            </select>
+            <select id="statusFilter">
+              <option value="ALL">كل الحالات</option>
+              <option value="مفتوحة">مفتوحة</option>
+              <option value="قيد المعالجة">قيد المعالجة</option>
+              <option value="تم الحل">تم الحل</option>
+            </select>
+            <select id="slaFilter">
+              <option value="ALL">كل مستويات SLA</option>
+              <option value="ضمن SLA">ضمن SLA</option>
+              <option value="متأخرة">متأخرة</option>
+            </select>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn btn-primary" id="addTicketBtn">+ تذكرة جديدة</button>
+            <button type="button" class="btn" id="exportCsvBtn">تصدير CSV</button>
+            <button type="button" class="btn" id="exportJsonBtn">تصدير JSON</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>رقم التذكرة</th>
+                <th>العميل / الشريك</th>
+                <th>النوع</th>
+                <th>المسؤول</th>
+                <th>الاستجابة الأولى (FRT)</th>
+                <th>متوسط المعالجة (AHT)</th>
+                <th>SLA</th>
+                <th>الحالة</th>
+                <th>إجراء سريع</th>
+              </tr>
+            </thead>
+            <tbody id="ticketsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-gm">
+      <div class="grid-2">
+        <div class="card">
+          <h2 style="margin-top: 0; font-size: 16px;">ملخص الأداء التنفيذي اليومي</h2>
+          <p>نسبة الالتزام بـ SLA اليوم: <strong id="gmSlaText">0%</strong></p>
+          <p>متوسط سرعة الاستجابة الأولى (FRT): <strong id="gmFrtText">0.0 دقيقة</strong></p>
+          <p>متوسط زمن إنهاء المكالمة/التذكرة (AHT): <strong id="gmAhtText">0.0 دقيقة</strong></p>
+          <p>حالة خطوط التشغيل والطلبات اليوم: <strong>منتظمة</strong></p>
+        </div>
+
+        <div class="card">
+          <h2 style="margin-top: 0; font-size: 16px;">تنبيهات التصعيد للمدير العام</h2>
+          <ul class="alert-list" id="gmEscalations"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-admin">
+      <div class="card">
+        <h2 style="margin-top: 0; font-size: 16px;">إدارة المستخدمين وصلاحيات الأدوار (RBAC)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>الدور الوظيفي</th>
+                <th>الصلاحيات</th>
+                <th>الحالة</th>
+                <th>تبديل الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+        </div>
+        <div id="adminMsg" style="margin-top: 12px; font-size: 12px; color: var(--primary); font-weight: 600;"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "tavila_stage2_tickets_v1";
+
+    const DEFAULT_TICKETS = [
+      { id: "TCK-2041", customer: "أحمد محمود — الضواحي", type: "طلب توصيل", agent: "سارة حسن", frtMin: 1.8, ahtMin: 5.4, sla: "ضمن SLA", status: "مفتوحة" },
+      { id: "TCK-2042", customer: "مينا عادل — بورفؤاد", type: "شكوى منتج", agent: "كريم سمير", frtMin: 4.9, ahtMin: 9.2, sla: "متأخرة", status: "قيد المعالجة" },
+      { id: "TCK-2043", customer: "متجر النور للشراكة", type: "استفسار شريك", agent: "هدى إبراهيم", frtMin: 2.1, ahtMin: 6.1, sla: "ضمن SLA", status: "تم الحل" },
+      { id: "TCK-2044", customer: "منى السيد — العرب", type: "مرتجع / استبدال", agent: "سارة حسن", frtMin: 2.6, ahtMin: 7.0, sla: "ضمن SLA", status: "قيد المعالجة" }
+    ];
+
+    const USERS = [
+      { name: "هشام رأفت", role: "مدير عام / مالك المنصة", perms: "كامل الصلاحيات + التقارير التنفيذية + الإدارة", active: true },
+      { name: "أدمن العمليات", role: "أدمن النظام", perms: "إدارة المستخدمين، الصلاحيات، الفروع، والإعدادات", active: true },
+      { name: "سارة حسن", role: "مشرف كول سنتر", perms: "متابعة التذاكر، التوجيه، التصدير، وتطبيق SLA", active: true },
+      { name: "كريم سمير", role: "ممثل خدمة عملاء", perms: "الرد على المكالمات وتحديث حالة التذاكر", active: true }
+    ];
+
+    function loadTickets() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return [...DEFAULT_TICKETS];
+    }
+
+    let tickets = loadTickets();
+
+    function saveTickets() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+      } catch (e) {}
+    }
+
+    function statusBadge(status) {
+      if (status === "تم الحل") return '<span class="badge b-green">تم الحل</span>';
+      if (status === "قيد المعالجة") return '<span class="badge b-blue">قيد المعالجة</span>';
+      return '<span class="badge b-amber">مفتوحة</span>';
+    }
+
+    function slaBadge(sla) {
+      return sla === "ضمن SLA"
+        ? '<span class="badge b-green">ضمن SLA</span>'
+        : '<span class="badge b-red">متأخرة</span>';
+    }
+
+    function getFilteredTickets() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const type = document.getElementById("typeFilter").value;
+      const status = document.getElementById("statusFilter").value;
+      const sla = document.getElementById("slaFilter").value;
+
+      return tickets.filter((t) => {
+        const matchQ = !q || t.id.toLowerCase().includes(q) || t.customer.toLowerCase().includes(q) || t.agent.toLowerCase().includes(q);
+        const matchType = type === "ALL" || t.type === type;
+        const matchStatus = status === "ALL" || t.status === status;
+        const matchSla = sla === "ALL" || t.sla === sla;
+        return matchQ && matchType && matchStatus && matchSla;
+      });
+    }
+
+    function renderKpis() {
+      const total = tickets.length;
+      const openCount = tickets.filter((t) => t.status !== "تم الحل").length;
+      const onSla = tickets.filter((t) => t.sla === "ضمن SLA").length;
+      const slaPct = total ? Math.round((onSla / total) * 100) : 0;
+      const avgFrt = total ? (tickets.reduce((a, b) => a + Number(b.frtMin), 0) / total).toFixed(1) : "0.0";
+      const avgAht = total ? (tickets.reduce((a, b) => a + Number(b.ahtMin), 0) / total).toFixed(1) : "0.0";
+
+      document.getElementById("kpiTotal").textContent = total;
+      document.getElementById("kpiOpen").textContent = openCount;
+      document.getElementById("kpiSla").textContent = slaPct + "%";
+      document.getElementById("kpiFrt").textContent = avgFrt + " د";
+      document.getElementById("kpiAht").textContent = avgAht + " د";
+
+      document.getElementById("gmSlaText").textContent = slaPct + "%";
+      document.getElementById("gmFrtText").textContent = avgFrt + " دقيقة";
+      document.getElementById("gmAhtText").textContent = avgAht + " دقيقة";
+
+      const escList = document.getElementById("gmEscalations");
+      const late = tickets.filter((t) => t.sla === "متأخرة");
+      if (!late.length) {
+        escList.innerHTML = "<li>لا توجد تذاكر متأخرة عن SLA حالياً.</li>";
+      } else {
+        escList.innerHTML = late
+          .map((t) => `<li><strong>${t.id}</strong> (${t.customer}) — ${t.type} بحالة <em>${t.status}</em></li>`)
+          .join("");
+      }
+    }
+
+    function renderTickets() {
+      const tbody = document.getElementById("ticketsBody");
+      const rows = getFilteredTickets();
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);">لا توجد نتائج مطابقة للفلاتر الحالية.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows
+        .map(
+          (t) => `
+          <tr>
+            <td><strong>${t.id}</strong></td>
+            <td>${t.customer}</td>
+            <td>${t.type}</td>
+            <td>${t.agent}</td>
+            <td>${t.frtMin} د</td>
+            <td>${t.ahtMin} د</td>
+            <td>${slaBadge(t.sla)}</td>
+            <td>${statusBadge(t.status)}</td>
+            <td><button type="button" class="btn" onclick="cycleStatus('${t.id}')">تحديث الحالة</button></td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    function cycleStatus(id) {
+      const order = ["مفتوحة", "قيد المعالجة", "تم الحل"];
+      tickets = tickets.map((t) => {
         if (t.id !== id) return t;
         const next = order[(order.indexOf(t.status) + 1) % order.length];
         return { ...t, status: next, sla: next === "تم الحل" ? "ضمن SLA" : t.sla };
-      })
-    );
-  };
+      });
+      saveTickets();
+      renderAll();
+    }
 
-  const addTicket = () => {
-    const num = Math.floor(2050 + Math.random() * 800);
-    const newTicket: Ticket = {
-      id: `TCK-${num}`,
-      customer: "عميل جديد — بورسعيد",
-      type: "طلب توصيل",
-      agent: "سارة حسن",
-      frtMin: 1.5,
-      ahtMin: 4.8,
-      sla: "ضمن SLA",
-      status: "مفتوحة",
-    };
-    setTickets((prev) => [newTicket, ...prev]);
-  };
+    function renderUsers() {
+      const tbody = document.getElementById("usersBody");
+      tbody.innerHTML = USERS.map(
+        (u, idx) => `
+        <tr>
+          <td><strong>${u.name}</strong></td>
+          <td>${u.role}</td>
+          <td>${u.perms}</td>
+          <td>${u.active ? '<span class="badge b-green">نشط</span>' : '<span class="badge b-red">موقوف</span>'}</td>
+          <td><button type="button" class="btn" onclick="toggleUser(${idx})">${u.active ? "إيقاف" : "تفعيل"}</button></td>
+        </tr>`
+      ).join("");
+    }
 
-  const downloadFile = (content: string, filename: string, mime: string) => {
-    const blob = new Blob(["\uFEFF" + content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+    function toggleUser(idx) {
+      USERS[idx].active = !USERS[idx].active;
+      document.getElementById("adminMsg").textContent = `تم تحديث حالة المستخدم: ${USERS[idx].name}`;
+      renderUsers();
+    }
 
-  const exportCsv = () => {
-    const headers = ["ID", "Customer", "Type", "Agent", "FRT_Min", "AHT_Min", "SLA", "Status"];
-    const lines = [
-      headers.join(","),
-      ...filteredTickets.map((r) =>
-        [r.id, `"${r.customer}"`, `"${r.type}"`, `"${r.agent}"`, r.frtMin, r.ahtMin, `"${r.sla}"`, `"${r.status}"`].join(",")
-      ),
-    ];
-    downloadFile(lines.join("\n"), "tavila-callcenter-report.csv", "text/csv;charset=utf-8;");
-  };
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob(["﻿" + content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
 
-  const exportJson = () => {
-    downloadFile(JSON.stringify(filteredTickets, null, 2), "tavila-callcenter-report.json", "application/json;charset=utf-8;");
-  };
+    function renderAll() {
+      renderKpis();
+      renderTickets();
+      renderUsers();
+    }
 
-  const toggleUser = (idx: number) => {
-    setUsers((prev) =>
-      prev.map((u, i) => {
-        if (i !== idx) return u;
-        const updated = { ...u, active: !u.active };
-        setAdminMsg(`تم تحديث حالة المستخدم: ${updated.name}`);
-        return updated;
-      })
-    );
-  };
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      });
+    });
 
-  return (
-    <div dir="rtl" className="min-h-screen bg-slate-100 text-slate-900 p-4 md:p-6">
-      <div className="max-w-7xl mx-auto space-y-5">
-        <header className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="bg-green-700 text-white font-bold px-3 py-1.5 rounded-lg text-sm">
-              TAVILA V2
-            </span>
-            <div>
-              <h1 className="text-lg font-bold">منظومة الكول سنتر والمتابعة التشغيلية</h1>
-              <p className="text-xs text-slate-500">إدارة خدمة العملاء، متابعة المدير العام، وصلاحيات الأدمن</p>
-            </div>
-          </div>
+    ["searchInput", "typeFilter", "statusFilter", "slaFilter"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderTickets);
+      document.getElementById(id).addEventListener("change", renderTickets);
+    });
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab("callcenter")}
-              className={`px-3.5 py-2 rounded-lg text-sm font-semibold border ${
-                activeTab === "callcenter"
-                  ? "bg-green-700 text-white border-green-700"
-                  : "bg-slate-50 text-slate-800 border-slate-200"
-              }`}
-            >
-              الكول سنتر والتذاكر
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("gm")}
-              className={`px-3.5 py-2 rounded-lg text-sm font-semibold border ${
-                activeTab === "gm"
-                  ? "bg-green-700 text-white border-green-700"
-                  : "bg-slate-50 text-slate-800 border-slate-200"
-              }`}
-            >
-              لوحة المدير العام
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("admin")}
-              className={`px-3.5 py-2 rounded-lg text-sm font-semibold border ${
-                activeTab === "admin"
-                  ? "bg-green-700 text-white border-green-700"
-                  : "bg-slate-50 text-slate-800 border-slate-200"
-              }`}
-            >
-              الأدمن والصلاحيات
-            </button>
-          </div>
-        </header>
+    document.getElementById("addTicketBtn").addEventListener("click", () => {
+      const num = Math.floor(2050 + Math.random() * 800);
+      tickets.unshift({
+        id: "TCK-" + num,
+        customer: "عميل جديد — بورسعيد",
+        type: "طلب توصيل",
+        agent: "سارة حسن",
+        frtMin: 1.5,
+        ahtMin: 4.8,
+        sla: "ضمن SLA",
+        status: "مفتوحة"
+      });
+      saveTickets();
+      renderAll();
+    });
 
-        <section className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <div className="text-xs text-slate-500">إجمالي التذاكر اليوم</div>
-            <div className="text-2xl font-bold mt-1">{total}</div>
-          </div>
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <div className="text-xs text-slate-500">التذاكر النشطة</div>
-            <div className="text-2xl font-bold mt-1">{openCount}</div>
-          </div>
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <div className="text-xs text-slate-500">الالتزام بـ SLA</div>
-            <div className="text-2xl font-bold mt-1">{slaPct}%</div>
-          </div>
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <div className="text-xs text-slate-500">متوسط FRT</div>
-            <div className="text-2xl font-bold mt-1">{avgFrt} د</div>
-          </div>
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <div className="text-xs text-slate-500">متوسط AHT</div>
-            <div className="text-2xl font-bold mt-1">{avgAht} د</div>
-          </div>
-        </section>
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const rows = getFilteredTickets();
+      const headers = ["ID", "Customer", "Type", "Agent", "FRT_Min", "AHT_Min", "SLA", "Status"];
+      const lines = [
+        headers.join(","),
+        ...rows.map((r) =>
+          [r.id, `"${r.customer}"`, `"${r.type}"`, `"${r.agent}"`, r.frtMin, r.ahtMin, `"${r.sla}"`, `"${r.status}"`].join(",")
+        )
+      ];
+      downloadFile(lines.join("
+"), "tavila-callcenter-report.csv", "text/csv;charset=utf-8;");
+    });
 
-        {activeTab === "callcenter" && (
-          <section className="space-y-4">
-            <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-2">
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="بحث برقم التذكرة أو العميل..."
-                  className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
-                />
-                <select
-                  value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value)}
-                  className="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
-                >
-                  <option value="ALL">كل الأنواع</option>
-                  <option value="طلب توصيل">طلب توصيل</option>
-                  <option value="شكوى منتج">شكوى منتج</option>
-                  <option value="استفسار شريك">استفسار شريك</option>
-                  <option value="مرتجع / استبدال">مرتجع / استبدال</option>
-                </select>
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
-                >
-                  <option value="ALL">كل الحالات</option>
-                  <option value="مفتوحة">مفتوحة</option>
-                  <option value="قيد المعالجة">قيد المعالجة</option>
-                  <option value="تم الحل">تم الحل</option>
-                </select>
-                <select
-                  value={slaFilter}
-                  onChange={(e) => setSlaFilter(e.target.value)}
-                  className="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
-                >
-                  <option value="ALL">كل مستويات SLA</option>
-                  <option value="ضمن SLA">ضمن SLA</option>
-                  <option value="متأخرة">متأخرة</option>
-                </select>
-              </div>
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      downloadFile(JSON.stringify(getFilteredTickets(), null, 2), "tavila-callcenter-report.json", "application/json;charset=utf-8;");
+    });
 
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={addTicket}
-                  className="bg-green-700 text-white px-3.5 py-2 rounded-lg text-sm font-semibold"
-                >
-                  + تذكرة جديدة
-                </button>
-                <button
-                  type="button"
-                  onClick={exportCsv}
-                  className="bg-white border border-slate-300 px-3 py-2 rounded-lg text-sm font-semibold"
-                >
-                  تصدير CSV
-                </button>
-                <button
-                  type="button"
-                  onClick={exportJson}
-                  className="bg-white border border-slate-300 px-3 py-2 rounded-lg text-sm font-semibold"
-                >
-                  تصدير JSON
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-xl p-4 overflow-x-auto">
-              <table className="w-full text-sm text-right border-collapse min-w-[720px]">
-                <thead>
-                  <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
-                    <th className="p-2.5">رقم التذكرة</th>
-                    <th className="p-2.5">العميل / الشريك</th>
-                    <th className="p-2.5">النوع</th>
-                    <th className="p-2.5">المسؤول</th>
-                    <th className="p-2.5">الاستجابة الأولى (FRT)</th>
-                    <th className="p-2.5">متوسط المعالجة (AHT)</th>
-                    <th className="p-2.5">SLA</th>
-                    <th className="p-2.5">الحالة</th>
-                    <th className="p-2.5">إجراء سريع</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredTickets.length ? (
-                    filteredTickets.map((t) => (
-                      <tr key={t.id} className="border-b border-slate-100">
-                        <td className="p-2.5 font-bold">{t.id}</td>
-                        <td className="p-2.5">{t.customer}</td>
-                        <td className="p-2.5">{t.type}</td>
-                        <td className="p-2.5">{t.agent}</td>
-                        <td className="p-2.5">{t.frtMin} د</td>
-                        <td className="p-2.5">{t.ahtMin} د</td>
-                        <td className="p-2.5">
-                          <span
-                            className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                              t.sla === "ضمن SLA" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
-                            }`}
-                          >
-                            {t.sla}
-                          </span>
-                        </td>
-                        <td className="p-2.5">
-                          <span
-                            className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                              t.status === "تم الحل"
-                                ? "bg-green-100 text-green-800"
-                                : t.status === "قيد المعالجة"
-                                ? "bg-blue-100 text-blue-800"
-                                : "bg-amber-100 text-amber-800"
-                            }`}
-                          >
-                            {t.status}
-                          </span>
-                        </td>
-                        <td className="p-2.5">
-                          <button
-                            type="button"
-                            onClick={() => cycleStatus(t.id)}
-                            className="border border-slate-300 bg-white px-2.5 py-1 rounded-lg text-xs font-semibold"
-                          >
-                            تحديث الحالة
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={9} className="p-4 text-center text-slate-500">
-                        لا توجد نتائج مطابقة للفلاتر الحالية.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-
-        {activeTab === "gm" && (
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2">
-              <h2 className="font-bold text-base">ملخص الأداء التنفيذي اليومي</h2>
-              <p className="text-sm">
-                نسبة الالتزام بـ SLA اليوم: <strong>{slaPct}%</strong>
-              </p>
-              <p className="text-sm">
-                متوسط سرعة الاستجابة الأولى (FRT): <strong>{avgFrt} دقيقة</strong>
-              </p>
-              <p className="text-sm">
-                متوسط زمن إنهاء المكالمة/التذكرة (AHT): <strong>{avgAht} دقيقة</strong>
-              </p>
-              <p className="text-sm">
-                حالة خطوط التشغيل والطلبات اليوم: <strong>منتظمة</strong>
-              </p>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2">
-              <h2 className="font-bold text-base">تنبيهات التصعيد للمدير العام</h2>
-              {lateTickets.length ? (
-                <ul className="list-disc pr-5 space-y-1 text-sm">
-                  {lateTickets.map((t) => (
-                    <li key={t.id}>
-                      <strong>{t.id}</strong> ({t.customer}) — {t.type} بحالة <em>{t.status}</em>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-slate-600">لا توجد تذاكر متأخرة عن SLA حالياً.</p>
-              )}
-            </div>
-          </section>
-        )}
-
-        {activeTab === "admin" && (
-          <section className="bg-white border border-slate-200 rounded-xl p-5 overflow-x-auto">
-            <h2 className="font-bold text-base mb-3">إدارة المستخدمين وصلاحيات الأدوار (RBAC)</h2>
-            <table className="w-full text-sm text-right border-collapse min-w-[640px]">
-              <thead>
-                <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
-                  <th className="p-2.5">الاسم</th>
-                  <th className="p-2.5">الدور الوظيفي</th>
-                  <th className="p-2.5">الصلاحيات</th>
-                  <th className="p-2.5">الحالة</th>
-                  <th className="p-2.5">تبديل الحالة</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((u, idx) => (
-                  <tr key={u.name} className="border-b border-slate-100">
-                    <td className="p-2.5 font-bold">{u.name}</td>
-                    <td className="p-2.5">{u.role}</td>
-                    <td className="p-2.5">{u.perms}</td>
-                    <td className="p-2.5">
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                          u.active ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
-                        }`}
-                      >
-                        {u.active ? "نشط" : "موقوف"}
-                      </span>
-                    </td>
-                    <td className="p-2.5">
-                      <button
-                        type="button"
-                        onClick={() => toggleUser(idx)}
-                        className="border border-slate-300 bg-white px-2.5 py-1 rounded-lg text-xs font-semibold"
-                      >
-                        {u.active ? "إيقاف" : "تفعيل"}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {adminMsg && <div className="text-xs font-semibold text-green-700 mt-3">{adminMsg}</div>}
-          </section>
-        )}
-      </div>
-    </div>
-  );
-}
+    renderAll();
+  </script>
+</body>
+</html>

@@ -743,3 +743,216 @@ footer p {
     display: none;
   }
 }
+/* ==========================================================================
+   TAVILA — ضبط صفحة الإشعارات والتنبيهات لتناسب شاشة الهاتف (RTL & Responsive)
+   إصلاح التمدد الأفقي + ضبط التبويبات والأزرار والنصوص + إضافات شاشات الهاتف الصغيرة
+   ========================================================================== */
+
+html,
+body,
+#root,
+.tavila-app,
+.notifications-page,
+.notifications-container {
+  max-width: 100%;
+  width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.notifications-page,
+.notifications-container,
+.notifications-page *,
+.notifications-page *::before,
+.notifications-page *::after,
+.notifications-container *,
+.notifications-container *::before,
+.notifications-container *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+/* رأس صفحة الإشعارات وأزرار التحكم العلوية */
+.notifications-header,
+.notifications-toolbar,
+.notifications-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  padding-inline: 10px;
+}
+
+.notifications-header button,
+.notifications-toolbar button,
+.notifications-top-actions button {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+}
+
+/* شريط التبويبات (الكل / غير مقروء / قابلة لإعادة...) */
+.notifications-tabs,
+.notifications-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  padding: 6px 10px;
+}
+
+.notifications-tabs button,
+.notifications-tabs a,
+.notifications-tab,
+.notifications-filter-bar button,
+[role="tab"] {
+  flex: 1 1 calc(33.333% - 6px);
+  min-width: 92px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  padding: 8px 8px;
+  text-align: center;
+}
+
+/* بطاقة الإشعار وتفاصيل الطلب */
+.notification-card,
+.notification-item,
+.tavila-order-card {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 12px;
+  margin-inline: 0;
+}
+
+.notification-card-header,
+.notification-card-body,
+.notification-card-meta,
+.notification-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+}
+
+.notification-card h1,
+.notification-card h2,
+.notification-card h3,
+.notification-card h4,
+.notification-card p,
+.notification-card span,
+.notification-card div,
+.notification-card strong,
+.notification-card small,
+.notification-card a,
+.notification-item h1,
+.notification-item h2,
+.notification-item h3,
+.notification-item h4,
+.notification-item p,
+.notification-item span,
+.notification-item div,
+.notification-item strong,
+.notification-item small,
+.notification-item a {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* صندوق المرجع والأصناف والملاحظات */
+.notification-details,
+.notification-reference-box,
+.notification-items-box {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 10px;
+  margin-top: 8px;
+}
+
+/* أزرار الإجراءات: فتح الإشعار / إعادة تنشيط عملية الشراء / إلغاء خلال 5 دقائق */
+.notification-actions,
+.notification-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 10px;
+}
+
+.notification-actions button,
+.notification-actions a,
+.notification-card-actions button,
+.notification-card-actions a {
+  flex: 1 1 135px;
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.35;
+  padding: 9px 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+/* إبقاء العناصر العائمة والبار السفلي ضمن حدود الشاشة */
+.tavila-floating-search,
+.tavila-top-btn {
+  max-width: calc(100vw - 16px);
+}
+
+.tavila-bottom-nav {
+  max-width: 100vw;
+  width: 100%;
+}
+
+/* شاشات الهاتف القياسية والضيقة */
+@media (max-width: 480px) {
+  .notifications-tabs,
+  .notifications-filter-bar {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+
+  .notifications-tabs button,
+  .notifications-tabs a,
+  .notifications-tab,
+  .notifications-filter-bar button,
+  [role="tab"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 11px;
+    padding: 7px 6px;
+  }
+
+  .notification-card,
+  .notification-item {
+    padding: 10px;
+  }
+
+  .notification-actions button,
+  .notification-actions a,
+  .notification-card-actions button,
+  .notification-card-actions a {
+    flex: 1 1 100%;
+    font-size: 12px;
+    padding: 9px 10px;
+  }
+}

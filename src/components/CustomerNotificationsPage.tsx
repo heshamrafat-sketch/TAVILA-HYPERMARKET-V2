@@ -4,7 +4,13 @@ import { CustomerNotification } from '../types/notifications';
 
 type FilterTab = 'all' | 'unread' | 'reactivable';
 
-export const CustomerNotificationsPage: React.FC = () => {
+interface CustomerNotificationsPageProps {
+  onUnreadCountChange?: (count: number) => void;
+}
+
+export const CustomerNotificationsPage: React.FC<CustomerNotificationsPageProps> = ({
+  onUnreadCountChange,
+}) => {
   const {
     notifications,
     unreadCount,
@@ -32,8 +38,31 @@ export const CustomerNotificationsPage: React.FC = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  useEffect(() => {
+    if (typeof onUnreadCountChange === 'function') {
+      onUnreadCountChange(unreadCount);
+    }
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(
+          'tavila_unread_notifications_count',
+          String(unreadCount)
+        );
+        window.dispatchEvent(
+          new CustomEvent('tavila:notifications-updated', {
+            detail: { unreadCount },
+          })
+        );
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, [unreadCount, onUnreadCountChange]);
+
   const handleOpenNotification = (notification: CustomerNotification) => {
-    markAsRead(notification.id);
+    if (!notification.isRead) {
+      markAsRead(notification.id);
+    }
     setSelectedNotification({ ...notification, isRead: true });
   };
 
@@ -77,8 +106,8 @@ export const CustomerNotificationsPage: React.FC = () => {
               ...(isMobile ? styles.subtitleMobile : {}),
             }}
           >
-            يتم إخفاء رقم الإشعار تلقائياً بعد فتحه مع إبقاء سجل الإشعارات
-            متاحاً وإمكانية إعادة تنشيط الشراء.
+            يتم تصفير عداد الإشعارات تلقائياً فور قراءتها مع إبقاء سجل
+            الإشعارات متاحاً وإمكانية إعادة تنشيط الشراء.
           </p>
         </div>
 
@@ -90,7 +119,11 @@ export const CustomerNotificationsPage: React.FC = () => {
         >
           <div style={styles.bellBox} aria-label="عداد الإشعارات غير المقروءة">
             <span>الإشعارات</span>
-            {unreadCount > 0 && <span style={styles.badge}>{unreadCount}</span>}
+            {unreadCount > 0 ? (
+              <span style={styles.badge}>{unreadCount}</span>
+            ) : (
+              <span style={styles.badgeZero}>0</span>
+            )}
           </div>
 
           {unreadCount > 0 && (
@@ -102,7 +135,7 @@ export const CustomerNotificationsPage: React.FC = () => {
                 ...(isMobile ? styles.headerActionBtnMobile : {}),
               }}
             >
-              إزالة العداد
+              تصفير العداد الآن
             </button>
           )}
 
@@ -266,7 +299,7 @@ export const CustomerNotificationsPage: React.FC = () => {
                     <span style={styles.statusLabel}>
                       {item.isRead
                         ? 'مقروء (محفوظ في السجل)'
-                        : 'جديد — انقر لفتحه وإزالة العداد'}
+                        : 'جديد — انقر لفتحه وتصفير العداد'}
                     </span>
 
                     <div
@@ -494,6 +527,14 @@ const styles: Record<string, React.CSSProperties> = {
   badge: {
     backgroundColor: '#dc2626',
     color: '#ffffff',
+    borderRadius: 999,
+    padding: '2px 8px',
+    fontSize: 12,
+    fontWeight: 700,
+  },
+  badgeZero: {
+    backgroundColor: '#e2e8f0',
+    color: '#475569',
     borderRadius: 999,
     padding: '2px 8px',
     fontSize: 12,

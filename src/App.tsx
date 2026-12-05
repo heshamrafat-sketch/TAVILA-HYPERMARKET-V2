@@ -183,6 +183,45 @@ type CustomerSubscriptionData = {
   lastVisitedSection: string;
 };
 
+type CustomerOrderStatus =
+  | 'confirmed'
+  | 'preparing'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'failed';
+
+type CustomerOrderStep = {
+  key: 'received' | 'confirmed' | 'merchant_prep' | 'courier_pickup' | 'delivered';
+  labelAr: string;
+  labelEn: string;
+  completed: boolean;
+  timestamp?: string;
+};
+
+type CustomerOrderRecord = {
+  orderId: string;
+  createdAt: string;
+  items: Array<{
+    id: string;
+    name: string;
+    price: number | null;
+    quantity: number;
+    category?: string;
+  }>;
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  paymentMethod: string;
+  customerName: string;
+  customerPhone: string;
+  deliveryAddress: string;
+  geoLocationText: string;
+  status: CustomerOrderStatus;
+  failureReason?: string;
+  steps: CustomerOrderStep[];
+  lastSectionBeforeOrder: string;
+};
+
 type PartnerSubscriptionRecord = {
   id: string;
   role: PartnerRole;
@@ -1738,6 +1777,94 @@ export default function App() {
   const [customerConfirmedWelcome, setCustomerConfirmedWelcome] = useState(false);
   const [welcomeSearchQuery, setWelcomeSearchQuery] = useState('');
 
+  const [liveGeoLocation, setLiveGeoLocation] = useState<{
+    street: string;
+    district: string;
+    city: string;
+    fullLabelAr: string;
+    fullLabelEn: string;
+    loading: boolean;
+  }>(() => ({
+    street: '',
+    district: 'حي الضواحي',
+    city: 'بورسعيد',
+    fullLabelAr: 'حي الضواحي - بورسعيد',
+    fullLabelEn: 'Al Dawahy District - Port Said',
+    loading: false
+  }));
+
+  const [customerOrders, setCustomerOrders] = useState<CustomerOrderRecord[]>(() => {
+    try {
+      const raw = safeStorageGet('tavila-customer-orders');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [activeOrderInvoice, setActiveOrderInvoice] =
+    useState<CustomerOrderRecord | null>(null);
+  const [showOrderSuccessModal, setShowOrderSuccessModal] = useState(false);
+  const [lastActiveSectionBeforeCheckout, setLastActiveSectionBeforeCheckout] =
+    useState<string>('الرئيسية');
+
+  useEffect(() => {
+    safeStorageSet('tavila-customer-orders', JSON.stringify(customerOrders));
+  }, [customerOrders]);
+
+  const detectCustomerGeoLocation = () => {
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) return;
+    setLiveGeoLocation((prev) => ({ ...prev, loading: true }));
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&accept-language=${language}`
+          );
+          const data = await res.json();
+          const addr = data?.address || {};
+          const street = addr.road || addr.street || addr.pedestrian || '';
+          const district =
+            addr.suburb || addr.neighbourhood || addr.quarter || addr.city_district || '';
+          const city = addr.city || addr.town || addr.state || 'بورسعيد';
+
+          const arParts = [
+            street ? `شارع ${street}` : '',
+            district,
+            city
+          ].filter(Boolean);
+
+          const enParts = [
+            street ? `${street} St.` : '',
+            district,
+            city
+          ].filter(Boolean);
+
+          setLiveGeoLocation({
+            street,
+            district,
+            city,
+            fullLabelAr: arParts.join('، ') || 'موقعك الحالي محدد',
+            fullLabelEn: enParts.join(', ') || 'Current location detected',
+            loading: false
+          });
+        } catch {
+          setLiveGeoLocation((prev) => ({ ...prev, loading: false }));
+        }
+      },
+      () => {
+        setLiveGeoLocation((prev) => ({ ...prev, loading: false }));
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
+
+  useEffect(() => {
+    detectCustomerGeoLocation();
+  }, [language]);
+
   const [partnerRole, setPartnerRole] = useState<PartnerRole>('merchant');
   const [partnerName, setPartnerName] = useState('');
   const [partnerEmail, setPartnerEmail] = useState('');
@@ -1974,25 +2101,29 @@ export default function App() {
     setEditingItemTitle('');
   };
 
+  const DEFAULT_SUPPORT_HOTLINE = '01272007394';
+
   const handleCustomerCallButtonClick = () => {
     setPanelFeedback('');
-    if (parsedCustomerServicePhone.isValid) {
-      appendCallCenterLog({
-        actorName: customerSub.name || 'عميل / زائر',
-        actorRole: 'customer_call',
-        orderId: '-',
-        actionType: 'اتصال مباشر بالسماعة مع خدمة العملاء',
-        actionResult: 'بدء الاتصال الهاتفي',
-        notes: customerServicePhone
-      });
-      window.location.href = parsedCustomerServicePhone.telHref;
-      return;
-    }
-    setPanelFeedback(
-      isArabic
-        ? 'خدمة العملاء — يحدده المدير والإدارة: يتم تفعيل الاتصال المباشر فور اعتماد الرقم من قِبل الإدارة.'
-        : 'Customer Service — Set by Admin: Direct calling activates once configured by management.'
-    );
+    const effectivePhone = parsedCustomerServicePhone.isValid
+      ? customerServicePhone
+      : DEFAULT_SUPPORT_HOTLINE;
+    const telTarget = parsedCustomerServicePhone.isValid
+      ? parsedCustomerServicePhone.telHref
+      : `tel:${normalizeInternationalPhone(effectivePhone) || effectivePhone}`;
+
+    appendCallCenterLog({
+      actorName: customerSub.name || (isArabic ? 'عميل / زائر' : 'Customer / Guest'),
+      actorRole: 'customer_call',
+      orderId: customerOrders[0]?.orderId || '-',
+      actionType: isArabic
+        ? 'اتصال مباشر بالسماعة مع خدمة العملاء'
+        : 'Direct Customer Support Handset Call',
+      actionResult: isArabic ? 'بدء الاتصال الهاتفي المباشر' : 'Direct dialer launched',
+      notes: effectivePhone
+    });
+
+    window.location.href = telTarget;
   };
 
   const openCallCenterStaffEntryMenu = () => {
@@ -2802,6 +2933,9 @@ export default function App() {
       return;
     }
     setCartWarning('');
+    setLastActiveSectionBeforeCheckout(
+      selectedCategory || (isArabic ? 'الرئيسية' : 'Home')
+    );
     setShowCart(false);
     setBottomPanel(null);
     navigateToPath('/checkout');
@@ -3842,6 +3976,151 @@ export default function App() {
     </div>
   );
 
+  const handleCompleteOrderSubmission = (checkoutPayload?: {
+    customerName?: string;
+    customerPhone?: string;
+    customerAddress?: string;
+    paymentMethod?: string;
+    deliveryFee?: number;
+    simulateFailure?: boolean;
+    failureReason?: string;
+  }) => {
+    const orderId = `TVL-${Date.now().toString().slice(-6)}`;
+    const nowFormatted = new Date().toLocaleString(isArabic ? 'ar-EG' : 'en-US');
+
+    const orderItems = cartItems.map((item) => ({
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      quantity: cart[item.id] || 1,
+      category: item.category
+    }));
+
+    const subtotal = orderItems.reduce(
+      (sum, it) => sum + (typeof it.price === 'number' ? it.price * it.quantity : 0),
+      0
+    );
+    const deliveryFee = checkoutPayload?.deliveryFee ?? 20;
+    const total = subtotal + deliveryFee;
+    const isFailed =
+      Boolean(checkoutPayload?.simulateFailure) || orderItems.length === 0;
+
+    const resolvedCustomerName =
+      checkoutPayload?.customerName?.trim() ||
+      customerSub.name ||
+      (isArabic ? 'عميل TAVILA' : 'TAVILA Customer');
+    const resolvedPhone =
+      checkoutPayload?.customerPhone?.trim() || customerSub.phone || '';
+    const resolvedAddress =
+      checkoutPayload?.customerAddress?.trim() ||
+      customerSub.address ||
+      (isArabic ? liveGeoLocation.fullLabelAr : liveGeoLocation.fullLabelEn);
+
+    const newOrder: CustomerOrderRecord = {
+      orderId,
+      createdAt: nowFormatted,
+      items: orderItems,
+      subtotal,
+      deliveryFee,
+      total,
+      paymentMethod:
+        checkoutPayload?.paymentMethod ||
+        (isArabic ? 'الدفع عند الاستلام / إلكتروني' : 'Cash / Electronic'),
+      customerName: resolvedCustomerName,
+      customerPhone: resolvedPhone,
+      deliveryAddress: resolvedAddress,
+      geoLocationText: isArabic
+        ? liveGeoLocation.fullLabelAr
+        : liveGeoLocation.fullLabelEn,
+      status: isFailed ? 'failed' : 'confirmed',
+      failureReason: isFailed
+        ? checkoutPayload?.failureReason ||
+          (isArabic
+            ? 'تعذر إتمام عملية الدفع أو التحقق من المخزون'
+            : 'Payment or stock verification failed')
+        : undefined,
+      lastSectionBeforeOrder: lastActiveSectionBeforeCheckout,
+      steps: [
+        {
+          key: 'received',
+          labelAr: 'تم استلام الطلب',
+          labelEn: 'Order Received',
+          completed: true,
+          timestamp: nowFormatted
+        },
+        {
+          key: 'confirmed',
+          labelAr: 'تأكيد الفاتورة والبيانات',
+          labelEn: 'Invoice & Details Confirmed',
+          completed: !isFailed,
+          timestamp: !isFailed ? nowFormatted : undefined
+        },
+        {
+          key: 'merchant_prep',
+          labelAr: 'جاري تجهيز الطلب لدى التاجر',
+          labelEn: 'Merchant Preparing Order',
+          completed: false
+        },
+        {
+          key: 'courier_pickup',
+          labelAr: 'خروج المندوب للتوصيل',
+          labelEn: 'Out for Delivery',
+          completed: false
+        },
+        {
+          key: 'delivered',
+          labelAr: 'تم التسليم بنجاح',
+          labelEn: 'Delivered Successfully',
+          completed: false
+        }
+      ]
+    };
+
+    // حفظ العملية في سجل صفحة العميل كعملية ناجحة أو فاشلة
+    setCustomerOrders((prev) => [newOrder, ...prev]);
+
+    if (!isFailed) {
+      const deliveryRecord: DeliveryOrderRecord = {
+        id: orderId,
+        customerName: resolvedCustomerName,
+        customerPhone: resolvedPhone,
+        customerAddress: resolvedAddress,
+        merchantName: 'شركاء TAVILA',
+        merchantLocation: liveGeoLocation.city || 'بورسعيد',
+        courierName: 'قيد التعيين التلقائي',
+        deliveryCompanyName: 'TAVILA Express',
+        itemSummary: orderItems.map((i) => `${i.name} × ${i.quantity}`).join(' | '),
+        dateTime: nowFormatted,
+        amount: total,
+        deliveryFee,
+        cashCollected: false,
+        settledToManagement: false,
+        returned: false,
+        stage: 'order_confirmed'
+      };
+      setDeliveryOrders((prev) => [deliveryRecord, ...prev]);
+
+      appendCallCenterLog({
+        actorName: resolvedCustomerName,
+        actorRole: 'customer_order',
+        orderId,
+        actionType: isArabic ? 'تأكيد طلب جديد من العميل' : 'New Customer Order Confirmed',
+        actionResult: isArabic
+          ? 'عملية ناجحة — في انتظار التجهيز'
+          : 'Successful — Awaiting Preparation',
+        notes: `${orderItems.length} items — Total ${total}`
+      });
+
+      // تفريغ السلة فور تأكيد الطلب
+      setCart({});
+      safeStorageRemove('tavila-cart');
+    }
+
+    setActiveOrderInvoice(newOrder);
+    setShowOrderSuccessModal(true);
+    navigateToPath('/');
+  };
+
   if (currentPath === '/checkout') {
     return (
       <div className="app tavila-app" dir={direction} lang={language}>
@@ -3856,15 +4135,7 @@ export default function App() {
             navigateToPath('/');
             setShowCart(true);
           }}
-          onSubmitOrder={() => {
-            setPanelFeedback(
-              isArabic
-                ? 'تم التحقق من البيانات محليًا، ولم يتم إرسال طلب فعلي حتى الآن.'
-                : 'Your details were checked locally. No real order has been submitted yet.'
-            );
-            navigateToPath('/');
-            setShowCart(true);
-          }}
+          onSubmitOrder={(details?: any) => handleCompleteOrderSubmission(details)}
         />
       </div>
     );
@@ -4514,20 +4785,71 @@ export default function App() {
           </button>
         </div>
 
-        <button
-          type="button"
-          className="tavila-exit-btn"
-          onClick={handleExitButtonClick}
-          aria-label={isArabic ? 'خروج وإغلاق الجلسة' : 'Exit and clear session'}
-          title={
-            isArabic
-              ? 'خروج وإلغاء الاشتراك المؤقت والسلة'
-              : 'Exit & Clear Session'
-          }
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            flexWrap: 'wrap'
+          }}
         >
-          <LogOut size={11} />
-          <span>{isArabic ? 'خروج' : 'Exit'}</span>
-        </button>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              fontSize: 11,
+              fontWeight: 700,
+              color: '#9a3412',
+              background: '#ffedd5',
+              border: '1px solid #fdba74',
+              borderRadius: 99,
+              padding: '2px 9px'
+            }}
+          >
+            <span>📍</span>
+            <span>
+              {liveGeoLocation.loading
+                ? isArabic
+                  ? 'جاري تحديد موقعك...'
+                  : 'Locating...'
+                : isArabic
+                  ? `أنت الآن في: ${liveGeoLocation.fullLabelAr}`
+                  : `You are now at: ${liveGeoLocation.fullLabelEn}`}
+            </span>
+            <button
+              type="button"
+              onClick={detectCustomerGeoLocation}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#c2410c',
+                textDecoration: 'underline',
+                cursor: 'pointer',
+                fontSize: 10.5,
+                fontWeight: 700,
+                padding: 0
+              }}
+            >
+              {isArabic ? 'تحديث' : 'Refresh'}
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="tavila-exit-btn"
+            onClick={handleExitButtonClick}
+            aria-label={isArabic ? 'خروج وإغلاق الجلسة' : 'Exit and clear session'}
+            title={
+              isArabic
+                ? 'خروج وإلغاء الاشتراك المؤقت والسلة'
+                : 'Exit & Clear Session'
+            }
+          >
+            <LogOut size={11} />
+            <span>{isArabic ? 'خروج' : 'Exit'}</span>
+          </button>
+        </div>
       </div>
 
       <div className="tavila-mini-cats-bar" aria-label="All Categories Bar">
@@ -7371,6 +7693,156 @@ export default function App() {
                   </form>
                 )}
 
+                {/* إشعار متابعة حالة الطلب وسجل العمليات في صفحة العميل */}
+                <div
+                  style={{
+                    marginTop: 12,
+                    padding: 12,
+                    background: '#f8fafc',
+                    borderRadius: 12,
+                    border: '1px solid #e2e8f0'
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: 8
+                    }}
+                  >
+                    <strong style={{ fontSize: 13.5, color: '#0f172a' }}>
+                      {isArabic
+                        ? '📦 طلباتي وإشعارات متابعة التنفيذ'
+                        : '📦 My Orders & Live Status Tracking'}
+                    </strong>
+                    {customerOrders.length > 0 && (
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          background: '#dbeafe',
+                          color: '#1e40af',
+                          padding: '2px 8px',
+                          borderRadius: 99
+                        }}
+                      >
+                        {customerOrders.length}
+                      </span>
+                    )}
+                  </div>
+
+                  {customerOrders.length === 0 ? (
+                    <p style={{ margin: 0, fontSize: 12, color: '#64748b' }}>
+                      {isArabic
+                        ? 'لا توجد عمليات طلب مسجلة في صفحتك حتى الآن.'
+                        : 'No order operations recorded on your page yet.'}
+                    </p>
+                  ) : (
+                    <div style={{ display: 'grid', gap: 10 }}>
+                      {customerOrders.map((ord) => (
+                        <div
+                          key={ord.orderId}
+                          style={{
+                            background: '#ffffff',
+                            borderRadius: 10,
+                            padding: 10,
+                            border: `1px solid ${
+                              ord.status === 'failed' ? '#fca5a5' : '#cbd5e1'
+                            }`
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              marginBottom: 4
+                            }}
+                          >
+                            <strong style={{ fontSize: 12.5 }}>
+                              #{ord.orderId}
+                            </strong>
+                            <span
+                              style={{
+                                fontSize: 10.5,
+                                fontWeight: 700,
+                                padding: '2px 8px',
+                                borderRadius: 99,
+                                background:
+                                  ord.status === 'failed' ? '#fee2e2' : '#dcfce7',
+                                color:
+                                  ord.status === 'failed' ? '#991b1b' : '#166534'
+                              }}
+                            >
+                              {ord.status === 'failed'
+                                ? isArabic
+                                  ? '❌ عملية فاشلة'
+                                  : '❌ Failed Operation'
+                                : isArabic
+                                  ? '✅ عملية ناجحة — قيد المتابعة'
+                                  : '✅ Successful — Tracking Active'}
+                            </span>
+                          </div>
+
+                          <div
+                            style={{
+                              fontSize: 11.5,
+                              color: '#475569',
+                              marginBottom: 6
+                            }}
+                          >
+                            {ord.items
+                              .map((i) => `${i.name} × ${i.quantity}`)
+                              .join(' • ')}{' '}
+                            —{' '}
+                            <strong>
+                              {ord.total} {isArabic ? 'ج.م' : 'EGP'}
+                            </strong>
+                          </div>
+
+                          {ord.failureReason && (
+                            <div
+                              style={{
+                                fontSize: 11,
+                                color: '#b91c1c',
+                                marginBottom: 6
+                              }}
+                            >
+                              {ord.failureReason}
+                            </div>
+                          )}
+
+                          <div
+                            style={{
+                              display: 'flex',
+                              flexWrap: 'wrap',
+                              gap: 4
+                            }}
+                          >
+                            {ord.steps.map((st) => (
+                              <span
+                                key={st.key}
+                                style={{
+                                  fontSize: 10.5,
+                                  padding: '2px 7px',
+                                  borderRadius: 6,
+                                  background: st.completed ? '#dbeafe' : '#f1f5f9',
+                                  color: st.completed ? '#1e40af' : '#64748b',
+                                  fontWeight: st.completed ? 700 : 500
+                                }}
+                              >
+                                {st.completed ? '✓ ' : '○ '}
+                                {isArabic ? st.labelAr : st.labelEn}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 <div className="tavila-panel-row" style={{ marginTop: 10 }}>
                   <button type="button" onClick={openPartnerSubscription}>
                     <Handshake size={14} style={{ verticalAlign: 'middle' }} />{' '}
@@ -7871,6 +8343,295 @@ export default function App() {
           )}
         </button>
       </nav>
+
+      {/* إشعار عائم لمتابعة حالة آخر طلب نشط على الصفحة */}
+      {customerOrders.length > 0 && !showOrderSuccessModal && (
+        <div
+          onClick={() => setBottomPanel('account')}
+          role="button"
+          tabIndex={0}
+          style={{
+            position: 'fixed',
+            bottom: 66,
+            left: 14,
+            right: 14,
+            maxWidth: 460,
+            margin: '0 auto',
+            background:
+              customerOrders[0].status === 'failed' ? '#991b1b' : '#065f46',
+            color: '#ffffff',
+            borderRadius: 12,
+            padding: '9px 14px',
+            boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
+            zIndex: 900,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            cursor: 'pointer',
+            fontSize: 12
+          }}
+        >
+          <span>
+            {customerOrders[0].status === 'failed'
+              ? isArabic
+                ? `⚠️ فشل الطلب #${customerOrders[0].orderId} — اضغط للتفاصيل في صفحتك`
+                : `⚠️ Order #${customerOrders[0].orderId} failed — Tap to view`
+              : isArabic
+                ? `🚚 متابعة طلبك #${customerOrders[0].orderId} (${
+                    customerOrders[0].steps.filter((s) => s.completed).slice(-1)[0]
+                      ?.labelAr || 'قيد التنفيذ'
+                  })`
+                : `🚚 Tracking Order #${customerOrders[0].orderId} (${
+                    customerOrders[0].steps.filter((s) => s.completed).slice(-1)[0]
+                      ?.labelEn || 'In Progress'
+                  })`}
+          </span>
+          <strong style={{ textDecoration: 'underline' }}>
+            {isArabic ? 'التفاصيل' : 'Details'}
+          </strong>
+        </div>
+      )}
+
+      {/* نافذة تأكيد تنفيذ الطلب والفاتورة وخيارات الرجوع */}
+      {showOrderSuccessModal && activeOrderInvoice && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.72)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16
+          }}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: 18,
+              maxWidth: 500,
+              width: '100%',
+              padding: 20,
+              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.35)',
+              maxHeight: '90vh',
+              overflowY: 'auto'
+            }}
+          >
+            <div
+              style={{
+                background:
+                  activeOrderInvoice.status === 'failed' ? '#fef2f2' : '#ecfdf5',
+                border: `1px solid ${
+                  activeOrderInvoice.status === 'failed' ? '#fecaca' : '#a7f3d0'
+                }`,
+                color:
+                  activeOrderInvoice.status === 'failed' ? '#991b1b' : '#065f46',
+                padding: 14,
+                borderRadius: 12,
+                textAlign: 'center',
+                marginBottom: 14
+              }}
+            >
+              <h3 style={{ margin: '0 0 4px', fontSize: 17 }}>
+                {activeOrderInvoice.status === 'failed'
+                  ? isArabic
+                    ? '⚠️ تعذر إتمام الطلب — تم حفظ العملية في صفحتك'
+                    : '⚠️ Order Failed — Saved to Your Account'
+                  : isArabic
+                    ? '✅ تم تنفيذ طلبك بنجاح!'
+                    : '✅ Your Order Has Been Executed!'}
+              </h3>
+              <p style={{ margin: 0, fontSize: 12.5 }}>
+                {isArabic
+                  ? `رقم الفاتورة: #${activeOrderInvoice.orderId} • ${activeOrderInvoice.createdAt}`
+                  : `Invoice #${activeOrderInvoice.orderId} • ${activeOrderInvoice.createdAt}`}
+              </p>
+            </div>
+
+            <div
+              style={{
+                border: '1px solid #e2e8f0',
+                borderRadius: 12,
+                padding: 12,
+                marginBottom: 14
+              }}
+            >
+              <h4 style={{ margin: '0 0 8px', fontSize: 14, color: '#0f172a' }}>
+                {isArabic
+                  ? '🧾 فاتورة الطلب لإعادة التأكيد على تفاصيل العملية'
+                  : '🧾 Order Invoice for Final Confirmation'}
+              </h4>
+              <div style={{ fontSize: 12.5, color: '#334155', lineHeight: 1.65 }}>
+                <div>
+                  <strong>{isArabic ? 'العميل:' : 'Customer:'}</strong>{' '}
+                  {activeOrderInvoice.customerName}
+                </div>
+                <div>
+                  <strong>{isArabic ? 'العنوان:' : 'Address:'}</strong>{' '}
+                  {activeOrderInvoice.deliveryAddress}
+                </div>
+                <div>
+                  <strong>{isArabic ? 'الموقع الجغرافي:' : 'Location:'}</strong>{' '}
+                  {activeOrderInvoice.geoLocationText}
+                </div>
+              </div>
+
+              <hr
+                style={{
+                  border: 'none',
+                  borderTop: '1px dashed #cbd5e1',
+                  margin: '8px 0'
+                }}
+              />
+
+              {activeOrderInvoice.items.map((it) => (
+                <div
+                  key={it.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    fontSize: 12.5,
+                    marginBottom: 5
+                  }}
+                >
+                  <span>
+                    {it.name} × {it.quantity}
+                  </span>
+                  <strong>
+                    {typeof it.price === 'number'
+                      ? `${it.price * it.quantity} ${isArabic ? 'ج.م' : 'EGP'}`
+                      : isArabic
+                        ? 'حسب التسعير'
+                        : 'TBD'}
+                  </strong>
+                </div>
+              ))}
+
+              <hr
+                style={{
+                  border: 'none',
+                  borderTop: '1px solid #e2e8f0',
+                  margin: '8px 0'
+                }}
+              />
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  fontSize: 14.5,
+                  fontWeight: 800,
+                  color: '#0f172a'
+                }}
+              >
+                <span>{isArabic ? 'الإجمالي النهائي:' : 'Grand Total:'}</span>
+                <span>
+                  {activeOrderInvoice.total} {isArabic ? 'ج.م' : 'EGP'}
+                </span>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowOrderSuccessModal(false);
+                  setBottomPanel('account');
+                }}
+                style={{
+                  padding: 11,
+                  borderRadius: 10,
+                  border: 'none',
+                  background: '#0f172a',
+                  color: '#fff',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                {isArabic
+                  ? '📦 تأكيد ومتابعة خطوات تنفيذ الطلب في صفحتي'
+                  : '📦 Confirm & Track Order Steps in My Account'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowOrderSuccessModal(false);
+                  if (
+                    activeOrderInvoice.lastSectionBeforeOrder &&
+                    activeOrderInvoice.lastSectionBeforeOrder !== 'الرئيسية' &&
+                    activeOrderInvoice.lastSectionBeforeOrder !== 'Home'
+                  ) {
+                    setSelectedCategory(activeOrderInvoice.lastSectionBeforeOrder);
+                  }
+                }}
+                style={{
+                  padding: 10,
+                  borderRadius: 10,
+                  border: '1px solid #cbd5e1',
+                  background: '#f8fafc',
+                  color: '#0f172a',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                {isArabic
+                  ? `↩️ الرجوع من حيث توقفت (${activeOrderInvoice.lastSectionBeforeOrder})`
+                  : `↩️ Back to Where You Left Off (${activeOrderInvoice.lastSectionBeforeOrder})`}
+              </button>
+
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowOrderSuccessModal(false);
+                    setSelectedCategory(null);
+                    navigateToPath('/');
+                  }}
+                  style={{
+                    flex: 1,
+                    padding: 10,
+                    borderRadius: 10,
+                    border: '1px solid #cbd5e1',
+                    background: '#fff',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  {isArabic ? '🏠 الرئيسية' : '🏠 Home'}
+                </button>
+
+                <select
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      setSelectedCategory(e.target.value);
+                      setShowOrderSuccessModal(false);
+                    }
+                  }}
+                  style={{
+                    flex: 1,
+                    padding: 10,
+                    borderRadius: 10,
+                    border: '1px solid #cbd5e1',
+                    background: '#fff',
+                    fontWeight: 700
+                  }}
+                >
+                  <option value="" disabled>
+                    {isArabic ? '📂 انتقل لقسم محدد...' : '📂 Choose Category...'}
+                  </option>
+                  {activeCategories.map((cat) => (
+                    <option key={cat.name} value={cat.name}>
+                      {translateCategory(language, cat.name)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
-  }
+}

@@ -8113,4 +8113,4 @@ setBottomPanel('account');
 </footer>
 </div>
 );
-  }
+}

@@ -1,6 +1,15 @@
-// src/components/CustomerNotificationsPage.tsx
-import React, { useMemo, useState } from 'react';
-import { Bell, CheckCheck, Clock, X, FileText, Ban } from 'lucide-react';
+import React from 'react';
+import {
+  Bell,
+  CheckCircle2,
+  Clock,
+  Package,
+  PhoneCall,
+  RefreshCw,
+  Truck,
+  X
+} from 'lucide-react';
+import { formatMoney, translate } from '../translations';
 
 type Language = 'ar' | 'en';
 
@@ -31,284 +40,377 @@ export type CustomerOrderNotificationItem = {
     | 'failed'
     | 'cancelled';
   failureReason?: string;
-  steps?: Array<{
-    key: string;
+  steps: Array<{
+    key: 'received' | 'confirmed' | 'merchant_prep' | 'courier_pickup' | 'delivered';
     labelAr: string;
     labelEn: string;
     completed: boolean;
     timestamp?: string;
   }>;
-  lastSectionBeforeOrder?: string;
 };
 
 interface CustomerNotificationsPageProps {
-  language?: Language;
-  customerOrders?: CustomerOrderNotificationItem[];
-  activeOrderInvoice?: CustomerOrderNotificationItem | null;
-  onClose?: () => void;
-  onSelectOrder?: (order: CustomerOrderNotificationItem) => void;
-  onCancelOrder?: (orderId: string) => void;
-  canCancelOrder?: (order: CustomerOrderNotificationItem) => boolean;
-  getRemainingCancelSeconds?: (order: CustomerOrderNotificationItem) => number;
-  formatCountdownMMSS?: (totalSec: number) => string;
-  onBackToShopping?: () => void;
-  onUnreadCountChange?: (count: number) => void;
+  language: Language;
+  customerName: string;
+  customerPhone: string;
+  orders: CustomerOrderNotificationItem[];
+  onClose: () => void;
+  onSelectOrder: (order: CustomerOrderNotificationItem) => void;
+  onCancelOrder: (orderId: string) => void;
+  canCancelOrder: (order: CustomerOrderNotificationItem) => boolean;
+  getRemainingSeconds: (order: CustomerOrderNotificationItem) => number;
+  formatCountdown: (seconds: number) => string;
+  onReorderItems?: (items: Array<{ id: string; quantity: number }>) => void;
 }
+
+const getStatusBadge = (
+  status: CustomerOrderNotificationItem['status'],
+  isArabic: boolean
+) => {
+  switch (status) {
+    case 'confirmed':
+      return {
+        label: isArabic ? 'تم تأكيد الطلب' : 'Order Confirmed',
+        bg: '#fef3c7',
+        color: '#92400e',
+        border: '#fcd34d'
+      };
+    case 'preparing':
+      return {
+        label: isArabic ? 'جاري التجهيز لدى التاجر' : 'Preparing at Merchant',
+        bg: '#e0f2fe',
+        color: '#075985',
+        border: '#7dd3fc'
+      };
+    case 'out_for_delivery':
+      return {
+        label: isArabic ? 'خرج للتوصيل مع المندوب' : 'Out for Delivery',
+        bg: '#ffedd5',
+        color: '#9a3412',
+        border: '#fdba74'
+      };
+    case 'delivered':
+      return {
+        label: isArabic ? 'تم التسليم بنجاح' : 'Delivered',
+        bg: '#dcfce7',
+        color: '#166534',
+        border: '#86efac'
+      };
+    case 'cancelled':
+      return {
+        label: isArabic ? 'تم إلغاء الطلب' : 'Order Cancelled',
+        bg: '#f3f4f6',
+        color: '#374151',
+        border: '#d1d5db'
+      };
+    case 'failed':
+    default:
+      return {
+        label: isArabic ? 'تعذر إتمام الطلب' : 'Order Failed',
+        bg: '#fee2e2',
+        color: '#991b1b',
+        border: '#fca5a5'
+      };
+  }
+};
 
 export const CustomerNotificationsPage: React.FC<
   CustomerNotificationsPageProps
 > = ({
-  language = 'ar',
-  customerOrders = [],
-  activeOrderInvoice = null,
+  language,
+  customerName,
+  customerPhone,
+  orders,
   onClose,
   onSelectOrder,
   onCancelOrder,
   canCancelOrder,
-  getRemainingCancelSeconds,
-  formatCountdownMMSS,
-  onBackToShopping,
-  onUnreadCountChange
+  getRemainingSeconds,
+  formatCountdown,
+  onReorderItems
 }) => {
   const isArabic = language === 'ar';
-  const [readOrderIds, setReadOrderIds] = useState<string[]>([]);
-
-  const unreadCount = useMemo(() => {
-    const count = customerOrders.filter(
-      (o) => !readOrderIds.includes(o.orderId)
-    ).length;
-    onUnreadCountChange?.(count);
-    return count;
-  }, [customerOrders, readOrderIds, onUnreadCountChange]);
-
-  const markAllAsRead = () => {
-    setReadOrderIds(customerOrders.map((o) => o.orderId));
-    onUnreadCountChange?.(0);
-  };
 
   return (
     <section
       className="tavila-workspace-box"
       style={{
-        borderColor: '#14532d',
-        background: '#fff',
-        marginTop: 8
+        border: '1.5px solid #fdba74',
+        background: '#fffaf5',
+        marginTop: 10
       }}
-      aria-label={isArabic ? 'إشعارات الطلبات والفواتير' : 'Order Notifications'}
+      aria-label={isArabic ? 'إشعارات وطلبات العميل' : 'Customer Notifications'}
     >
       <div className="tavila-section-head">
         <div>
-          <h2 style={{ color: '#14532d' }}>
-            <Bell
-              size={15}
-              style={{ verticalAlign: 'middle', color: '#ea580c' }}
-            />{' '}
-            {isArabic
-              ? `إشعاراتي ومتابعة الطلبات (${customerOrders.length})`
-              : `My Notifications & Orders (${customerOrders.length})`}
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Bell size={16} style={{ color: '#ea580c' }} />
+            <span>
+              {isArabic
+                ? `إشعارات ومتابعة طلبات ${customerName || 'العميل'}`
+                : `${customerName || 'Customer'} Notifications & Order Tracking`}
+            </span>
           </h2>
           <p>
+            {customerPhone
+              ? `${isArabic ? 'رقم الهاتف:' : 'Phone:'} ${customerPhone} • `
+              : ''}
             {isArabic
-              ? `غير المقروءة: ${unreadCount}`
-              : `Unread: ${unreadCount}`}
+              ? 'جميع فواتيرك وحالات تجهيز وتوصيل طلباتك تظهر هنا'
+              : 'All your invoices, preparation, and delivery updates appear here'}
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {customerOrders.length > 0 && (
-            <button
-              type="button"
-              className="tavila-role-chip"
-              onClick={markAllAsRead}
-            >
-              <CheckCheck size={12} style={{ verticalAlign: 'middle' }} />{' '}
-              {isArabic ? 'تحديد الكل كمقروء' : 'Mark all read'}
-            </button>
-          )}
-          {onBackToShopping && (
-            <button
-              type="button"
-              className="tavila-role-chip active"
-              onClick={onBackToShopping}
-            >
-              {isArabic ? 'العودة للتسوق' : 'Back to Shopping'}
-            </button>
-          )}
-          {onClose && (
-            <button
-              type="button"
-              className="tavila-view-all"
-              onClick={onClose}
-            >
-              {isArabic ? 'إغلاق' : 'Close'} <X size={13} />
-            </button>
-          )}
-        </div>
+        <button type="button" className="tavila-view-all" onClick={onClose}>
+          {translate(language, 'close')} <X size={13} />
+        </button>
       </div>
 
-      {customerOrders.length === 0 ? (
-        <div className="tavila-order-card" style={{ textAlign: 'center' }}>
-          <p style={{ margin: 0, color: '#6b7280' }}>
+      {orders.length === 0 ? (
+        <div
+          className="tavila-order-card"
+          style={{ background: '#fff', textAlign: 'center', padding: 16 }}
+        >
+          <Package size={24} style={{ color: '#ea580c', marginBottom: 6 }} />
+          <div style={{ fontWeight: 700, color: '#14532d' }}>
             {isArabic
-              ? 'لا توجد طلبات أو إشعارات مسجلة لحسابك حتى الآن.'
-              : 'No orders or notifications recorded for your account yet.'}
-          </p>
+              ? 'لا توجد إشعارات أو طلبات مسجلة حتى الآن'
+              : 'No notifications or orders recorded yet'}
+          </div>
+          <div style={{ fontSize: 11.5, color: '#6b7280', marginTop: 4 }}>
+            {isArabic
+              ? 'عند إتمام أي طلب سيصلك إشعار فوري هنا مع تفاصيل الفاتورة ومراحل التوصيل.'
+              : 'Once you place an order, its invoice and delivery stages will appear here.'}
+          </div>
         </div>
       ) : (
-        customerOrders.map((ord) => {
-          const isSelected = activeOrderInvoice?.orderId === ord.orderId;
-          const allowCancel = canCancelOrder ? canCancelOrder(ord) : false;
-          const remSec = getRemainingCancelSeconds
-            ? getRemainingCancelSeconds(ord)
-            : 0;
-          const countdownLabel = formatCountdownMMSS
-            ? formatCountdownMMSS(remSec)
-            : `${remSec}s`;
+        <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
+          {orders.map((ord) => {
+            const badge = getStatusBadge(ord.status, isArabic);
+            const allowCancel = canCancelOrder(ord);
+            const remSeconds = allowCancel ? getRemainingSeconds(ord) : 0;
 
-          return (
-            <div
-              key={ord.orderId}
-              className={`tavila-order-card ${
-                isSelected ? 'highlighted' : ''
-              }`}
-              style={{ background: isSelected ? '#fff7ed' : '#fffaf5' }}
-            >
+            return (
               <div
+                key={ord.orderId}
+                className="tavila-order-card"
                 style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 6,
-                  flexWrap: 'wrap'
+                  background: '#fff',
+                  border: '1px solid #fed7aa',
+                  borderRadius: 12,
+                  padding: 10
                 }}
               >
-                <div>
-                  <strong>
-                    <FileText
-                      size={12}
-                      style={{ verticalAlign: 'middle', color: '#14532d' }}
-                    />{' '}
-                    {ord.orderId}
-                  </strong>{' '}
-                  — <span>{ord.createdAt}</span>
-                </div>
-
-                <span
-                  style={{
-                    fontWeight: 900,
-                    fontSize: 10.5,
-                    padding: '2px 8px',
-                    borderRadius: 999,
-                    background:
-                      ord.status === 'cancelled' || ord.status === 'failed'
-                        ? '#fee2e2'
-                        : '#dcfce7',
-                    color:
-                      ord.status === 'cancelled' || ord.status === 'failed'
-                        ? '#b91c1c'
-                        : '#14532d'
-                  }}
-                >
-                  {ord.status === 'confirmed' &&
-                    (isArabic ? 'تم التأكيد' : 'Confirmed')}
-                  {ord.status === 'preparing' &&
-                    (isArabic ? 'جاري التجهيز' : 'Preparing')}
-                  {ord.status === 'out_for_delivery' &&
-                    (isArabic ? 'خرج للتوصيل' : 'Out for Delivery')}
-                  {ord.status === 'delivered' &&
-                    (isArabic ? 'تم التسليم' : 'Delivered')}
-                  {ord.status === 'cancelled' &&
-                    (isArabic ? 'ملغي' : 'Cancelled')}
-                  {ord.status === 'failed' &&
-                    (isArabic ? 'تعذر الإتمام' : 'Failed')}
-                </span>
-              </div>
-
-              <div style={{ marginTop: 4, color: '#374151' }}>
-                {isArabic ? 'العنوان:' : 'Address:'} {ord.deliveryAddress}
-              </div>
-              <div style={{ marginTop: 2, color: '#14532d', fontWeight: 800 }}>
-                {isArabic ? 'الإجمالي:' : 'Total:'} {ord.total}{' '}
-                {isArabic ? 'جنيه' : 'EGP'} ({ord.paymentMethod})
-              </div>
-
-              {ord.failureReason && (
                 <div
                   style={{
-                    marginTop: 3,
-                    color: '#b91c1c',
-                    fontWeight: 700,
-                    fontSize: 10.5
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 8,
+                    flexWrap: 'wrap'
                   }}
                 >
-                  {ord.failureReason}
-                </div>
-              )}
+                  <div>
+                    <strong style={{ color: '#14532d', fontSize: 13 }}>
+                      {isArabic ? 'فاتورة طلب #' : 'Order #'}
+                      {ord.orderId}
+                    </strong>
+                    <div
+                      style={{
+                        fontSize: 11,
+                        color: '#6b7280',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        marginTop: 2
+                      }}
+                    >
+                      <Clock size={12} />
+                      <span>{ord.createdAt}</span>
+                    </div>
+                  </div>
 
-              {Array.isArray(ord.steps) && ord.steps.length > 0 && (
-                <div className="tavila-role-row" style={{ marginTop: 6 }}>
+                  <span
+                    style={{
+                      background: badge.bg,
+                      color: badge.color,
+                      border: `1px solid ${badge.border}`,
+                      borderRadius: 99,
+                      padding: '3px 10px',
+                      fontSize: 11,
+                      fontWeight: 800
+                    }}
+                  >
+                    {badge.label}
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    marginTop: 8,
+                    paddingTop: 8,
+                    borderTop: '1px dashed #fed7aa',
+                    fontSize: 11.5,
+                    color: '#374151',
+                    display: 'grid',
+                    gap: 3
+                  }}
+                >
+                  <div>
+                    <strong>{isArabic ? 'الأصناف:' : 'Items:'}</strong>{' '}
+                    {ord.items
+                      .map((it) => `${it.name} (${it.quantity})`)
+                      .join(' • ')}
+                  </div>
+                  <div>
+                    <strong>
+                      {isArabic ? 'إجمالي الفاتورة:' : 'Invoice Total:'}
+                    </strong>{' '}
+                    <span style={{ color: '#ea580c', fontWeight: 800 }}>
+                      {formatMoney(language, ord.total)}
+                    </span>{' '}
+                    ({isArabic ? 'شامل التوصيل:' : 'incl. delivery:'}{' '}
+                    {formatMoney(language, ord.deliveryFee)}) •{' '}
+                    <strong>{isArabic ? 'الدفع:' : 'Payment:'}</strong>{' '}
+                    {ord.paymentMethod}
+                  </div>
+                  <div>
+                    <strong>{isArabic ? 'العنوان:' : 'Address:'}</strong>{' '}
+                    {ord.deliveryAddress || ord.geoLocationText}
+                  </div>
+                  {ord.customerPhone && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 4
+                      }}
+                    >
+                      <PhoneCall size={12} />
+                      <span>{ord.customerPhone}</span>
+                    </div>
+                  )}
+                  {ord.status === 'failed' && ord.failureReason && (
+                    <div
+                      style={{
+                        color: '#b91c1c',
+                        fontWeight: 700,
+                        marginTop: 2
+                      }}
+                    >
+                      {isArabic ? 'سبب التعذر:' : 'Reason:'} {ord.failureReason}
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: 6,
+                    flexWrap: 'wrap',
+                    marginTop: 8
+                  }}
+                >
                   {ord.steps.map((st) => (
                     <span
                       key={st.key}
-                      className={`tavila-role-chip ${
-                        st.completed ? 'active' : ''
-                      }`}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        fontSize: 10.5,
+                        padding: '2px 8px',
+                        borderRadius: 99,
+                        background: st.completed ? '#f0fdf4' : '#f9fafb',
+                        color: st.completed ? '#166534' : '#6b7280',
+                        border: `1px solid ${
+                          st.completed ? '#86efac' : '#e5e7eb'
+                        }`,
+                        fontWeight: st.completed ? 700 : 500
+                      }}
                     >
-                      {st.completed ? '✓ ' : '• '}
-                      {isArabic ? st.labelAr : st.labelEn}
+                      {st.completed ? (
+                        <CheckCircle2 size={11} />
+                      ) : (
+                        <Truck size={11} />
+                      )}
+                      <span>{isArabic ? st.labelAr : st.labelEn}</span>
                     </span>
                   ))}
                 </div>
-              )}
 
-              <div
-                style={{
-                  display: 'flex',
-                  gap: 6,
-                  marginTop: 6,
-                  flexWrap: 'wrap',
-                  alignItems: 'center'
-                }}
-              >
-                {onSelectOrder && (
-                  <button
-                    type="button"
-                    className="tavila-role-chip"
-                    onClick={() => {
-                      setReadOrderIds((prev) =>
-                        prev.includes(ord.orderId)
-                          ? prev
-                          : [...prev, ord.orderId]
-                      );
-                      onSelectOrder(ord);
-                    }}
-                  >
-                    {isArabic ? 'عرض تفاصيل الفاتورة' : 'View Invoice'}
-                  </button>
-                )}
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 8,
+                    marginTop: 10,
+                    flexWrap: 'wrap'
+                  }}
+                >
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="tavila-role-chip active"
+                      onClick={() => onSelectOrder(ord)}
+                    >
+                      {isArabic
+                        ? 'عرض الفاتورة الكاملة ومتابعة الخطوات'
+                        : 'View Full Invoice & Steps'}
+                    </button>
 
-                {allowCancel && onCancelOrder && (
-                  <button
-                    type="button"
-                    className="tavila-role-chip"
-                    style={{
-                      background: '#dc2626',
-                      color: '#fff',
-                      borderColor: '#dc2626'
-                    }}
-                    onClick={() => onCancelOrder(ord.orderId)}
-                  >
-                    <Ban size={11} style={{ verticalAlign: 'middle' }} />{' '}
-                    <Clock size={11} style={{ verticalAlign: 'middle' }} />{' '}
-                    {isArabic
-                      ? `إلغاء خلال (${countdownLabel})`
-                      : `Cancel (${countdownLabel})`}
-                  </button>
-                )}
+                    {onReorderItems && ord.items.length > 0 && (
+                      <button
+                        type="button"
+                        className="tavila-role-chip"
+                        style={{
+                          background: '#fff7ed',
+                          color: '#ea580c',
+                          borderColor: '#fdba74',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4
+                        }}
+                        onClick={() =>
+                          onReorderItems(
+                            ord.items.map((it) => ({
+                              id: it.id,
+                              quantity: it.quantity
+                            }))
+                          )
+                        }
+                      >
+                        <RefreshCw size={11} />
+                        <span>
+                          {isArabic ? 'إعادة الطلب' : 'Reorder'}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+
+                  {allowCancel && (
+                    <button
+                      type="button"
+                      className="tavila-role-chip"
+                      style={{
+                        background: '#fef2f2',
+                        color: '#b91c1c',
+                        borderColor: '#fca5a5',
+                        fontWeight: 800
+                      }}
+                      onClick={() => onCancelOrder(ord.orderId)}
+                    >
+                      {isArabic
+                        ? `إلغاء الطلب (متبقي ${formatCountdown(remSeconds)})`
+                        : `Cancel Order (${formatCountdown(remSeconds)})`}
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })
+            );
+          })}
+        </div>
       )}
     </section>
   );

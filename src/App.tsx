@@ -54,6 +54,14 @@ type AdminSection =
   | 'subscriptions'
   | 'orders';
 
+type ExtendedAdminSection =
+  | AdminSection
+  | 'categories'
+  | 'products'
+  | 'roles'
+  | 'partners'
+  | 'monitor';
+
 type SiteZone =
   | 'الرئيسية - بانر علوي'
   | 'الأقسام المختارة'
@@ -74,7 +82,8 @@ interface ExecutiveProfile {
 
 const EXECUTIVE_PROFILE: ExecutiveProfile = {
   executiveName: 'هشام أحمد رأفت',
-  adminRoleTitle: 'مدير الأغذية والمشروبات بالجودة العالمية ومراقبة عمليات التصنيع والتكاليف',
+  adminRoleTitle:
+    'مدير الأغذية والمشروبات بالجودة العالمية ومراقبة عمليات التصنيع والتكاليف',
   generalManagerTitle: 'المدير العام على الفنيين والعمال والإدارة التنفيذية',
   governanceBadge: 'صفة الإدارة والمدير العام المعتمدة • +31 سنة خبرة',
   scopeSummary:
@@ -190,6 +199,74 @@ interface CustomerOrder {
   stage: 'جديد' | 'قيد التجهيز' | 'خرج للتوصيل' | 'تم التسليم';
   assignedTo: string;
   createdLabel: string;
+}
+
+interface SubCategoryItem {
+  id: string;
+  name: string;
+  productCount: number;
+  active: boolean;
+}
+
+interface MainCategoryItem {
+  id: string;
+  name: string;
+  code: string;
+  owner: string;
+  active: boolean;
+  subcategories: SubCategoryItem[];
+}
+
+interface CatalogProductItem {
+  id: string;
+  sku: string;
+  name: string;
+  mainCategory: string;
+  subCategory: string;
+  partnerPage: string;
+  price: number;
+  stock: number;
+  status: 'متاح' | 'منخفض' | 'مخفي';
+}
+
+interface PersonRoleAssignment {
+  id: string;
+  personName: string;
+  department: string;
+  role:
+    | 'مدير عام'
+    | 'مدير عمليات وجودة'
+    | 'مشرف أقسام ومنتجات'
+    | 'مسؤول شركاء Tavila'
+    | 'فني / عامل تشغيل';
+  assignedUnits: string[];
+  active: boolean;
+}
+
+interface TavilaPartnerPage {
+  id: string;
+  slug: string;
+  partnerName: string;
+  specialty: string;
+  managerName: string;
+  featuredProductsCount: number;
+  published: boolean;
+  healthScore: number;
+}
+
+interface OperationStreamEvent {
+  id: string;
+  timestamp: string;
+  domain:
+    | 'المنتجات'
+    | 'الأقسام'
+    | 'الأشخاص والأدوار'
+    | 'شركاء Tavila'
+    | 'الطلبات والتشغيل';
+  actionType: 'إضافة' | 'تعديل' | 'حذف' | 'إسناد' | 'ترحيل';
+  summary: string;
+  actor: string;
+  status: 'سليم' | 'تنبيه' | 'حرج';
 }
 
 const ZONES_LIST: SiteZone[] = [
@@ -446,73 +523,6 @@ const DEFAULT_ORDERS: CustomerOrder[] = [
   },
 ];
 
-
-type ExtendedAdminSection =
-  | AdminSection
-  | 'categories'
-  | 'products'
-  | 'roles'
-  | 'partners'
-  | 'monitor';
-
-interface SubCategoryItem {
-  id: string;
-  name: string;
-  productCount: number;
-  active: boolean;
-}
-
-interface MainCategoryItem {
-  id: string;
-  name: string;
-  code: string;
-  owner: string;
-  active: boolean;
-  subcategories: SubCategoryItem[];
-}
-
-interface CatalogProductItem {
-  id: string;
-  sku: string;
-  name: string;
-  mainCategory: string;
-  subCategory: string;
-  partnerPage: string;
-  price: number;
-  stock: number;
-  status: 'متاح' | 'منخفض' | 'مخفي';
-}
-
-interface PersonRoleAssignment {
-  id: string;
-  personName: string;
-  department: string;
-  role: 'مدير عام' | 'مدير عمليات وجودة' | 'مشرف أقسام ومنتجات' | 'مسؤول شركاء Tavila' | 'فني / عامل تشغيل';
-  assignedUnits: string[];
-  active: boolean;
-}
-
-interface TavilaPartnerPage {
-  id: string;
-  slug: string;
-  partnerName: string;
-  specialty: string;
-  managerName: string;
-  featuredProductsCount: number;
-  published: boolean;
-  healthScore: number;
-}
-
-interface OperationStreamEvent {
-  id: string;
-  timestamp: string;
-  domain: 'المنتجات' | 'الأقسام' | 'الأشخاص والأدوار' | 'شركاء Tavila' | 'الطلبات والتشغيل';
-  actionType: 'إضافة' | 'تعديل' | 'حذف' | 'إسناد' | 'ترحيل';
-  summary: string;
-  actor: string;
-  status: 'سليم' | 'تنبيه' | 'حرج';
-}
-
 const DEFAULT_CATEGORIES: MainCategoryItem[] = [
   {
     id: 'CAT-01',
@@ -679,7 +689,6 @@ const DEFAULT_OPS_EVENTS: OperationStreamEvent[] = [
 export function AdminControlCenter() {
   const [section, setSection] = useState<ExtendedAdminSection>('overview');
 
-  // الأقسام الرئيسية والفرعية
   const [categories, setCategories] = useState<MainCategoryItem[]>(DEFAULT_CATEGORIES);
   const [newMainCatName, setNewMainCatName] = useState('');
   const [newMainCatOwner, setNewMainCatOwner] = useState('هشام أحمد رأفت');
@@ -688,7 +697,6 @@ export function AdminControlCenter() {
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
   const [editingCatName, setEditingCatName] = useState('');
 
-  // المنتجات
   const [products, setProducts] = useState<CatalogProductItem[]>(DEFAULT_PRODUCTS);
   const [prodName, setProdName] = useState('');
   const [prodSku, setProdSku] = useState('');
@@ -699,63 +707,39 @@ export function AdminControlCenter() {
   const [prodStock, setProdStock] = useState('25');
   const [editingProdId, setEditingProdId] = useState<string | null>(null);
 
-  // الأشخاص والأدوار
   const [peopleRoles, setPeopleRoles] = useState<PersonRoleAssignment[]>(DEFAULT_ROLES_PEOPLE);
   const [personNameInput, setPersonNameInput] = useState('');
   const [personDeptInput, setPersonDeptInput] = useState('التشغيل والجودة');
-  const [personRoleInput, setPersonRoleInput] = useState<PersonRoleAssignment['role']>('مشرف أقسام ومنتجات');
+  const [personRoleInput, setPersonRoleInput] =
+    useState<PersonRoleAssignment['role']>('مشرف أقسام ومنتجات');
   const [personUnitInput, setPersonUnitInput] = useState('الأقسام الرئيسية والفرعية');
 
-  // صفحات شركاء Tavila
   const [partnerPages, setPartnerPages] = useState<TavilaPartnerPage[]>(DEFAULT_PARTNER_PAGES);
   const [partnerNameInput, setPartnerNameInput] = useState('');
   const [partnerSlugInput, setPartnerSlugInput] = useState('');
   const [partnerSpecInput, setPartnerSpecInput] = useState('');
   const [partnerManagerInput, setPartnerManagerInput] = useState('هشام أحمد رأفت');
 
-  // مراقبة العمليات المباشرة
   const [opsEvents, setOpsEvents] = useState<OperationStreamEvent[]>(DEFAULT_OPS_EVENTS);
   const [opsFilterDomain, setOpsFilterDomain] = useState<string>('الكل');
 
-  const logOperation = (
-    domain: OperationStreamEvent['domain'],
-    actionType: OperationStreamEvent['actionType'],
-    summary: string,
-    status: OperationStreamEvent['status'] = 'سليم'
-  ) => {
-    setOpsEvents((prev) => [
-      {
-        id: `OPS-${Math.floor(100 + Math.random() * 899)}`,
-        timestamp: 'الآن',
-        domain,
-        actionType,
-        summary,
-        actor: profile.executiveName,
-        status,
-      },
-      ...prev.slice(0, 29),
-    ]);
-  };
   const [query, setQuery] = useState('');
   const [selectedZoneFilter, setSelectedZoneFilter] = useState<string>('الكل');
   const [selectedVisibilityFilter, setSelectedVisibilityFilter] = useState<string>('الكل');
 
-  // ظهور زر عدسة البحث الثابتة المتحركة فقط بعد التمرير (Scroll)
   const [hasScrolled, setHasScrolled] = useState<boolean>(false);
   const [floatingSearchOpen, setFloatingSearchOpen] = useState<boolean>(false);
 
-  // جرس الإشعارات وتصفيره بعد اطلاع العميل على الإشعار
-  const [notifications, setNotifications] = useState<CustomerNotification[]>(DEFAULT_NOTIFICATIONS);
+  const [notifications, setNotifications] =
+    useState<CustomerNotification[]>(DEFAULT_NOTIFICATIONS);
   const [notificationsOpen, setNotificationsOpen] = useState<boolean>(false);
 
-  // صفة الإدارة والمدير العام القابلة للتخصيص المباشر
   const [profile, setProfile] = useState<ExecutiveProfile>(EXECUTIVE_PROFILE);
   const [editingProfile, setEditingProfile] = useState<boolean>(false);
   const [adminRoleDraft, setAdminRoleDraft] = useState<string>(EXECUTIVE_PROFILE.adminRoleTitle);
   const [gmRoleDraft, setGmRoleDraft] = useState<string>(EXECUTIVE_PROFILE.generalManagerTitle);
   const [scopeDraft, setScopeDraft] = useState<string>(EXECUTIVE_PROFILE.scopeSummary);
 
-  // المواضع والعناصر: إضافة، تعديل، مسح، ترحيل، إخفاء/إظهار، تراجع
   const [placements, setPlacements] = useState<SitePlacement[]>(DEFAULT_PLACEMENTS);
   const [undoSnapshot, setUndoSnapshot] = useState<SitePlacement[] | null>(null);
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
@@ -767,21 +751,18 @@ export function AdminControlCenter() {
   const [priceInput, setPriceInput] = useState('0');
   const [visibilityInput, setVisibilityInput] = useState<VisibilityState>('visible');
 
-  // الإسناد والمتابعة
   const [assignments, setAssignments] = useState<AssignmentRecord[]>(DEFAULT_ASSIGNMENTS);
   const [taskInput, setTaskInput] = useState('');
   const [ownerInput, setOwnerInput] = useState('محمود عبد الله');
-  const [unitInput, setUnitInput] = useState<AssignmentRecord['unit']>('التشغيل والجودة');
+  const [unitInput] = useState<AssignmentRecord['unit']>('التشغيل والجودة');
   const [urgencyInput, setUrgencyInput] = useState<AssignmentRecord['urgency']>('عاجل');
 
-  // الحسابات والدفتر
   const [accounts, setAccounts] = useState<AccountEntry[]>(DEFAULT_ACCOUNTS);
   const [categoryInput, setCategoryInput] = useState<AccountEntry['category']>('إيراد اشتراك');
   const [partyInput, setPartyInput] = useState('');
   const [amountInput, setAmountInput] = useState('');
   const [flowInput, setFlowInput] = useState<'in' | 'out'>('in');
 
-  // التعيين والعزل
   const [staffAccounts, setStaffAccounts] = useState<StaffAccount[]>(DEFAULT_STAFF);
   const [staffNameInput, setStaffNameInput] = useState('');
   const [staffRoleInput, setStaffRoleInput] = useState('مشرف قسم');
@@ -789,25 +770,41 @@ export function AdminControlCenter() {
   const [logs, setLogs] = useState<string[]>([
     'تم ضبط زر عدسة البحث الثابتة المتحركة ليظهر فقط بعد التمرير (Scroll).',
     'تم تفعيل تصفير جرس الإشعارات تلقائياً بمجرد اطلاع العميل على الإشعار.',
-    'تم تحديث صفة الإدارة والمدير العام وأزرار لوحة الإدارة في App-v4.tsx.',
+    'تم تحديث صفة الإدارة والمدير العام وأزرار لوحة الإدارة في src/App.tsx.',
   ]);
 
-  // الموافقة على تعديلات التجار
   const [approvals, setApprovals] = useState<MerchantEditRequest[]>(DEFAULT_APPROVALS);
-
-  // الاشتراكات
   const [subscriptions, setSubscriptions] = useState<SubscriptionItem[]>(DEFAULT_SUBSCRIPTIONS);
-
-  // الطلبات
   const [orders, setOrders] = useState<CustomerOrder[]>(DEFAULT_ORDERS);
-
-  // إشعار فوري
   const [bannerNotice, setBannerNotice] = useState<string | null>(null);
 
   const pushNotice = (message: string) => {
     setBannerNotice(message);
-    const stamp = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-    setLogs((prev) => [`[${stamp}] ${message}`, ...prev.slice(0, 19)]);
+    const stamp = new Date().toLocaleTimeString('ar-EG', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    setLogs(prev => [`[${stamp}] ${message}`, ...prev.slice(0, 19)]);
+  };
+
+  const logOperation = (
+    domain: OperationStreamEvent['domain'],
+    actionType: OperationStreamEvent['actionType'],
+    summary: string,
+    status: OperationStreamEvent['status'] = 'سليم'
+  ) => {
+    setOpsEvents(prev => [
+      {
+        id: `OPS-${Date.now()}-${Math.floor(100 + Math.random() * 899)}`,
+        timestamp: 'الآن',
+        domain,
+        actionType,
+        summary,
+        actor: profile.executiveName,
+        status,
+      },
+      ...prev.slice(0, 29),
+    ]);
   };
 
   useEffect(() => {
@@ -829,8 +826,6 @@ export function AdminControlCenter() {
     return () => clearTimeout(timer);
   }, [bannerNotice]);
 
-
-  // إغلاق نافذة الإشعارات أو عدسة البحث عند الضغط على Escape
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -843,44 +838,36 @@ export function AdminControlCenter() {
   }, []);
 
   const unreadNotificationsCount = useMemo(
-    () => notifications.filter((n) => !n.read).length,
+    () => notifications.filter(n => !n.read).length,
     [notifications]
   );
 
-  // عند فتح الجرس أو اطلاع العميل على إشعار يتم تصفير العداد تلقائياً
   const handleToggleNotificationsBell = () => {
-    setNotificationsOpen((prev) => {
+    setNotificationsOpen(prev => {
       const nextOpen = !prev;
       if (nextOpen) {
-        setNotifications((items) => items.map((n) => ({ ...n, read: true })));
+        setNotifications(items => items.map(n => ({ ...n, read: true })));
         pushNotice('تم تصفير جرس الإشعارات بعد اطلاع العميل.');
       }
       return nextOpen;
     });
   };
 
-
   const handleViewSingleNotification = (id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+    setNotifications(prev =>
+      prev.map(n => (n.id === id ? { ...n, read: true } : n))
     );
     pushNotice('تم الاطلاع على الإشعار وتصفير تنبيهه.');
   };
 
-  const handleMarkNotificationViewed = (id: string) => {
-    setNotifications((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, read: true } : item))
-    );
-  };
-
   const handleClearAllNotifications = () => {
-    setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
+    setNotifications(prev => prev.map(item => ({ ...item, read: true })));
     pushNotice('تم تصفير كافة الإشعارات بنجاح.');
   };
 
   const handleSaveExecutiveProfile = (e: React.FormEvent) => {
     e.preventDefault();
-    setProfile((prev) => ({
+    setProfile(prev => ({
       ...prev,
       adminRoleTitle: adminRoleDraft.trim() || prev.adminRoleTitle,
       generalManagerTitle: gmRoleDraft.trim() || prev.generalManagerTitle,
@@ -891,7 +878,7 @@ export function AdminControlCenter() {
   };
 
   const saveUndoState = () => {
-    setUndoSnapshot(placements.map((item) => ({ ...item })));
+    setUndoSnapshot(placements.map(item => ({ ...item })));
   };
 
   const triggerUndo = () => {
@@ -921,8 +908,8 @@ export function AdminControlCenter() {
     const cleanPrice = Math.max(0, Number(priceInput) || 0);
 
     if (editingPlacement) {
-      setPlacements((prev) =>
-        prev.map((p) =>
+      setPlacements(prev =>
+        prev.map(p =>
           p.id === editingPlacement.id
             ? {
                 ...p,
@@ -940,7 +927,7 @@ export function AdminControlCenter() {
       clearPlacementForm();
     } else {
       const added: SitePlacement = {
-        id: `PLC-${Math.floor(10 + Math.random() * 89)}`,
+        id: `PLC-${Date.now()}-${Math.floor(10 + Math.random() * 89)}`,
         title: titleInput.trim(),
         zone: zoneInput,
         merchant: merchantInput.trim() || 'إدارة طافيلا',
@@ -949,7 +936,7 @@ export function AdminControlCenter() {
         position: placements.length + 1,
         updatedAt: 'الآن',
       };
-      setPlacements((prev) => [added, ...prev]);
+      setPlacements(prev => [added, ...prev]);
       pushNotice(`تمت إضافة "${added.title}" في (${added.zone}).`);
       clearPlacementForm();
     }
@@ -967,10 +954,11 @@ export function AdminControlCenter() {
 
   const toggleVisibility = (id: string) => {
     saveUndoState();
-    setPlacements((prev) =>
-      prev.map((item) => {
+    setPlacements(prev =>
+      prev.map(item => {
         if (item.id !== id) return item;
-        const nextVis: VisibilityState = item.visibility === 'visible' ? 'hidden' : 'visible';
+        const nextVis: VisibilityState =
+          item.visibility === 'visible' ? 'hidden' : 'visible';
         pushNotice(
           nextVis === 'hidden'
             ? `تم إخفاء "${item.title}" من الموقع.`
@@ -983,57 +971,68 @@ export function AdminControlCenter() {
 
   const transferZone = (id: string, nextZone: SiteZone) => {
     saveUndoState();
-    setPlacements((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, zone: nextZone, updatedAt: 'الآن' } : item))
+    setPlacements(prev =>
+      prev.map(item =>
+        item.id === id ? { ...item, zone: nextZone, updatedAt: 'الآن' } : item
+      )
     );
     pushNotice(`تم ترحيل العنصر إلى (${nextZone}).`);
   };
 
   const removePlacement = (id: string) => {
     saveUndoState();
-    const target = placements.find((item) => item.id === id);
-    setPlacements((prev) => prev.filter((item) => item.id !== id));
-    setCheckedIds((prev) => prev.filter((itemId) => itemId !== id));
+    const target = placements.find(item => item.id === id);
+    setPlacements(prev => prev.filter(item => item.id !== id));
+    setCheckedIds(prev => prev.filter(itemId => itemId !== id));
     pushNotice(`تم مسح "${target?.title || id}" بنجاح.`);
   };
 
-  const runBatchAction = (mode: 'show' | 'hide' | 'transfer-offers' | 'remove') => {
+  const runBatchAction = (
+    mode: 'show' | 'hide' | 'transfer-offers' | 'remove'
+  ) => {
     if (checkedIds.length === 0) {
       pushNotice('حدد عنصراً واحداً أو أكثر أولاً.');
       return;
     }
     saveUndoState();
     if (mode === 'show') {
-      setPlacements((prev) =>
-        prev.map((p) =>
-          checkedIds.includes(p.id) ? { ...p, visibility: 'visible', updatedAt: 'الآن' } : p
+      setPlacements(prev =>
+        prev.map(p =>
+          checkedIds.includes(p.id)
+            ? { ...p, visibility: 'visible', updatedAt: 'الآن' }
+            : p
         )
       );
       pushNotice(`تم إظهار ${checkedIds.length} عناصر محددة.`);
     } else if (mode === 'hide') {
-      setPlacements((prev) =>
-        prev.map((p) =>
-          checkedIds.includes(p.id) ? { ...p, visibility: 'hidden', updatedAt: 'الآن' } : p
+      setPlacements(prev =>
+        prev.map(p =>
+          checkedIds.includes(p.id)
+            ? { ...p, visibility: 'hidden', updatedAt: 'الآن' }
+            : p
         )
       );
       pushNotice(`تم إخفاء ${checkedIds.length} عناصر محددة.`);
     } else if (mode === 'transfer-offers') {
-      setPlacements((prev) =>
-        prev.map((p) =>
-          checkedIds.includes(p.id) ? { ...p, zone: 'عروض اليوم', updatedAt: 'الآن' } : p
+      setPlacements(prev =>
+        prev.map(p =>
+          checkedIds.includes(p.id)
+            ? { ...p, zone: 'عروض اليوم', updatedAt: 'الآن' }
+            : p
         )
       );
       pushNotice(`تم ترحيل ${checkedIds.length} عناصر إلى (عروض اليوم).`);
     } else if (mode === 'remove') {
-      setPlacements((prev) => prev.filter((p) => !checkedIds.includes(p.id)));
+      setPlacements(prev => prev.filter(p => !checkedIds.includes(p.id)));
       pushNotice(`تم مسح ${checkedIds.length} عناصر محددة.`);
     }
     setCheckedIds([]);
   };
 
   const visiblePlacements = useMemo(() => {
-    return placements.filter((item) => {
-      const zoneOk = selectedZoneFilter === 'الكل' || item.zone === selectedZoneFilter;
+    return placements.filter(item => {
+      const zoneOk =
+        selectedZoneFilter === 'الكل' || item.zone === selectedZoneFilter;
       const visOk =
         selectedVisibilityFilter === 'الكل' ||
         (selectedVisibilityFilter === 'ظاهر' && item.visibility === 'visible') ||
@@ -1048,12 +1047,11 @@ export function AdminControlCenter() {
     });
   }, [placements, selectedZoneFilter, selectedVisibilityFilter, query]);
 
-  // إسناد ومتابعة المهام
   const createAssignment = (e: React.FormEvent) => {
     e.preventDefault();
     if (!taskInput.trim()) return;
     const item: AssignmentRecord = {
-      id: `ASG-${Math.floor(20 + Math.random() * 79)}`,
+      id: `ASG-${Date.now()}`,
       task: taskInput.trim(),
       owner: ownerInput,
       unit: unitInput,
@@ -1061,14 +1059,14 @@ export function AdminControlCenter() {
       trackingState: 'قيد التنفيذ',
       deadline: 'اليوم 11:59 م',
     };
-    setAssignments((prev) => [item, ...prev]);
+    setAssignments(prev => [item, ...prev]);
     setTaskInput('');
     pushNotice(`تم إسناد "${item.task}" إلى (${item.owner}).`);
   };
 
   const advanceTrackingState = (id: string) => {
-    setAssignments((prev) =>
-      prev.map((item) => {
+    setAssignments(prev =>
+      prev.map(item => {
         if (item.id !== id) return item;
         const next: AssignmentRecord['trackingState'] =
           item.trackingState === 'قيد التنفيذ'
@@ -1082,13 +1080,12 @@ export function AdminControlCenter() {
     pushNotice('تم تحديث حالة المتابعة.');
   };
 
-  // الحسابات المالية
   const totals = useMemo(() => {
     const incoming = accounts
-      .filter((a) => a.flow === 'in')
+      .filter(a => a.flow === 'in')
       .reduce((acc, row) => acc + row.amount, 0);
     const outgoing = accounts
-      .filter((a) => a.flow === 'out')
+      .filter(a => a.flow === 'out')
       .reduce((acc, row) => acc + row.amount, 0);
     return { incoming, outgoing, balance: incoming - outgoing };
   }, [accounts]);
@@ -1098,7 +1095,7 @@ export function AdminControlCenter() {
     const val = Number(amountInput);
     if (!partyInput.trim() || !val || val <= 0) return;
     const entry: AccountEntry = {
-      id: `FIN-${Math.floor(200 + Math.random() * 799)}`,
+      id: `FIN-${Date.now()}`,
       refNo: `REF-${Math.floor(1000 + Math.random() * 8999)}`,
       category: categoryInput,
       party: partyInput.trim(),
@@ -1107,7 +1104,7 @@ export function AdminControlCenter() {
       date: '2026-12-05',
       settled: 'مؤكد',
     };
-    setAccounts((prev) => [entry, ...prev]);
+    setAccounts(prev => [entry, ...prev]);
     setPartyInput('');
     setAmountInput('');
     pushNotice(`تم تسجيل قيد مالي بقيمة ${val} ج.م (${entry.party}).`);
@@ -1117,11 +1114,13 @@ export function AdminControlCenter() {
     const headers = 'المرجع,النوع,الجهة,المبلغ,الاتجاه,التاريخ,الحالة\n';
     const body = accounts
       .map(
-        (r) =>
+        r =>
           `${r.refNo},${r.category},${r.party},${r.amount},${r.flow === 'in' ? 'وارد' : 'صادر'},${r.date},${r.settled}`
       )
       .join('\n');
-    const blob = new Blob(['\uFEFF' + headers + body], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF' + headers + body], {
+      type: 'text/csv;charset=utf-8;',
+    });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = 'tavila-accounts.csv';
@@ -1130,12 +1129,11 @@ export function AdminControlCenter() {
     pushNotice('تم تحميل ملف الحسابات CSV.');
   };
 
-  // التعيين والعزل
   const assignStaffMember = (e: React.FormEvent) => {
     e.preventDefault();
     if (!staffNameInput.trim()) return;
     const created: StaffAccount = {
-      id: `STF-${Math.floor(110 + Math.random() * 880)}`,
+      id: `STF-${Date.now()}`,
       fullName: staffNameInput.trim(),
       roleTitle: staffRoleInput.trim() || 'مشرف قسم',
       assignedScope: staffScopeInput.trim() || 'عام',
@@ -1143,14 +1141,14 @@ export function AdminControlCenter() {
       assignedCount: 0,
       lastActivity: 'تم التعيين وتحديد النطاق',
     };
-    setStaffAccounts((prev) => [created, ...prev]);
+    setStaffAccounts(prev => [created, ...prev]);
     setStaffNameInput('');
     pushNotice(`تم تعيين "${created.fullName}" كـ (${created.roleTitle}).`);
   };
 
   const toggleIsolation = (id: string) => {
-    setStaffAccounts((prev) =>
-      prev.map((member) => {
+    setStaffAccounts(prev =>
+      prev.map(member => {
         if (member.id !== id) return member;
         const nextIsolated = !member.isolated;
         pushNotice(
@@ -1167,21 +1165,26 @@ export function AdminControlCenter() {
     );
   };
 
-  // الموافقة على تعديلات التجار
-  const handleApprovalDecision = (id: string, status: 'موافق عليه' | 'مرفوض') => {
-    setApprovals((prev) =>
-      prev.map((req) => (req.id === id ? { ...req, decision: status } : req))
+  const handleApprovalDecision = (
+    id: string,
+    status: 'موافق عليه' | 'مرفوض'
+  ) => {
+    setApprovals(prev =>
+      prev.map(req => (req.id === id ? { ...req, decision: status } : req))
     );
-    const current = approvals.find((r) => r.id === id);
+    const current = approvals.find(r => r.id === id);
     if (status === 'موافق عليه' && current) {
-      const numericFromValue = Number(current.afterValue.replace(/[^0-9.]/g, ''));
+      const numericFromValue = Number(
+        current.afterValue.replace(/[^0-9.]/g, '')
+      );
       if (
-        (current.targetField.includes('سعر') || current.targetField.includes('السعر')) &&
+        (current.targetField.includes('سعر') ||
+          current.targetField.includes('السعر')) &&
         !Number.isNaN(numericFromValue) &&
         numericFromValue > 0
       ) {
-        setPlacements((prev) =>
-          prev.map((p) =>
+        setPlacements(prev =>
+          prev.map(p =>
             p.merchant.includes(current.merchantName.split(' ')[0])
               ? { ...p, price: numericFromValue, updatedAt: 'الآن' }
               : p
@@ -1194,10 +1197,9 @@ export function AdminControlCenter() {
     }
   };
 
-  // الاشتراكات
   const toggleSubStatus = (id: string) => {
-    setSubscriptions((prev) =>
-      prev.map((s) => {
+    setSubscriptions(prev =>
+      prev.map(s => {
         if (s.id !== id) return s;
         const nextState: SubscriptionItem['activeState'] =
           s.activeState === 'نشط' ? 'موقوف' : 'نشط';
@@ -1208,19 +1210,20 @@ export function AdminControlCenter() {
   };
 
   const toggleSubAutoRenew = (id: string) => {
-    setSubscriptions((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, autoRenew: !s.autoRenew } : s))
+    setSubscriptions(prev =>
+      prev.map(s => (s.id === id ? { ...s, autoRenew: !s.autoRenew } : s))
     );
     pushNotice('تم تحديث التجديد التلقائي للاشتراك.');
   };
 
-  // الطلبات
   const stepOrderStage = (id: string) => {
-    setOrders((prev) =>
-      prev.map((o) => {
+    setOrders(prev =>
+      prev.map(o => {
         if (o.id !== id) return o;
         const next =
-          ORDER_STAGES_LIST[(ORDER_STAGES_LIST.indexOf(o.stage) + 1) % ORDER_STAGES_LIST.length];
+          ORDER_STAGES_LIST[
+            (ORDER_STAGES_LIST.indexOf(o.stage) + 1) % ORDER_STAGES_LIST.length
+          ];
         pushNotice(`تم ترحيل الطلب ${o.id} إلى (${next}).`);
         return { ...o, stage: next };
       })
@@ -1228,14 +1231,23 @@ export function AdminControlCenter() {
   };
 
   const assignOrderOwner = (id: string, ownerName: string) => {
-    setOrders((prev) =>
-      prev.map((o) => (o.id === id ? { ...o, assignedTo: ownerName } : o))
+    setOrders(prev =>
+      prev.map(o => (o.id === id ? { ...o, assignedTo: ownerName } : o))
     );
     pushNotice(`تم إسناد الطلب ${id} إلى (${ownerName}).`);
   };
 
-  const sectionTabs: { id: ExtendedAdminSection; label: string; count?: number; icon: React.ReactNode }[] = [
-    { id: 'overview', label: 'نظرة عامة', icon: <LayoutDashboard className="w-4 h-4" /> },
+  const sectionTabs: {
+    id: ExtendedAdminSection;
+    label: string;
+    count?: number;
+    icon: React.ReactNode;
+  }[] = [
+    {
+      id: 'overview',
+      label: 'نظرة عامة',
+      icon: <LayoutDashboard className="w-4 h-4" />,
+    },
     {
       id: 'categories',
       label: 'الأقسام الرئيسية والفرعية',
@@ -1275,20 +1287,20 @@ export function AdminControlCenter() {
     {
       id: 'assignments',
       label: 'الإسناد والمتابعة',
-      count: assignments.filter((a) => a.trackingState !== 'مكتمل').length,
+      count: assignments.filter(a => a.trackingState !== 'مكتمل').length,
       icon: <ClipboardCheck className="w-4 h-4" />,
     },
     { id: 'accounts', label: 'الحسابات', icon: <DollarSign className="w-4 h-4" /> },
     {
       id: 'isolation',
       label: 'التعيين والعزل',
-      count: staffAccounts.filter((s) => s.isolated).length,
+      count: staffAccounts.filter(s => s.isolated).length,
       icon: <ShieldAlert className="w-4 h-4" />,
     },
     {
       id: 'approvals',
       label: 'تعديلات التجار',
-      count: approvals.filter((a) => a.decision === 'بانتظار الموافقة').length,
+      count: approvals.filter(a => a.decision === 'بانتظار الموافقة').length,
       icon: <CheckCircle2 className="w-4 h-4" />,
     },
     {
@@ -1305,13 +1317,14 @@ export function AdminControlCenter() {
     },
   ];
 
-  const pendingApprovals = approvals.filter((a) => a.decision === 'بانتظار الموافقة').length;
-  const shownCount = placements.filter((p) => p.visibility === 'visible').length;
-  const isolatedStaffCount = staffAccounts.filter((s) => s.isolated).length;
+  const pendingApprovals = approvals.filter(
+    a => a.decision === 'بانتظار الموافقة'
+  ).length;
+  const shownCount = placements.filter(p => p.visibility === 'visible').length;
+  const isolatedStaffCount = staffAccounts.filter(s => s.isolated).length;
 
   return (
     <div dir="rtl" className="min-h-screen bg-slate-100 text-slate-900">
-      {/* زر عدسة البحث الثابتة المتحركة يظهر فقط بعد التمرير (Scroll) */}
       {hasScrolled && (
         <div className="fixed bottom-20 left-5 z-40 flex flex-col items-start gap-2 transition-all duration-300">
           {floatingSearchOpen && (
@@ -1321,7 +1334,7 @@ export function AdminControlCenter() {
                 type="text"
                 autoFocus
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={e => setQuery(e.target.value)}
                 placeholder="ابحث سريعاً في العناصر والمواضع..."
                 className="flex-1 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500"
               />
@@ -1348,7 +1361,7 @@ export function AdminControlCenter() {
 
           <button
             type="button"
-            onClick={() => setFloatingSearchOpen((prev) => !prev)}
+            onClick={() => setFloatingSearchOpen(prev => !prev)}
             aria-label="عدسة البحث السريع"
             className="group flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-xs px-4 py-3 rounded-full shadow-xl border-2 border-white/80 transition-all duration-200 animate-bounce cursor-pointer"
           >
@@ -1365,7 +1378,6 @@ export function AdminControlCenter() {
         </div>
       )}
 
-      {/* رأس صفحة الإدارة وصفة المدير العام وجرس الإشعارات */}
       <header className="sticky top-0 z-30 bg-slate-900 text-white border-b border-slate-800 shadow">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3">
@@ -1390,7 +1402,6 @@ export function AdminControlCenter() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap justify-end">
-            {/* جرس الإشعارات: يتصفر تلقائياً بعد اطلاع العميل على الإشعار */}
             <div className="relative">
               <button
                 type="button"
@@ -1434,7 +1445,7 @@ export function AdminControlCenter() {
                   </div>
 
                   <div className="space-y-2 max-h-64 overflow-y-auto">
-                    {notifications.map((notif) => (
+                    {notifications.map(notif => (
                       <div
                         key={notif.id}
                         onClick={() => handleViewSingleNotification(notif.id)}
@@ -1446,11 +1457,17 @@ export function AdminControlCenter() {
                       >
                         <div className="flex items-center justify-between gap-2 font-bold">
                           <span>{notif.title}</span>
-                          <span className="text-[10px] text-slate-400">{notif.timeLabel}</span>
+                          <span className="text-[10px] text-slate-400">
+                            {notif.timeLabel}
+                          </span>
                         </div>
-                        <p className="text-[11px] text-slate-600 mt-1">{notif.body}</p>
+                        <p className="text-[11px] text-slate-600 mt-1">
+                          {notif.body}
+                        </p>
                         <div className="text-[10px] font-bold mt-1.5 text-emerald-700">
-                          {notif.read ? '✓ تم الاطلاع (مُصفّر)' : 'اضغط للاطلاع وتصفير التنبيه'}
+                          {notif.read
+                            ? '✓ تم الاطلاع (مُصفّر)'
+                            : 'اضغط للاطلاع وتصفير التنبيه'}
                         </div>
                       </div>
                     ))}
@@ -1465,7 +1482,7 @@ export function AdminControlCenter() {
                 setAdminRoleDraft(profile.adminRoleTitle);
                 setGmRoleDraft(profile.generalManagerTitle);
                 setScopeDraft(profile.scopeSummary);
-                setEditingProfile((prev) => !prev);
+                setEditingProfile(prev => !prev);
               }}
               className="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs px-4 py-2.5 rounded-xl shadow-md ring-1 ring-emerald-300/60 cursor-pointer transition"
             >
@@ -1478,7 +1495,7 @@ export function AdminControlCenter() {
               <input
                 type="text"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={e => setQuery(e.target.value)}
                 placeholder="بحث في العناصر والتجار والمواضع..."
                 className="w-full bg-slate-800 text-white placeholder:text-slate-400 text-xs sm:text-sm rounded-xl pr-9 pl-3 py-2 border border-slate-700 focus:outline-none focus:border-emerald-400"
               />
@@ -1497,7 +1514,6 @@ export function AdminControlCenter() {
           </div>
         </div>
 
-        {/* نموذج تعديل صفة الإدارة والمدير العام مباشرة */}
         {editingProfile && (
           <form
             onSubmit={handleSaveExecutiveProfile}
@@ -1511,7 +1527,7 @@ export function AdminControlCenter() {
                 <input
                   type="text"
                   value={gmRoleDraft}
-                  onChange={(e) => setGmRoleDraft(e.target.value)}
+                  onChange={e => setGmRoleDraft(e.target.value)}
                   className="w-full rounded-xl bg-slate-900 border border-slate-700 text-white px-3 py-2 text-xs sm:text-sm"
                 />
               </div>
@@ -1522,7 +1538,7 @@ export function AdminControlCenter() {
                 <input
                   type="text"
                   value={adminRoleDraft}
-                  onChange={(e) => setAdminRoleDraft(e.target.value)}
+                  onChange={e => setAdminRoleDraft(e.target.value)}
                   className="w-full rounded-xl bg-slate-900 border border-slate-700 text-white px-3 py-2 text-xs sm:text-sm"
                 />
               </div>
@@ -1534,7 +1550,7 @@ export function AdminControlCenter() {
                   <input
                     type="text"
                     value={scopeDraft}
-                    onChange={(e) => setScopeDraft(e.target.value)}
+                    onChange={e => setScopeDraft(e.target.value)}
                     className="w-full rounded-xl bg-slate-900 border border-slate-700 text-white px-3 py-2 text-xs sm:text-sm"
                   />
                 </div>
@@ -1549,10 +1565,9 @@ export function AdminControlCenter() {
           </form>
         )}
 
-        {/* أزرار أقسام لوحة الإدارة والمدير العام */}
         <nav className="bg-slate-800 border-t border-slate-700/70 overflow-x-auto">
           <div className="max-w-7xl mx-auto px-4 flex items-center gap-2 py-2.5">
-            {sectionTabs.map((tab) => {
+            {sectionTabs.map(tab => {
               const active = section === tab.id;
               return (
                 <button
@@ -1570,7 +1585,9 @@ export function AdminControlCenter() {
                   {typeof tab.count === 'number' && tab.count > 0 && (
                     <span
                       className={`text-[11px] px-2 py-0.5 rounded-full font-black ${
-                        active ? 'bg-slate-950 text-emerald-400' : 'bg-emerald-500/20 text-emerald-300'
+                        active
+                          ? 'bg-slate-950 text-emerald-400'
+                          : 'bg-emerald-500/20 text-emerald-300'
                       }`}
                     >
                       {tab.count}
@@ -1584,7 +1601,6 @@ export function AdminControlCenter() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
-        {/* بطاقة تعريف صفة الإدارة والمدير العام وأزرار التحكم السريعة */}
         <section className="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -1596,7 +1612,7 @@ export function AdminControlCenter() {
               </span>
             </div>
             <div className="flex flex-wrap gap-2 pt-1">
-              {profile.authorityPillars.map((pillar) => (
+              {profile.authorityPillars.map(pillar => (
                 <span
                   key={pillar}
                   className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-700"
@@ -1630,7 +1646,6 @@ export function AdminControlCenter() {
           </div>
         </section>
 
-        {/* مؤشرات سريعة */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
             <div className="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
@@ -1639,7 +1654,9 @@ export function AdminControlCenter() {
             </div>
             <div className="text-2xl font-black text-slate-900">
               {shownCount}{' '}
-              <span className="text-xs font-normal text-slate-400">/ {placements.length}</span>
+              <span className="text-xs font-normal text-slate-400">
+                / {placements.length}
+              </span>
             </div>
           </div>
 
@@ -1659,7 +1676,9 @@ export function AdminControlCenter() {
               <span>تعديلات التجار المعلقة</span>
               <UserCheck className="w-4 h-4 text-amber-600" />
             </div>
-            <div className="text-2xl font-black text-amber-600">{pendingApprovals}</div>
+            <div className="text-2xl font-black text-amber-600">
+              {pendingApprovals}
+            </div>
           </div>
 
           <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
@@ -1667,11 +1686,12 @@ export function AdminControlCenter() {
               <span>الحسابات المعزولة</span>
               <ShieldAlert className="w-4 h-4 text-rose-600" />
             </div>
-            <div className="text-2xl font-black text-rose-600">{isolatedStaffCount}</div>
+            <div className="text-2xl font-black text-rose-600">
+              {isolatedStaffCount}
+            </div>
           </div>
         </section>
 
-        {/* نظرة عامة */}
         {section === 'overview' && (
           <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
@@ -1699,8 +1719,12 @@ export function AdminControlCenter() {
                   className="p-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm text-right cursor-pointer transition"
                 >
                   <Plus className="w-5 h-5 text-white mb-2" />
-                  <div className="font-extrabold text-sm">إضافة / تعديل / ترحيل</div>
-                  <div className="text-xs text-emerald-100 mt-0.5">لكل مكان في الموقع</div>
+                  <div className="font-extrabold text-sm">
+                    إضافة / تعديل / ترحيل
+                  </div>
+                  <div className="text-xs text-emerald-100 mt-0.5">
+                    لكل مكان في الموقع
+                  </div>
                 </button>
 
                 <button
@@ -1710,7 +1734,9 @@ export function AdminControlCenter() {
                 >
                   <ClipboardCheck className="w-5 h-5 text-white mb-2" />
                   <div className="font-extrabold text-sm">الإسناد والمتابعة</div>
-                  <div className="text-xs text-indigo-100 mt-0.5">توزيع المهام ومتابعتها</div>
+                  <div className="text-xs text-indigo-100 mt-0.5">
+                    توزيع المهام ومتابعتها
+                  </div>
                 </button>
 
                 <button
@@ -1720,7 +1746,9 @@ export function AdminControlCenter() {
                 >
                   <DollarSign className="w-5 h-5 text-white mb-2" />
                   <div className="font-extrabold text-sm">الحسابات والدفتر</div>
-                  <div className="text-xs text-teal-100 mt-0.5">إيرادات، تسويات، CSV</div>
+                  <div className="text-xs text-teal-100 mt-0.5">
+                    إيرادات، تسويات، CSV
+                  </div>
                 </button>
 
                 <button
@@ -1730,7 +1758,9 @@ export function AdminControlCenter() {
                 >
                   <ShieldAlert className="w-5 h-5 text-white mb-2" />
                   <div className="font-extrabold text-sm">التعيين والعزل</div>
-                  <div className="text-xs text-rose-100 mt-0.5">صلاحيات وعزل الحسابات</div>
+                  <div className="text-xs text-rose-100 mt-0.5">
+                    صلاحيات وعزل الحسابات
+                  </div>
                 </button>
 
                 <button
@@ -1739,8 +1769,12 @@ export function AdminControlCenter() {
                   className="p-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm text-right cursor-pointer transition"
                 >
                   <UserCheck className="w-5 h-5 text-slate-950 mb-2" />
-                  <div className="font-extrabold text-sm">موافقة تعديلات التجار</div>
-                  <div className="text-xs text-slate-900/80 mt-0.5">{pendingApprovals} طلبات معلقة</div>
+                  <div className="font-extrabold text-sm">
+                    موافقة تعديلات التجار
+                  </div>
+                  <div className="text-xs text-slate-900/80 mt-0.5">
+                    {pendingApprovals} طلبات معلقة
+                  </div>
                 </button>
 
                 <button
@@ -1749,8 +1783,12 @@ export function AdminControlCenter() {
                   className="p-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white shadow-sm text-right cursor-pointer transition"
                 >
                   <Repeat className="w-5 h-5 text-white mb-2" />
-                  <div className="font-extrabold text-sm">الاشتراكات والطلبات</div>
-                  <div className="text-xs text-purple-100 mt-0.5">إدارة الباقات والطلبات</div>
+                  <div className="font-extrabold text-sm">
+                    الاشتراكات والطلبات
+                  </div>
+                  <div className="text-xs text-purple-100 mt-0.5">
+                    إدارة الباقات والطلبات
+                  </div>
                 </button>
               </div>
             </div>
@@ -1774,7 +1812,6 @@ export function AdminControlCenter() {
           </section>
         )}
 
-        {/* المواضع والمحتوى */}
         {section === 'placements' && (
           <section className="space-y-5">
             <form
@@ -1783,25 +1820,29 @@ export function AdminControlCenter() {
             >
               <div className="md:col-span-2">
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {editingPlacement ? 'تعديل اسم العنصر' : 'إضافة عنصر جديد في الموقع'}
+                  {editingPlacement
+                    ? 'تعديل اسم العنصر'
+                    : 'إضافة عنصر جديد في الموقع'}
                 </label>
                 <input
                   type="text"
                   value={titleInput}
-                  onChange={(e) => setTitleInput(e.target.value)}
+                  onChange={e => setTitleInput(e.target.value)}
                   placeholder="مثال: عروض اليوم على الشراب والبطاطس"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">الموضع</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  الموضع
+                </label>
                 <select
                   value={zoneInput}
-                  onChange={(e) => setZoneInput(e.target.value as SiteZone)}
+                  onChange={e => setZoneInput(e.target.value as SiteZone)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
                 >
-                  {ZONES_LIST.map((z) => (
+                  {ZONES_LIST.map(z => (
                     <option key={z} value={z}>
                       {z}
                     </option>
@@ -1810,23 +1851,27 @@ export function AdminControlCenter() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">التاجر / القسم</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  التاجر / القسم
+                </label>
                 <input
                   type="text"
                   value={merchantInput}
-                  onChange={(e) => setMerchantInput(e.target.value)}
+                  onChange={e => setMerchantInput(e.target.value)}
                   placeholder="اسم التاجر أو القسم"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">السعر (ج.م)</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  السعر (ج.م)
+                </label>
                 <input
                   type="number"
                   min={0}
                   value={priceInput}
-                  onChange={(e) => setPriceInput(e.target.value)}
+                  onChange={e => setPriceInput(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
@@ -1836,7 +1881,11 @@ export function AdminControlCenter() {
                   type="submit"
                   className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm py-2.5 px-3 rounded-xl shadow-sm cursor-pointer"
                 >
-                  {editingPlacement ? <Edit3 className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                  {editingPlacement ? (
+                    <Edit3 className="w-4 h-4" />
+                  ) : (
+                    <Plus className="w-4 h-4" />
+                  )}
                   <span>{editingPlacement ? 'حفظ' : 'إضافة'}</span>
                 </button>
                 {editingPlacement && (
@@ -1856,11 +1905,11 @@ export function AdminControlCenter() {
                 <Filter className="w-4 h-4 text-slate-500" />
                 <select
                   value={selectedZoneFilter}
-                  onChange={(e) => setSelectedZoneFilter(e.target.value)}
+                  onChange={e => setSelectedZoneFilter(e.target.value)}
                   className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold bg-white"
                 >
                   <option value="الكل">كل المواضع</option>
-                  {ZONES_LIST.map((z) => (
+                  {ZONES_LIST.map(z => (
                     <option key={z} value={z}>
                       {z}
                     </option>
@@ -1869,7 +1918,7 @@ export function AdminControlCenter() {
 
                 <select
                   value={selectedVisibilityFilter}
-                  onChange={(e) => setSelectedVisibilityFilter(e.target.value)}
+                  onChange={e => setSelectedVisibilityFilter(e.target.value)}
                   className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold bg-white"
                 >
                   <option value="الكل">كل الحالات</option>
@@ -1879,7 +1928,9 @@ export function AdminControlCenter() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="text-slate-500 font-bold">المحدد: ({checkedIds.length})</span>
+                <span className="text-slate-500 font-bold">
+                  المحدد: ({checkedIds.length})
+                </span>
                 <button
                   type="button"
                   onClick={() => runBatchAction('show')}
@@ -1922,9 +1973,11 @@ export function AdminControlCenter() {
                           visiblePlacements.length > 0 &&
                           checkedIds.length === visiblePlacements.length
                         }
-                        onChange={(e) =>
+                        onChange={e =>
                           setCheckedIds(
-                            e.target.checked ? visiblePlacements.map((p) => p.id) : []
+                            e.target.checked
+                              ? visiblePlacements.map(p => p.id)
+                              : []
                           )
                         }
                       />
@@ -1938,26 +1991,32 @@ export function AdminControlCenter() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {visiblePlacements.map((item) => (
+                  {visiblePlacements.map(item => (
                     <tr
                       key={item.id}
-                      className={item.visibility === 'hidden' ? 'opacity-65 bg-slate-50/40' : ''}
+                      className={
+                        item.visibility === 'hidden'
+                          ? 'opacity-65 bg-slate-50/40'
+                          : ''
+                      }
                     >
                       <td className="p-3">
                         <input
                           type="checkbox"
                           checked={checkedIds.includes(item.id)}
-                          onChange={(e) =>
-                            setCheckedIds((prev) =>
+                          onChange={e =>
+                            setCheckedIds(prev =>
                               e.target.checked
                                 ? [...prev, item.id]
-                                : prev.filter((id) => id !== item.id)
+                                : prev.filter(id => id !== item.id)
                             )
                           }
                         />
                       </td>
                       <td className="p-3">
-                        <div className="font-bold text-slate-900">{item.title}</div>
+                        <div className="font-bold text-slate-900">
+                          {item.title}
+                        </div>
                         <div className="text-[11px] text-slate-400">
                           {item.id} • {item.updatedAt}
                         </div>
@@ -1967,10 +2026,12 @@ export function AdminControlCenter() {
                           <ArrowRightLeft className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <select
                             value={item.zone}
-                            onChange={(e) => transferZone(item.id, e.target.value as SiteZone)}
+                            onChange={e =>
+                              transferZone(item.id, e.target.value as SiteZone)
+                            }
                             className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold"
                           >
-                            {ZONES_LIST.map((z) => (
+                            {ZONES_LIST.map(z => (
                               <option key={z} value={z}>
                                 {z}
                               </option>
@@ -1978,7 +2039,9 @@ export function AdminControlCenter() {
                           </select>
                         </div>
                       </td>
-                      <td className="p-3 text-xs font-semibold text-slate-700">{item.merchant}</td>
+                      <td className="p-3 text-xs font-semibold text-slate-700">
+                        {item.merchant}
+                      </td>
                       <td className="p-3 font-bold text-slate-900">
                         {item.price > 0 ? `${item.price} ج.م` : 'بانر / مجاني'}
                       </td>
@@ -2006,7 +2069,9 @@ export function AdminControlCenter() {
                           <button
                             type="button"
                             onClick={() => toggleVisibility(item.id)}
-                            title={item.visibility === 'visible' ? 'إخفاء' : 'إظهار'}
+                            title={
+                              item.visibility === 'visible' ? 'إخفاء' : 'إظهار'
+                            }
                             className="p-2 rounded-xl bg-amber-500 text-slate-950 hover:bg-amber-400 cursor-pointer"
                           >
                             {item.visibility === 'visible' ? (
@@ -2033,7 +2098,6 @@ export function AdminControlCenter() {
           </section>
         )}
 
-        {/* الإسناد والمتابعة */}
         {section === 'assignments' && (
           <section className="space-y-5">
             <form
@@ -2041,23 +2105,27 @@ export function AdminControlCenter() {
               className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-5 gap-3 items-end"
             >
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1">إسناد مهمة جديدة</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  إسناد مهمة جديدة
+                </label>
                 <input
                   type="text"
                   value={taskInput}
-                  onChange={(e) => setTaskInput(e.target.value)}
+                  onChange={e => setTaskInput(e.target.value)}
                   placeholder="مثال: متابعة تسليمات الفروع وترحيل الجرد"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">المسؤول</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  المسؤول
+                </label>
                 <select
                   value={ownerInput}
-                  onChange={(e) => setOwnerInput(e.target.value)}
+                  onChange={e => setOwnerInput(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
                 >
-                  {staffAccounts.map((s) => (
+                  {staffAccounts.map(s => (
                     <option key={s.id} value={s.fullName}>
                       {s.fullName}
                     </option>
@@ -2065,10 +2133,16 @@ export function AdminControlCenter() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">الأولوية</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  الأولوية
+                </label>
                 <select
                   value={urgencyInput}
-                  onChange={(e) => setUrgencyInput(e.target.value as AssignmentRecord['urgency'])}
+                  onChange={e =>
+                    setUrgencyInput(
+                      e.target.value as AssignmentRecord['urgency']
+                    )
+                  }
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
                 >
                   <option value="عاجل">عاجل</option>
@@ -2085,14 +2159,16 @@ export function AdminControlCenter() {
             </form>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {assignments.map((item) => (
+              {assignments.map(item => (
                 <div
                   key={item.id}
                   className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between gap-3"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-xs font-bold text-slate-400">{item.id}</span>
+                      <span className="text-xs font-bold text-slate-400">
+                        {item.id}
+                      </span>
                       <span
                         className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
                           item.trackingState === 'مكتمل'
@@ -2105,9 +2181,13 @@ export function AdminControlCenter() {
                         {item.trackingState}
                       </span>
                     </div>
-                    <h3 className="font-bold text-slate-900 text-sm">{item.task}</h3>
+                    <h3 className="font-bold text-slate-900 text-sm">
+                      {item.task}
+                    </h3>
                     <p className="text-xs text-slate-500 mt-1">
-                      المسؤول: <strong className="text-slate-800">{item.owner}</strong> • {item.unit}
+                      المسؤول:{' '}
+                      <strong className="text-slate-800">{item.owner}</strong> •{' '}
+                      {item.unit}
                     </p>
                   </div>
                   <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
@@ -2128,7 +2208,6 @@ export function AdminControlCenter() {
           </section>
         )}
 
-        {/* الحسابات */}
         {section === 'accounts' && (
           <section className="space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -2139,14 +2218,18 @@ export function AdminControlCenter() {
                 </div>
               </div>
               <div className="bg-white rounded-2xl p-4 border border-slate-200">
-                <div className="text-xs text-slate-500 font-bold">المنصرف والتسويات</div>
+                <div className="text-xs text-slate-500 font-bold">
+                  المنصرف والتسويات
+                </div>
                 <div className="text-xl font-black text-rose-700 mt-1">
                   -{totals.outgoing.toLocaleString('ar-EG')} ج.م
                 </div>
               </div>
               <div className="bg-white rounded-2xl p-4 border border-slate-200 flex items-center justify-between">
                 <div>
-                  <div className="text-xs text-slate-500 font-bold">الرصيد الصافي</div>
+                  <div className="text-xs text-slate-500 font-bold">
+                    الرصيد الصافي
+                  </div>
                   <div className="text-xl font-black text-slate-900 mt-1">
                     {totals.balance.toLocaleString('ar-EG')} ج.م
                   </div>
@@ -2167,10 +2250,14 @@ export function AdminControlCenter() {
               className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-5 gap-3 items-end"
             >
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">النوع</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  النوع
+                </label>
                 <select
                   value={categoryInput}
-                  onChange={(e) => setCategoryInput(e.target.value as AccountEntry['category'])}
+                  onChange={e =>
+                    setCategoryInput(e.target.value as AccountEntry['category'])
+                  }
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
                 >
                   <option value="إيراد اشتراك">إيراد اشتراك</option>
@@ -2180,31 +2267,39 @@ export function AdminControlCenter() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">الجهة / التاجر</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  الجهة / التاجر
+                </label>
                 <input
                   type="text"
                   value={partyInput}
-                  onChange={(e) => setPartyInput(e.target.value)}
+                  onChange={e => setPartyInput(e.target.value)}
                   placeholder="اسم التاجر أو الحساب"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">المبلغ (ج.م)</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  المبلغ (ج.م)
+                </label>
                 <input
                   type="number"
                   min={1}
                   value={amountInput}
-                  onChange={(e) => setAmountInput(e.target.value)}
+                  onChange={e => setAmountInput(e.target.value)}
                   placeholder="0"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">الاتجاه</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  الاتجاه
+                </label>
                 <select
                   value={flowInput}
-                  onChange={(e) => setFlowInput(e.target.value as 'in' | 'out')}
+                  onChange={e =>
+                    setFlowInput(e.target.value as 'in' | 'out')
+                  }
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
                 >
                   <option value="in">وارد (+)</option>
@@ -2232,20 +2327,24 @@ export function AdminControlCenter() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {accounts.map((row) => (
+                  {accounts.map(row => (
                     <tr key={row.id}>
                       <td className="p-3 font-mono text-xs">{row.refNo}</td>
                       <td className="p-3 font-bold">{row.category}</td>
                       <td className="p-3">{row.party}</td>
                       <td
                         className={`p-3 font-black ${
-                          row.flow === 'in' ? 'text-emerald-700' : 'text-rose-700'
+                          row.flow === 'in'
+                            ? 'text-emerald-700'
+                            : 'text-rose-700'
                         }`}
                       >
                         {row.flow === 'in' ? '+' : '-'}
                         {row.amount.toLocaleString('ar-EG')} ج.م
                       </td>
-                      <td className="p-3 text-xs text-slate-500">{row.date}</td>
+                      <td className="p-3 text-xs text-slate-500">
+                        {row.date}
+                      </td>
                       <td className="p-3">
                         <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-800">
                           {row.settled}
@@ -2259,7 +2358,6 @@ export function AdminControlCenter() {
           </section>
         )}
 
-        {/* التعيين والعزل */}
         {section === 'isolation' && (
           <section className="space-y-5">
             <form
@@ -2267,30 +2365,36 @@ export function AdminControlCenter() {
               className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-4 gap-3 items-end"
             >
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">تعيين مسؤول جديد</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  تعيين مسؤول جديد
+                </label>
                 <input
                   type="text"
                   value={staffNameInput}
-                  onChange={(e) => setStaffNameInput(e.target.value)}
+                  onChange={e => setStaffNameInput(e.target.value)}
                   placeholder="الاسم الكامل"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">الدور</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  الدور
+                </label>
                 <input
                   type="text"
                   value={staffRoleInput}
-                  onChange={(e) => setStaffRoleInput(e.target.value)}
+                  onChange={e => setStaffRoleInput(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">النطاق</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  النطاق
+                </label>
                 <input
                   type="text"
                   value={staffScopeInput}
-                  onChange={(e) => setStaffScopeInput(e.target.value)}
+                  onChange={e => setStaffScopeInput(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
@@ -2303,7 +2407,7 @@ export function AdminControlCenter() {
             </form>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {staffAccounts.map((member) => (
+              {staffAccounts.map(member => (
                 <div
                   key={member.id}
                   className={`rounded-2xl p-4 border shadow-sm ${
@@ -2313,7 +2417,9 @@ export function AdminControlCenter() {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="font-extrabold text-slate-900">{member.fullName}</span>
+                    <span className="font-extrabold text-slate-900">
+                      {member.fullName}
+                    </span>
                     <span
                       className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
                         member.isolated
@@ -2324,9 +2430,15 @@ export function AdminControlCenter() {
                       {member.isolated ? 'معزول' : 'نشط'}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600">الدور: {member.roleTitle}</p>
-                  <p className="text-xs text-slate-600 mt-0.5">النطاق: {member.assignedScope}</p>
-                  <p className="text-[11px] text-slate-400 mt-2">{member.lastActivity}</p>
+                  <p className="text-xs text-slate-600">
+                    الدور: {member.roleTitle}
+                  </p>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    النطاق: {member.assignedScope}
+                  </p>
+                  <p className="text-[11px] text-slate-400 mt-2">
+                    {member.lastActivity}
+                  </p>
                   <button
                     type="button"
                     onClick={() => toggleIsolation(member.id)}
@@ -2344,17 +2456,18 @@ export function AdminControlCenter() {
           </section>
         )}
 
-        {/* الموافقة على تعديلات التجار */}
         {section === 'approvals' && (
           <section className="space-y-4">
-            {approvals.map((req) => (
+            {approvals.map(req => (
               <div
                 key={req.id}
                 className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4"
               >
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-extrabold text-slate-900">{req.merchantName}</span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-extrabold text-slate-900">
+                      {req.merchantName}
+                    </span>
                     <span className="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full font-bold">
                       {req.targetField}
                     </span>
@@ -2371,10 +2484,18 @@ export function AdminControlCenter() {
                     </span>
                   </div>
                   <div className="text-xs sm:text-sm text-slate-700">
-                    قبل: <strong className="line-through text-rose-600">{req.beforeValue}</strong> ← بعد:{' '}
-                    <strong className="text-emerald-700">{req.afterValue}</strong>
+                    قبل:{' '}
+                    <strong className="line-through text-rose-600">
+                      {req.beforeValue}
+                    </strong>{' '}
+                    ← بعد:{' '}
+                    <strong className="text-emerald-700">
+                      {req.afterValue}
+                    </strong>
                   </div>
-                  <div className="text-[11px] text-slate-400">{req.requestedAt}</div>
+                  <div className="text-[11px] text-slate-400">
+                    {req.requestedAt}
+                  </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -2399,17 +2520,18 @@ export function AdminControlCenter() {
           </section>
         )}
 
-        {/* الاشتراكات */}
         {section === 'subscriptions' && (
           <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {subscriptions.map((sub) => (
+            {subscriptions.map(sub => (
               <div
                 key={sub.id}
                 className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-4"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="font-extrabold text-slate-900">{sub.merchantName}</span>
+                    <span className="font-extrabold text-slate-900">
+                      {sub.merchantName}
+                    </span>
                     <span
                       className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
                         sub.activeState === 'نشط'
@@ -2422,9 +2544,12 @@ export function AdminControlCenter() {
                       {sub.activeState}
                     </span>
                   </div>
-                  <div className="text-sm font-bold text-indigo-700">{sub.tier}</div>
+                  <div className="text-sm font-bold text-indigo-700">
+                    {sub.tier}
+                  </div>
                   <div className="text-xs text-slate-600 mt-1">
-                    الرسوم الشهرية: <strong>{sub.monthlyPrice} ج.م</strong>
+                    الرسوم الشهرية:{' '}
+                    <strong>{sub.monthlyPrice} ج.م</strong>
                   </div>
                   <div className="text-xs text-slate-500 mt-0.5">
                     التجديد القادم: {sub.nextBillingDate}
@@ -2455,7 +2580,6 @@ export function AdminControlCenter() {
           </section>
         )}
 
-        {/* الطلبات */}
         {section === 'orders' && (
           <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
             <table className="w-full text-right text-sm">
@@ -2470,25 +2594,31 @@ export function AdminControlCenter() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {orders.map((ord) => (
+                {orders.map(ord => (
                   <tr key={ord.id}>
-                    <td className="p-3 font-mono font-bold text-slate-900">{ord.id}</td>
+                    <td className="p-3 font-mono font-bold text-slate-900">
+                      {ord.id}
+                    </td>
                     <td className="p-3">
-                      <div className="font-bold text-slate-900">{ord.customerName}</div>
+                      <div className="font-bold text-slate-900">
+                        {ord.customerName}
+                      </div>
                       <div className="text-xs text-slate-500">
                         {ord.merchantName} • {ord.itemsCount} أصناف
                       </div>
                     </td>
-                    <td className="p-3 font-black text-emerald-700">{ord.totalAmount} ج.م</td>
+                    <td className="p-3 font-black text-emerald-700">
+                      {ord.totalAmount} ج.م
+                    </td>
                     <td className="p-3">
                       <select
                         value={ord.assignedTo}
-                        onChange={(e) => assignOrderOwner(ord.id, e.target.value)}
+                        onChange={e => assignOrderOwner(ord.id, e.target.value)}
                         className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold"
                       >
                         {staffAccounts
-                          .filter((s) => !s.isolated)
-                          .map((s) => (
+                          .filter(s => !s.isolated)
+                          .map(s => (
                             <option key={s.id} value={s.fullName}>
                               {s.fullName}
                             </option>
@@ -2516,46 +2646,50 @@ export function AdminControlCenter() {
           </section>
         )}
 
-
-        {/* 1. إدارة الأقسام الرئيسية والفرعية: إضافة، تعديل، حذف، إسناد، ترحيل */}
         {section === 'categories' && (
           <section className="space-y-5">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <form
-                onSubmit={(e) => {
+                onSubmit={e => {
                   e.preventDefault();
                   if (!newMainCatName.trim()) return;
                   const created: MainCategoryItem = {
-                    id: `CAT-${Math.floor(10 + Math.random() * 89)}`,
+                    id: `CAT-${Date.now()}`,
                     name: newMainCatName.trim(),
                     code: `CAT-${Math.floor(100 + Math.random() * 899)}`,
                     owner: newMainCatOwner,
                     active: true,
                     subcategories: [],
                   };
-                  setCategories((prev) => [created, ...prev]);
+                  setCategories(prev => [created, ...prev]);
                   setSelectedMainCatId(created.id);
                   setNewMainCatName('');
                   pushNotice(`تمت إضافة القسم الرئيسي "${created.name}".`);
-                  logOperation('الأقسام', 'إضافة', `إضافة قسم رئيسي: ${created.name}`);
+                  logOperation(
+                    'الأقسام',
+                    'إضافة',
+                    `إضافة قسم رئيسي: ${created.name}`
+                  );
                 }}
                 className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3"
               >
-                <h2 className="text-sm font-black text-slate-900">إضافة قسم رئيسي جديد وإسناده</h2>
+                <h2 className="text-sm font-black text-slate-900">
+                  إضافة قسم رئيسي جديد وإسناده
+                </h2>
                 <input
                   type="text"
                   value={newMainCatName}
-                  onChange={(e) => setNewMainCatName(e.target.value)}
+                  onChange={e => setNewMainCatName(e.target.value)}
                   placeholder="اسم القسم الرئيسي (مثال: المشروبات والشراب)"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
                 <div className="flex items-center gap-2">
                   <select
                     value={newMainCatOwner}
-                    onChange={(e) => setNewMainCatOwner(e.target.value)}
+                    onChange={e => setNewMainCatOwner(e.target.value)}
                     className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white"
                   >
-                    {peopleRoles.map((p) => (
+                    {peopleRoles.map(p => (
                       <option key={p.id} value={p.personName}>
                         مسؤول القسم: {p.personName}
                       </option>
@@ -2571,18 +2705,18 @@ export function AdminControlCenter() {
               </form>
 
               <form
-                onSubmit={(e) => {
+                onSubmit={e => {
                   e.preventDefault();
                   if (!newSubCatName.trim()) return;
-                  setCategories((prev) =>
-                    prev.map((cat) =>
+                  setCategories(prev =>
+                    prev.map(cat =>
                       cat.id === selectedMainCatId
                         ? {
                             ...cat,
                             subcategories: [
                               ...cat.subcategories,
                               {
-                                id: `SUB-${Math.floor(100 + Math.random() * 899)}`,
+                                id: `SUB-${Date.now()}`,
                                 name: newSubCatName.trim(),
                                 productCount: 0,
                                 active: true,
@@ -2593,18 +2727,24 @@ export function AdminControlCenter() {
                     )
                   );
                   pushNotice(`تمت إضافة القسم الفرعي "${newSubCatName.trim()}".`);
-                  logOperation('الأقسام', 'إضافة', `إضافة قسم فرعي: ${newSubCatName.trim()}`);
+                  logOperation(
+                    'الأقسام',
+                    'إضافة',
+                    `إضافة قسم فرعي: ${newSubCatName.trim()}`
+                  );
                   setNewSubCatName('');
                 }}
                 className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3"
               >
-                <h2 className="text-sm font-black text-slate-900">إضافة قسم فرعي داخل قسم رئيسي</h2>
+                <h2 className="text-sm font-black text-slate-900">
+                  إضافة قسم فرعي داخل قسم رئيسي
+                </h2>
                 <select
                   value={selectedMainCatId}
-                  onChange={(e) => setSelectedMainCatId(e.target.value)}
+                  onChange={e => setSelectedMainCatId(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white"
                 >
-                  {categories.map((cat) => (
+                  {categories.map(cat => (
                     <option key={cat.id} value={cat.id}>
                       {cat.name} ({cat.code})
                     </option>
@@ -2614,7 +2754,7 @@ export function AdminControlCenter() {
                   <input
                     type="text"
                     value={newSubCatName}
-                    onChange={(e) => setNewSubCatName(e.target.value)}
+                    onChange={e => setNewSubCatName(e.target.value)}
                     placeholder="اسم القسم الفرعي (مثال: شراب مركز بدون سكر)"
                     className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm"
                   />
@@ -2629,7 +2769,7 @@ export function AdminControlCenter() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {categories.map((cat) => (
+              {categories.map(cat => (
                 <div
                   key={cat.id}
                   className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3"
@@ -2640,20 +2780,28 @@ export function AdminControlCenter() {
                         <input
                           type="text"
                           value={editingCatName}
-                          onChange={(e) => setEditingCatName(e.target.value)}
+                          onChange={e => setEditingCatName(e.target.value)}
                           className="flex-1 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold"
                         />
                         <button
                           type="button"
                           onClick={() => {
                             if (editingCatName.trim()) {
-                              setCategories((prev) =>
-                                prev.map((c) =>
-                                  c.id === cat.id ? { ...c, name: editingCatName.trim() } : c
+                              setCategories(prev =>
+                                prev.map(c =>
+                                  c.id === cat.id
+                                    ? { ...c, name: editingCatName.trim() }
+                                    : c
                                 )
                               );
-                              pushNotice(`تم تعديل القسم إلى "${editingCatName.trim()}".`);
-                              logOperation('الأقسام', 'تعديل', `تعديل اسم القسم إلى: ${editingCatName.trim()}`);
+                              pushNotice(
+                                `تم تعديل القسم إلى "${editingCatName.trim()}".`
+                              );
+                              logOperation(
+                                'الأقسام',
+                                'تعديل',
+                                `تعديل اسم القسم إلى: ${editingCatName.trim()}`
+                              );
                             }
                             setEditingCatId(null);
                           }}
@@ -2664,9 +2812,12 @@ export function AdminControlCenter() {
                       </div>
                     ) : (
                       <div>
-                        <div className="font-black text-slate-900 text-sm">{cat.name}</div>
+                        <div className="font-black text-slate-900 text-sm">
+                          {cat.name}
+                        </div>
                         <div className="text-[11px] text-slate-500 mt-0.5">
-                          المسؤول: <strong className="text-slate-700">{cat.owner}</strong>
+                          المسؤول:{' '}
+                          <strong className="text-slate-700">{cat.owner}</strong>
                         </div>
                       </div>
                     )}
@@ -2686,9 +2837,16 @@ export function AdminControlCenter() {
                       <button
                         type="button"
                         onClick={() => {
-                          setCategories((prev) => prev.filter((c) => c.id !== cat.id));
+                          setCategories(prev =>
+                            prev.filter(c => c.id !== cat.id)
+                          );
                           pushNotice(`تم حذف القسم "${cat.name}".`);
-                          logOperation('الأقسام', 'حذف', `حذف القسم الرئيسي: ${cat.name}`, 'تنبيه');
+                          logOperation(
+                            'الأقسام',
+                            'حذف',
+                            `حذف القسم الرئيسي: ${cat.name}`,
+                            'تنبيه'
+                          );
                         }}
                         className="p-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-500 cursor-pointer"
                         title="حذف القسم"
@@ -2698,21 +2856,26 @@ export function AdminControlCenter() {
                     </div>
                   </div>
 
-                  {/* إسناد مسؤول القسم الرئيسي */}
                   <div className="flex items-center gap-2 text-xs">
                     <span className="text-slate-500 font-bold">إسناد إلى:</span>
                     <select
                       value={cat.owner}
-                      onChange={(e) => {
-                        setCategories((prev) =>
-                          prev.map((c) => (c.id === cat.id ? { ...c, owner: e.target.value } : c))
+                      onChange={e => {
+                        setCategories(prev =>
+                          prev.map(c =>
+                            c.id === cat.id ? { ...c, owner: e.target.value } : c
+                          )
                         );
                         pushNotice(`تم إسناد (${cat.name}) إلى ${e.target.value}.`);
-                        logOperation('الأقسام', 'إسناد', `إسناد ${cat.name} إلى ${e.target.value}`);
+                        logOperation(
+                          'الأقسام',
+                          'إسناد',
+                          `إسناد ${cat.name} إلى ${e.target.value}`
+                        );
                       }}
                       className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold"
                     >
-                      {peopleRoles.map((p) => (
+                      {peopleRoles.map(p => (
                         <option key={p.id} value={p.personName}>
                           {p.personName}
                         </option>
@@ -2720,31 +2883,36 @@ export function AdminControlCenter() {
                     </select>
                   </div>
 
-                  {/* الأقسام الفرعية + ترحيل وحذف */}
                   <div className="space-y-1.5">
                     <div className="text-[11px] font-extrabold text-slate-500">
                       الأقسام الفرعية ({cat.subcategories.length}):
                     </div>
-                    {cat.subcategories.map((sub) => (
+                    {cat.subcategories.map(sub => (
                       <div
                         key={sub.id}
                         className="flex items-center justify-between gap-1.5 p-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs"
                       >
-                        <span className="font-bold text-slate-800 truncate">{sub.name}</span>
+                        <span className="font-bold text-slate-800 truncate">
+                          {sub.name}
+                        </span>
                         <div className="flex items-center gap-1 shrink-0">
                           <select
                             aria-label="ترحيل قسم فرعي"
                             value={cat.id}
-                            onChange={(e) => {
+                            onChange={e => {
                               const targetCatId = e.target.value;
                               if (targetCatId === cat.id) return;
-                              const targetCat = categories.find((c) => c.id === targetCatId);
-                              setCategories((prev) =>
-                                prev.map((c) => {
+                              const targetCat = categories.find(
+                                c => c.id === targetCatId
+                              );
+                              setCategories(prev =>
+                                prev.map(c => {
                                   if (c.id === cat.id) {
                                     return {
                                       ...c,
-                                      subcategories: c.subcategories.filter((s) => s.id !== sub.id),
+                                      subcategories: c.subcategories.filter(
+                                        s => s.id !== sub.id
+                                      ),
                                     };
                                   }
                                   if (c.id === targetCatId) {
@@ -2756,7 +2924,9 @@ export function AdminControlCenter() {
                                   return c;
                                 })
                               );
-                              pushNotice(`تم ترحيل "${sub.name}" إلى (${targetCat?.name || targetCatId}).`);
+                              pushNotice(
+                                `تم ترحيل "${sub.name}" إلى (${targetCat?.name || targetCatId}).`
+                              );
                               logOperation(
                                 'الأقسام',
                                 'ترحيل',
@@ -2765,7 +2935,7 @@ export function AdminControlCenter() {
                             }}
                             className="rounded-lg border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold"
                           >
-                            {categories.map((c) => (
+                            {categories.map(c => (
                               <option key={c.id} value={c.id}>
                                 نقل إلى: {c.name}
                               </option>
@@ -2774,18 +2944,24 @@ export function AdminControlCenter() {
                           <button
                             type="button"
                             onClick={() => {
-                              setCategories((prev) =>
-                                prev.map((c) =>
+                              setCategories(prev =>
+                                prev.map(c =>
                                   c.id === cat.id
                                     ? {
                                         ...c,
-                                        subcategories: c.subcategories.filter((s) => s.id !== sub.id),
+                                        subcategories: c.subcategories.filter(
+                                          s => s.id !== sub.id
+                                        ),
                                       }
                                     : c
                                 )
                               );
                               pushNotice(`تم حذف القسم الفرعي "${sub.name}".`);
-                              logOperation('الأقسام', 'حذف', `حذف القسم الفرعي: ${sub.name}`);
+                              logOperation(
+                                'الأقسام',
+                                'حذف',
+                                `حذف القسم الفرعي: ${sub.name}`
+                              );
                             }}
                             className="p-1 rounded-md bg-rose-100 text-rose-700 hover:bg-rose-200 cursor-pointer"
                             title="حذف الفرعي"
@@ -2802,21 +2978,24 @@ export function AdminControlCenter() {
           </section>
         )}
 
-        {/* 2. إدارة المنتجات: إضافة، تعديل، حذف، ترحيل بين الأقسام والشركاء */}
         {section === 'products' && (
           <section className="space-y-5">
             <form
-              onSubmit={(e) => {
+              onSubmit={e => {
                 e.preventDefault();
                 if (!prodName.trim()) return;
                 const parsedPrice = Math.max(0, Number(prodPrice) || 0);
                 const parsedStock = Math.max(0, Number(prodStock) || 0);
                 const computedStatus: CatalogProductItem['status'] =
-                  parsedStock === 0 ? 'مخفي' : parsedStock < 15 ? 'منخفض' : 'متاح';
+                  parsedStock === 0
+                    ? 'مخفي'
+                    : parsedStock < 15
+                    ? 'منخفض'
+                    : 'متاح';
 
                 if (editingProdId) {
-                  setProducts((prev) =>
-                    prev.map((p) =>
+                  setProducts(prev =>
+                    prev.map(p =>
                       p.id === editingProdId
                         ? {
                             ...p,
@@ -2833,12 +3012,18 @@ export function AdminControlCenter() {
                     )
                   );
                   pushNotice(`تم تعديل المنتج "${prodName.trim()}".`);
-                  logOperation('المنتجات', 'تعديل', `تعديل بيانات المنتج: ${prodName.trim()}`);
+                  logOperation(
+                    'المنتجات',
+                    'تعديل',
+                    `تعديل بيانات المنتج: ${prodName.trim()}`
+                  );
                   setEditingProdId(null);
                 } else {
                   const created: CatalogProductItem = {
-                    id: `PRD-${Math.floor(10 + Math.random() * 89)}`,
-                    sku: prodSku.trim() || `TVL-${Math.floor(100 + Math.random() * 899)}`,
+                    id: `PRD-${Date.now()}`,
+                    sku:
+                      prodSku.trim() ||
+                      `TVL-${Math.floor(100 + Math.random() * 899)}`,
                     name: prodName.trim(),
                     mainCategory: prodMainCat,
                     subCategory: prodSubCat,
@@ -2847,9 +3032,13 @@ export function AdminControlCenter() {
                     stock: parsedStock,
                     status: computedStatus,
                   };
-                  setProducts((prev) => [created, ...prev]);
+                  setProducts(prev => [created, ...prev]);
                   pushNotice(`تمت إضافة المنتج "${created.name}".`);
-                  logOperation('المنتجات', 'إضافة', `إضافة منتج جديد: ${created.name}`);
+                  logOperation(
+                    'المنتجات',
+                    'إضافة',
+                    `إضافة منتج جديد: ${created.name}`
+                  );
                 }
                 setProdName('');
                 setProdSku('');
@@ -2857,23 +3046,27 @@ export function AdminControlCenter() {
               className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-6 gap-3 items-end"
             >
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1">اسم المنتج</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  اسم المنتج
+                </label>
                 <input
                   type="text"
                   value={prodName}
-                  onChange={(e) => setProdName(e.target.value)}
+                  onChange={e => setProdName(e.target.value)}
                   placeholder="مثال: شراب مركز بنكهة الليمون والنعناع"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">القسم الرئيسي</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  القسم الرئيسي
+                </label>
                 <select
                   value={prodMainCat}
-                  onChange={(e) => setProdMainCat(e.target.value)}
+                  onChange={e => setProdMainCat(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white"
                 >
-                  {categories.map((c) => (
+                  {categories.map(c => (
                     <option key={c.id} value={c.name}>
                       {c.name}
                     </option>
@@ -2881,13 +3074,15 @@ export function AdminControlCenter() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">صفحة شريك Tavila</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  صفحة شريك Tavila
+                </label>
                 <select
                   value={prodPartner}
-                  onChange={(e) => setProdPartner(e.target.value)}
+                  onChange={e => setProdPartner(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white"
                 >
-                  {partnerPages.map((pr) => (
+                  {partnerPages.map(pr => (
                     <option key={pr.id} value={`صفحة ${pr.partnerName}`}>
                       صفحة {pr.partnerName}
                     </option>
@@ -2895,13 +3090,15 @@ export function AdminControlCenter() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">السعر / المخزون</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  السعر / المخزون
+                </label>
                 <div className="flex gap-1.5">
                   <input
                     type="number"
                     min={0}
                     value={prodPrice}
-                    onChange={(e) => setProdPrice(e.target.value)}
+                    onChange={e => setProdPrice(e.target.value)}
                     placeholder="السعر"
                     className="w-1/2 rounded-xl border border-slate-300 px-2 py-2 text-xs"
                   />
@@ -2909,7 +3106,7 @@ export function AdminControlCenter() {
                     type="number"
                     min={0}
                     value={prodStock}
-                    onChange={(e) => setProdStock(e.target.value)}
+                    onChange={e => setProdStock(e.target.value)}
                     placeholder="المخزون"
                     className="w-1/2 rounded-xl border border-slate-300 px-2 py-2 text-xs"
                   />
@@ -2936,51 +3133,73 @@ export function AdminControlCenter() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {products.map((prod) => (
+                  {products.map(prod => (
                     <tr key={prod.id}>
                       <td className="p-3">
-                        <div className="font-bold text-slate-900">{prod.name}</div>
-                        <div className="text-[11px] text-slate-400 font-mono">{prod.sku}</div>
+                        <div className="font-bold text-slate-900">
+                          {prod.name}
+                        </div>
+                        <div className="text-[11px] text-slate-400 font-mono">
+                          {prod.sku}
+                        </div>
                       </td>
                       <td className="p-3">
                         <select
                           value={prod.mainCategory}
-                          onChange={(e) => {
+                          onChange={e => {
                             const nextCat = e.target.value;
-                            setProducts((prev) =>
-                              prev.map((item) =>
-                                item.id === prod.id ? { ...item, mainCategory: nextCat } : item
+                            setProducts(prev =>
+                              prev.map(item =>
+                                item.id === prod.id
+                                  ? { ...item, mainCategory: nextCat }
+                                  : item
                               )
                             );
-                            pushNotice(`تم ترحيل "${prod.name}" إلى (${nextCat}).`);
-                            logOperation('المنتجات', 'ترحيل', `ترحيل المنتج ${prod.name} إلى ${nextCat}`);
+                            pushNotice(
+                              `تم ترحيل "${prod.name}" إلى (${nextCat}).`
+                            );
+                            logOperation(
+                              'المنتجات',
+                              'ترحيل',
+                              `ترحيل المنتج ${prod.name} إلى ${nextCat}`
+                            );
                           }}
                           className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold"
                         >
-                          {categories.map((c) => (
+                          {categories.map(c => (
                             <option key={c.id} value={c.name}>
                               {c.name}
                             </option>
                           ))}
                         </select>
-                        <div className="text-[11px] text-slate-500 mt-0.5">{prod.subCategory}</div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">
+                          {prod.subCategory}
+                        </div>
                       </td>
                       <td className="p-3">
                         <select
                           value={prod.partnerPage}
-                          onChange={(e) => {
+                          onChange={e => {
                             const nextPartner = e.target.value;
-                            setProducts((prev) =>
-                              prev.map((item) =>
-                                item.id === prod.id ? { ...item, partnerPage: nextPartner } : item
+                            setProducts(prev =>
+                              prev.map(item =>
+                                item.id === prod.id
+                                  ? { ...item, partnerPage: nextPartner }
+                                  : item
                               )
                             );
-                            pushNotice(`تم ترحيل "${prod.name}" إلى (${nextPartner}).`);
-                            logOperation('شركاء Tavila', 'ترحيل', `ربط ${prod.name} بـ ${nextPartner}`);
+                            pushNotice(
+                              `تم ترحيل "${prod.name}" إلى (${nextPartner}).`
+                            );
+                            logOperation(
+                              'شركاء Tavila',
+                              'ترحيل',
+                              `ربط ${prod.name} بـ ${nextPartner}`
+                            );
                           }}
                           className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold"
                         >
-                          {partnerPages.map((pr) => (
+                          {partnerPages.map(pr => (
                             <option key={pr.id} value={`صفحة ${pr.partnerName}`}>
                               صفحة {pr.partnerName}
                             </option>
@@ -2988,8 +3207,12 @@ export function AdminControlCenter() {
                         </select>
                       </td>
                       <td className="p-3">
-                        <div className="font-black text-slate-900">{prod.price} ج.م</div>
-                        <div className="text-xs text-slate-500">المخزون: {prod.stock}</div>
+                        <div className="font-black text-slate-900">
+                          {prod.price} ج.م
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          المخزون: {prod.stock}
+                        </div>
                       </td>
                       <td className="p-3">
                         <span
@@ -3026,9 +3249,16 @@ export function AdminControlCenter() {
                           <button
                             type="button"
                             onClick={() => {
-                              setProducts((prev) => prev.filter((item) => item.id !== prod.id));
+                              setProducts(prev =>
+                                prev.filter(item => item.id !== prod.id)
+                              );
                               pushNotice(`تم حذف المنتج "${prod.name}".`);
-                              logOperation('المنتجات', 'حذف', `حذف المنتج: ${prod.name}`, 'تنبيه');
+                              logOperation(
+                                'المنتجات',
+                                'حذف',
+                                `حذف المنتج: ${prod.name}`,
+                                'تنبيه'
+                              );
                             }}
                             className="p-2 rounded-xl bg-rose-600 text-white hover:bg-rose-500 cursor-pointer"
                             title="حذف"
@@ -3045,453 +3275,65 @@ export function AdminControlCenter() {
           </section>
         )}
 
-        {/* 3. إدارة الأشخاص والأدوار: إضافة، تعديل الدور، إسناد الوحدات، حذف */}
         {section === 'roles' && (
           <section className="space-y-5">
             <form
-              onSubmit={(e) => {
+              onSubmit={e => {
                 e.preventDefault();
                 if (!personNameInput.trim()) return;
                 const created: PersonRoleAssignment = {
-                  id: `USR-${Math.floor(10 + Math.random() * 89)}`,
+                  id: `USR-${Date.now()}`,
                   personName: personNameInput.trim(),
                   department: personDeptInput.trim() || 'التشغيل العام',
                   role: personRoleInput,
                   assignedUnits: [personUnitInput],
                   active: true,
                 };
-                setPeopleRoles((prev) => [created, ...prev]);
-                pushNotice(`تمت إضافة "${created.personName}" بدور (${created.role}).`);
-                logOperation('الأشخاص والأدوار', 'إضافة', `إسناد دور ${created.role} إلى ${created.personName}`);
+                setPeopleRoles(prev => [created, ...prev]);
+                pushNotice(
+                  `تمت إضافة "${created.personName}" بدور (${created.role}).`
+                );
+                logOperation(
+                  'الأشخاص والأدوار',
+                  'إضافة',
+                  `إسناد دور ${created.role} إلى ${created.personName}`
+                );
                 setPersonNameInput('');
               }}
               className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-5 gap-3 items-end"
             >
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">اسم الشخص</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  اسم الشخص
+                </label>
                 <input
                   type="text"
                   value={personNameInput}
-                  onChange={(e) => setPersonNameInput(e.target.value)}
+                  onChange={e => setPersonNameInput(e.target.value)}
                   placeholder="الاسم الثلاثي"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">الإدارة / الوحدة</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  الإدارة / الوحدة
+                </label>
                 <input
                   type="text"
                   value={personDeptInput}
-                  onChange={(e) => setPersonDeptInput(e.target.value)}
+                  onChange={e => setPersonDeptInput(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">الدور الوظيفي</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  الدور الوظيفي
+                </label>
                 <select
                   value={personRoleInput}
-                  onChange={(e) =>
-                    setPersonRoleInput(e.target.value as PersonRoleAssignment['role'])
+                  onChange={e =>
+                    setPersonRoleInput(
+                      e.target.value as PersonRoleAssignment['role']
+                    )
                   }
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white"
-                >
-                  <option value="مدير عام">مدير عام</option>
-                  <option value="مدير عمليات وجودة">مدير عمليات وجودة</option>
-                  <option value="مشرف أقسام ومنتجات">مشرف أقسام ومنتجات</option>
-                  <option value="مسؤول شركاء Tavila">مسؤول شركاء Tavila</option>
-                  <option value="فني / عامل تشغيل">فني / عامل تشغيل</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">نطاق الإسناد</label>
-                <select
-                  value={personUnitInput}
-                  onChange={(e) => setPersonUnitInput(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white"
-                >
-                  <option value="الأقسام الرئيسية والفرعية">الأقسام الرئيسية والفرعية</option>
-                  <option value="المنتجات والمخزون">المنتجات والمخزون</option>
-                  <option value="صفحات شركاء Tavila">صفحات شركاء Tavila</option>
-                  <option value="مراقبة العمليات">مراقبة العمليات</option>
-                </select>
-              </div>
-              <button
-                type="submit"
-                className="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl cursor-pointer"
-              >
-                + إسناد دور
-              </button>
-            </form>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {peopleRoles.map((member) => (
-                <div
-                  key={member.id}
-                  className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <div className="font-black text-slate-900">{member.personName}</div>
-                      <div className="text-xs text-slate-500">{member.department}</div>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-900">
-                      {member.role}
-                    </span>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
-                      تعديل الدور / الإسناد
-                    </label>
-                    <select
-                      value={member.role}
-                      onChange={(e) => {
-                        const nextRole = e.target.value as PersonRoleAssignment['role'];
-                        setPeopleRoles((prev) =>
-                          prev.map((m) => (m.id === member.id ? { ...m, role: nextRole } : m))
-                        );
-                        pushNotice(`تم تعديل دور ${member.personName} إلى (${nextRole}).`);
-                        logOperation('الأشخاص والأدوار', 'تعديل', `تغيير دور ${member.personName} إلى ${nextRole}`);
-                      }}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold"
-                    >
-                      <option value="مدير عام">مدير عام</option>
-                      <option value="مدير عمليات وجودة">مدير عمليات وجودة</option>
-                      <option value="مشرف أقسام ومنتجات">مشرف أقسام ومنتجات</option>
-                      <option value="مسؤول شركاء Tavila">مسؤول شركاء Tavila</option>
-                      <option value="فني / عامل تشغيل">فني / عامل تشغيل</option>
-                    </select>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {member.assignedUnits.map((unit) => (
-                      <span
-                        key={unit}
-                        className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700"
-                      >
-                        {unit}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPeopleRoles((prev) =>
-                          prev.map((m) =>
-                            m.id === member.id
-                              ? {
-                                  ...m,
-                                  assignedUnits: m.assignedUnits.includes('صفحات شركاء Tavila')
-                                    ? m.assignedUnits
-                                    : [...m.assignedUnits, 'صفحات شركاء Tavila'],
-                                }
-                              : m
-                          )
-                        );
-                        pushNotice(`تم إسناد صفحات شركاء Tavila إلى ${member.personName}.`);
-                        logOperation('الأشخاص والأدوار', 'إسناد', `إسناد صفحات شركاء Tavila إلى ${member.personName}`);
-                      }}
-                      className="text-xs font-extrabold px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 cursor-pointer"
-                    >
-                      + إسناد الشركاء
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPeopleRoles((prev) => prev.filter((m) => m.id !== member.id));
-                        pushNotice(`تم حذف "${member.personName}" من قائمة الأدوار.`);
-                        logOperation('الأشخاص والأدوار', 'حذف', `حذف ${member.personName} من سجل الأدوار`);
-                      }}
-                      className="text-xs font-extrabold px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer"
-                    >
-                      حذف
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* 4. إدارة صفحات شركاء Tavila: إضافة، تعديل، ترحيل، نشر/إخفاء، حذف */}
-        {section === 'partners' && (
-          <section className="space-y-5">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!partnerNameInput.trim()) return;
-                const cleanSlug =
-                  partnerSlugInput.trim() ||
-                  `/partners/${partnerNameInput.trim().toLowerCase().replace(/\s+/g, '-')}`;
-                const created: TavilaPartnerPage = {
-                  id: `PRT-${Math.floor(10 + Math.random() * 89)}`,
-                  slug: cleanSlug.startsWith('/') ? cleanSlug : `/${cleanSlug}`,
-                  partnerName: partnerNameInput.trim(),
-                  specialty: partnerSpecInput.trim() || 'شريك تجاري معتمد في Tavila',
-                  managerName: partnerManagerInput,
-                  featuredProductsCount: 0,
-                  published: true,
-                  healthScore: 95,
-                };
-                setPartnerPages((prev) => [created, ...prev]);
-                pushNotice(`تم إنشاء صفحة شريك Tavila: "${created.partnerName}".`);
-                logOperation('شركاء Tavila', 'إضافة', `إضافة صفحة شريك: ${created.partnerName}`);
-                setPartnerNameInput('');
-                setPartnerSlugInput('');
-                setPartnerSpecInput('');
-              }}
-              className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-5 gap-3 items-end"
-            >
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">اسم الشريك</label>
-                <input
-                  type="text"
-                  value={partnerNameInput}
-                  onChange={(e) => setPartnerNameInput(e.target.value)}
-                  placeholder="مثال: مصنع الشراب والمرطبات"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">رابط الصفحة (Slug)</label>
-                <input
-                  type="text"
-                  value={partnerSlugInput}
-                  onChange={(e) => setPartnerSlugInput(e.target.value)}
-                  placeholder="/partners/partner-name"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">التخصص</label>
-                <input
-                  type="text"
-                  value={partnerSpecInput}
-                  onChange={(e) => setPartnerSpecInput(e.target.value)}
-                  placeholder="مجال نشاط الشريك"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">المدير المسؤول</label>
-                <select
-                  value={partnerManagerInput}
-                  onChange={(e) => setPartnerManagerInput(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white"
-                >
-                  {peopleRoles.map((p) => (
-                    <option key={p.id} value={p.personName}>
-                      {p.personName}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <button
-                type="submit"
-                className="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl cursor-pointer"
-              >
-                + إضافة صفحة شريك
-              </button>
-            </form>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {partnerPages.map((pr) => (
-                <div
-                  key={pr.id}
-                  className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="font-black text-slate-900 text-sm">{pr.partnerName}</div>
-                      <div className="text-[11px] text-emerald-700 font-mono mt-0.5">{pr.slug}</div>
-                    </div>
-                    <span
-                      className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
-                        pr.published
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-slate-200 text-slate-700'
-                      }`}
-                    >
-                      {pr.published ? 'منشورة' : 'مخفية'}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-slate-600">{pr.specialty}</p>
-                  <div className="text-xs text-slate-500">
-                    المسؤول: <strong className="text-slate-800">{pr.managerName}</strong> • مؤشر الأداء:{' '}
-                    <strong className="text-emerald-700">{pr.healthScore}%</strong>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 pt-2 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPartnerPages((prev) =>
-                          prev.map((item) =>
-                            item.id === pr.id ? { ...item, published: !item.published } : item
-                          )
-                        );
-                        pushNotice(`تم تحديث حالة نشر صفحة ${pr.partnerName}.`);
-                        logOperation('شركاء Tavila', 'تعديل', `تبديل حالة نشر صفحة ${pr.partnerName}`);
-                      }}
-                      className="flex-1 text-xs font-extrabold py-2 px-2.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 cursor-pointer"
-                    >
-                      {pr.published ? 'إخفاء الصفحة' : 'نشر الصفحة'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPartnerPages((prev) =>
-                          prev.map((item) =>
-                            item.id === pr.id
-                              ? { ...item, healthScore: Math.min(100, item.healthScore + 2) }
-                              : item
-                          )
-                        );
-                        pushNotice(`تم ترحيل وتحديث بيانات صفحة ${pr.partnerName}.`);
-                        logOperation('شركاء Tavila', 'ترحيل', `مزامنة وترحيل صفحة الشريك ${pr.partnerName}`);
-                      }}
-                      className="text-xs font-extrabold py-2 px-2.5 rounded-xl bg-sky-600 text-white hover:bg-sky-500 cursor-pointer"
-                    >
-                      ترحيل
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPartnerPages((prev) => prev.filter((item) => item.id !== pr.id));
-                        pushNotice(`تم حذف صفحة الشريك ${pr.partnerName}.`);
-                        logOperation('شركاء Tavila', 'حذف', `حذف صفحة الشريك ${pr.partnerName}`, 'تنبيه');
-                      }}
-                      className="p-2 rounded-xl bg-rose-600 text-white hover:bg-rose-500 cursor-pointer"
-                      title="حذف صفحة الشريك"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* 5. مراقبة العمليات المباشرة بشكل واضح وسهل وسريع */}
-        {section === 'monitor' && (
-          <section className="space-y-5">
-            <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Activity className="w-4 h-4 text-emerald-600" />
-                <h2 className="text-sm font-black text-slate-900">
-                  راصد مراقبة العمليات الفوري (الأقسام، المنتجات، الأدوار، الشركاء)
-                </h2>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {['الكل', 'الأقسام', 'المنتجات', 'الأشخاص والأدوار', 'شركاء Tavila', 'الطلبات والتشغيل'].map(
-                  (dom) => (
-                    <button
-                      key={dom}
-                      type="button"
-                      onClick={() => setOpsFilterDomain(dom)}
-                      className={`text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer ${
-                        opsFilterDomain === dom
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                      }`}
-                    >
-                      {dom}
-                    </button>
-                  )
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-2.5">
-              {opsEvents
-                .filter((ev) => opsFilterDomain === 'الكل' || ev.domain === opsFilterDomain)
-                .map((ev) => (
-                  <div
-                    key={ev.id}
-                    className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-slate-900 text-white">
-                          {ev.domain}
-                        </span>
-                        <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900">
-                          {ev.actionType}
-                        </span>
-                        <span className="text-[11px] text-slate-400">
-                          {ev.timestamp} • بواسطة: <strong className="text-slate-600">{ev.actor}</strong>
-                        </span>
-                      </div>
-                      <p className="text-sm font-bold text-slate-800">{ev.summary}</p>
-                    </div>
-                    <span
-                      className={`text-xs font-black px-3 py-1 rounded-full self-start sm:self-center ${
-                        ev.status === 'سليم'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : ev.status === 'تنبيه'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-rose-100 text-rose-800'
-                      }`}
-                    >
-                      {ev.status}
-                    </span>
-                  </div>
-                ))}
-            </div>
-          </section>
-        )}
-
-        <footer className="bg-white rounded-2xl p-4 border border-slate-200 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1">
-              <Home className="w-3.5 h-3.5" /> الرئيسية
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <ShoppingCart className="w-3.5 h-3.5" /> السلة
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <CreditCard className="w-3.5 h-3.5" /> المدفوعات
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <User className="w-3.5 h-3.5" /> الحساب
-            </span>
-          </div>
-          <div>src/App.tsx — تحديث كامل (App-v6.tsx)</div>
-        </footer>
-      </main>
-    </div>
-  );
-}
-
-export default function App() {
-  const [unlocked, setUnlocked] = useState<boolean>(true);
-
-  if (!unlocked) {
-    return (
-      <div dir="rtl" className="min-h-screen bg-slate-100 p-6">
-        <StaffGate onUnlock={() => setUnlocked(true)} />
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      <div className="bg-slate-950 text-slate-300 text-xs px-4 py-1.5 flex items-center justify-between border-b border-slate-800">
-        <span>صفحة الإدارة والمدير العام مفعّلة بالكامل داخل src/App.tsx</span>
-        <button
-          type="button"
-          onClick={() => setUnlocked(false)}
-          className="text-amber-400 hover:underline font-bold cursor-pointer"
-        >
-          بوابة الطاقم (StaffGate)
-        </button>
-      </div>
-      <AdminControlCenter />
-    </div>
-  );
-}
+                  className="w-full rounded-xl border borde

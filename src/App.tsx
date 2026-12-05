@@ -1,3 +1,4 @@
+import './notifications-mobile-fix.css';
 // src/App.tsx
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {

@@ -1,6 +1,7 @@
 import './notifications-mobile-fix.css';
 // src/App.tsx
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import StaffGate from './StaffGate';
 import {
   ShoppingCart,
   User,
@@ -1300,6 +1301,35 @@ function ProductCardDetails({
 }
 
 export default function App() {
+  const isStaffEntryRoute = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    const { hash, pathname, search } = window.location;
+    const h = hash.toLowerCase();
+    const p = pathname.toLowerCase();
+    const s = search.toLowerCase();
+    return (
+      h.includes('staff') ||
+      h.includes('control') ||
+      p.includes('/staff') ||
+      p.includes('/control') ||
+      s.includes('panel=staff')
+    );
+  }, []);
+
+  if (isStaffEntryRoute) {
+    return (
+      <StaffGate
+        onBackToStore={() => {
+          if (typeof window !== 'undefined') {
+            window.history.pushState({}, '', '/');
+            window.location.hash = '';
+          }
+          window.location.reload();
+        }}
+      />
+    );
+  }
+
   const [language, setLanguage] = useState<Language>(() =>
     safeStorageGet('tavila-language') === 'en' ? 'en' : 'ar'
   );
@@ -5027,28 +5057,6 @@ export default function App() {
           <button
             type="button"
             className="tavila-icon-btn"
-            onClick={handleCustomerCallButtonClick}
-            aria-label={
-              isArabic ? 'الاتصال بخدمة العملاء' : 'Call Customer Service'
-            }
-            title={
-              parsedCustomerServicePhone.isValid
-                ? `${
-                    isArabic
-                      ? 'اتصال بخدمة العملاء:'
-                      : 'Call Customer Service:'
-                  } ${customerServicePhone}`
-                : isArabic
-                  ? 'خدمة العملاء (الرقم يحدده المدير والإدارة)'
-                  : 'Customer Service (Number set by Admin)'
-            }
-          >
-            <Headset size={17} />
-          </button>
-
-          <button
-            type="button"
-            className="tavila-icon-btn"
             onClick={() => {
               if (!customerSub.isVerified) {
                 setPanelFeedback(
@@ -5059,6 +5067,7 @@ export default function App() {
                 setBottomPanel('account');
                 return;
               }
+              setUnreadNotificationsCount(0);
               setShowNotificationsDrawer((prev) => !prev);
             }}
             aria-label={isArabic ? 'جرس التنبيهات' : 'Notifications Bell'}
@@ -9216,4 +9225,4 @@ export default function App() {
       </nav>
     </div>
   );
-}
+    }

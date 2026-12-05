@@ -2,6 +2,7 @@ import './notifications-mobile-1.css';
 // src/App.tsx
 // التعديل الشامل المدمج لصفحة الإدارة وتسهيل التعديل والإضافة والمسح والترحيل والإخفاء
 // ومتابعة الإسناد والحسابات والتعيين والعزل والموافقة على تعديلات التجار والاشتراكات والطلبات
+// مع تحديث صفة الإدارة والمدير العام لتعكس المسمى والصفة والخبرة بدقة
 
 import React, { useEffect, useMemo, useState } from 'react';
 import StaffGate from './StaffGate';
@@ -35,6 +36,8 @@ import {
   Filter,
   Activity,
   SlidersHorizontal,
+  ShieldCheck,
+  Award,
 } from 'lucide-react';
 
 type AdminSection =
@@ -55,6 +58,30 @@ type SiteZone =
   | 'الفوتر والروابط';
 
 type VisibilityState = 'visible' | 'hidden';
+
+interface ExecutiveProfile {
+  executiveName: string;
+  adminRoleTitle: string;
+  generalManagerTitle: string;
+  governanceBadge: string;
+  scopeSummary: string;
+  authorityPillars: string[];
+}
+
+const EXECUTIVE_PROFILE: ExecutiveProfile = {
+  executiveName: 'هشام أحمد رأفت',
+  adminRoleTitle: 'مدير الأغذية والمشروبات بالجودة العالمية ومراقبة عمليات التصنيع والتكاليف',
+  generalManagerTitle: 'المدير العام على الفنيين والعمال والإدارة التنفيذية',
+  governanceBadge: 'صفة الإدارة والمدير العام المعتمدة • +31 سنة خبرة',
+  scopeSummary:
+    'القيادة التنفيذية والإشراف العام على الفنيين والعمال والتشغيل وجودة الأغذية والمشروبات وتصنيع الشربات وسلامة الغذاء (Food Safety) ومراقبة التكاليف واللوجستيات.',
+  authorityPillars: [
+    'مدير عام على الفنيين والعمال',
+    'الجودة العالمية وسلامة الغذاء (Food Safety)',
+    'مراقبة عمليات التصنيع وتصنيع الشربات',
+    'مراقبة التكاليف والحسابات والتشغيل',
+  ],
+};
 
 interface SitePlacement {
   id: string;
@@ -389,6 +416,13 @@ export function AdminControlCenter() {
   const [selectedZoneFilter, setSelectedZoneFilter] = useState<string>('الكل');
   const [selectedVisibilityFilter, setSelectedVisibilityFilter] = useState<string>('الكل');
 
+  // صفة الإدارة والمدير العام القابلة للتخصيص المباشر
+  const [profile, setProfile] = useState<ExecutiveProfile>(EXECUTIVE_PROFILE);
+  const [editingProfile, setEditingProfile] = useState<boolean>(false);
+  const [adminRoleDraft, setAdminRoleDraft] = useState<string>(EXECUTIVE_PROFILE.adminRoleTitle);
+  const [gmRoleDraft, setGmRoleDraft] = useState<string>(EXECUTIVE_PROFILE.generalManagerTitle);
+  const [scopeDraft, setScopeDraft] = useState<string>(EXECUTIVE_PROFILE.scopeSummary);
+
   // المواضع والعناصر: إضافة، تعديل، مسح، ترحيل، إخفاء/إظهار، تراجع
   const [placements, setPlacements] = useState<SitePlacement[]>(DEFAULT_PLACEMENTS);
   const [undoSnapshot, setUndoSnapshot] = useState<SitePlacement[] | null>(null);
@@ -421,7 +455,7 @@ export function AdminControlCenter() {
   const [staffRoleInput, setStaffRoleInput] = useState('مشرف قسم');
   const [staffScopeInput, setStaffScopeInput] = useState('عروض اليوم');
   const [logs, setLogs] = useState<string[]>([
-    'تم تفعيل صفحة الإدارة الشاملة في App.tsx بنجاح.',
+    'تم تحديث صفة الإدارة والمدير العام في App-v3.tsx بنجاح.',
     'نظام الإسناد والحسابات والتعيين والعزل والموافقات والاشتراكات والطلبات جاهز للعمل الفوري.',
   ]);
 
@@ -448,6 +482,18 @@ export function AdminControlCenter() {
     const timer = setTimeout(() => setBannerNotice(null), 3500);
     return () => clearTimeout(timer);
   }, [bannerNotice]);
+
+  const handleSaveExecutiveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfile((prev) => ({
+      ...prev,
+      adminRoleTitle: adminRoleDraft.trim() || prev.adminRoleTitle,
+      generalManagerTitle: gmRoleDraft.trim() || prev.generalManagerTitle,
+      scopeSummary: scopeDraft.trim() || prev.scopeSummary,
+    }));
+    setEditingProfile(false);
+    pushNotice('تم تحديث صفة الإدارة والمدير العام وحفظها.');
+  };
 
   const saveUndoState = () => {
     setUndoSnapshot(placements.map((item) => ({ ...item })));
@@ -673,14 +719,16 @@ export function AdminControlCenter() {
   };
 
   const downloadAccountsCsv = () => {
-    const headers = 'المرجع,النوع,الجهة,المبلغ,الاتجاه,التاريخ,الحالة\n';
+    const headers = 'المرجع,النوع,الجهة,المبلغ,الاتجاه,التاريخ,الحالة
+';
     const body = accounts
       .map(
         (r) =>
           `${r.refNo},${r.category},${r.party},${r.amount},${r.flow === 'in' ? 'وارد' : 'صادر'},${r.date},${r.settled}`
       )
-      .join('\n');
-    const blob = new Blob(['\uFEFF' + headers + body], { type: 'text/csv;charset=utf-8;' });
+      .join('
+');
+    const blob = new Blob(['﻿' + headers + body], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = 'tavila-accounts.csv';
@@ -846,30 +894,46 @@ export function AdminControlCenter() {
         </div>
       )}
 
-      {/* رأس صفحة الإدارة */}
+      {/* رأس صفحة الإدارة وصفة المدير العام */}
       <header className="sticky top-0 z-30 bg-slate-900 text-white border-b border-slate-800 shadow">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center font-black">
+          <div className="flex items-start gap-3">
+            <div className="w-11 h-11 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center font-black shrink-0 mt-0.5">
               <Store className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-lg font-extrabold">
-                  صفحة الإدارة الشاملة — طافيلا هايبر ماركت
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-sm sm:text-lg font-extrabold text-white">
+                  {profile.generalManagerTitle} — {profile.executiveName}
                 </h1>
-                <span className="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                  محدّثة بالكامل
+                <span className="inline-flex items-center gap-1 text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full font-bold">
+                  <Award className="w-3.5 h-3.5" />
+                  {profile.governanceBadge}
                 </span>
               </div>
-              <p className="text-[11px] sm:text-xs text-slate-400">
-                تعديل • إضافة • مسح • ترحيل • إخفاء • إسناد ومتابعة • حسابات • تعيين وعزل • موافقات التجار • اشتراكات • طلبات
+              <p className="text-xs text-emerald-200 font-bold">
+                صفة الإدارة: {profile.adminRoleTitle}
               </p>
+              <p className="text-[11px] text-slate-400">{profile.scopeSummary}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
-            <div className="relative w-full sm:w-64">
+            <button
+              type="button"
+              onClick={() => {
+                setAdminRoleDraft(profile.adminRoleTitle);
+                setGmRoleDraft(profile.generalManagerTitle);
+                setScopeDraft(profile.scopeSummary);
+                setEditingProfile((prev) => !prev);
+              }}
+              className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 font-bold text-xs px-3 py-2 rounded-xl cursor-pointer"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>تعديل صفة الإدارة</span>
+            </button>
+
+            <div className="relative w-full sm:w-60">
               <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -892,6 +956,58 @@ export function AdminControlCenter() {
             )}
           </div>
         </div>
+
+        {/* نموذج تعديل صفة الإدارة والمدير العام مباشرة */}
+        {editingProfile && (
+          <form
+            onSubmit={handleSaveExecutiveProfile}
+            className="bg-slate-950 border-t border-slate-800 px-4 py-4"
+          >
+            <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+              <div>
+                <label className="block text-xs font-bold text-emerald-300 mb-1">
+                  صفة المدير العام
+                </label>
+                <input
+                  type="text"
+                  value={gmRoleDraft}
+                  onChange={(e) => setGmRoleDraft(e.target.value)}
+                  className="w-full rounded-xl bg-slate-900 border border-slate-700 text-white px-3 py-2 text-xs sm:text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-emerald-300 mb-1">
+                  صفة الإدارة والتخصص
+                </label>
+                <input
+                  type="text"
+                  value={adminRoleDraft}
+                  onChange={(e) => setAdminRoleDraft(e.target.value)}
+                  className="w-full rounded-xl bg-slate-900 border border-slate-700 text-white px-3 py-2 text-xs sm:text-sm"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="flex-1">
+                  <label className="block text-xs font-bold text-emerald-300 mb-1">
+                    نطاق الصلاحيات والقيادة
+                  </label>
+                  <input
+                    type="text"
+                    value={scopeDraft}
+                    onChange={(e) => setScopeDraft(e.target.value)}
+                    className="w-full rounded-xl bg-slate-900 border border-slate-700 text-white px-3 py-2 text-xs sm:text-sm"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-xl cursor-pointer mt-5"
+                >
+                  حفظ الصفة
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
 
         {/* أقسام الإدارة */}
         <nav className="bg-slate-800 border-t border-slate-700/70 overflow-x-auto">
@@ -928,6 +1044,42 @@ export function AdminControlCenter() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+        {/* بطاقة تعريف صفة الإدارة والمدير العام */}
+        <section className="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-900">
+                {profile.generalManagerTitle}
+              </span>
+              <span className="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-800">
+                {profile.adminRoleTitle}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {profile.authorityPillars.map((pillar) => (
+                <span
+                  key={pillar}
+                  className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-700"
+                >
+                  ✓ {pillar}
+                </span>
+              ))}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setAdminRoleDraft(profile.adminRoleTitle);
+              setGmRoleDraft(profile.generalManagerTitle);
+              setScopeDraft(profile.scopeSummary);
+              setEditingProfile(true);
+            }}
+            className="self-start lg:self-center text-xs font-bold px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-pointer shrink-0"
+          >
+            تخصيص صفة الإدارة والمدير العام
+          </button>
+        </section>
+
         {/* مؤشرات سريعة */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
@@ -1829,7 +1981,7 @@ export function AdminControlCenter() {
               <User className="w-3.5 h-3.5" /> الحساب
             </span>
           </div>
-          <div>src/App.tsx — تحديث كامل جاهز للرفع</div>
+          <div>src/App.tsx — تحديث كامل (App-v3.tsx)</div>
         </footer>
       </main>
     </div>
@@ -1850,7 +2002,7 @@ export default function App() {
   return (
     <div>
       <div className="bg-slate-950 text-slate-300 text-xs px-4 py-1.5 flex items-center justify-between border-b border-slate-800">
-        <span>صفحة الإدارة مفعّلة بالكامل داخل src/App.tsx</span>
+        <span>صفحة الإدارة والمدير العام مفعّلة بالكامل داخل src/App.tsx</span>
         <button
           type="button"
           onClick={() => setUnlocked(false)}
@@ -1862,4 +2014,4 @@ export default function App() {
       <AdminControlCenter />
     </div>
   );
-    }
+  }

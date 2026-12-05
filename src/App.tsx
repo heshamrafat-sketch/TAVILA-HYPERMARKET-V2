@@ -1,8 +1,9 @@
 import './notifications-mobile-1.css';
 // src/App.tsx
-// التعديل الشامل المدمج لصفحة الإدارة وتسهيل التعديل والإضافة والمسح والترحيل والإخفاء
-// ومتابعة الإسناد والحسابات والتعيين والعزل والموافقة على تعديلات التجار والاشتراكات والطلبات
-// مع تحديث صفة الإدارة والمدير العام لتعكس المسمى والصفة والخبرة بدقة
+// التعديل الشامل المدمج لصفحة الإدارة والمدير العام وتسهيل التعديل والإضافة والمسح والترحيل والإخفاء
+// مع ظهور زر عدسة البحث الثابتة المتحركة فقط بعد التمرير (Scroll)
+// وتصفير عداد جرس الإشعارات تلقائياً بعد اطلاع العميل على الإشعار
+// وتحديث وتنسيق أزرار لوحة الإدارة والمدير العام
 
 import React, { useEffect, useMemo, useState } from 'react';
 import StaffGate from './StaffGate';
@@ -12,6 +13,7 @@ import {
   Home,
   CreditCard,
   Search,
+  Bell,
   LayoutDashboard,
   Layers,
   Plus,
@@ -38,6 +40,8 @@ import {
   SlidersHorizontal,
   ShieldCheck,
   Award,
+  X,
+  CheckCheck,
 } from 'lucide-react';
 
 type AdminSection =
@@ -82,6 +86,38 @@ const EXECUTIVE_PROFILE: ExecutiveProfile = {
     'مراقبة التكاليف والحسابات والتشغيل',
   ],
 };
+
+interface CustomerNotification {
+  id: string;
+  title: string;
+  body: string;
+  timeLabel: string;
+  read: boolean;
+}
+
+const DEFAULT_NOTIFICATIONS: CustomerNotification[] = [
+  {
+    id: 'NTF-01',
+    title: 'تأكيد حالة الطلب وتجهيز الشحنة',
+    body: 'تمت مراجعة طلبك وتجهيزه في القسم المختص داخل بورسعيد.',
+    timeLabel: 'منذ 3 دقائق',
+    read: false,
+  },
+  {
+    id: 'NTF-02',
+    title: 'عروض خاصة على الأغذية والمشروبات',
+    body: 'تتوفر الآن عروض يومية مختارة على منتجات الألبان والشراب والبطاطس.',
+    timeLabel: 'منذ 20 دقيقة',
+    read: false,
+  },
+  {
+    id: 'NTF-03',
+    title: 'تحديث بيانات التوصيل والحساب',
+    body: 'يمكنك متابعة تفاصيل طلباتك وإشعاراتك الفورية في أي وقت.',
+    timeLabel: 'منذ ساعة',
+    read: false,
+  },
+];
 
 interface SitePlacement {
   id: string;
@@ -416,6 +452,14 @@ export function AdminControlCenter() {
   const [selectedZoneFilter, setSelectedZoneFilter] = useState<string>('الكل');
   const [selectedVisibilityFilter, setSelectedVisibilityFilter] = useState<string>('الكل');
 
+  // ظهور زر عدسة البحث الثابتة المتحركة فقط بعد التمرير (Scroll)
+  const [hasScrolled, setHasScrolled] = useState<boolean>(false);
+  const [floatingSearchOpen, setFloatingSearchOpen] = useState<boolean>(false);
+
+  // جرس الإشعارات وتصفيره بعد اطلاع العميل على الإشعار
+  const [notifications, setNotifications] = useState<CustomerNotification[]>(DEFAULT_NOTIFICATIONS);
+  const [notificationsOpen, setNotificationsOpen] = useState<boolean>(false);
+
   // صفة الإدارة والمدير العام القابلة للتخصيص المباشر
   const [profile, setProfile] = useState<ExecutiveProfile>(EXECUTIVE_PROFILE);
   const [editingProfile, setEditingProfile] = useState<boolean>(false);
@@ -455,8 +499,9 @@ export function AdminControlCenter() {
   const [staffRoleInput, setStaffRoleInput] = useState('مشرف قسم');
   const [staffScopeInput, setStaffScopeInput] = useState('عروض اليوم');
   const [logs, setLogs] = useState<string[]>([
-    'تم تحديث صفة الإدارة والمدير العام في App-v3.tsx بنجاح.',
-    'نظام الإسناد والحسابات والتعيين والعزل والموافقات والاشتراكات والطلبات جاهز للعمل الفوري.',
+    'تم ضبط زر عدسة البحث الثابتة المتحركة ليظهر فقط بعد التمرير (Scroll).',
+    'تم تفعيل تصفير جرس الإشعارات تلقائياً بمجرد اطلاع العميل على الإشعار.',
+    'تم تحديث صفة الإدارة والمدير العام وأزرار لوحة الإدارة في App-v4.tsx.',
   ]);
 
   // الموافقة على تعديلات التجار
@@ -478,10 +523,51 @@ export function AdminControlCenter() {
   };
 
   useEffect(() => {
+    const handleScroll = () => {
+      const scrolled = window.scrollY > 120;
+      setHasScrolled(scrolled);
+      if (!scrolled) {
+        setFloatingSearchOpen(false);
+      }
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  useEffect(() => {
     if (!bannerNotice) return;
     const timer = setTimeout(() => setBannerNotice(null), 3500);
     return () => clearTimeout(timer);
   }, [bannerNotice]);
+
+  const unreadNotificationsCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications]
+  );
+
+  // عند فتح الجرس أو اطلاع العميل على إشعار يتم تصفير العداد تلقائياً
+  const handleToggleNotificationsBell = () => {
+    setNotificationsOpen((prev) => {
+      const nextOpen = !prev;
+      if (nextOpen) {
+        setNotifications((items) => items.map((n) => ({ ...n, read: true })));
+        pushNotice('تم تصفير جرس الإشعارات بعد اطلاع العميل.');
+      }
+      return nextOpen;
+    });
+  };
+
+  const handleMarkNotificationViewed = (id: string) => {
+    setNotifications((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, read: true } : item))
+    );
+  };
+
+  const handleClearAllNotifications = () => {
+    setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
+    pushNotice('تم تصفير كافة الإشعارات بنجاح.');
+  };
 
   const handleSaveExecutiveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -719,16 +805,14 @@ export function AdminControlCenter() {
   };
 
   const downloadAccountsCsv = () => {
-    const headers = 'المرجع,النوع,الجهة,المبلغ,الاتجاه,التاريخ,الحالة
-';
+    const headers = 'المرجع,النوع,الجهة,المبلغ,الاتجاه,التاريخ,الحالة\n';
     const body = accounts
       .map(
         (r) =>
           `${r.refNo},${r.category},${r.party},${r.amount},${r.flow === 'in' ? 'وارد' : 'صادر'},${r.date},${r.settled}`
       )
-      .join('
-');
-    const blob = new Blob(['﻿' + headers + body], { type: 'text/csv;charset=utf-8;' });
+      .join('\n');
+    const blob = new Blob(['\uFEFF' + headers + body], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = 'tavila-accounts.csv';
@@ -826,7 +910,8 @@ export function AdminControlCenter() {
     setOrders((prev) =>
       prev.map((o) => {
         if (o.id !== id) return o;
-        const next = ORDER_STAGES_LIST[(ORDER_STAGES_LIST.indexOf(o.stage) + 1) % ORDER_STAGES_LIST.length];
+        const next =
+          ORDER_STAGES_LIST[(ORDER_STAGES_LIST.indexOf(o.stage) + 1) % ORDER_STAGES_LIST.length];
         pushNotice(`تم ترحيل الطلب ${o.id} إلى (${next}).`);
         return { ...o, stage: next };
       })
@@ -887,6 +972,53 @@ export function AdminControlCenter() {
 
   return (
     <div dir="rtl" className="min-h-screen bg-slate-100 text-slate-900">
+      {/* زر عدسة البحث الثابتة المتحركة يظهر فقط بعد التمرير (Scroll) */}
+      {hasScrolled && (
+        <div className="fixed bottom-20 left-5 z-40 flex flex-col items-start gap-2 transition-all duration-300">
+          {floatingSearchOpen && (
+            <div className="w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 flex items-center gap-2">
+              <Search className="w-4 h-4 text-emerald-600 shrink-0" />
+              <input
+                type="text"
+                autoFocus
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="ابحث سريعاً في العناصر والمواضع..."
+                className="flex-1 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="text-xs text-slate-400 hover:text-slate-700 font-bold px-1.5 cursor-pointer"
+                  title="مسح البحث"
+                >
+                  مسح
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setFloatingSearchOpen(false)}
+                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                title="إغلاق"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setFloatingSearchOpen((prev) => !prev)}
+            aria-label="عدسة البحث السريع"
+            className="group flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-xs px-4 py-3 rounded-full shadow-xl border-2 border-white/80 transition-all duration-200 animate-bounce cursor-pointer"
+          >
+            <Search className="w-4 h-4 transition-transform duration-200 group-hover:scale-110" />
+            <span>عدسة البحث</span>
+          </button>
+        </div>
+      )}
+
       {bannerNotice && (
         <div className="fixed bottom-5 left-5 z-50 flex items-center gap-2 rounded-xl bg-slate-900 text-white px-4 py-3 text-xs sm:text-sm shadow-xl border border-emerald-400/40">
           <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -894,7 +1026,7 @@ export function AdminControlCenter() {
         </div>
       )}
 
-      {/* رأس صفحة الإدارة وصفة المدير العام */}
+      {/* رأس صفحة الإدارة وصفة المدير العام وجرس الإشعارات */}
       <header className="sticky top-0 z-30 bg-slate-900 text-white border-b border-slate-800 shadow">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3">
@@ -918,7 +1050,76 @@ export function AdminControlCenter() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            {/* جرس الإشعارات: يتصفر تلقائياً بعد اطلاع العميل على الإشعار */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={handleToggleNotificationsBell}
+                className="relative flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-bold text-xs px-3 py-2 rounded-xl cursor-pointer"
+                title="جرس الإشعارات"
+              >
+                <Bell className="w-4 h-4 text-amber-300" />
+                <span>الإشعارات</span>
+                {unreadNotificationsCount > 0 && (
+                  <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[11px] font-black">
+                    {unreadNotificationsCount}
+                  </span>
+                )}
+              </button>
+
+              {notificationsOpen && (
+                <div className="fixed sm:absolute left-3 sm:left-0 mt-2 w-80 sm:w-96 bg-white text-slate-900 rounded-2xl shadow-2xl border border-slate-200 p-4 z-50 space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <div className="font-extrabold text-sm flex items-center gap-1.5">
+                      <Bell className="w-4 h-4 text-emerald-600" />
+                      <span>إشعارات العميل</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleClearAllNotifications}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                      >
+                        <CheckCheck className="w-3.5 h-3.5" />
+                        <span>تصفير الكل</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNotificationsOpen(false)}
+                        className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                    {notifications.map((notif) => (
+                      <div
+                        key={notif.id}
+                        onClick={() => handleMarkNotificationViewed(notif.id)}
+                        className={`p-3 rounded-xl border text-xs cursor-pointer transition ${
+                          notif.read
+                            ? 'bg-slate-50 border-slate-200/80 text-slate-600'
+                            : 'bg-emerald-50/70 border-emerald-200 text-slate-900'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 font-bold">
+                          <span>{notif.title}</span>
+                          <span className="text-[10px] text-slate-400">{notif.timeLabel}</span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 mt-1">{notif.body}</p>
+                        <div className="text-[10px] font-bold mt-1.5 text-emerald-700">
+                          {notif.read ? '✓ تم الاطلاع (مُصفّر)' : 'اضغط للاطلاع وتصفير التنبيه'}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => {
@@ -927,13 +1128,13 @@ export function AdminControlCenter() {
                 setScopeDraft(profile.scopeSummary);
                 setEditingProfile((prev) => !prev);
               }}
-              className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 font-bold text-xs px-3 py-2 rounded-xl cursor-pointer"
+              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs px-3.5 py-2 rounded-xl shadow cursor-pointer"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>تعديل صفة الإدارة</span>
             </button>
 
-            <div className="relative w-full sm:w-60">
+            <div className="relative w-full sm:w-56">
               <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -948,7 +1149,7 @@ export function AdminControlCenter() {
               <button
                 type="button"
                 onClick={triggerUndo}
-                className="flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-3 py-2 rounded-xl cursor-pointer"
+                className="flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs px-3 py-2 rounded-xl shadow cursor-pointer"
               >
                 <Undo2 className="w-4 h-4" />
                 <span>تراجع</span>
@@ -1000,7 +1201,7 @@ export function AdminControlCenter() {
                 </div>
                 <button
                   type="submit"
-                  className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-xl cursor-pointer mt-5"
+                  className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-xl shadow cursor-pointer mt-5"
                 >
                   حفظ الصفة
                 </button>
@@ -1009,9 +1210,9 @@ export function AdminControlCenter() {
           </form>
         )}
 
-        {/* أقسام الإدارة */}
+        {/* أزرار أقسام لوحة الإدارة والمدير العام */}
         <nav className="bg-slate-800 border-t border-slate-700/70 overflow-x-auto">
-          <div className="max-w-7xl mx-auto px-4 flex items-center gap-1.5 py-2">
+          <div className="max-w-7xl mx-auto px-4 flex items-center gap-2 py-2.5">
             {sectionTabs.map((tab) => {
               const active = section === tab.id;
               return (
@@ -1019,18 +1220,18 @@ export function AdminControlCenter() {
                   key={tab.id}
                   type="button"
                   onClick={() => setSection(tab.id)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition cursor-pointer ${
                     active
-                      ? 'bg-emerald-500 text-slate-950 shadow'
-                      : 'text-slate-300 hover:bg-slate-700 hover:text-white'
+                      ? 'bg-emerald-500 text-slate-950 shadow-md ring-2 ring-emerald-300/60'
+                      : 'bg-slate-900/70 text-slate-200 border border-slate-700 hover:bg-slate-700 hover:text-white'
                   }`}
                 >
                   {tab.icon}
                   <span>{tab.label}</span>
                   {typeof tab.count === 'number' && tab.count > 0 && (
                     <span
-                      className={`text-[11px] px-1.5 py-0.5 rounded-full font-extrabold ${
-                        active ? 'bg-slate-950 text-emerald-400' : 'bg-slate-700 text-emerald-300'
+                      className={`text-[11px] px-2 py-0.5 rounded-full font-black ${
+                        active ? 'bg-slate-950 text-emerald-400' : 'bg-emerald-500/20 text-emerald-300'
                       }`}
                     >
                       {tab.count}
@@ -1044,7 +1245,7 @@ export function AdminControlCenter() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
-        {/* بطاقة تعريف صفة الإدارة والمدير العام */}
+        {/* بطاقة تعريف صفة الإدارة والمدير العام وأزرار التحكم السريعة */}
         <section className="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -1066,18 +1267,28 @@ export function AdminControlCenter() {
               ))}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setAdminRoleDraft(profile.adminRoleTitle);
-              setGmRoleDraft(profile.generalManagerTitle);
-              setScopeDraft(profile.scopeSummary);
-              setEditingProfile(true);
-            }}
-            className="self-start lg:self-center text-xs font-bold px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-pointer shrink-0"
-          >
-            تخصيص صفة الإدارة والمدير العام
-          </button>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setAdminRoleDraft(profile.adminRoleTitle);
+                setGmRoleDraft(profile.generalManagerTitle);
+                setScopeDraft(profile.scopeSummary);
+                setEditingProfile(true);
+              }}
+              className="text-xs font-extrabold px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm cursor-pointer"
+            >
+              تخصيص صفة الإدارة والمدير العام
+            </button>
+            <button
+              type="button"
+              onClick={() => setSection('placements')}
+              className="text-xs font-extrabold px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white shadow-sm cursor-pointer"
+            >
+              إدارة المواضع والعناصر
+            </button>
+          </div>
         </section>
 
         {/* مؤشرات سريعة */}
@@ -1128,12 +1339,12 @@ export function AdminControlCenter() {
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                   <SlidersHorizontal className="w-4 h-4 text-emerald-600" />
-                  <span>الوصول السريع لكافة أدوات الإدارة</span>
+                  <span>الوصول السريع لكافة أزرار وأدوات الإدارة</span>
                 </h2>
                 <button
                   type="button"
                   onClick={() => setSection('placements')}
-                  className="text-xs font-bold text-emerald-700 hover:underline cursor-pointer"
+                  className="text-xs font-extrabold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
                 >
                   إدارة المواضع والمحتوى ←
                 </button>
@@ -1146,61 +1357,61 @@ export function AdminControlCenter() {
                     clearPlacementForm();
                     setSection('placements');
                   }}
-                  className="p-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-right cursor-pointer"
+                  className="p-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm text-right cursor-pointer transition"
                 >
-                  <Plus className="w-5 h-5 text-emerald-700 mb-2" />
-                  <div className="font-bold text-sm">إضافة / تعديل / ترحيل</div>
-                  <div className="text-xs text-slate-600 mt-0.5">لكل مكان في الموقع</div>
+                  <Plus className="w-5 h-5 text-white mb-2" />
+                  <div className="font-extrabold text-sm">إضافة / تعديل / ترحيل</div>
+                  <div className="text-xs text-emerald-100 mt-0.5">لكل مكان في الموقع</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setSection('assignments')}
-                  className="p-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-right cursor-pointer"
+                  className="p-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm text-right cursor-pointer transition"
                 >
-                  <ClipboardCheck className="w-5 h-5 text-indigo-700 mb-2" />
-                  <div className="font-bold text-sm">الإسناد والمتابعة</div>
-                  <div className="text-xs text-slate-600 mt-0.5">توزيع المهام ومتابعتها</div>
+                  <ClipboardCheck className="w-5 h-5 text-white mb-2" />
+                  <div className="font-extrabold text-sm">الإسناد والمتابعة</div>
+                  <div className="text-xs text-indigo-100 mt-0.5">توزيع المهام ومتابعتها</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setSection('accounts')}
-                  className="p-4 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-right cursor-pointer"
+                  className="p-4 rounded-xl bg-teal-600 hover:bg-teal-500 text-white shadow-sm text-right cursor-pointer transition"
                 >
-                  <DollarSign className="w-5 h-5 text-teal-700 mb-2" />
-                  <div className="font-bold text-sm">الحسابات والدفتر</div>
-                  <div className="text-xs text-slate-600 mt-0.5">إيرادات، تسويات، CSV</div>
+                  <DollarSign className="w-5 h-5 text-white mb-2" />
+                  <div className="font-extrabold text-sm">الحسابات والدفتر</div>
+                  <div className="text-xs text-teal-100 mt-0.5">إيرادات، تسويات، CSV</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setSection('isolation')}
-                  className="p-4 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-right cursor-pointer"
+                  className="p-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white shadow-sm text-right cursor-pointer transition"
                 >
-                  <ShieldAlert className="w-5 h-5 text-rose-700 mb-2" />
-                  <div className="font-bold text-sm">التعيين والعزل</div>
-                  <div className="text-xs text-slate-600 mt-0.5">صلاحيات وعزل الحسابات</div>
+                  <ShieldAlert className="w-5 h-5 text-white mb-2" />
+                  <div className="font-extrabold text-sm">التعيين والعزل</div>
+                  <div className="text-xs text-rose-100 mt-0.5">صلاحيات وعزل الحسابات</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setSection('approvals')}
-                  className="p-4 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-right cursor-pointer"
+                  className="p-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm text-right cursor-pointer transition"
                 >
-                  <UserCheck className="w-5 h-5 text-amber-700 mb-2" />
-                  <div className="font-bold text-sm">موافقة تعديلات التجار</div>
-                  <div className="text-xs text-slate-600 mt-0.5">{pendingApprovals} طلبات معلقة</div>
+                  <UserCheck className="w-5 h-5 text-slate-950 mb-2" />
+                  <div className="font-extrabold text-sm">موافقة تعديلات التجار</div>
+                  <div className="text-xs text-slate-900/80 mt-0.5">{pendingApprovals} طلبات معلقة</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setSection('subscriptions')}
-                  className="p-4 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-right cursor-pointer"
+                  className="p-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white shadow-sm text-right cursor-pointer transition"
                 >
-                  <Repeat className="w-5 h-5 text-purple-700 mb-2" />
-                  <div className="font-bold text-sm">الاشتراكات والطلبات</div>
-                  <div className="text-xs text-slate-600 mt-0.5">إدارة الباقات والطلبات</div>
+                  <Repeat className="w-5 h-5 text-white mb-2" />
+                  <div className="font-extrabold text-sm">الاشتراكات والطلبات</div>
+                  <div className="text-xs text-purple-100 mt-0.5">إدارة الباقات والطلبات</div>
                 </button>
               </div>
             </div>
@@ -1284,7 +1495,7 @@ export function AdminControlCenter() {
               <div className="flex items-center gap-2">
                 <button
                   type="submit"
-                  className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm py-2 px-3 rounded-xl cursor-pointer"
+                  className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm py-2.5 px-3 rounded-xl shadow-sm cursor-pointer"
                 >
                   {editingPlacement ? <Edit3 className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                   <span>{editingPlacement ? 'حفظ' : 'إضافة'}</span>
@@ -1333,28 +1544,28 @@ export function AdminControlCenter() {
                 <button
                   type="button"
                   onClick={() => runBatchAction('show')}
-                  className="px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold hover:bg-emerald-200 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-extrabold hover:bg-emerald-500 shadow-sm cursor-pointer"
                 >
                   إظهار
                 </button>
                 <button
                   type="button"
                   onClick={() => runBatchAction('hide')}
-                  className="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 font-bold hover:bg-amber-200 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold hover:bg-amber-400 shadow-sm cursor-pointer"
                 >
                   إخفاء
                 </button>
                 <button
                   type="button"
                   onClick={() => runBatchAction('transfer-offers')}
-                  className="px-2.5 py-1.5 rounded-lg bg-sky-100 text-sky-800 font-bold hover:bg-sky-200 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-extrabold hover:bg-sky-500 shadow-sm cursor-pointer"
                 >
                   ترحيل لعروض اليوم
                 </button>
                 <button
                   type="button"
                   onClick={() => runBatchAction('remove')}
-                  className="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-800 font-bold hover:bg-rose-200 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-extrabold hover:bg-rose-500 shadow-sm cursor-pointer"
                 >
                   مسح
                 </button>
@@ -1449,7 +1660,7 @@ export function AdminControlCenter() {
                             type="button"
                             onClick={() => beginEditPlacement(item)}
                             title="تعديل"
-                            className="p-1.5 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
+                            className="p-2 rounded-xl bg-sky-600 text-white hover:bg-sky-500 cursor-pointer"
                           >
                             <Edit3 className="w-4 h-4" />
                           </button>
@@ -1457,7 +1668,7 @@ export function AdminControlCenter() {
                             type="button"
                             onClick={() => toggleVisibility(item.id)}
                             title={item.visibility === 'visible' ? 'إخفاء' : 'إظهار'}
-                            className="p-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 cursor-pointer"
+                            className="p-2 rounded-xl bg-amber-500 text-slate-950 hover:bg-amber-400 cursor-pointer"
                           >
                             {item.visibility === 'visible' ? (
                               <EyeOff className="w-4 h-4" />
@@ -1469,7 +1680,7 @@ export function AdminControlCenter() {
                             type="button"
                             onClick={() => removePlacement(item.id)}
                             title="مسح"
-                            className="p-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer"
+                            className="p-2 rounded-xl bg-rose-600 text-white hover:bg-rose-500 cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -1528,7 +1739,7 @@ export function AdminControlCenter() {
               </div>
               <button
                 type="submit"
-                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm py-2.5 px-4 rounded-xl cursor-pointer"
+                className="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm py-2.5 px-4 rounded-xl shadow-sm cursor-pointer"
               >
                 إسناد ومتابعة
               </button>
@@ -1567,7 +1778,7 @@ export function AdminControlCenter() {
                     <button
                       type="button"
                       onClick={() => advanceTrackingState(item.id)}
-                      className="font-bold text-emerald-700 hover:underline cursor-pointer"
+                      className="font-extrabold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
                     >
                       تحديث الحالة ↻
                     </button>
@@ -1604,7 +1815,7 @@ export function AdminControlCenter() {
                 <button
                   type="button"
                   onClick={downloadAccountsCsv}
-                  className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3 py-2 rounded-xl cursor-pointer"
+                  className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-3.5 py-2.5 rounded-xl shadow-sm cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
                   <span>تصدير CSV</span>
@@ -1663,7 +1874,7 @@ export function AdminControlCenter() {
               </div>
               <button
                 type="submit"
-                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm py-2.5 px-4 rounded-xl cursor-pointer"
+                className="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm py-2.5 px-4 rounded-xl shadow-sm cursor-pointer"
               >
                 تسجيل قيد
               </button>
@@ -1746,7 +1957,7 @@ export function AdminControlCenter() {
               </div>
               <button
                 type="submit"
-                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm py-2.5 px-4 rounded-xl cursor-pointer"
+                className="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm py-2.5 px-4 rounded-xl shadow-sm cursor-pointer"
               >
                 تعيين العضو
               </button>
@@ -1780,10 +1991,10 @@ export function AdminControlCenter() {
                   <button
                     type="button"
                     onClick={() => toggleIsolation(member.id)}
-                    className={`mt-4 w-full py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                    className={`mt-4 w-full py-2.5 rounded-xl text-xs font-extrabold shadow-sm cursor-pointer ${
                       member.isolated
                         ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                        : 'bg-rose-100 hover:bg-rose-200 text-rose-800'
+                        : 'bg-rose-600 hover:bg-rose-500 text-white'
                     }`}
                   >
                     {member.isolated ? 'رفع العزل' : 'عزل الحساب'}
@@ -1830,7 +2041,7 @@ export function AdminControlCenter() {
                   <button
                     type="button"
                     onClick={() => handleApprovalDecision(req.id, 'موافق عليه')}
-                    className="flex items-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer"
+                    className="flex items-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow-sm cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>موافقة</span>
@@ -1838,7 +2049,7 @@ export function AdminControlCenter() {
                   <button
                     type="button"
                     onClick={() => handleApprovalDecision(req.id, 'مرفوض')}
-                    className="flex items-center gap-1 bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer"
+                    className="flex items-center gap-1 bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow-sm cursor-pointer"
                   >
                     <XCircle className="w-4 h-4" />
                     <span>رفض</span>
@@ -1884,7 +2095,7 @@ export function AdminControlCenter() {
                   <button
                     type="button"
                     onClick={() => toggleSubAutoRenew(sub.id)}
-                    className={`text-xs font-bold px-3 py-1.5 rounded-xl border cursor-pointer ${
+                    className={`text-xs font-extrabold px-3 py-2 rounded-xl border cursor-pointer ${
                       sub.autoRenew
                         ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                         : 'bg-slate-50 border-slate-200 text-slate-600'
@@ -1895,7 +2106,7 @@ export function AdminControlCenter() {
                   <button
                     type="button"
                     onClick={() => toggleSubStatus(sub.id)}
-                    className="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white cursor-pointer"
+                    className="text-xs font-extrabold px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white shadow-sm cursor-pointer"
                   >
                     {sub.activeState === 'نشط' ? 'إيقاف' : 'تفعيل'}
                   </button>
@@ -1954,7 +2165,7 @@ export function AdminControlCenter() {
                       <button
                         type="button"
                         onClick={() => stepOrderStage(ord.id)}
-                        className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer"
+                        className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-sm cursor-pointer"
                       >
                         ترحيل ←
                       </button>
@@ -1981,7 +2192,7 @@ export function AdminControlCenter() {
               <User className="w-3.5 h-3.5" /> الحساب
             </span>
           </div>
-          <div>src/App.tsx — تحديث كامل (App-v3.tsx)</div>
+          <div>src/App.tsx — تحديث كامل (App-v4.tsx)</div>
         </footer>
       </main>
     </div>
@@ -2014,4 +2225,4 @@ export default function App() {
       <AdminControlCenter />
     </div>
   );
-  }
+      }

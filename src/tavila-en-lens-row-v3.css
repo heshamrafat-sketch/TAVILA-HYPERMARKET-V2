@@ -1,0 +1,31 @@
+/* ==========================================================================
+   TAVILA-HYPERMARKET-V2 — ترحيل زر EN لسطر العدسة أقصى اليسار
+   مخصص دون التأثير على التصنيفات أو الأزرار أو الشريط السفلي
+   ========================================================================== */
+
+/* إخفاء زر EN القديم إذا كان موجوداً داخل الصف العلوي للشعار والأيقونات */
+header .tavila-lang-en-top,
+.tavila-top-header .tavila-lang-en-btn,
+.top-bar .lang-en-btn {
+  display: none !important;
+}
+
+/* ضبط السطر الأسفل الذي يحتوي على العدسة (100% / + / -) ووضع EN في أقصى اليسار */
+.tavila-subbar-lens-row,
+.tavila-lens-row,
+.zoom-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 8px;
+}
+
+.tavila-subbar-lens-row .tavila-lang-en-btn,
+.tavila-lens-row .tavila-lang-en-btn,
+.zoom-controls-row .tavila-lang-en-btn,
+.tavila-lang-en-btn {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}

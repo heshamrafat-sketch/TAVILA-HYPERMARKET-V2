@@ -55,6 +55,8 @@ import CallCenterDashboard, {
   CallCenterPermissions
 } from './CallCenterDashboard';
 
+import { CustomerNotificationsPage } from './components/CustomerNotificationsPage';
+
 type Language = 'ar' | 'en';
 
 type StoreProduct = {
@@ -90,8 +92,8 @@ type ShowcaseValueItem = {
   id: string;
   labelAr: string;
   labelEn: string;
-  valueText: string;
-  sectionKey:
+  valueText?: string;
+  sectionKey?:
     | 'banner'
     | 'partner_cta'
     | 'main_cats'
@@ -122,6 +124,7 @@ type ActiveWorkspaceRole =
   | null;
 
 type OrderStage =
+  | 'order_confirmed'
   | 'approved_with_merchant'
   | 'heading_to_merchant'
   | 'picked_up_from_merchant'
@@ -1311,10 +1314,8 @@ export default function App() {
     () => safeStorageGet('tavila-nearby-stores') !== 'false'
   );
 
-  // معاينة مباشرة للتعديلات داخل لوحة التحكم
   const [livePreviewEnabled, setLivePreviewEnabled] = useState<boolean>(false);
 
-  // أقسام مضافة عبر الحالة لتحديث المعاينة فوراً دون طفرات على الثوابت
   const [customCategories, setCustomCategories] = useState<CatalogCategoryDef[]>(
     () => {
       try {
@@ -1830,6 +1831,9 @@ export default function App() {
   const [nowTickMs, setNowTickMs] = useState<number>(() => Date.now());
   const [cancelNoticeMsg, setCancelNoticeMsg] = useState<string>('');
 
+  const isArabic = language === 'ar';
+  const direction = isArabic ? 'rtl' : 'ltr';
+
   useEffect(() => {
     const t = window.setInterval(() => setNowTickMs(Date.now()), 1000);
     return () => window.clearInterval(t);
@@ -1838,7 +1842,11 @@ export default function App() {
   const FIVE_MINUTES_MS = 5 * 60 * 1000;
 
   const canCancelOrderWithin5Mins = (ord: CustomerOrderRecord): boolean => {
-    if (ord.status === 'cancelled' || ord.status === 'failed' || ord.status === 'delivered') {
+    if (
+      ord.status === 'cancelled' ||
+      ord.status === 'failed' ||
+      ord.status === 'delivered'
+    ) {
       return false;
     }
     const createdMs = ord.createdAtMs || Date.now();
@@ -1869,7 +1877,9 @@ export default function App() {
       return;
     }
 
-    const cancelledTime = new Date().toLocaleTimeString(isArabic ? 'ar-EG' : 'en-US');
+    const cancelledTime = new Date().toLocaleTimeString(
+      isArabic ? 'ar-EG' : 'en-US'
+    );
 
     setCustomerOrders((prev) =>
       prev.map((o) =>
@@ -1950,7 +1960,8 @@ export default function App() {
         city: inferredCity,
         district: inferredDistrict,
         streetOrArea: inferredStreet,
-        detailedAddress: activeOrderInvoice.deliveryAddress || customerSub.address || '',
+        detailedAddress:
+          activeOrderInvoice.deliveryAddress || customerSub.address || '',
         phone: activeOrderInvoice.customerPhone || customerSub.phone || '',
         notes: activeOrderInvoice.notes || ''
       });
@@ -2031,7 +2042,11 @@ export default function App() {
           const addr = data?.address || {};
           const street = addr.road || addr.street || addr.pedestrian || '';
           const district =
-            addr.suburb || addr.neighbourhood || addr.quarter || addr.city_district || '';
+            addr.suburb ||
+            addr.neighbourhood ||
+            addr.quarter ||
+            addr.city_district ||
+            '';
           const city = addr.city || addr.town || addr.state || 'بورسعيد';
 
           const arParts = [
@@ -2232,9 +2247,6 @@ export default function App() {
   const cartSectionRef = useRef<HTMLElement | null>(null);
   const productScrollPosition = useRef<number | null>(null);
 
-  const isArabic = language === 'ar';
-  const direction = isArabic ? 'rtl' : 'ltr';
-
   const activeCallCenterAgent = useMemo(
     () =>
       callCenterPartners.find((p) => p.id === activeCallCenterAgentId) || null,
@@ -2283,8 +2295,6 @@ export default function App() {
         id: `custom-sec-${Date.now().toString().slice(-5)}`,
         labelAr: cleanTitle,
         labelEn: cleanTitle,
-        valueText: `قيمة ${prev.length + 1}`,
-        sectionKey: 'banner',
         visible: true
       }
     ]);
@@ -2316,16 +2326,19 @@ export default function App() {
       : DEFAULT_SUPPORT_HOTLINE;
     const telTarget = parsedCustomerServicePhone.isValid
       ? parsedCustomerServicePhone.telHref
-      : `tel:${normalizeInternationalPhone(effectivePhone).e164 || effectivePhone}`;
+      : `tel:${normalizeInternationalPhone(effectivePhone).telHref || effectivePhone}`;
 
     appendCallCenterLog({
-      actorName: customerSub.name || (isArabic ? 'عميل / زائر' : 'Customer / Guest'),
+      actorName:
+        customerSub.name || (isArabic ? 'عميل / زائر' : 'Customer / Guest'),
       actorRole: 'customer_call',
       orderId: customerOrders[0]?.orderId || '-',
       actionType: isArabic
         ? 'اتصال مباشر بالسماعة مع خدمة العملاء'
         : 'Direct Customer Support Handset Call',
-      actionResult: isArabic ? 'بدء الاتصال الهاتفي المباشر' : 'Direct dialer launched',
+      actionResult: isArabic
+        ? 'بدء الاتصال الهاتفي المباشر'
+        : 'Direct dialer launched',
       notes: effectivePhone
     });
 
@@ -2720,8 +2733,9 @@ export default function App() {
   const isCartMinimumMet = knownTotal >= MIN_ORDER_TOTAL;
 
   const isShowcaseSectionVisible = (
-    key: ShowcaseValueItem['sectionKey']
+    key?: ShowcaseValueItem['sectionKey']
   ): boolean => {
+    if (!key) return false;
     const found = showcaseValues.find((sv) => sv.sectionKey === key);
     return found ? found.visible : true;
   };
@@ -2948,6 +2962,7 @@ export default function App() {
     setActiveRoleWorkspace(null);
     setShowOwnerRoleConfirmation(false);
     setLivePreviewEnabled(false);
+    setShowNotificationsDrawer(false);
     setPanelFeedback('');
     setBottomPanel('partner');
   };
@@ -3024,6 +3039,7 @@ export default function App() {
     }
     setActiveRoleWorkspace(null);
     setLivePreviewEnabled(false);
+    setShowNotificationsDrawer(false);
     setCustomerConfirmedWelcome(false);
     setBottomPanel(null);
     setSelectedCategory(targetName);
@@ -3044,6 +3060,7 @@ export default function App() {
   const goToProducts = () => {
     setActiveRoleWorkspace(null);
     setLivePreviewEnabled(false);
+    setShowNotificationsDrawer(false);
     setCustomerConfirmedWelcome(false);
     setSelectedCategory(null);
     setSelectedSubcategory(null);
@@ -3063,6 +3080,7 @@ export default function App() {
     navigateToPath('/');
     setActiveRoleWorkspace(null);
     setLivePreviewEnabled(false);
+    setShowNotificationsDrawer(false);
     setCustomerConfirmedWelcome(false);
     setSelectedCategory(null);
     setSelectedSubcategory(null);
@@ -3080,6 +3098,7 @@ export default function App() {
   const handleLogoutRole = () => {
     setActiveRoleWorkspace(null);
     setLivePreviewEnabled(false);
+    setShowNotificationsDrawer(false);
     setAuthenticatedMemberRole(null);
     setActiveCallCenterAgentId(null);
     setShowOwnerRoleConfirmation(false);
@@ -3139,6 +3158,7 @@ export default function App() {
       return;
     }
     setCartWarning('');
+    setShowNotificationsDrawer(false);
     setLastActiveSectionBeforeCheckout(
       selectedCategory || (isArabic ? 'الرئيسية' : 'Home')
     );
@@ -4192,7 +4212,9 @@ export default function App() {
     failureReason?: string;
   }) => {
     const orderId = `TVL-${Date.now().toString().slice(-6)}`;
-    const nowFormatted = new Date().toLocaleString(isArabic ? 'ar-EG' : 'en-US');
+    const nowFormatted = new Date().toLocaleString(
+      isArabic ? 'ar-EG' : 'en-US'
+    );
 
     const orderItems = cartItems.map((item) => ({
       id: item.id,
@@ -4203,7 +4225,8 @@ export default function App() {
     }));
 
     const subtotal = orderItems.reduce(
-      (sum, it) => sum + (typeof it.price === 'number' ? it.price * it.quantity : 0),
+      (sum, it) =>
+        sum + (typeof it.price === 'number' ? it.price * it.quantity : 0),
       0
     );
     const deliveryFee = checkoutPayload?.deliveryFee ?? 20;
@@ -4284,7 +4307,6 @@ export default function App() {
       ]
     };
 
-    // حفظ العملية في سجل صفحة العميل كعملية ناجحة أو فاشلة
     setCustomerOrders((prev) => [newOrder, ...prev]);
 
     if (!isFailed) {
@@ -4297,14 +4319,16 @@ export default function App() {
         merchantLocation: liveGeoLocation.city || 'بورسعيد',
         courierName: 'قيد التعيين التلقائي',
         deliveryCompanyName: 'TAVILA Express',
-        itemSummary: orderItems.map((i) => `${i.name} × ${i.quantity}`).join(' | '),
+        itemSummary: orderItems
+          .map((i) => `${i.name} × ${i.quantity}`)
+          .join(' | '),
         dateTime: nowFormatted,
         amount: total,
         deliveryFee,
         cashCollected: false,
         settledToManagement: false,
         returned: false,
-        stage: 'approved_with_merchant'
+        stage: 'order_confirmed'
       };
       setDeliveryOrders((prev) => [deliveryRecord, ...prev]);
 
@@ -4312,14 +4336,15 @@ export default function App() {
         actorName: resolvedCustomerName,
         actorRole: 'customer_order',
         orderId,
-        actionType: isArabic ? 'تأكيد طلب جديد من العميل' : 'New Customer Order Confirmed',
+        actionType: isArabic
+          ? 'تأكيد طلب جديد من العميل'
+          : 'New Customer Order Confirmed',
         actionResult: isArabic
           ? 'عملية ناجحة — في انتظار التجهيز'
           : 'Successful — Awaiting Preparation',
         notes: `${orderItems.length} items — Total ${total}`
       });
 
-      // تفريغ السلة فور تأكيد الطلب
       setCart({});
       safeStorageRemove('tavila-cart');
     }
@@ -4361,9 +4386,9 @@ export default function App() {
   const activeCampaigns = campaigns.filter((c) => c.active);
 
   const renderShowcaseSectionByKey = (
-    key: ShowcaseValueItem['sectionKey']
+    key?: ShowcaseValueItem['sectionKey']
   ): React.ReactNode => {
-    if (!isShowcaseSectionVisible(key)) return null;
+    if (!key || !isShowcaseSectionVisible(key)) return null;
 
     if (key === 'banner') {
       return (
@@ -4878,6 +4903,28 @@ export default function App() {
           <button
             type="button"
             className="tavila-icon-btn"
+            onClick={handleCustomerCallButtonClick}
+            aria-label={
+              isArabic ? 'الاتصال بخدمة العملاء' : 'Call Customer Service'
+            }
+            title={
+              parsedCustomerServicePhone.isValid
+                ? `${
+                    isArabic
+                      ? 'اتصال بخدمة العملاء:'
+                      : 'Call Customer Service:'
+                  } ${customerServicePhone}`
+                : isArabic
+                  ? 'خدمة العملاء (الرقم يحدده المدير والإدارة)'
+                  : 'Customer Service (Number set by Admin)'
+            }
+          >
+            <Headset size={17} />
+          </button>
+
+          <button
+            type="button"
+            className="tavila-icon-btn"
             onClick={() => {
               if (!customerSub.isVerified) {
                 setPanelFeedback(
@@ -4891,9 +4938,22 @@ export default function App() {
               setShowNotificationsDrawer((prev) => !prev);
             }}
             aria-label={isArabic ? 'جرس التنبيهات' : 'Notifications Bell'}
-            title={isArabic ? 'إشعاراتي ومتابعة التنفيذ' : 'My Notifications & Tracking'}
+            title={
+              isArabic
+                ? 'إشعاراتي ومتابعة التنفيذ'
+                : 'My Notifications & Tracking'
+            }
           >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
               <path d="M13.73 21a2 2 0 0 1-3.46 0" />
             </svg>
@@ -5070,7 +5130,9 @@ export default function App() {
             type="button"
             className="tavila-exit-btn"
             onClick={handleExitButtonClick}
-            aria-label={isArabic ? 'خروج وإغلاق الجلسة' : 'Exit and clear session'}
+            aria-label={
+              isArabic ? 'خروج وإغلاق الجلسة' : 'Exit and clear session'
+            }
             title={
               isArabic
                 ? 'خروج وإلغاء الاشتراك المؤقت والسلة'
@@ -5881,12 +5943,21 @@ export default function App() {
                             }}
                           >
                             {editingItemId === sv.id ? (
-                              <div style={{ display: 'flex', gap: 4, flex: 1, minWidth: 170 }}>
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  gap: 4,
+                                  flex: 1,
+                                  minWidth: 170
+                                }}
+                              >
                                 <input
                                   type="text"
                                   className="tavila-input"
                                   value={editingItemTitle}
-                                  onChange={(e) => setEditingItemTitle(e.target.value)}
+                                  onChange={(e) =>
+                                    setEditingItemTitle(e.target.value)
+                                  }
                                 />
                                 <button
                                   type="button"
@@ -5908,12 +5979,23 @@ export default function App() {
                               </div>
                             ) : (
                               <div style={{ flex: 1, minWidth: 140 }}>
-                                <strong style={{ color: '#ea580c' }}>#{idx + 1} </strong>
-                                <span>{isArabic ? sv.labelAr : sv.labelEn}</span>
+                                <strong style={{ color: '#ea580c' }}>
+                                  #{idx + 1}{' '}
+                                </strong>
+                                <span>
+                                  {isArabic ? sv.labelAr : sv.labelEn}
+                                </span>
                               </div>
                             )}
 
-                            <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+                            <div
+                              style={{
+                                display: 'flex',
+                                gap: 4,
+                                alignItems: 'center',
+                                flexWrap: 'wrap'
+                              }}
+                            >
                               <button
                                 type="button"
                                 className="tavila-role-chip"
@@ -5934,12 +6016,23 @@ export default function App() {
                               </button>
                               <select
                                 className="tavila-input"
-                                style={{ width: 'auto', padding: '2px 6px', fontSize: 11 }}
+                                style={{
+                                  width: 'auto',
+                                  padding: '2px 6px',
+                                  fontSize: 11
+                                }}
                                 value={idx}
                                 onChange={(e) =>
-                                  relocateItemToIndex(idx, Number(e.target.value))
+                                  relocateItemToIndex(
+                                    idx,
+                                    Number(e.target.value)
+                                  )
                                 }
-                                title={isArabic ? 'ترحيل إلى موضع' : 'Relocate to slot'}
+                                title={
+                                  isArabic
+                                    ? 'ترحيل إلى موضع'
+                                    : 'Relocate to slot'
+                                }
                               >
                                 {showcaseValues.map((_, targetIdx) => (
                                   <option key={targetIdx} value={targetIdx}>
@@ -5954,15 +6047,21 @@ export default function App() {
                                 className="tavila-role-chip"
                                 onClick={() => {
                                   setEditingItemId(sv.id);
-                                  setEditingItemTitle(isArabic ? sv.labelAr : sv.labelEn);
+                                  setEditingItemTitle(
+                                    isArabic ? sv.labelAr : sv.labelEn
+                                  );
                                 }}
                               >
                                 {isArabic ? 'تعديل' : 'Edit'}
                               </button>
                               <button
                                 type="button"
-                                className={`tavila-role-chip ${sv.visible ? 'active' : ''}`}
-                                onClick={() => toggleShowcaseValueVisibility(sv.id)}
+                                className={`tavila-role-chip ${
+                                  sv.visible ? 'active' : ''
+                                }`}
+                                onClick={() =>
+                                  toggleShowcaseValueVisibility(sv.id)
+                                }
                               >
                                 {sv.visible
                                   ? isArabic
@@ -5975,7 +6074,10 @@ export default function App() {
                               <button
                                 type="button"
                                 className="tavila-role-chip"
-                                style={{ borderColor: '#fca5a5', color: '#b91c1c' }}
+                                style={{
+                                  borderColor: '#fca5a5',
+                                  color: '#b91c1c'
+                                }}
                                 onClick={() => deleteShowcaseValueItem(sv.id)}
                               >
                                 {isArabic ? 'حذف' : 'Delete'}
@@ -5999,7 +6101,14 @@ export default function App() {
                           ? 'شاشة عرض التعديلات الحية للواجهة:'
                           : 'Live Storefront Changes Preview:'}
                       </strong>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          gap: 6,
+                          flexWrap: 'wrap',
+                          marginTop: 6
+                        }}
+                      >
                         {showcaseValues
                           .filter((sv) => sv.visible)
                           .map((sv, i) => (
@@ -6619,7 +6728,7 @@ export default function App() {
                 deliveredOrders.map((ord) => (
                   <div className="tavila-order-card" key={ord.id}>
                     <strong>{ord.id}</strong> — {ord.customerName} |{' '}
-                    {ord.amount} | {ord.dateTime}
+                    {ord.amount} | {ord.courierName}
                   </div>
                 ))}
 
@@ -6627,19 +6736,156 @@ export default function App() {
                 returnedOrders.map((ord) => (
                   <div className="tavila-order-card" key={ord.id}>
                     <strong>{ord.id}</strong> — {ord.customerName} |{' '}
-                    {ord.itemSummary} | {ord.dateTime}
+                    {ord.itemSummary}
                   </div>
                 ))}
 
               {superAdminTab === 'accounts' && (
                 <div className="tavila-order-card">
-                  <strong>
-                    {isArabic
-                      ? 'البيانات المالية السرية (خاصة بالمدير العام فقط)'
-                      : 'Confidential Financial Channels (General Manager Only)'}
-                  </strong>
+                  <div>
+                    <strong>
+                      {isArabic
+                        ? 'المدير العام المعتمد:'
+                        : 'Authorized General Manager:'}
+                    </strong>{' '}
+                    {SUPER_ADMIN_FULL_NAME}
+                  </div>
+                  <div style={{ marginTop: 4 }}>
+                    <strong>
+                      {isArabic ? 'التنبيهات وسجل الأمان:' : 'Security Log:'}
+                    </strong>
+                    {securityAlertsLog.map((s, idx) => (
+                      <div key={idx}>• {s}</div>
+                    ))}
+                  </div>
 
-                  <div style={{ marginTop: 6 }}>
+                  <div style={{ marginTop: 8 }}>
+                    <strong>
+                      {isArabic
+                        ? 'كود تفعيل مجاني (تليفون / واتساب / جيميل):'
+                        : 'Free Activation Code:'}
+                    </strong>
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: 5,
+                        marginTop: 4,
+                        flexWrap: 'wrap'
+                      }}
+                    >
+                      <select
+                        className="tavila-input"
+                        style={{ maxWidth: 130 }}
+                        value={codeDeliveryChannel}
+                        onChange={(e) =>
+                          setCodeDeliveryChannel(
+                            e.target.value as 'phone' | 'whatsapp' | 'gmail'
+                          )
+                        }
+                      >
+                        <option value="whatsapp">WhatsApp</option>
+                        <option value="phone">Phone</option>
+                        <option value="gmail">Gmail</option>
+                      </select>
+                      <input
+                        type="text"
+                        className="tavila-input"
+                        style={{ maxWidth: 190 }}
+                        value={codeDeliveryTarget}
+                        onChange={(e) => setCodeDeliveryTarget(e.target.value)}
+                        placeholder={
+                          isArabic
+                            ? 'رقم الموبايل أو الجيميل'
+                            : 'Phone or Gmail'
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="tavila-role-chip"
+                        onClick={() => {
+                          const fresh = generateActivationCode();
+                          setFreeActivationCode(fresh);
+                          recordAuditEntry(
+                            `إصدار كود مجاني (${fresh}) عبر ${codeDeliveryChannel} إلى ${
+                              codeDeliveryTarget || 'محدد'
+                            }`
+                          );
+                        }}
+                      >
+                        {isArabic ? 'توليد وإرسال كود' : 'Generate & Send'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style={{ marginTop: 8 }}>
+                    <strong>
+                      {isArabic
+                        ? 'تغيير الرقم السري للمدير العام (يتطلب تأكيد جوجل):'
+                        : 'Change GM PIN (Requires Google Confirmation):'}
+                    </strong>
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: 5,
+                        marginTop: 4,
+                        flexWrap: 'wrap'
+                      }}
+                    >
+                      <input
+                        type="password"
+                        className="tavila-input"
+                        style={{ maxWidth: 180 }}
+                        value={newAdminPinDraft}
+                        onChange={(e) => setNewAdminPinDraft(e.target.value)}
+                        placeholder={
+                          isArabic ? 'رقم سري جديد' : 'New PIN'
+                        }
+                      />
+                      <label
+                        style={{
+                          fontSize: 10.5,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 4
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={gmailApprovalChecked}
+                          onChange={(e) =>
+                            setGmailApprovalChecked(e.target.checked)
+                          }
+                        />
+                        {isArabic
+                          ? 'تأكيد عبر الجيميل'
+                          : 'Confirm via Gmail'}
+                      </label>
+                      <button
+                        type="button"
+                        className="tavila-role-chip active"
+                        onClick={() => {
+                          if (!newAdminPinDraft.trim() || !gmailApprovalChecked) {
+                            setPanelFeedback(
+                              isArabic
+                                ? 'أدخل الرقم السري الجديد وفعّل تأكيد الجيميل.'
+                                : 'Enter new PIN and check Gmail confirmation.'
+                            );
+                            return;
+                          }
+                          setActiveAdminPin(newAdminPinDraft.trim());
+                          setNewAdminPinDraft('');
+                          setGmailApprovalChecked(false);
+                          recordAuditEntry(
+                            'تحديث الرقم السري للمدير العام بعد تأكيد الجيميل'
+                          );
+                        }}
+                      >
+                        {isArabic ? 'حفظ الرقم السري' : 'Save PIN'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style={{ marginTop: 8 }}>
                     <button
                       type="button"
                       className="tavila-role-chip"
@@ -6647,292 +6893,101 @@ export default function App() {
                     >
                       {showHiddenChannelsForGM
                         ? isArabic
-                          ? 'إخفاء الأرقام السرية'
-                          : 'Hide Numbers'
+                          ? 'إخفاء أرقام إنستا باي والمحفظة'
+                          : 'Hide InstaPay & Wallet'
                         : isArabic
-                          ? 'إظهار الأرقام السرية للمدير العام'
-                          : 'Show Numbers to GM'}
+                          ? 'إظهار أرقام إنستا باي والمحفظة'
+                          : 'Show InstaPay & Wallet'}
                     </button>
-                  </div>
-
-                  {showHiddenChannelsForGM && (
-                    <div
-                      style={{
-                        marginTop: 6,
-                        color: '#14532d',
-                        fontWeight: 700
-                      }}
-                    >
-                      InstaPay: {hiddenInstaPayNumber} | E-Wallet:{' '}
-                      {hiddenWalletNumber}
-                    </div>
-                  )}
-
-                  <div style={{ display: 'grid', gap: 5, marginTop: 8 }}>
-                    <input
-                      type="text"
-                      className="tavila-input"
-                      value={newInstaPayDraft}
-                      onChange={(e) => setNewInstaPayDraft(e.target.value)}
-                      placeholder="تعديل رقم إنستا باي السري"
-                    />
-                    <input
-                      type="text"
-                      className="tavila-input"
-                      value={newWalletDraft}
-                      onChange={(e) => setNewWalletDraft(e.target.value)}
-                      placeholder="تعديل رقم المحفظة السري"
-                    />
-                    <label
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        fontSize: 11,
-                        marginTop: 4
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={gmailApprovalChecked}
-                        onChange={(e) =>
-                          setGmailApprovalChecked(e.target.checked)
-                        }
-                      />
-                      <span>
-                        {isArabic
-                          ? 'تأكيد الموافقة عبر الجيميل المعتمد (hesham.rafat@gmail.com)'
-                          : 'Confirm approval via authorized Gmail (hesham.rafat@gmail.com)'}
-                      </span>
-                    </label>
-                    <button
-                      type="button"
-                      className="tavila-primary"
-                      onClick={() => {
-                        if (!gmailApprovalChecked) {
-                          setPanelFeedback(
-                            isArabic
-                              ? 'يرجى تأكيد الموافقة عبر الجيميل أولاً لتعديل الأرقام السرية.'
-                              : 'Please check Gmail approval first.'
-                          );
-                          return;
-                        }
-                        if (newInstaPayDraft.trim())
-                          setHiddenInstaPayNumber(newInstaPayDraft.trim());
-                        if (newWalletDraft.trim())
-                          setHiddenWalletNumber(newWalletDraft.trim());
-                        setGmailApprovalChecked(false);
-                        setPanelFeedback(
-                          isArabic
-                            ? 'تم تحديث الأرقام السرية بنجاح بعد موافقة الجيميل.'
-                            : 'Secret numbers updated after Gmail approval.'
-                        );
-                        recordAuditEntry(
-                          'تحديث الأرقام السرية بعد موافقة الجيميل'
-                        );
-                      }}
-                    >
-                      {isArabic
-                        ? 'حفظ تعديل الأرقام السرية'
-                        : 'Save Secret Numbers'}
-                    </button>
-                  </div>
-
-                  <div
-                    style={{
-                      marginTop: 10,
-                      borderTop: '1px solid #fed7aa',
-                      paddingTop: 8
-                    }}
-                  >
-                    <strong>
-                      {isArabic
-                        ? 'تغيير كلمة السر الخاصة بالمدير العام'
-                        : 'Change General Manager Password'}
-                    </strong>
-                    <div style={{ display: 'flex', gap: 6, marginTop: 5 }}>
-                      <input
-                        type="password"
-                        className="tavila-input"
-                        value={newAdminPinDraft}
-                        onChange={(e) => setNewAdminPinDraft(e.target.value)}
-                        placeholder={
-                          isArabic
-                            ? 'كلمة السر الجديدة للمدير العام'
-                            : 'New GM Password'
-                        }
-                      />
-                      <button
-                        type="button"
-                        className="tavila-role-chip active"
-                        onClick={() => {
-                          if (!newAdminPinDraft.trim()) return;
-                          setActiveAdminPin(newAdminPinDraft.trim());
-                          setNewAdminPinDraft('');
-                          setPanelFeedback(
-                            isArabic
-                              ? 'تم تغيير كلمة السر الخاصة بالمدير العام بنجاح.'
-                              : 'General Manager password changed.'
-                          );
-                          recordAuditEntry('تغيير كلمة السر للمدير العام');
+                    {showHiddenChannelsForGM && (
+                      <div
+                        style={{
+                          display: 'grid',
+                          gap: 5,
+                          marginTop: 6,
+                          padding: 6,
+                          borderRadius: 8,
+                          background: '#fff'
                         }}
                       >
-                        {isArabic ? 'تغيير' : 'Update'}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div
-                    style={{
-                      marginTop: 10,
-                      borderTop: '1px solid #fed7aa',
-                      paddingTop: 8
-                    }}
-                  >
-                    <strong>
-                      {isArabic
-                        ? 'إرسال كود تفعيل مجاني للشريك أو العميل'
-                        : 'Send Free Activation Code'}
-                    </strong>
-                    <div
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 800,
-                        color: '#14532d',
-                        marginTop: 4
-                      }}
-                    >
-                      {isArabic
-                        ? `كود التفعيل المجاني الحالي: ${freeActivationCode}`
-                        : `Current Free Code: ${freeActivationCode}`}
-                    </div>
-                    <div className="tavila-role-row">
-                      <button
-                        type="button"
-                        className={`tavila-role-chip ${
-                          codeDeliveryChannel === 'phone' ? 'active' : ''
-                        }`}
-                        onClick={() => setCodeDeliveryChannel('phone')}
-                      >
-                        {isArabic ? 'هاتف' : 'Phone'}
-                      </button>
-                      <button
-                        type="button"
-                        className={`tavila-role-chip ${
-                          codeDeliveryChannel === 'whatsapp' ? 'active' : ''
-                        }`}
-                        onClick={() => setCodeDeliveryChannel('whatsapp')}
-                      >
-                        {isArabic ? 'واتساب' : 'WhatsApp'}
-                      </button>
-                      <button
-                        type="button"
-                        className={`tavila-role-chip ${
-                          codeDeliveryChannel === 'gmail' ? 'active' : ''
-                        }`}
-                        onClick={() => setCodeDeliveryChannel('gmail')}
-                      >
-                        {isArabic ? 'جيميل' : 'Gmail'}
-                      </button>
-                    </div>
-                    <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
-                      <input
-                        type="text"
-                        className="tavila-input"
-                        value={codeDeliveryTarget}
-                        onChange={(e) => setCodeDeliveryTarget(e.target.value)}
-                        placeholder={
-                          codeDeliveryChannel === 'gmail'
-                            ? 'example@gmail.com'
-                            : isArabic
-                              ? 'رقم الهاتف أو الواتساب'
-                              : 'Phone or WhatsApp number'
-                        }
-                      />
-                      <button
-                        type="button"
-                        className="tavila-role-chip"
-                        onClick={() => setFreeActivationCode(generateActivationCode())}
-                      >
-                        {isArabic ? 'كود جديد' : 'New Code'}
-                      </button>
-                      <button
-                        type="button"
-                        className="tavila-role-chip active"
-                        onClick={() => {
-                          setPanelFeedback(
-                            isArabic
-                              ? `تم تجهيز كود التفعيل (${freeActivationCode}) للإرسال عبر ${codeDeliveryChannel} إلى ${
-                                  codeDeliveryTarget || 'المستفيد'
-                                }.`
-                              : `Code ${freeActivationCode} prepared via ${codeDeliveryChannel}.`
-                          );
-                          recordAuditEntry(
-                            `إصدار كود تفعيل مجاني ${freeActivationCode} عبر ${codeDeliveryChannel}`
-                          );
-                        }}
-                      >
-                        {isArabic ? 'إرسال الكود' : 'Send Code'}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div
-                    style={{
-                      marginTop: 10,
-                      borderTop: '1px solid #fed7aa',
-                      paddingTop: 8
-                    }}
-                  >
-                    <strong>
-                      {isArabic ? 'سجل الأمان والمراقبة' : 'Security Audit Log'}
-                    </strong>
-                    {securityAlertsLog.map((line, i) => (
-                      <div key={i} style={{ marginTop: 3 }}>
-                        • {line}
+                        <div>
+                          InstaPay: <strong>{hiddenInstaPayNumber}</strong> |
+                          Wallet: <strong>{hiddenWalletNumber}</strong>
+                        </div>
+                        <input
+                          type="text"
+                          className="tavila-input"
+                          value={newInstaPayDraft}
+                          onChange={(e) => setNewInstaPayDraft(e.target.value)}
+                          placeholder="InstaPay number"
+                        />
+                        <input
+                          type="text"
+                          className="tavila-input"
+                          value={newWalletDraft}
+                          onChange={(e) => setNewWalletDraft(e.target.value)}
+                          placeholder="E-Wallet number"
+                        />
+                        <button
+                          type="button"
+                          className="tavila-role-chip active"
+                          onClick={() => {
+                            if (newInstaPayDraft.trim())
+                              setHiddenInstaPayNumber(newInstaPayDraft.trim());
+                            if (newWalletDraft.trim())
+                              setHiddenWalletNumber(newWalletDraft.trim());
+                            recordAuditEntry(
+                              'تحديث أرقام إنستا باي والمحفظة الإلكترونية'
+                            );
+                          }}
+                        >
+                          {isArabic ? 'تحديث الأرقام' : 'Update Numbers'}
+                        </button>
                       </div>
-                    ))}
+                    )}
                   </div>
                 </div>
               )}
 
               {superAdminTab === 'ledger' && (
                 <div className="tavila-order-card">
-                  <strong>
-                    {isArabic
-                      ? 'كشف حساب إجمالي (تجار • مناديب • شركات توصيل • TAVILA)'
-                      : 'Consolidated Financial Ledger'}
-                  </strong>
-                  <div style={{ marginTop: 4 }}>
-                    {isArabic ? 'إجمالي المبيعات:' : 'Total Sales:'}{' '}
-                    <strong>{totalSalesAmount}</strong> |{' '}
-                    {isArabic ? 'إجمالي رسوم التوصيل:' : 'Delivery Fees:'}{' '}
-                    <strong>{totalDeliveryFees}</strong>
+                  <div>
+                    <strong>{isArabic ? 'التاريخ:' : 'Date:'}</strong>{' '}
+                    {todayDateString}
                   </div>
-                  {deliveryOrders.map((ord) => (
-                    <div key={ord.id} style={{ marginTop: 4 }}>
-                      • {ord.id} | {ord.merchantName} | {ord.courierName} |{' '}
-                      {ord.deliveryCompanyName} | {isArabic ? 'الصافي:' : 'Net:'}{' '}
-                      {ord.amount - ord.deliveryFee}
-                    </div>
-                  ))}
+                  <div>
+                    <strong>
+                      {isArabic ? 'إجمالي المبيعات:' : 'Total Sales:'}
+                    </strong>{' '}
+                    {totalSalesAmount}
+                  </div>
+                  <div>
+                    <strong>
+                      {isArabic
+                        ? 'إجمالي رسوم التوصيل:'
+                        : 'Total Delivery Fees:'}
+                    </strong>{' '}
+                    {totalDeliveryFees}
+                  </div>
                 </div>
               )}
 
               {superAdminTab === 'pnl' && (
                 <div className="tavila-order-card">
-                  <strong>
-                    {isArabic
-                      ? 'قائمة الأرباح والخسائر (P&L)'
-                      : 'Profit & Loss Statement'}
-                  </strong>
-                  <div style={{ display: 'grid', gap: 6, marginTop: 6 }}>
-                    <input
-                      type="text"
-                      className="tavila-input"
-                      value={pnlPeriodLabel}
-                      onChange={(e) => setPnlPeriodLabel(e.target.value)}
-                    />
+                  <input
+                    type="text"
+                    className="tavila-input"
+                    value={pnlPeriodLabel}
+                    onChange={(e) => setPnlPeriodLabel(e.target.value)}
+                  />
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: 6,
+                      marginTop: 6
+                    }}
+                  >
                     <input
                       type="number"
                       className="tavila-input"
@@ -6947,18 +7002,10 @@ export default function App() {
                       onChange={(e) => setPnlExpenses(Number(e.target.value) || 0)}
                       placeholder={isArabic ? 'المصروفات' : 'Expenses'}
                     />
-                    <div
-                      style={{
-                        fontWeight: 900,
-                        color:
-                          pnlRevenues - pnlExpenses >= 0
-                            ? '#14532d'
-                            : '#b91c1c'
-                      }}
-                    >
-                      {isArabic ? 'صافي الربح / الخسارة:' : 'Net Profit/Loss:'}{' '}
-                      {pnlRevenues - pnlExpenses}
-                    </div>
+                  </div>
+                  <div style={{ marginTop: 6, fontWeight: 900 }}>
+                    {isArabic ? 'صافي الربح / الخسارة:' : 'Net Profit / Loss:'}{' '}
+                    {pnlRevenues - pnlExpenses}
                   </div>
                 </div>
               )}
@@ -6972,136 +7019,14 @@ export default function App() {
           <div className="tavila-section-head">
             <div>
               <h2>
-                {isArabic ? 'صفحة الإدارة والمتابعة' : 'Management Workspace'}
+                {isArabic
+                  ? 'صفحة الإدارة والمتابعة'
+                  : 'Management & Operations'}
               </h2>
               <p>
                 {isArabic
-                  ? 'موافقة المنتجات، متابعة التوصيل والتحصيل والتوريد، وتقارير اليوم والأرباح والخسائر'
-                  : 'Product approvals, order stages, cash collection, daily reports & P&L'}
-              </p>
-            </div>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <button
-                type="button"
-                className="tavila-view-all"
-                onClick={handleLogoutRole}
-              >
-                {isArabic ? 'تسجيل خروج' : 'Logout'}
-              </button>
-              <button
-                type="button"
-                className="tavila-view-all"
-                onClick={() => setActiveRoleWorkspace(null)}
-              >
-                {translate(language, 'close')} <X size={13} />
-              </button>
-            </div>
-          </div>
-
-          {renderCallCenterManagementPanel()}
-          {renderProductAddEditSection(
-            isArabic
-              ? 'إضافة وتعديل المنتجات واعتماد النشر بواسطة الإدارة'
-              : 'Add, Edit & Approve Products by Management'
-          )}
-
-          {deliveryOrders.map((ord) => (
-            <div className="tavila-order-card" key={ord.id}>
-              <strong>
-                {ord.id} — {ord.customerName}
-              </strong>{' '}
-              ({ord.dateTime})
-              <div>
-                {ord.merchantName} | {ord.courierName} |{' '}
-                {ord.deliveryCompanyName}
-              </div>
-              <div>
-                {isArabic ? 'المبلغ:' : 'Amount:'}{' '}
-                <strong>{ord.amount}</strong> |{' '}
-                {isArabic ? 'الشحن:' : 'Fee:'}{' '}
-                <strong>{ord.deliveryFee}</strong> |{' '}
-                {isArabic ? 'الصافي بعد خصم رسوم التوصيل:' : 'Net:'}{' '}
-                <strong>{ord.amount - ord.deliveryFee}</strong>
-              </div>
-              <div className="tavila-role-row">
-                {(
-                  [
-                    [
-                      'approved_with_merchant',
-                      isArabic ? 'موافقة مع التاجر' : 'Approved w/ Merchant'
-                    ],
-                    [
-                      'heading_to_merchant',
-                      isArabic ? 'متجه للتاجر' : 'Heading to Merchant'
-                    ],
-                    [
-                      'picked_up_from_merchant',
-                      isArabic ? 'استلم من التاجر' : 'Picked Up'
-                    ],
-                    [
-                      'on_the_way',
-                      isArabic ? 'في الطريق للعميل' : 'On The Way'
-                    ],
-                    [
-                      'delivered_to_customer',
-                      isArabic ? 'تم التسليم' : 'Delivered'
-                    ],
-                    [
-                      'cash_collected',
-                      isArabic ? 'تم تحصيل النقدية' : 'Cash Collected'
-                    ],
-                    [
-                      'settled_to_management_net_fee',
-                      isArabic ? 'تم التوريد للإدارة' : 'Settled'
-                    ]
-                  ] as Array<[OrderStage, string]>
-                ).map(([st, lbl]) => (
-                  <button
-                    key={st}
-                    type="button"
-                    className={`tavila-role-chip ${
-                      ord.stage === st ? 'active' : ''
-                    }`}
-                    onClick={() => updateOrderStage(ord.id, st)}
-                  >
-                    {lbl}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-
-          <div className="tavila-order-card" style={{ background: '#fff' }}>
-            <strong>
-              {isArabic
-                ? `تقرير اليوم (${todayDateString}) والأرباح والخسائر`
-                : `Daily Report (${todayDateString}) & P&L`}
-            </strong>
-            <div style={{ marginTop: 4 }}>
-              {isArabic ? 'إجمالي المبيعات:' : 'Total Sales:'}{' '}
-              <strong>{totalSalesAmount}</strong> |{' '}
-              {isArabic ? 'المسلم:' : 'Delivered:'}{' '}
-              <strong>{deliveredOrders.length}</strong> |{' '}
-              {isArabic ? 'المرتجع:' : 'Returned:'}{' '}
-              <strong>{returnedOrders.length}</strong>
-            </div>
-            <div style={{ marginTop: 4 }}>
-              {isArabic ? 'صافي الأرباح والخسائر:' : 'Net Profit/Loss:'}{' '}
-              <strong>{pnlRevenues - pnlExpenses}</strong>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {activeRoleWorkspace === 'merchant' && (
-        <section className="tavila-workspace-box">
-          <div className="tavila-section-head">
-            <div>
-              <h2>{isArabic ? 'صفحة التاجر' : 'Merchant Workspace'}</h2>
-              <p>
-                {isArabic
-                  ? 'إضافة وتعديل المنتجات والصور والأسعار والأوزان والمخزون، وسجل المبيعات والمستحقات'
-                  : 'Add & edit products, prices, weights, stock, sales log & receivables'}
+                  ? 'مراقبة الطلبات، المندوبين، شركات التوصيل، وموظفي خدمة العملاء'
+                  : 'Monitor orders, couriers, delivery companies & call center'}
               </p>
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
@@ -7128,75 +7053,113 @@ export default function App() {
               className={`tavila-role-chip ${
                 merchantOrderNotificationsActive ? 'active' : ''
               }`}
-              onClick={() =>
-                setMerchantOrderNotificationsActive((v) => !v)
-              }
+              onClick={() => setMerchantOrderNotificationsActive((v) => !v)}
             >
-              {merchantOrderNotificationsActive
-                ? isArabic
-                  ? 'إشعارات الطلبات الجديدة: مفعلة'
-                  : 'Order Alerts: ON'
-                : isArabic
-                  ? 'إشعارات الطلبات الجديدة: متوقفة'
-                  : 'Order Alerts: OFF'}
+              {isArabic
+                ? `تنبيهات التجار: ${
+                    merchantOrderNotificationsActive ? 'مفعّلة' : 'متوقفة'
+                  }`
+                : `Merchant Alerts: ${
+                    merchantOrderNotificationsActive ? 'ON' : 'OFF'
+                  }`}
+            </button>
+            <button
+              type="button"
+              className={`tavila-role-chip ${
+                courierOrderNotificationsActive ? 'active' : ''
+              }`}
+              onClick={() => setCourierOrderNotificationsActive((v) => !v)}
+            >
+              {isArabic
+                ? `تنبيهات المناديب: ${
+                    courierOrderNotificationsActive ? 'مفعّلة' : 'متوقفة'
+                  }`
+                : `Courier Alerts: ${
+                    courierOrderNotificationsActive ? 'ON' : 'OFF'
+                  }`}
             </button>
           </div>
 
-          {merchantOrderNotificationsActive &&
-            deliveryOrders.map((ord) => (
-              <div className="tavila-order-card" key={ord.id}>
-                <strong>
-                  {isArabic ? 'طلب جديد:' : 'New Order:'} {ord.id}
-                </strong>{' '}
-                — {ord.itemSummary} | {isArabic ? 'المبلغ:' : 'Amount:'}{' '}
-                {ord.amount} | {ord.dateTime}
-              </div>
-            ))}
+          {renderCallCenterManagementPanel()}
 
-          {renderProductAddEditSection(
-            isArabic
-              ? 'إضافة وتعديل منتجات التاجر (الاسم، السعر، الوزن/الحجم، التفاصيل، المخزون، الصورة)'
-              : 'Add & Edit Merchant Products'
-          )}
-
-          <div
-            className="tavila-order-card"
-            style={{ background: '#fff', marginTop: 8 }}
-          >
-            <strong>
-              {isArabic
-                ? 'سجل المنتجات المباعة وقيمة كل عملية واستلام الثمن'
-                : 'Sold Products Log & Payment Status'}
-            </strong>
-            {merchantDrafts.map((d) => (
-              <div key={d.soldLog.saleId} style={{ marginTop: 5 }}>
-                • {isArabic ? 'عملية بيع' : 'Sale'} {d.soldLog.saleId} —{' '}
-                {d.name} | {isArabic ? 'المندوب:' : 'Courier:'}{' '}
-                {d.soldLog.courierName} | {d.soldLog.dateTime} |{' '}
-                {isArabic ? 'القيمة:' : 'Value:'}{' '}
-                <strong>{d.soldLog.value}</strong> |{' '}
-                {d.soldLog.priceReceived
-                  ? isArabic
-                    ? 'تم استلام الثمن'
-                    : 'Paid'
-                  : isArabic
-                    ? 'بانتظار تحصيل الثمن'
-                    : 'Pending collection'}
+          {deliveryOrders.map((ord) => (
+            <div
+              key={ord.id}
+              className={`tavila-order-card ${
+                highlightedOrderIds[ord.id] ? 'highlighted' : ''
+              }`}
+            >
+              <strong>
+                {ord.id} — {ord.customerName}
+              </strong>{' '}
+              ({ord.dateTime})
+              <div>
+                {isArabic ? 'التاجر:' : 'Merchant:'} {ord.merchantName} (
+                {ord.merchantLocation})
               </div>
-            ))}
-          </div>
+              <div>
+                {isArabic ? 'المندوب:' : 'Courier:'} {ord.courierName} |{' '}
+                {isArabic ? 'الشركة:' : 'Company:'} {ord.deliveryCompanyName}
+              </div>
+              <div>
+                {isArabic ? 'المبلغ:' : 'Amount:'} <strong>{ord.amount}</strong>{' '}
+                | {isArabic ? 'الشحن:' : 'Fee:'}{' '}
+                <strong>{ord.deliveryFee}</strong>
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 5,
+                  marginTop: 5,
+                  flexWrap: 'wrap'
+                }}
+              >
+                <button
+                  type="button"
+                  className="tavila-role-chip"
+                  onClick={() => toggleHighlightOrder(ord.id)}
+                >
+                  {isArabic ? 'تظليل الطلب' : 'Highlight'}
+                </button>
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    ord.cashCollected ? 'active' : ''
+                  }`}
+                  onClick={() =>
+                    updateOrderStage(ord.id, 'cash_collected')
+                  }
+                >
+                  {isArabic ? 'تم استلام النقدية' : 'Cash Collected'}
+                </button>
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    ord.settledToManagement ? 'active' : ''
+                  }`}
+                  onClick={() =>
+                    updateOrderStage(ord.id, 'settled_to_management_net_fee')
+                  }
+                >
+                  {isArabic ? 'تمت التسوية' : 'Settled'}
+                </button>
+              </div>
+            </div>
+          ))}
         </section>
       )}
 
-      {activeRoleWorkspace === 'courier' && (
+      {activeRoleWorkspace === 'merchant' && (
         <section className="tavila-workspace-box">
           <div className="tavila-section-head">
             <div>
-              <h2>{isArabic ? 'صفحة المندوب' : 'Courier Workspace'}</h2>
+              <h2>
+                {isArabic ? 'صفحة التاجر' : 'Merchant Workspace'}
+              </h2>
               <p>
                 {isArabic
-                  ? 'إشعارات الطلبات، بيانات العميل والتاجر، مراحل التسليم، والتحصيل والتوريد'
-                  : 'Order alerts, customer & merchant details, delivery stages, collection & settlement'}
+                  ? 'إضافة وتعديل المنتجات والصور والأسعار والأوزان والمخزون ومتابعة المبيعات'
+                  : 'Add/edit products, images, prices, weights, stock & sales'}
               </p>
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
@@ -7217,55 +7180,99 @@ export default function App() {
             </div>
           </div>
 
-          <div className="tavila-role-row">
-            <button
-              type="button"
-              className={`tavila-role-chip ${
-                courierOrderNotificationsActive ? 'active' : ''
-              }`}
-              onClick={() =>
-                setCourierOrderNotificationsActive((v) => !v)
-              }
-            >
-              {courierOrderNotificationsActive
-                ? isArabic
-                  ? 'إشعارات الطلبات: مفعلة'
-                  : 'Order Alerts: ON'
-                : isArabic
-                  ? 'إشعارات الطلبات: متوقفة'
-                  : 'Order Alerts: OFF'}
-            </button>
+          {renderProductAddEditSection(
+            isArabic
+              ? 'إضافة وتعديل منتجات التاجر (الاسم، السعر، الوزن/الحجم، التفاصيل، المخزن، الصورة)'
+              : 'Add & Edit Merchant Products'
+          )}
+
+          {deliveryOrders.map((ord) => (
+            <div key={ord.id} className="tavila-order-card">
+              <strong>
+                {ord.id} — {ord.itemSummary}
+              </strong>{' '}
+              ({ord.dateTime})
+              <div>
+                {isArabic ? 'المندوب:' : 'Courier:'} {ord.courierName} |{' '}
+                {isArabic ? 'قيمة البيع:' : 'Sale Value:'}{' '}
+                <strong>{ord.amount}</strong>
+              </div>
+              <div style={{ marginTop: 4 }}>
+                {isArabic ? 'حالة الطلب:' : 'Status:'}{' '}
+                <strong>{ord.stage}</strong>
+              </div>
+              <button
+                type="button"
+                className="tavila-role-chip"
+                style={{ marginTop: 5 }}
+                onClick={() =>
+                  updateOrderStage(ord.id, 'approved_with_merchant')
+                }
+              >
+                {isArabic
+                  ? 'تأكيد جاهزية الطلب لدى التاجر'
+                  : 'Confirm Ready at Merchant'}
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {activeRoleWorkspace === 'courier' && (
+        <section className="tavila-workspace-box">
+          <div className="tavila-section-head">
+            <div>
+              <h2>
+                {isArabic ? 'صفحة المندوب' : 'Courier Workspace'}
+              </h2>
+              <p>
+                {isArabic
+                  ? 'متابعة خط سير التوصيل وتحصيل النقدية وتوريد الصافي بعد خصم رسوم التوصيل'
+                  : 'Track delivery route, cash collection & net settlement after delivery fee'}
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={handleLogoutRole}
+              >
+                {isArabic ? 'تسجيل خروج' : 'Logout'}
+              </button>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={() => setActiveRoleWorkspace(null)}
+              >
+                {translate(language, 'close')} <X size={13} />
+              </button>
+            </div>
           </div>
 
-          {courierOrderNotificationsActive &&
-            deliveryOrders.map((ord) => (
-              <div className="tavila-order-card" key={ord.id}>
+          {deliveryOrders.map((ord) => {
+            const netAfterFee = ord.amount - ord.deliveryFee;
+            return (
+              <div key={ord.id} className="tavila-order-card">
                 <strong>
                   {ord.id} — {ord.customerName}
                 </strong>{' '}
                 ({ord.dateTime})
                 <div>
-                  {isArabic ? 'هاتف العميل:' : 'Customer Phone:'}{' '}
-                  {ord.customerPhone || '-'} |{' '}
-                  {isArabic ? 'عنوان العميل:' : 'Customer Address:'}{' '}
-                  {ord.customerAddress || '-'}
+                  {isArabic ? 'الاستلام من التاجر:' : 'Pickup:'}{' '}
+                  {ord.merchantName} ({ord.merchantLocation})
                 </div>
                 <div>
-                  {isArabic ? 'التاجر:' : 'Merchant:'} {ord.merchantName} (
-                  {ord.merchantPhone || '-'}) — {ord.merchantLocation}
-                </div>
-                <div>
-                  {isArabic ? 'المبلغ المطلوب:' : 'Amount:'}{' '}
+                  {isArabic ? 'قيمة الأوردر:' : 'Order Amount:'}{' '}
                   <strong>{ord.amount}</strong> |{' '}
                   {isArabic ? 'رسوم التوصيل:' : 'Delivery Fee:'}{' '}
-                  <strong>{ord.deliveryFee}</strong>
+                  <strong>{ord.deliveryFee}</strong> |{' '}
+                  {isArabic ? 'المبلغ المورد:' : 'Net to Remit:'}{' '}
+                  <strong>{netAfterFee}</strong>
                 </div>
-                <div className="tavila-role-row">
+                <div className="tavila-role-row" style={{ marginTop: 5 }}>
                   <button
                     type="button"
-                    className={`tavila-role-chip ${
-                      ord.stage === 'heading_to_merchant' ? 'active' : ''
-                    }`}
+                    className="tavila-role-chip"
                     onClick={() =>
                       updateOrderStage(ord.id, 'heading_to_merchant')
                     }
@@ -7274,41 +7281,37 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    className={`tavila-role-chip ${
-                      ord.stage === 'picked_up_from_merchant' ? 'active' : ''
-                    }`}
+                    className="tavila-role-chip"
                     onClick={() =>
                       updateOrderStage(ord.id, 'picked_up_from_merchant')
                     }
                   >
-                    {isArabic ? 'تم الاستلام من التاجر' : 'Picked Up'}
+                    {isArabic ? 'تم الاستلام' : 'Picked Up'}
                   </button>
                   <button
                     type="button"
-                    className={`tavila-role-chip ${
-                      ord.stage === 'on_the_way' ? 'active' : ''
-                    }`}
+                    className="tavila-role-chip"
                     onClick={() => updateOrderStage(ord.id, 'on_the_way')}
                   >
-                    {isArabic ? 'في الطريق للعميل' : 'On The Way'}
+                    {isArabic ? 'في الطريق' : 'On the Way'}
                   </button>
                   <button
                     type="button"
-                    className={`tavila-role-chip ${
-                      ord.stage === 'delivered_to_customer' ? 'active' : ''
-                    }`}
+                    className="tavila-role-chip"
                     onClick={() =>
                       updateOrderStage(ord.id, 'delivered_to_customer')
                     }
                   >
-                    {isArabic ? 'تم التسليم للعميل' : 'Delivered'}
+                    {isArabic ? 'تم التسليم' : 'Delivered'}
                   </button>
                   <button
                     type="button"
                     className={`tavila-role-chip ${
                       ord.cashCollected ? 'active' : ''
                     }`}
-                    onClick={() => updateOrderStage(ord.id, 'cash_collected')}
+                    onClick={() =>
+                      updateOrderStage(ord.id, 'cash_collected')
+                    }
                   >
                     {isArabic ? 'تم تحصيل النقدية' : 'Cash Collected'}
                   </button>
@@ -7321,11 +7324,14 @@ export default function App() {
                       updateOrderStage(ord.id, 'settled_to_management_net_fee')
                     }
                   >
-                    {isArabic ? 'تم التوريد للإدارة' : 'Settled'}
+                    {isArabic
+                      ? `تم توريد الصافي (${netAfterFee})`
+                      : `Net Remitted (${netAfterFee})`}
                   </button>
                 </div>
               </div>
-            ))}
+            );
+          })}
         </section>
       )}
 
@@ -7340,8 +7346,8 @@ export default function App() {
               </h2>
               <p>
                 {isArabic
-                  ? 'توزيع الطلبات على المناديب، متابعة التسليم والتحصيل، وكشف الحساب والمستحقات'
-                  : 'Assign couriers, track delivery & cash collection, and view statement'}
+                  ? 'إسناد الطلبات للمناديب ومتابعة التحصيل والتسوية المالية'
+                  : 'Assign orders to couriers & track collection and settlement'}
               </p>
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
@@ -7362,169 +7368,172 @@ export default function App() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gap: 6, marginTop: 6 }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: 6,
+              marginBottom: 8
+            }}
+          >
             <input
               type="text"
               className="tavila-input"
               value={selectedDeliveryCompanyName}
               onChange={(e) => setSelectedDeliveryCompanyName(e.target.value)}
-              placeholder={isArabic ? 'اسم شركة التوصيل' : 'Company Name'}
+              placeholder={isArabic ? 'اسم شركة التوصيل' : 'Company name'}
             />
             <input
               type="text"
               className="tavila-input"
               value={selectedCourierName}
               onChange={(e) => setSelectedCourierName(e.target.value)}
-              placeholder={isArabic ? 'اسم المندوب المسند' : 'Assigned Courier'}
+              placeholder={isArabic ? 'اسم المندوب' : 'Courier name'}
             />
           </div>
 
           {deliveryOrders.map((ord) => (
-            <div className="tavila-order-card" key={ord.id}>
+            <div key={ord.id} className="tavila-order-card">
               <strong>
                 {ord.id} — {ord.customerName}
               </strong>{' '}
               ({ord.dateTime})
               <div>
-                {isArabic ? 'التاجر:' : 'Merchant:'} {ord.merchantName} |{' '}
-                {isArabic ? 'المندوب:' : 'Courier:'} {ord.courierName}
+                {isArabic ? 'المندوب الحالي:' : 'Assigned Courier:'}{' '}
+                {ord.courierName} | {isArabic ? 'المبلغ:' : 'Amount:'}{' '}
+                <strong>{ord.amount}</strong>
               </div>
-              <div>
-                {isArabic ? 'المبلغ:' : 'Amount:'}{' '}
-                <strong>{ord.amount}</strong> |{' '}
-                {isArabic ? 'رسوم التوصيل:' : 'Fee:'}{' '}
-                <strong>{ord.deliveryFee}</strong>
-              </div>
-              <div className="tavila-role-row">
-                <button
-                  type="button"
-                  className="tavila-role-chip"
-                  onClick={() =>
-                    setDeliveryOrders((prev) =>
-                      prev.map((item) =>
-                        item.id === ord.id
-                          ? {
-                              ...item,
-                              courierName: selectedCourierName,
-                              deliveryCompanyName: selectedDeliveryCompanyName,
-                              stage: 'heading_to_merchant'
-                            }
-                          : item
-                      )
+              <button
+                type="button"
+                className="tavila-role-chip"
+                style={{ marginTop: 5 }}
+                onClick={() =>
+                  setDeliveryOrders((prev) =>
+                    prev.map((d) =>
+                      d.id === ord.id
+                        ? {
+                            ...d,
+                            courierName: selectedCourierName,
+                            deliveryCompanyName: selectedDeliveryCompanyName
+                          }
+                        : d
                     )
-                  }
+                  )
+                }
+              >
+                {isArabic
+                  ? 'إسناد الطلب للمندوب المحدد'
+                  : 'Assign to Selected Courier'}
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {showNotificationsDrawer && customerSub.isVerified && (
+        <div
+          style={{
+            margin: '8px 3%',
+            borderRadius: 14,
+            overflow: 'hidden',
+            border: '1.5px solid #fdba74',
+            boxShadow: '0 8px 24px #00000014'
+          }}
+        >
+          <CustomerNotificationsPage
+            language={language}
+            customerOrders={customerOrders}
+            onClose={() => setShowNotificationsDrawer(false)}
+            onSelectOrder={(ord) => {
+              setActiveOrderInvoice(ord);
+              setShowOrderSuccessModal(true);
+            }}
+            onCancelOrder={handleCancelOrderWithinWindow}
+            canCancelOrder={canCancelOrderWithin5Mins}
+            getRemainingSeconds={getRemainingCancelSeconds}
+            formatCountdown={formatCountdownMMSS}
+            cancelNoticeMsg={cancelNoticeMsg}
+          />
+        </div>
+      )}
+
+      {showStorefrontHomeBlocks &&
+        showcaseValues.map((sv) => renderShowcaseSectionByKey(sv.sectionKey))}
+
+      {showStorefrontHomeBlocks && activeCampaigns.length > 0 && (
+        <section
+          className="tavila-campaigns-strip"
+          aria-label="Campaigns & Offers"
+        >
+          {activeCampaigns.map((cmp) => (
+            <div key={cmp.id} className="tavila-campaign-card">
+              <img
+                src={resolveSafeImage(
+                  cmp.imageUrl || categoryImages[cmp.targetCategory],
+                  LOGO_IMAGE
+                )}
+                alt={cmp.title}
+                loading="lazy"
+                onError={(e) => {
+                  e.currentTarget.src = LOGO_IMAGE;
+                }}
+              />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div>
+                  <span className="tavila-campaign-badge">
+                    <Tag size={10} /> {cmp.badgeText}
+                  </span>
+                  {cmp.discountLabel && (
+                    <span className="tavila-campaign-discount">
+                      {cmp.discountLabel}
+                    </span>
+                  )}
+                </div>
+                <strong
+                  style={{
+                    display: 'block',
+                    fontSize: 12,
+                    color: '#14532d',
+                    marginTop: 3
+                  }}
                 >
-                  {isArabic ? 'إسناد للمندوب' : 'Assign to Courier'}
-                </button>
+                  {cmp.title}
+                </strong>
+                <span
+                  style={{
+                    display: 'block',
+                    fontSize: 10,
+                    color: '#6b7280',
+                    marginTop: 1
+                  }}
+                >
+                  {cmp.subtitle}
+                </span>
                 <button
                   type="button"
-                  className={`tavila-role-chip ${
-                    ord.cashCollected ? 'active' : ''
-                  }`}
-                  onClick={() => updateOrderStage(ord.id, 'cash_collected')}
+                  className="tavila-view-all"
+                  style={{ marginTop: 4, padding: 0 }}
+                  onClick={() => openCategory(cmp.targetCategory)}
                 >
-                  {isArabic ? 'تم تحصيل النقدية' : 'Cash Collected'}
-                </button>
-                <button
-                  type="button"
-                  className={`tavila-role-chip ${
-                    ord.settledToManagement ? 'active' : ''
-                  }`}
-                  onClick={() =>
-                    updateOrderStage(ord.id, 'settled_to_management_net_fee')
-                  }
-                >
-                  {isArabic ? 'تم التوريد للإدارة' : 'Settled'}
+                  {isArabic ? 'تصفح القسم ←' : 'Explore Category →'}
                 </button>
               </div>
             </div>
           ))}
-
-          <div className="tavila-order-card" style={{ background: '#fff' }}>
-            <strong>
-              {isArabic
-                ? 'كشف حساب شركة التوصيل والمستحقات'
-                : 'Delivery Company Statement'}
-            </strong>
-            <div style={{ marginTop: 4 }}>
-              {isArabic ? 'إجمالي رسوم التوصيل:' : 'Total Delivery Fees:'}{' '}
-              <strong>{totalDeliveryFees}</strong> |{' '}
-              {isArabic ? 'إجمالي المبالغ المحصلة:' : 'Collected Amount:'}{' '}
-              <strong>
-                {deliveryOrders
-                  .filter((o) => o.cashCollected)
-                  .reduce((s, o) => s + o.amount, 0)}
-              </strong>
-            </div>
-          </div>
         </section>
       )}
 
-      {showStorefrontHomeBlocks && (
-        <>
-          {activeCampaigns.length > 0 && (
-            <section
-              className="tavila-campaigns-strip"
-              aria-label="Campaigns and Offers"
-            >
-              {activeCampaigns.map((cmp) => (
-                <button
-                  key={cmp.id}
-                  type="button"
-                  className="tavila-campaign-card"
-                  onClick={() => openCategory(cmp.targetCategory || 'الماركت')}
-                >
-                  <img
-                    src={resolveSafeImage(cmp.imageUrl, LOGO_IMAGE)}
-                    alt={cmp.title}
-                    loading="lazy"
-                    onError={(e) => {
-                      e.currentTarget.src = LOGO_IMAGE;
-                    }}
-                  />
-                  <div>
-                    <div>
-                      <span className="tavila-campaign-badge">
-                        <Tag size={9} /> {cmp.badgeText}
-                      </span>
-                      {cmp.discountLabel && (
-                        <span className="tavila-campaign-discount">
-                          {cmp.discountLabel}
-                        </span>
-                      )}
-                    </div>
-                    <strong
-                      style={{
-                        display: 'block',
-                        fontSize: 12,
-                        color: '#14532d',
-                        marginTop: 3
-                      }}
-                    >
-                      {cmp.title}
-                    </strong>
-                    <span
-                      style={{
-                        display: 'block',
-                        fontSize: 10,
-                        color: '#6b7280',
-                        marginTop: 1
-                      }}
-                    >
-                      {cmp.subtitle}
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </section>
-          )}
-
-          {showcaseValues.map((sv) => renderShowcaseSectionByKey(sv.sectionKey))}
-        </>
-      )}
-
       {showStorefrontCatalogSection && (
-        <>
+        <section className="tavila-search-box">
+          <h2>{translate(language, 'searchProductsTitle')}</h2>
+          <input
+            type="search"
+            className="tavila-input"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={translate(language, 'searchPlaceholder')}
+          />
+
           <div className="tavila-top-cta-wrap">
             <button
               type="button"
@@ -7535,34 +7544,19 @@ export default function App() {
             </button>
           </div>
 
-          <section className="tavila-search-box">
-            <h2>{translate(language, 'searchProductsTitle')}</h2>
-            <GlobalProductSearch
-              language={language}
-              products={products}
-              onSelectProduct={selectProductFromSearch}
-            />
-          </section>
-
           {selectedCategory && (
-            <section className="tavila-category-panel">
+            <div className="tavila-category-panel">
               <div className="tavila-section-head">
                 <div>
-                  <h2>
-                    {getDisplayCategoryName(selectedCategory)}
-                    {selectedSubcategory ? ` — ${selectedSubcategory}` : ''}
-                  </h2>
-                  <p>
-                    {filteredProducts.length}{' '}
-                    {translate(language, 'productsCount')}
-                  </p>
+                  <h2>{getDisplayCategoryName(selectedCategory)}</h2>
+                  <p>{translate(language, 'chooseSubcategory')}</p>
                 </div>
                 <button
                   type="button"
                   className="tavila-view-all"
                   onClick={closeCategory}
                 >
-                  {translate(language, 'close')} <X size={14} />
+                  {translate(language, 'close')} <X size={13} />
                 </button>
               </div>
 
@@ -7571,46 +7565,60 @@ export default function App() {
                   <button
                     type="button"
                     className={`tavila-role-chip ${
-                      !selectedSubcategory ? 'active' : ''
+                      selectedSubcategory === null ? 'active' : ''
                     }`}
                     onClick={() => setSelectedSubcategory(null)}
                   >
-                    {translate(language, 'allSubcategories')}
+                    {translate(language, 'allSubcategories')} (
+                    {
+                      products.filter(
+                        (p) =>
+                          p.category ===
+                          normalizeMergedCategory(selectedCategory)
+                      ).length
+                    }
+                    )
                   </button>
-                  {availableSubcategories.map((sub) => (
+                  {availableSubcategories.map((subcategory) => (
                     <button
                       type="button"
-                      key={sub}
+                      key={subcategory}
                       className={`tavila-role-chip ${
-                        selectedSubcategory === sub ? 'active' : ''
+                        selectedSubcategory === subcategory ? 'active' : ''
                       }`}
-                      onClick={() => setSelectedSubcategory(sub)}
+                      onClick={() => setSelectedSubcategory(subcategory)}
                     >
-                      {sub}
+                      {subcategory}
                     </button>
                   ))}
                 </div>
               )}
 
-              <div className="tavila-product-grid">
-                {filteredProducts.map((item) => (
-                  <ProductCardDetails
-                    key={item.id}
-                    item={item}
-                    language={language}
-                    onAdd={addToCart}
-                    onDetails={openProductDetails}
-                  />
-                ))}
-              </div>
-            </section>
+              {filteredProducts.length === 0 ? (
+                <p style={{ color: '#666', fontSize: 11.5 }}>
+                  {translate(language, 'noMatchingProducts')}
+                </p>
+              ) : (
+                <div className="tavila-product-grid">
+                  {filteredProducts.map((item) => (
+                    <ProductCardDetails
+                      key={item.id}
+                      item={item}
+                      language={language}
+                      onAdd={addToCart}
+                      onDetails={openProductDetails}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           )}
 
           {currentPath === '/products' && !selectedCategory && (
-            <section className="tavila-category-panel">
+            <div className="tavila-category-panel">
               <div className="tavila-section-head">
                 <div>
-                  <h2>{translate(language, 'allProducts')}</h2>
+                  <h2>{translate(language, 'allProductsTitle')}</h2>
                   <p>
                     {filteredProducts.length}{' '}
                     {translate(language, 'productsCount')}
@@ -7621,9 +7629,10 @@ export default function App() {
                   className="tavila-view-all"
                   onClick={goToHome}
                 >
-                  {translate(language, 'home')} <X size={14} />
+                  {translate(language, 'home')}
                 </button>
               </div>
+
               <div className="tavila-product-grid">
                 {filteredProducts.map((item) => (
                   <ProductCardDetails
@@ -7635,26 +7644,34 @@ export default function App() {
                   />
                 ))}
               </div>
-            </section>
+            </div>
           )}
-        </>
+        </section>
       )}
 
       {showCart && (
         <section ref={cartSectionRef} className="tavila-cart-section">
           <div className="tavila-section-head">
-            <h2>{translate(language, 'shoppingCart')}</h2>
+            <div>
+              <h2>{translate(language, 'cartTitle')}</h2>
+              <p>
+                {isArabic
+                  ? 'الحد الأدنى لتأكيد الطلب هو 100 جنيه'
+                  : 'Minimum order total is 100'}
+              </p>
+            </div>
             <button
               type="button"
               className="tavila-view-all"
               onClick={() => setShowCart(false)}
             >
-              {translate(language, 'close')} <X size={14} />
+              {translate(language, 'close')} <X size={13} />
             </button>
           </div>
+
           {cartItems.length === 0 ? (
-            <p style={{ color: '#888', fontSize: 12 }}>
-              {translate(language, 'cartEmpty')}
+            <p style={{ color: '#777', fontSize: 12 }}>
+              {translate(language, 'emptyCart')}
             </p>
           ) : (
             <>
@@ -7671,15 +7688,15 @@ export default function App() {
                       event.currentTarget.src = LOGO_IMAGE;
                     }}
                     style={{
-                      width: 48,
-                      height: 48,
+                      width: 46,
+                      height: 46,
                       objectFit: 'cover',
-                      borderRadius: 7
+                      borderRadius: 8
                     }}
                   />
-                  <div style={{ flex: 1, fontSize: 11.5 }}>
-                    <strong>{item.name}</strong>
-                    <div style={{ color: '#888', fontSize: 10 }}>
+                  <div style={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
+                    <strong style={{ fontSize: 12 }}>{item.name}</strong>
+                    <div style={{ fontSize: 11, color: '#ea580c' }}>
                       {item.price === null
                         ? isArabic
                           ? 'السعر يحدد عند الطلب'
@@ -7691,95 +7708,98 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => changeQuantity(item.id, -1)}
+                      aria-label="Decrease quantity"
                     >
-                      <Minus size={12} />
+                      <Minus size={13} />
                     </button>
-                    <span>{cart[item.id]}</span>
+                    <strong style={{ fontSize: 12 }}>{cart[item.id]}</strong>
                     <button
                       type="button"
                       onClick={() => changeQuantity(item.id, 1)}
+                      aria-label="Increase quantity"
                     >
-                      <Plus size={12} />
+                      <Plus size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeFromCart(item.id)}
+                      aria-label="Remove item"
+                    >
+                      <Trash2 size={13} />
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => removeFromCart(item.id)}
-                    style={{
-                      border: 0,
-                      background: 'transparent',
-                      color: '#b42318'
-                    }}
-                  >
-                    <Trash2 size={15} />
-                  </button>
                 </div>
               ))}
 
               <div
                 style={{
-                  marginTop: 10,
-                  fontSize: 12,
-                  display: 'grid',
-                  gap: 3
+                  marginTop: 8,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  fontSize: 12.5,
+                  fontWeight: 900,
+                  color: '#14532d'
                 }}
               >
-                <div>
-                  {translate(language, 'knownItemsTotal')}:{' '}
-                  <strong>{formatMoney(language, knownTotal)}</strong>
-                </div>
-                {pendingPriceCount > 0 && (
-                  <div style={{ color: '#b45309' }}>
-                    {translate(language, 'pendingPriceItems')}:{' '}
-                    <strong>{pendingPriceCount}</strong>
-                  </div>
-                )}
-                <div
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 800,
-                    color: isCartMinimumMet ? '#14532d' : '#b45309'
-                  }}
-                >
-                  {isArabic
-                    ? `الحد الأدنى لتأكيد السلة: ${MIN_ORDER_TOTAL} جنيه`
-                    : `Minimum basket total: ${MIN_ORDER_TOTAL}`}
-                </div>
+                <span>{translate(language, 'total')}:</span>
+                <span>{formatMoney(language, knownTotal)}</span>
               </div>
 
+              {pendingPriceCount > 0 && (
+                <p style={{ fontSize: 10.5, color: '#ea580c', margin: '4px 0' }}>
+                  {isArabic
+                    ? `يوجد ${pendingPriceCount} صنف سعرها يحدد عند الطلب.`
+                    : `${pendingPriceCount} item(s) priced upon request.`}
+                </p>
+              )}
+
               {cartWarning && (
-                <div
+                <p
                   style={{
-                    marginTop: 7,
-                    padding: '6px 8px',
-                    borderRadius: 8,
-                    background: '#fff7ed',
-                    border: '1px solid #fdba74',
-                    color: '#9a3412',
                     fontSize: 11,
-                    fontWeight: 700
+                    color: '#b91c1c',
+                    fontWeight: 800,
+                    margin: '6px 0'
                   }}
                 >
                   {cartWarning}
-                </div>
+                </p>
               )}
 
-              <button
-                type="button"
-                className="tavila-primary"
-                onClick={goToCheckout}
-                style={{ width: '100%', marginTop: 8 }}
-              >
-                {translate(language, 'completeOrder')}
-              </button>
+              <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                <button
+                  type="button"
+                  className="tavila-primary"
+                  style={{ flex: 1 }}
+                  onClick={goToCheckout}
+                >
+                  {translate(language, 'checkout')}
+                </button>
+                <button
+                  type="button"
+                  className="tavila-role-chip"
+                  onClick={clearCartCompletely}
+                >
+                  {isArabic ? 'تفريغ السلة' : 'Clear Cart'}
+                </button>
+              </div>
             </>
           )}
         </section>
       )}
 
       {selectedProduct && (
-        <div className="tavila-panel-backdrop" onClick={closeProductDetails}>
-          <div className="tavila-panel" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="tavila-panel-backdrop"
+          onClick={closeProductDetails}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="tavila-panel"
+            onClick={(event) => event.stopPropagation()}
+          >
             <div className="tavila-section-head">
               <h2>{selectedProduct.name}</h2>
               <button
@@ -7787,1003 +7807,101 @@ export default function App() {
                 className="tavila-view-all"
                 onClick={closeProductDetails}
               >
-                {translate(language, 'close')} <X size={15} />
+                {translate(language, 'close')} <X size={14} />
               </button>
             </div>
+
             <img
               src={resolveSafeImage(
                 selectedProduct.image || categoryImages[selectedProduct.category],
                 LOGO_IMAGE
               )}
               alt={selectedProduct.name}
-              loading="lazy"
               onError={(event) => {
                 event.currentTarget.src = LOGO_IMAGE;
               }}
               style={{
                 width: '100%',
-                maxHeight: 220,
-                objectFit: 'cover',
-                borderRadius: 10
+                maxHeight: 210,
+                objectFit: 'contain',
+                borderRadius: 12,
+                background: '#fffaf5',
+                border: '1px solid #fed7aa',
+                padding: 6
               }}
             />
-            <p style={{ fontSize: 12.5, margin: '8px 0' }}>
-              {selectedProduct.description}
-            </p>
-            <div
-              style={{
-                fontWeight: 800,
-                color: '#ea580c',
-                marginBottom: 8
-              }}
-            >
-              {selectedProduct.price === null
-                ? isArabic
-                  ? 'السعر يحدد عند الطلب'
-                  : 'Price on request'
-                : formatMoney(language, selectedProduct.price)}
-            </div>
-            <button
-              type="button"
-              className="tavila-primary"
-              style={{ width: '100%' }}
-              disabled={!canAddToCart(selectedProduct)}
-              onClick={() => {
-                addToCart(selectedProduct.id);
-                closeProductDetails();
-              }}
-            >
-              {translate(language, 'addToCart')}
-            </button>
-          </div>
-        </div>
-      )}
 
-      {bottomPanel && (
-        <div
-          className="tavila-panel-backdrop"
-          onClick={() => setBottomPanel(null)}
-        >
-          <div className="tavila-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="tavila-section-head">
-              <h2>
-                {bottomPanel === 'account' &&
-                  translate(language, 'myAccount')}
-                {bottomPanel === 'payment' &&
-                  translate(language, 'paymentMethods')}
-                {bottomPanel === 'partner' &&
-                  (isArabic
-                    ? 'انضم كشريك نجاح في TAVILA'
-                    : 'Join TAVILA as a Partner')}
-                {bottomPanel === 'call_center_login' &&
-                  translate(language, 'callCenterLoginTitle')}
-              </h2>
-              <button
-                type="button"
-                className="tavila-view-all"
-                onClick={() => setBottomPanel(null)}
-              >
-                {translate(language, 'close')} <X size={15} />
-              </button>
-            </div>
-
-            {panelFeedback && (
-              <div
-                style={{
-                  padding: '7px 9px',
-                  borderRadius: 9,
-                  background: '#fff7ed',
-                  border: '1px solid #fed7aa',
-                  color: '#9a3412',
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  marginBottom: 8
-                }}
-              >
-                {panelFeedback}
-              </div>
-            )}
-
-            {bottomPanel === 'call_center_login' && (
-              <div style={{ display: 'grid', gap: 8 }}>
-                <form
-                  onSubmit={handleCallCenterAgentLogin}
-                  style={{ display: 'grid', gap: 6 }}
-                >
-                  <input
-                    type="text"
-                    required
-                    className="tavila-input"
-                    value={ccLoginIdentifier}
-                    onChange={(e) => setCcLoginIdentifier(e.target.value)}
-                    placeholder={
-                      isArabic
-                        ? 'رقم الهاتف أو الواتساب أو البريد الإلكتروني'
-                        : 'Phone, WhatsApp, or Email'
-                    }
-                  />
-                  <input
-                    type="password"
-                    required
-                    className="tavila-input"
-                    value={ccLoginPassword}
-                    onChange={(e) => setCcLoginPassword(e.target.value)}
-                    placeholder={
-                      isArabic ? 'كلمة المرور' : 'Password'
-                    }
-                  />
-                  <button type="submit" className="tavila-primary">
-                    {isArabic
-                      ? 'دخول لوحة تحكم الكول سنتر'
-                      : 'Enter Call Center Dashboard'}
-                  </button>
-                </form>
-
-                <button
-                  type="button"
-                  className="tavila-role-chip"
-                  onClick={() => {
-                    setPartnerRole('call_center_partner');
-                    setBottomPanel('partner');
-                  }}
-                >
-                  {isArabic
-                    ? 'طلب انضمام جديد كموظف خدمة عملاء / كول سنتر'
-                    : 'Apply as New Call Center / Customer Service Staff'}
-                </button>
-              </div>
-            )}
-
-            {bottomPanel === 'account' && (
-              <>
-                {customerConfirmedWelcome && customerSub.isVerified ? (
-                  <div className="tavila-welcome-card">
-                    <div
-                      style={{
-                        fontSize: 15,
-                        fontWeight: 900,
-                        color: '#14532d'
-                      }}
-                    >
-                      {isArabic
-                        ? `أهلاً بك يا ${customerSub.name}`
-                        : `Welcome, ${customerSub.name}`}
-                    </div>
-
-                    <div
-                      style={{
-                        display: 'grid',
-                        gap: 4,
-                        fontSize: 11.5,
-                        color: '#333',
-                        textAlign: 'start',
-                        background: '#fff',
-                        padding: 8,
-                        borderRadius: 9,
-                        border: '1px solid #fed7aa'
-                      }}
-                    >
-                      <div>
-                        <strong>{isArabic ? 'الاسم:' : 'Name:'}</strong>{' '}
-                        {customerSub.name}
-                      </div>
-                      <div>
-                        <strong>{isArabic ? 'البريد:' : 'Email:'}</strong>{' '}
-                        {customerSub.email || '-'}
-                      </div>
-                      <div>
-                        <strong>{isArabic ? 'العنوان:' : 'Address:'}</strong>{' '}
-                        {customerSub.address || '-'}
-                      </div>
-                      <div>
-                        <strong>{isArabic ? 'الهاتف:' : 'Phone:'}</strong>{' '}
-                        {customerSub.phone || '-'}
-                      </div>
-                      <div>
-                        <strong>
-                          {isArabic
-                            ? 'آخر قسم تم دخوله:'
-                            : 'Last Visited Section:'}
-                        </strong>{' '}
-                        {customerSub.lastVisitedSection}
-                      </div>
-                      <div>
-                        <strong>
-                          {isArabic
-                            ? 'سلة الشراء الحالية:'
-                            : 'Current Cart Items:'}
-                        </strong>{' '}
-                        {cartCount} {isArabic ? 'عنصر' : 'items'}
-                      </div>
-                    </div>
-
-                    <input
-                      type="text"
-                      className="tavila-input"
-                      value={welcomeSearchQuery}
-                      onChange={(e) => setWelcomeSearchQuery(e.target.value)}
-                      placeholder={
-                        isArabic
-                          ? 'ابحث عن قسم أو منتج...'
-                          : 'Search category or product...'
-                      }
-                    />
-
-                    {welcomeSearchQuery.trim() && (
-                      <div
-                        style={{
-                          display: 'grid',
-                          gap: 5,
-                          textAlign: 'start',
-                          maxHeight: 170,
-                          overflowY: 'auto'
-                        }}
-                      >
-                        {products
-                          .filter((p) =>
-                            normalizeText(
-                              `${p.name} ${p.category} ${p.subcategory}`
-                            ).includes(normalizeText(welcomeSearchQuery))
-                          )
-                          .slice(0, 6)
-                          .map((p) => (
-                            <button
-                              type="button"
-                              key={p.id}
-                              className="tavila-role-chip"
-                              style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                width: '100%'
-                              }}
-                              onClick={() => {
-                                openProductDetails(p);
-                                setBottomPanel(null);
-                              }}
-                            >
-                              <span>{p.name}</span>
-                              <strong>
-                                {p.price !== null
-                                  ? formatMoney(language, p.price)
-                                  : ''}
-                              </strong>
-                            </button>
-                          ))}
-                      </div>
-                    )}
-
-                    <div className="tavila-role-row">
-                      <button
-                        type="button"
-                        className="tavila-primary"
-                        onClick={() => {
-                          setBottomPanel(null);
-                          goToProducts();
-                        }}
-                      >
-                        {isArabic ? 'تصفح المنتجات' : 'Browse Products'}
-                      </button>
-                      <button
-                        type="button"
-                        className="tavila-role-chip"
-                        onClick={() => setCustomerConfirmedWelcome(false)}
-                      >
-                        {isArabic ? 'تعديل البيانات' : 'Edit Profile'}
-                      </button>
-                      <button
-                        type="button"
-                        className="tavila-role-chip"
-                        onClick={() => {
-                          handleLogoutRole();
-                          setCustomerSub((prev) => ({
-                            ...prev,
-                            isVerified: false
-                          }));
-                        }}
-                      >
-                        {isArabic ? 'تسجيل خروج' : 'Logout'}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <form
-                    onSubmit={handleCustomerSubscribe}
-                    style={{ display: 'grid', gap: 6 }}
-                  >
-                    <input
-                      type="text"
-                      required
-                      className="tavila-input"
-                      value={customerSub.name}
-                      onChange={(e) =>
-                        setCustomerSub({ ...customerSub, name: e.target.value })
-                      }
-                      placeholder={
-                        isArabic ? 'الاسم بالكامل' : 'Full Name'
-                      }
-                    />
-                    <input
-                      type="email"
-                      className="tavila-input"
-                      value={customerSub.email}
-                      onChange={(e) =>
-                        setCustomerSub({ ...customerSub, email: e.target.value })
-                      }
-                      placeholder={
-                        isArabic ? 'البريد الإلكتروني' : 'Email Address'
-                      }
-                    />
-                    <input
-                      type="password"
-                      className="tavila-input"
-                      value={customerSub.password}
-                      onChange={(e) =>
-                        setCustomerSub({
-                          ...customerSub,
-                          password: e.target.value
-                        })
-                      }
-                      placeholder={
-                        isArabic ? 'كلمة المرور' : 'Password'
-                      }
-                    />
-                    <input
-                      type="text"
-                      required
-                      className="tavila-input"
-                      value={customerSub.address}
-                      onChange={(e) =>
-                        setCustomerSub({
-                          ...customerSub,
-                          address: e.target.value
-                        })
-                      }
-                      placeholder={
-                        isArabic ? 'العنوان بالتفصيل' : 'Detailed Address'
-                      }
-                    />
-                    <input
-                      type="tel"
-                      required
-                      className="tavila-input"
-                      value={customerSub.phone}
-                      onChange={(e) =>
-                        setCustomerSub({ ...customerSub, phone: e.target.value })
-                      }
-                      placeholder={
-                        isArabic ? 'رقم الهاتف' : 'Phone Number'
-                      }
-                    />
-
-                    <div className="tavila-code-banner">
-                      <span>
-                        {isArabic
-                          ? `كود التفعيل: ${customerSub.activationCode}`
-                          : `Activation Code: ${customerSub.activationCode}`}
-                      </span>
-                      <button
-                        type="button"
-                        className="tavila-role-chip"
-                        onClick={() => {
-                          const fresh = generateActivationCode();
-                          setCustomerSub((prev) => ({
-                            ...prev,
-                            activationCode: fresh
-                          }));
-                          setCustomerCodeInput(fresh);
-                        }}
-                      >
-                        {isArabic ? 'إرسال كود' : 'Send Code'}
-                      </button>
-                    </div>
-
-                    <input
-                      type="text"
-                      className="tavila-input"
-                      value={customerCodeInput}
-                      onChange={(e) => setCustomerCodeInput(e.target.value)}
-                      placeholder={
-                        isArabic
-                          ? 'أدخل كود التفعيل (اختياري)'
-                          : 'Enter activation code (optional)'
-                      }
-                    />
-
-                    <button type="submit" className="tavila-primary">
-                      {isArabic ? 'اشتراك ودخول' : 'Subscribe & Enter'}
-                    </button>
-                  </form>
-                )}
-
-                <div className="tavila-panel-row" style={{ marginTop: 8 }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBottomPanel(null);
-                      goToProducts();
-                    }}
-                  >
-                    {translate(language, 'browseProducts')}
-                  </button>
-                </div>
-                <div className="tavila-panel-row">
-                  <button type="button" onClick={openPartnerSubscription}>
-                    {isArabic
-                      ? 'انضم كشريك نجاح (تاجر • مندوب • شركة توصيل • كول سنتر)'
-                      : 'Join as Partner (Merchant • Courier • Delivery • Call Center)'}
-                  </button>
-                </div>
-              </>
-            )}
-
-            {bottomPanel === 'partner' && (
-              <form
-                onSubmit={handlePartnerSubmit}
-                style={{ display: 'grid', gap: 6 }}
-              >
-                <div className="tavila-role-row">
-                  <button
-                    type="button"
-                    className={`tavila-role-chip ${
-                      partnerRole === 'merchant' ? 'active' : ''
-                    }`}
-                    onClick={() => setPartnerRole('merchant')}
-                  >
-                    {isArabic ? 'تاجر' : 'Merchant'}
-                  </button>
-                  <button
-                    type="button"
-                    className={`tavila-role-chip ${
-                      partnerRole === 'courier' ? 'active' : ''
-                    }`}
-                    onClick={() => setPartnerRole('courier')}
-                  >
-                    {isArabic ? 'مندوب' : 'Courier'}
-                  </button>
-                  <button
-                    type="button"
-                    className={`tavila-role-chip ${
-                      partnerRole === 'delivery_company' ? 'active' : ''
-                    }`}
-                    onClick={() => setPartnerRole('delivery_company')}
-                  >
-                    {isArabic ? 'شركة توصيل' : 'Delivery Company'}
-                  </button>
-                  <button
-                    type="button"
-                    className={`tavila-role-chip ${
-                      partnerRole === 'call_center_partner' ? 'active' : ''
-                    }`}
-                    onClick={() => setPartnerRole('call_center_partner')}
-                  >
-                    {isArabic
-                      ? 'شريك خدمة عملاء / كول سنتر'
-                      : 'Call Center Partner'}
-                  </button>
-                </div>
-
-                <input
-                  type="text"
-                  required
-                  className="tavila-input"
-                  value={partnerName}
-                  onChange={(e) => setPartnerName(e.target.value)}
-                  placeholder={
-                    isArabic
-                      ? 'الاسم الكامل أو اسم المسؤول'
-                      : 'Full Name or Contact Person'
-                  }
-                />
-                <input
-                  type="email"
-                  className="tavila-input"
-                  value={partnerEmail}
-                  onChange={(e) => setPartnerEmail(e.target.value)}
-                  placeholder={
-                    isArabic ? 'البريد الإلكتروني' : 'Email Address'
-                  }
-                />
-                <input
-                  type="password"
-                  className="tavila-input"
-                  value={partnerPassword}
-                  onChange={(e) => setPartnerPassword(e.target.value)}
-                  placeholder={
-                    isArabic ? 'كلمة المرور' : 'Password'
-                  }
-                />
-                <input
-                  type="tel"
-                  required
-                  className="tavila-input"
-                  value={partnerPhone}
-                  onChange={(e) => setPartnerPhone(e.target.value)}
-                  placeholder={
-                    isArabic ? 'رقم الهاتف' : 'Phone Number'
-                  }
-                />
-                <input
-                  type="tel"
-                  className="tavila-input"
-                  value={partnerWhatsapp}
-                  onChange={(e) => setPartnerWhatsapp(e.target.value)}
-                  placeholder={
-                    isArabic ? 'رقم الواتساب' : 'WhatsApp Number'
-                  }
-                />
-
-                {partnerRole !== 'call_center_partner' && (
-                  <input
-                    type="text"
-                    className="tavila-input"
-                    value={partnerStoreName}
-                    onChange={(e) => setPartnerStoreName(e.target.value)}
-                    placeholder={
-                      partnerRole === 'merchant'
-                        ? isArabic
-                          ? 'اسم النشاط أو المتجر'
-                          : 'Store / Business Name'
-                        : isArabic
-                          ? 'اسم الشركة أو مكتب التوصيل'
-                          : 'Company / Delivery Office Name'
-                    }
-                  />
-                )}
-
-                <input
-                  type="text"
-                  required
-                  className="tavila-input"
-                  value={partnerAddress}
-                  onChange={(e) => setPartnerAddress(e.target.value)}
-                  placeholder={
-                    isArabic ? 'العنوان بالتفصيل' : 'Detailed Address'
-                  }
-                />
-
-                {partnerRole === 'call_center_partner' ? (
-                  <>
-                    <MobileCameraUploader
-                      language={language}
-                      label={
-                        isArabic
-                          ? 'تصوير أو رفع بطاقة الهوية (مطلوب)'
-                          : 'Capture or Upload ID Card (Required)'
-                      }
-                      folder="call-center-id"
-                      value={idCardImage}
-                      onChange={setIdCardImage}
-                    />
-                    <MobileCameraUploader
-                      language={language}
-                      label={
-                        isArabic
-                          ? 'مستندات إضافية (اختياري)'
-                          : 'Additional Documents (Optional)'
-                      }
-                      folder="call-center-docs"
-                      value={callCenterExtraDocImage}
-                      onChange={setCallCenterExtraDocImage}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <MobileCameraUploader
-                      language={language}
-                      label={
-                        isArabic
-                          ? 'تصوير أو رفع السجل التجاري'
-                          : 'Capture or Upload Commercial Register'
-                      }
-                      folder="commercial-register"
-                      value={commercialRegisterImage}
-                      onChange={setCommercialRegisterImage}
-                    />
-                    <MobileCameraUploader
-                      language={language}
-                      label={
-                        isArabic
-                          ? 'تصوير أو رفع بطاقة الهوية'
-                          : 'Capture or Upload ID Card'
-                      }
-                      folder="id-card"
-                      value={idCardImage}
-                      onChange={setIdCardImage}
-                    />
-                  </>
-                )}
-
-                {(partnerRole === 'courier' ||
-                  partnerRole === 'delivery_company') && (
-                  <>
-                    <input
-                      type="text"
-                      className="tavila-input"
-                      value={vehicleType}
-                      onChange={(e) => setVehicleType(e.target.value)}
-                      placeholder={
-                        isArabic
-                          ? 'نوع المركبة (موتوسيكل / سيارة / نقل)'
-                          : 'Vehicle Type (Motorcycle / Car / Van)'
-                      }
-                    />
-                    <MobileCameraUploader
-                      language={language}
-                      label={
-                        isArabic
-                          ? 'تصوير أو رفع رخصة القيادة'
-                          : 'Capture or Upload Driver License'
-                      }
-                      folder="driver-license"
-                      value={driverLicenseImage}
-                      onChange={setDriverLicenseImage}
-                    />
-                    <MobileCameraUploader
-                      language={language}
-                      label={
-                        isArabic
-                          ? 'تصوير أو رفع رخصة المركبة'
-                          : 'Capture or Upload Vehicle License'
-                      }
-                      folder="vehicle-license"
-                      value={vehicleLicenseImage}
-                      onChange={setVehicleLicenseImage}
-                    />
-                  </>
-                )}
-
-                <div className="tavila-code-banner">
-                  <span>
-                    {isArabic
-                      ? `كود التفعيل: ${partnerActivationCode}`
-                      : `Activation Code: ${partnerActivationCode}`}
-                  </span>
-                  <button
-                    type="button"
-                    className="tavila-role-chip"
-                    onClick={() => {
-                      const next = generateActivationCode();
-                      setPartnerActivationCode(next);
-                      setPartnerCodeInput(next);
-                    }}
-                  >
-                    {isArabic ? 'إرسال كود' : 'Send Code'}
-                  </button>
-                </div>
-
-                <input
-                  type="text"
-                  className="tavila-input"
-                  value={partnerCodeInput}
-                  onChange={(e) => setPartnerCodeInput(e.target.value)}
-                  placeholder={
-                    isArabic
-                      ? 'أدخل كود التفعيل (اختياري)'
-                      : 'Enter activation code (optional)'
-                  }
-                />
-
-                <button type="submit" className="tavila-primary">
-                  {partnerRole === 'call_center_partner'
+            <div style={{ marginTop: 8, textAlign: 'start', fontSize: 12 }}>
+              <div>
+                <strong>{isArabic ? 'السعر:' : 'Price:'}</strong>{' '}
+                <span style={{ color: '#ea580c', fontWeight: 900 }}>
+                  {selectedProduct.price === null
                     ? isArabic
-                      ? 'إرسال طلب الانضمام كموظف خدمة عملاء'
-                      : 'Submit Call Center Staff Application'
-                    : isArabic
-                      ? 'تأكيد اشتراك الشريك'
-                      : 'Confirm Partner Subscription'}
-                </button>
-              </form>
-            )}
-
-            {bottomPanel === 'payment' && (
-              <div style={{ display: 'grid', gap: 6 }}>
-                {paymentMethodChoices.map((choice) => (
-                  <button
-                    type="button"
-                    key={choice.id}
-                    className={`tavila-payment-choice ${
-                      selectedPaymentMethod === choice.id ? 'selected' : ''
-                    }`}
-                    onClick={() => setSelectedPaymentMethod(choice.id)}
-                  >
-                    <span>{isArabic ? choice.ar : choice.en}</span>
-                    <span>
-                      {selectedPaymentMethod === choice.id ? '✓' : ''}
-                    </span>
-                  </button>
-                ))}
-
-                {(selectedPaymentMethod === 'visa' ||
-                  selectedPaymentMethod === 'mastercard' ||
-                  selectedPaymentMethod === 'meeza') && (
-                  <>
-                    <input
-                      type="text"
-                      className="tavila-input"
-                      value={paymentCardNumber}
-                      onChange={(e) => setPaymentCardNumber(e.target.value)}
-                      placeholder={
-                        isArabic ? 'رقم البطاقة' : 'Card Number'
-                      }
-                    />
-                    <input
-                      type="text"
-                      className="tavila-input"
-                      value={paymentCardExpiry}
-                      onChange={(e) => setPaymentCardExpiry(e.target.value)}
-                      placeholder={
-                        isArabic
-                          ? 'تاريخ الانتهاء (MM/YY)'
-                          : 'Expiry Date (MM/YY)'
-                      }
-                    />
-                  </>
-                )}
-
-                {(selectedPaymentMethod === 'ewallet' ||
-                  selectedPaymentMethod === 'instapay') && (
-                  <input
-                    type="tel"
-                    className="tavila-input"
-                    value={walletOrInstapayPhone}
-                    onChange={(e) => setWalletOrInstapayPhone(e.target.value)}
-                    placeholder={
-                      isArabic
-                        ? 'رقم المحفظة أو إنستا باي'
-                        : 'Wallet or InstaPay Number'
-                    }
-                  />
-                )}
-
-                {selectedPaymentMethod === 'other' && (
-                  <input
-                    type="text"
-                    className="tavila-input"
-                    value={otherPaymentOptionText}
-                    onChange={(e) => setOtherPaymentOptionText(e.target.value)}
-                    placeholder={
-                      isArabic
-                        ? 'اكتب وسيلة الدفع الأخرى'
-                        : 'Enter other payment option'
-                    }
-                  />
-                )}
-
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
-                    fontSize: 11.5,
-                    marginTop: 4
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={cardEnabledForLater}
-                    onChange={(e) => setCardEnabledForLater(e.target.checked)}
-                  />
-                  <span>
-                    {isArabic
-                      ? 'حفظ وتفعيل البطاقة لعمليات الشراء اللاحقة'
-                      : 'Save and enable card for future purchases'}
-                  </span>
-                </label>
-
-                <button
-                  type="button"
-                  className="tavila-primary"
-                  style={{ marginTop: 6 }}
-                  onClick={() => {
-                    setPanelFeedback(
-                      isArabic
-                        ? 'تم حفظ وسيلة الدفع بنجاح.'
-                        : 'Payment method saved successfully.'
-                    );
-                    setBottomPanel(null);
-                  }}
-                >
-                  {isArabic ? 'حفظ وسيلة الدفع' : 'Save Payment Method'}
-                </button>
+                      ? 'السعر يحدد عند الطلب'
+                      : 'Price on request'
+                    : formatMoney(language, selectedProduct.price)}
+                </span>
               </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {showNotificationsDrawer && customerSub.isVerified && (
-        <div
-          className="tavila-panel-backdrop"
-          onClick={() => setShowNotificationsDrawer(false)}
-        >
-          <div
-            className="tavila-panel"
-            onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: 520, margin: '0 auto', borderRadius: 16 }}
-          >
-            <div className="tavila-section-head">
-              <h2>
-                {isArabic
-                  ? 'إشعاراتي وفواتير الطلبات ومتابعة التنفيذ'
-                  : 'My Notifications, Invoices & Order Tracking'}
-              </h2>
-              <button
-                type="button"
-                className="tavila-view-all"
-                onClick={() => setShowNotificationsDrawer(false)}
-              >
-                {translate(language, 'close')} <X size={15} />
-              </button>
+              <div style={{ marginTop: 4 }}>
+                <strong>{isArabic ? 'القسم:' : 'Category:'}</strong>{' '}
+                {getDisplayCategoryName(selectedProduct.category)} •{' '}
+                {selectedProduct.subcategory}
+              </div>
+              {selectedProduct.brand && (
+                <div style={{ marginTop: 4 }}>
+                  <strong>{isArabic ? 'العلامة:' : 'Brand:'}</strong>{' '}
+                  {selectedProduct.brand}
+                </div>
+              )}
+              {selectedProduct.packSize && (
+                <div style={{ marginTop: 4 }}>
+                  <strong>{isArabic ? 'العبوة / الوزن:' : 'Pack / Weight:'}</strong>{' '}
+                  {selectedProduct.packSize}
+                </div>
+              )}
+              {selectedProduct.description && (
+                <p style={{ marginTop: 6, color: '#4b5563' }}>
+                  {selectedProduct.description}
+                </p>
+              )}
             </div>
 
-            {cancelNoticeMsg && (
-              <div
-                style={{
-                  padding: '7px 10px',
-                  borderRadius: 9,
-                  background: '#fff7ed',
-                  border: '1px solid #fed7aa',
-                  color: '#9a3412',
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  marginBottom: 8
+            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+              <button
+                type="button"
+                className="tavila-primary"
+                style={{ flex: 1 }}
+                disabled={!canAddToCart(selectedProduct)}
+                onClick={() => {
+                  addToCart(selectedProduct.id);
+                  closeProductDetails();
                 }}
               >
-                {cancelNoticeMsg}
-              </div>
-            )}
-
-            {customerOrders.length === 0 ? (
-              <p style={{ fontSize: 12, color: '#666' }}>
-                {isArabic
-                  ? 'لا توجد طلبات مسجلة باسم حسابك حتى الآن.'
-                  : 'No orders recorded under your account yet.'}
-              </p>
-            ) : (
-              <div style={{ display: 'grid', gap: 8 }}>
-                {customerOrders.map((ord) => {
-                  const cancellable = canCancelOrderWithin5Mins(ord);
-                  const remSec = getRemainingCancelSeconds(ord);
-                  return (
-                    <div
-                      key={ord.orderId}
-                      style={{
-                        border: '1px solid #fed7aa',
-                        borderRadius: 11,
-                        padding: 10,
-                        background: '#fffaf5',
-                        textAlign: 'start',
-                        fontSize: 11.5
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: 6,
-                          flexWrap: 'wrap'
-                        }}
-                      >
-                        <strong>
-                          {isArabic ? 'طلب رقم:' : 'Order #'} {ord.orderId}
-                        </strong>
-                        <span
-                          style={{
-                            fontWeight: 800,
-                            color:
-                              ord.status === 'failed' || ord.status === 'cancelled'
-                                ? '#b91c1c'
-                                : '#14532d'
-                          }}
-                        >
-                          {ord.status === 'failed'
-                            ? isArabic
-                              ? 'عملية غير مكتملة / فاشلة'
-                              : 'Failed Order'
-                            : ord.status === 'cancelled'
-                              ? isArabic
-                                ? 'ملغي خلال أول 5 دقائق'
-                                : 'Cancelled (Within 5m)'
-                              : isArabic
-                                ? 'عملية ناجحة — قيد التنفيذ'
-                                : 'Successful — In Progress'}
-                        </span>
-                      </div>
-
-                      <div style={{ color: '#555', marginTop: 3 }}>
-                        {ord.createdAt} • {isArabic ? 'الإجمالي:' : 'Total:'}{' '}
-                        <strong>{formatMoney(language, ord.total)}</strong>
-                      </div>
-
-                      {ord.failureReason && (
-                        <div
-                          style={{
-                            color:
-                              ord.status === 'cancelled' ? '#9a3412' : '#b91c1c',
-                            fontWeight: 700,
-                            marginTop: 4
-                          }}
-                        >
-                          {ord.failureReason}
-                        </div>
-                      )}
-
-                      {cancellable && (
-                        <div
-                          style={{
-                            marginTop: 6,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 8,
-                            padding: '6px 8px',
-                            borderRadius: 8,
-                            background: '#fff1f2',
-                            border: '1px solid #fecdd3'
-                          }}
-                        >
-                          <span style={{ fontSize: 11, fontWeight: 700, color: '#9f1239' }}>
-                            {isArabic
-                              ? `إمكانية الإلغاء متاحة خلال: ${formatCountdownMMSS(remSec)}`
-                              : `Cancel window remaining: ${formatCountdownMMSS(remSec)}`}
-                          </span>
-                          <button
-                            type="button"
-                            className="tavila-role-chip"
-                            style={{
-                              background: '#dc2626',
-                              color: '#fff',
-                              borderColor: '#dc2626'
-                            }}
-                            onClick={() => handleCancelOrderWithinWindow(ord.orderId)}
-                          >
-                            {isArabic ? 'إلغاء الطلب' : 'Cancel Order'}
-                          </button>
-                        </div>
-                      )}
-
-                      <div
-                        style={{
-                          display: 'flex',
-                          gap: 6,
-                          marginTop: 7,
-                          flexWrap: 'wrap'
-                        }}
-                      >
-                        <button
-                          type="button"
-                          className="tavila-role-chip active"
-                          onClick={() => {
-                            setActiveOrderInvoice(ord);
-                            setShowNotificationsDrawer(false);
-                          }}
-                        >
-                          {isArabic
-                            ? 'عرض الفاتورة وتأكيد العنوان'
-                            : 'View Invoice & Confirm Address'}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                <Plus size={14} />{' '}
+                {isArabic ? 'أضف إلى السلة' : 'Add to Cart'}
+              </button>
+              <button
+                type="button"
+                className="tavila-role-chip"
+                onClick={closeProductDetails}
+              >
+                {isArabic ? 'رجوع' : 'Back'}
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {activeOrderInvoice && (
+      {showOrderSuccessModal && activeOrderInvoice && (
         <div
           className="tavila-panel-backdrop"
-          onClick={() => setActiveOrderInvoice(null)}
+          onClick={() => setShowOrderSuccessModal(false)}
+          role="dialog"
+          aria-modal="true"
         >
           <div
             className="tavila-panel"
-            onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: 520, margin: '0 auto', borderRadius: 16 }}
+            onClick={(event) => event.stopPropagation()}
           >
             <div className="tavila-section-head">
               <h2>
@@ -8794,424 +7912,128 @@ export default function App() {
               <button
                 type="button"
                 className="tavila-view-all"
-                onClick={() => setActiveOrderInvoice(null)}
+                onClick={() => setShowOrderSuccessModal(false)}
               >
-                {translate(language, 'close')} <X size={15} />
+                {translate(language, 'close')} <X size={14} />
               </button>
             </div>
 
-            {showOrderSuccessModal && (
-              <div
-                style={{
-                  background: '#dcfce7',
-                  border: '1px solid #86efac',
-                  color: '#14532d',
-                  padding: '8px 10px',
-                  borderRadius: 10,
-                  fontSize: 12,
-                  fontWeight: 800,
-                  marginBottom: 8
-                }}
-              >
-                {isArabic
-                  ? `تم إرسال الفاتورة وتأكيد الطلب بنجاح يا ${
-                      customerSub.name || activeOrderInvoice.customerName
-                    }!`
-                  : `Invoice sent and order confirmed for ${
-                      customerSub.name || activeOrderInvoice.customerName
-                    }!`}
-              </div>
-            )}
-
-            <div
-              style={{
-                border: '1px solid #fed7aa',
-                borderRadius: 10,
-                padding: 10,
-                background: '#fffaf5',
-                textAlign: 'start',
-                fontSize: 11.5,
-                display: 'grid',
-                gap: 4
-              }}
-            >
+            <div className="tavila-order-card">
               <div>
                 <strong>{isArabic ? 'العميل:' : 'Customer:'}</strong>{' '}
                 {activeOrderInvoice.customerName}
-              </div>
-              <div>
-                <strong>{isArabic ? 'الهاتف:' : 'Phone:'}</strong>{' '}
-                {activeOrderInvoice.customerPhone || '-'}
               </div>
               <div>
                 <strong>{isArabic ? 'التاريخ:' : 'Date:'}</strong>{' '}
                 {activeOrderInvoice.createdAt}
               </div>
               <div>
-                <strong>{isArabic ? 'الموقع الجغرافي:' : 'Geo Location:'}</strong>{' '}
-                {activeOrderInvoice.geoLocationText}
+                <strong>{isArabic ? 'الإجمالي:' : 'Total:'}</strong>{' '}
+                {formatMoney(language, activeOrderInvoice.total)}
               </div>
-              <div>
-                <strong>{isArabic ? 'العنوان:' : 'Address:'}</strong>{' '}
-                {activeOrderInvoice.deliveryAddress}
-              </div>
-              <div>
-                <strong>{isArabic ? 'وسيلة الدفع:' : 'Payment:'}</strong>{' '}
-                {activeOrderInvoice.paymentMethod}
-              </div>
-              {activeOrderInvoice.notes && (
-                <div>
-                  <strong>{isArabic ? 'ملاحظات:' : 'Notes:'}</strong>{' '}
-                  {activeOrderInvoice.notes}
-                </div>
-              )}
-
-              <div
-                style={{
-                  borderTop: '1px dashed #fed7aa',
-                  paddingTop: 6,
-                  marginTop: 4,
-                  display: 'grid',
-                  gap: 3
-                }}
-              >
+              <div style={{ marginTop: 6 }}>
+                <strong>{isArabic ? 'الأصناف:' : 'Items:'}</strong>
                 {activeOrderInvoice.items.map((it) => (
-                  <div
-                    key={it.id}
-                    style={{ display: 'flex', justifyContent: 'space-between' }}
-                  >
-                    <span>
-                      {it.name} × {it.quantity}
-                    </span>
-                    <strong>
-                      {it.price !== null
-                        ? formatMoney(language, it.price * it.quantity)
-                        : isArabic
-                          ? 'حسب الطلب'
-                          : 'On request'}
-                    </strong>
+                  <div key={`${it.id}-${it.name}`}>
+                    • {it.name} × {it.quantity}
                   </div>
                 ))}
               </div>
 
-              <div
-                style={{
-                  borderTop: '1px solid #fed7aa',
-                  paddingTop: 6,
-                  marginTop: 4,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  fontSize: 12.5,
-                  fontWeight: 900,
-                  color: '#14532d'
-                }}
-              >
-                <span>{isArabic ? 'الإجمالي النهائي:' : 'Grand Total:'}</span>
-                <span>{formatMoney(language, activeOrderInvoice.total)}</span>
-              </div>
-            </div>
-
-            {canCancelOrderWithin5Mins(activeOrderInvoice) && (
-              <div
-                style={{
-                  marginTop: 8,
-                  padding: '8px 10px',
-                  borderRadius: 10,
-                  background: '#fff1f2',
-                  border: '1px solid #fecdd3',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                  flexWrap: 'wrap'
-                }}
-              >
-                <span style={{ fontSize: 11.5, fontWeight: 700, color: '#9f1239' }}>
-                  {isArabic
-                    ? `مهلة إلغاء الطلب المتبقية: ${formatCountdownMMSS(
-                        getRemainingCancelSeconds(activeOrderInvoice)
-                      )}`
-                    : `Cancellation time left: ${formatCountdownMMSS(
-                        getRemainingCancelSeconds(activeOrderInvoice)
-                      )}`}
-                </span>
-                <button
-                  type="button"
-                  className="tavila-role-chip"
-                  style={{
-                    background: '#dc2626',
-                    color: '#fff',
-                    borderColor: '#dc2626'
-                  }}
-                  onClick={() =>
-                    handleCancelOrderWithinWindow(activeOrderInvoice.orderId)
+              <div style={{ marginTop: 8, display: 'grid', gap: 5 }}>
+                <input
+                  type="text"
+                  className="tavila-input"
+                  value={confirmForm.governorate}
+                  onChange={(e) =>
+                    setConfirmForm((f) => ({ ...f, governorate: e.target.value }))
                   }
-                >
-                  {isArabic ? 'إلغاء الطلب' : 'Cancel Order'}
-                </button>
-              </div>
-            )}
-
-            <div
-              style={{
-                border: '1px solid #fed7aa',
-                borderRadius: 10,
-                padding: 10,
-                background: '#ffffff',
-                textAlign: 'start',
-                fontSize: 11.5,
-                marginTop: 8,
-                display: 'grid',
-                gap: 6
-              }}
-            >
-              <strong style={{ color: '#14532d', fontSize: 12 }}>
-                {isArabic
-                  ? 'تأكيد بيانات التوصيل (المحافظة • المدينة • الحي • الشارع • العنوان • الهاتف • الملاحظات)'
-                  : 'Confirm Delivery Details (Governorate • City • District • Street • Address • Phone • Notes)'}
-              </strong>
-
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: 6
-                }}
-              >
-                <div>
-                  <label style={{ fontWeight: 700 }}>
-                    {isArabic ? 'المحافظة' : 'Governorate'}
-                  </label>
-                  <input
-                    type="text"
-                    className="tavila-input"
-                    value={confirmForm.governorate}
-                    onChange={(e) =>
-                      setConfirmForm((p) => ({ ...p, governorate: e.target.value }))
-                    }
-                    placeholder={isArabic ? 'مثال: بورسعيد' : 'e.g. Port Said'}
-                  />
-                </div>
-                <div>
-                  <label style={{ fontWeight: 700 }}>
-                    {isArabic ? 'المدينة' : 'City'}
-                  </label>
-                  <input
-                    type="text"
-                    className="tavila-input"
-                    value={confirmForm.city}
-                    onChange={(e) =>
-                      setConfirmForm((p) => ({ ...p, city: e.target.value }))
-                    }
-                    placeholder={isArabic ? 'المدينة' : 'City'}
-                  />
-                </div>
-              </div>
-
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: 6
-                }}
-              >
-                <div>
-                  <label style={{ fontWeight: 700 }}>
-                    {isArabic ? 'الحي / المنطقة' : 'District / Area'}
-                  </label>
-                  <input
-                    type="text"
-                    className="tavila-input"
-                    value={confirmForm.district}
-                    onChange={(e) =>
-                      setConfirmForm((p) => ({ ...p, district: e.target.value }))
-                    }
-                    placeholder={isArabic ? 'الحي أو المنطقة' : 'District / Area'}
-                  />
-                </div>
-                <div>
-                  <label style={{ fontWeight: 700 }}>
-                    {isArabic ? 'الشارع' : 'Street'}
-                  </label>
-                  <input
-                    type="text"
-                    className="tavila-input"
-                    value={confirmForm.streetOrArea}
-                    onChange={(e) =>
-                      setConfirmForm((p) => ({
-                        ...p,
-                        streetOrArea: e.target.value
-                      }))
-                    }
-                    placeholder={isArabic ? 'اسم الشارع' : 'Street name'}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label style={{ fontWeight: 700 }}>
-                  {isArabic ? 'العنوان التفصيلي' : 'Detailed Address'}
-                </label>
+                  placeholder={isArabic ? 'المحافظة' : 'Governorate'}
+                />
+                <input
+                  type="text"
+                  className="tavila-input"
+                  value={confirmForm.city}
+                  onChange={(e) =>
+                    setConfirmForm((f) => ({ ...f, city: e.target.value }))
+                  }
+                  placeholder={isArabic ? 'المدينة' : 'City'}
+                />
+                <input
+                  type="text"
+                  className="tavila-input"
+                  value={confirmForm.district}
+                  onChange={(e) =>
+                    setConfirmForm((f) => ({ ...f, district: e.target.value }))
+                  }
+                  placeholder={isArabic ? 'الحي' : 'District'}
+                />
+                <input
+                  type="text"
+                  className="tavila-input"
+                  value={confirmForm.streetOrArea}
+                  onChange={(e) =>
+                    setConfirmForm((f) => ({
+                      ...f,
+                      streetOrArea: e.target.value
+                    }))
+                  }
+                  placeholder={isArabic ? 'الشارع أو المنطقة' : 'Street / Area'}
+                />
                 <input
                   type="text"
                   className="tavila-input"
                   value={confirmForm.detailedAddress}
                   onChange={(e) =>
-                    setConfirmForm((p) => ({
-                      ...p,
+                    setConfirmForm((f) => ({
+                      ...f,
                       detailedAddress: e.target.value
                     }))
                   }
                   placeholder={
                     isArabic
-                      ? 'رقم العقار / الدور / الشقة / علامة مميزة'
-                      : 'Building / floor / apartment / landmark'
+                      ? 'العنوان التفصيلي (عقار / شقة)'
+                      : 'Detailed address'
                   }
                 />
-              </div>
-
-              <div>
-                <label style={{ fontWeight: 700 }}>
-                  {isArabic ? 'رقم الهاتف للتواصل' : 'Contact Phone'}
-                </label>
                 <input
                   type="tel"
                   className="tavila-input"
                   value={confirmForm.phone}
                   onChange={(e) =>
-                    setConfirmForm((p) => ({ ...p, phone: e.target.value }))
+                    setConfirmForm((f) => ({ ...f, phone: e.target.value }))
                   }
                   placeholder={isArabic ? 'رقم الهاتف' : 'Phone number'}
                 />
-              </div>
-
-              <div>
-                <label style={{ fontWeight: 700 }}>
-                  {isArabic ? 'ملاحظات إضافية' : 'Additional Notes'}
-                </label>
-                <textarea
-                  rows={2}
+                <input
+                  type="text"
                   className="tavila-input"
                   value={confirmForm.notes}
                   onChange={(e) =>
-                    setConfirmForm((p) => ({ ...p, notes: e.target.value }))
+                    setConfirmForm((f) => ({ ...f, notes: e.target.value }))
                   }
-                  placeholder={
-                    isArabic
-                      ? 'أي تعليمات خاصة بالتوصيل أو المندوب...'
-                      : 'Any special delivery notes...'
-                  }
+                  placeholder={isArabic ? 'ملاحظات التوصيل' : 'Delivery notes'}
                 />
-              </div>
-
-              {confirmSavedNotice && (
-                <div
-                  style={{
-                    color: '#14532d',
-                    fontWeight: 700,
-                    background: '#dcfce7',
-                    padding: '6px 8px',
-                    borderRadius: 8
-                  }}
+                <button
+                  type="button"
+                  className="tavila-primary"
+                  onClick={handleSaveOrderDeliveryDetails}
                 >
-                  {confirmSavedNotice}
-                </div>
-              )}
-
-              <button
-                type="button"
-                className="tavila-primary"
-                onClick={handleSaveOrderDeliveryDetails}
-              >
-                {isArabic
-                  ? 'حفظ وتأكيد العنوان والهاتف والملاحظات'
-                  : 'Save & Confirm Address, Phone & Notes'}
-              </button>
-            </div>
-
-            <div
-              style={{
-                border: '1px solid #fed7aa',
-                borderRadius: 10,
-                padding: 10,
-                background: '#ffffff',
-                textAlign: 'start',
-                fontSize: 11.5,
-                marginTop: 8
-              }}
-            >
-              <strong style={{ color: '#14532d', fontSize: 12 }}>
-                {isArabic
-                  ? 'متابعة حالة الطلب ومراحل التنفيذ:'
-                  : 'Order Execution Timeline:'}
-              </strong>
-              <div style={{ display: 'grid', gap: 6, marginTop: 6 }}>
-                {activeOrderInvoice.steps.map((st, idx) => (
-                  <div
-                    key={st.key}
+                  {isArabic ? 'حفظ بيانات التوصيل' : 'Save Delivery Details'}
+                </button>
+                {confirmSavedNotice && (
+                  <p
                     style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '5px 8px',
-                      borderRadius: 8,
-                      background: st.completed ? '#f0fdf4' : '#f9fafb',
-                      border: st.completed
-                        ? '1px solid #86efac'
-                        : '1px solid #e5e7eb'
+                      color: '#14532d',
+                      fontWeight: 800,
+                      margin: 0,
+                      fontSize: 11
                     }}
                   >
-                    <span>
-                      {st.completed ? '✓' : `${idx + 1}.`}{' '}
-                      <strong>{isArabic ? st.labelAr : st.labelEn}</strong>
-                    </span>
-                    <span style={{ fontSize: 10.5, color: '#555' }}>
-                      {st.timestamp ||
-                        (isArabic ? 'قيد الانتظار' : 'Pending')}
-                    </span>
-                  </div>
-                ))}
+                    {confirmSavedNotice}
+                  </p>
+                )}
               </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-              <button
-                type="button"
-                className="tavila-role-chip"
-                style={{ flex: 1 }}
-                onClick={() => {
-                  const targetSection = activeOrderInvoice.lastSectionBeforeOrder;
-                  setActiveOrderInvoice(null);
-                  setShowOrderSuccessModal(false);
-                  if (
-                    targetSection &&
-                    targetSection !== 'الرئيسية' &&
-                    targetSection !== 'Home'
-                  ) {
-                    openCategory(targetSection);
-                  } else {
-                    goToHome();
-                  }
-                }}
-              >
-                {isArabic
-                  ? 'العودة إلى القسم السابق'
-                  : 'Back to Previous Section'}
-              </button>
-              <button
-                type="button"
-                className="tavila-primary"
-                style={{ flex: 1 }}
-                onClick={() => {
-                  setActiveOrderInvoice(null);
-                  setShowOrderSuccessModal(false);
-                  goToHome();
-                }}
-              >
-                {isArabic
-                  ? 'العودة إلى الصفحة الرئيسية'
-                  : 'Back to Home Page'}
-              </button>
             </div>
           </div>
         </div>
@@ -9227,124 +8049,154 @@ export default function App() {
           <Search size={17} />
         </button>
       )}
+
       {showSearch && (
         <div className="tavila-floating-search-panel">
           <GlobalProductSearch
-            language={language}
-            products={products}
+            products={products.map((item) => ({
+              id: item.id,
+              name: item.name,
+              description: item.description,
+              price: item.price ?? 0,
+              category: item.category,
+              image: item.image || LOGO_IMAGE
+            }))}
             onSelectProduct={selectProductFromSearch}
           />
         </div>
       )}
 
-      <section className="tavila-benefits">
-        <div>
-          <Truck size={18} color="#ea580c" />
-          <strong>{translate(language, 'fastDelivery')}</strong>
-          <p>{translate(language, 'fastDeliveryDesc')}</p>
-        </div>
-        <div>
-          <ShieldCheck size={18} color="#ea580c" />
-          <strong>{translate(language, 'securePayment')}</strong>
-          <p>{translate(language, 'securePaymentDesc')}</p>
-        </div>
-        <div>
-          <Headset
-            size={18}
-            color="#ea580c"
-            onClick={openCallCenterStaffEntryMenu}
-            style={{ cursor: 'pointer' }}
-          />
-          <strong>{translate(language, 'customerService')}</strong>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              marginTop: 4
-            }}
-          >
-            <button
-              type="button"
-              onClick={handleCustomerCallButtonClick}
-              aria-label={
-                isArabic
-                  ? 'اتصال مباشر بالسماعة مع خدمة العملاء'
-                  : 'Call Customer Support'
-              }
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                padding: '4px 9px',
-                borderRadius: 999,
-                border: '1px solid #86efac',
-                background: '#dcfce7',
-                color: '#14532d',
-                fontWeight: 800,
-                fontSize: 10.5,
-                cursor: 'pointer'
-              }}
-            >
-              <PhoneCall size={12} />
-              <span>{isArabic ? 'اتصال مباشر' : 'Call Support'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={openCallCenterStaffEntryMenu}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#15803d',
-                textDecoration: 'underline',
-                fontSize: 10,
-                fontWeight: 700,
-                cursor: 'pointer',
-                padding: 0
-              }}
-            >
-              {isArabic ? 'دخول الكول سنتر' : 'Call Center Login'}
-            </button>
-          </div>
-          {customerServicePhone && (
-            <p style={{ marginTop: 2 }}>{customerServicePhone}</p>
-          )}
-        </div>
-        {parsedWhatsappSupport.isValid && (
-          <a
-            href={parsedWhatsappSupport.buildWhatsappHref(
-              whatsappWelcomeMessage
-            )}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="tavila-whatsapp-tile"
-            aria-label={translate(language, 'whatsappSupport')}
-          >
-            <MessageCircle size={18} color="#16a34a" />
-            <strong>{translate(language, 'whatsappSupport')}</strong>
-            <p>{whatsappSupportNumber}</p>
-          </a>
-        )}
-      </section>
-
       <button
         type="button"
         className="tavila-top-btn"
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        aria-label={translate(language, 'backToTop')}
+        aria-label={translate(language, 'top')}
       >
-        <ChevronUp size={18} />
+        <ChevronUp size={17} />
       </button>
 
+      <section className="tavila-benefits">
+        <div>
+          <Truck size={18} />
+          <strong>{translate(language, 'fastDelivery')}</strong>
+          <p>{isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}</p>
+        </div>
+
+        <div>
+          <ShieldCheck size={18} />
+          <strong>{translate(language, 'trustedQuality')}</strong>
+          <p>{translate(language, 'trustedQualityDesc')}</p>
+        </div>
+
+        <div>
+          <button
+            type="button"
+            onClick={handleCustomerCallButtonClick}
+            style={{
+              background: 'transparent',
+              border: 0,
+              padding: 0,
+              color: 'inherit',
+              cursor: 'pointer',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 2
+            }}
+          >
+            <PhoneCall size={18} style={{ color: '#ea580c' }} />
+            <strong>
+              {isArabic ? 'اتصال بخدمة العملاء' : 'Call Support'}
+            </strong>
+            <p>
+              {parsedCustomerServicePhone.isValid
+                ? customerServicePhone
+                : DEFAULT_SUPPORT_HOTLINE}
+            </p>
+          </button>
+        </div>
+
+        {parsedWhatsappSupport.isValid ? (
+          <a
+            href={parsedWhatsappSupport.whatsappHref(whatsappWelcomeMessage)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="tavila-whatsapp-tile"
+          >
+            <MessageCircle size={18} style={{ color: '#16a34a' }} />
+            <strong>{translate(language, 'whatsappSupport')}</strong>
+            <p>{whatsappSupportNumber}</p>
+          </a>
+        ) : (
+          <button
+            type="button"
+            className="tavila-whatsapp-tile"
+            style={{
+              border: '1px solid #86efac',
+              borderRadius: 11,
+              cursor: 'pointer',
+              padding: '7px 5px'
+            }}
+            onClick={() => {
+              if (isAuthorizedOwner) {
+                setActiveRoleWorkspace('super_admin');
+                setSuperAdminUnlocked(true);
+                setSuperAdminTab('storefront_studio');
+              } else {
+                openCallCenterStaffEntryMenu();
+              }
+            }}
+          >
+            <MessageCircle size={18} style={{ color: '#16a34a' }} />
+            <strong>{translate(language, 'whatsappSupport')}</strong>
+            <p>{translate(language, 'setWhatsappNumber')}</p>
+          </button>
+        )}
+      </section>
+
+      <footer className="tavila-footer">
+        <div>
+          <strong>TAVILA</strong> •{' '}
+          {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
+        </div>
+        <div style={{ marginTop: 3 }}>
+          {isArabic
+            ? 'جميع الحقوق محفوظة © TAVILA'
+            : 'All rights reserved © TAVILA'}
+        </div>
+      </footer>
+
       <nav className="tavila-bottom-nav" aria-label="Bottom Navigation">
+        <button
+          type="button"
+          className={`tavila-nav-item ${currentPath === '/' ? 'active' : ''}`}
+          onClick={goToHome}
+        >
+          <Home size={18} />
+          <span>{translate(language, 'home')}</span>
+        </button>
+
         <button
           type="button"
           className={`tavila-nav-item ${
             bottomPanel === 'account' ? 'active' : ''
           }`}
-          onClick={() => setBottomPanel('account')}
+          onClick={() => {
+            if (isAuthorizedOwner && customerSub.isVerified) {
+              setPendingOwnerRoleChoice('super_admin');
+              setShowOwnerRoleConfirmation(true);
+              return;
+            }
+            if (
+              authenticatedMemberRole &&
+              authenticatedMemberRole !== 'customer'
+            ) {
+              setActiveRoleWorkspace(authenticatedMemberRole);
+              return;
+            }
+            setPanelFeedback('');
+            setBottomPanel('account');
+          }}
         >
           <User size={18} />
           <span>{translate(language, 'myAccount')}</span>
@@ -9355,75 +8207,619 @@ export default function App() {
           className={`tavila-nav-item ${
             bottomPanel === 'payment' ? 'active' : ''
           }`}
-          onClick={() => setBottomPanel('payment')}
+          onClick={() => {
+            setPanelFeedback('');
+            setBottomPanel('payment');
+          }}
         >
           <CreditCard size={18} />
-          <span>{translate(language, 'paymentMethods')}</span>
+          <span>{translate(language, 'payment')}</span>
         </button>
 
         <button
           type="button"
-          className={`tavila-nav-item cart-nav ${showCart ? 'active' : ''}`}
+          className="tavila-nav-item cart-nav"
           onClick={() => setShowCart((open) => !open)}
         >
           <ShoppingCart size={18} />
-          <span>{translate(language, 'shoppingCart')}</span>
-          {cartCount > 0 && (
-            <span
-              style={{
-                position: 'absolute',
-                top: 2,
-                right: '24%',
-                minWidth: 15,
-                height: 15,
-                padding: '0 3px',
-                borderRadius: 99,
-                background: '#f97316',
-                color: '#fff',
-                fontSize: 9,
-                fontWeight: 700,
-                display: 'grid',
-                placeItems: 'center'
-              }}
-            >
-              {cartCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          className="tavila-nav-item"
-          onClick={() => {
-            if (selectedCategory) {
-              closeCategory();
-            } else if (currentPath === '/products') {
-              goToHome();
-            } else {
-              goToProducts();
-            }
-          }}
-        >
-          {selectedCategory || currentPath === '/products' ? (
-            <>
-              <ArrowLeft size={18} />
-              <span>{translate(language, 'back')}</span>
-            </>
-          ) : (
-            <>
-              <Home size={18} />
-              <span>{translate(language, 'home')}</span>
-            </>
-          )}
+          <span>
+            {translate(language, 'cart')} ({cartCount})
+          </span>
         </button>
       </nav>
 
-      <footer className="tavila-footer">
-        <div>
-          {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN} •{' '}
-          {translate(language, 'allRightsReserved')}
+      {bottomPanel && (
+        <div
+          className="tavila-panel-backdrop"
+          onClick={() => setBottomPanel(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="tavila-panel"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="tavila-section-head">
+              <h2>
+                {bottomPanel === 'account' && translate(language, 'myAccount')}
+                {bottomPanel === 'payment' &&
+                  translate(language, 'paymentOptions')}
+                {bottomPanel === 'partner' &&
+                  (isArabic ? 'اشتراك الشركاء' : 'Partner Subscription')}
+                {bottomPanel === 'call_center_login' &&
+                  (isArabic
+                    ? 'دخول / انضمام فريق خدمة العملاء'
+                    : 'Call Center Staff Portal')}
+              </h2>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={() => setBottomPanel(null)}
+              >
+                {translate(language, 'close')} <X size={14} />
+              </button>
+            </div>
+
+            {panelFeedback && (
+              <p
+                style={{
+                  color: '#ea580c',
+                  fontSize: 11.5,
+                  fontWeight: 800,
+                  margin: '0 0 8px'
+                }}
+              >
+                {panelFeedback}
+              </p>
+            )}
+
+            {bottomPanel === 'account' && (
+              <>
+                {customerConfirmedWelcome && customerSub.isVerified ? (
+                  <div className="tavila-welcome-card">
+                    <strong style={{ color: '#14532d', fontSize: 14 }}>
+                      {isArabic
+                        ? `أهلاً بك يا ${customerSub.name}`
+                        : `Welcome ${customerSub.name}`}
+                    </strong>
+                    <p style={{ margin: 0, fontSize: 11.5, color: '#4b5563' }}>
+                      {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
+                    </p>
+                    <input
+                      type="search"
+                      className="tavila-input"
+                      value={welcomeSearchQuery}
+                      onChange={(e) => setWelcomeSearchQuery(e.target.value)}
+                      placeholder={
+                        isArabic
+                          ? 'ابحث عن منتج أو قسم...'
+                          : 'Search products or categories...'
+                      }
+                    />
+                    {welcomeSearchQuery.trim() && (
+                      <div style={{ display: 'grid', gap: 4 }}>
+                        {products
+                          .filter((p) =>
+                            normalizeText(p.name).includes(
+                              normalizeText(welcomeSearchQuery)
+                            )
+                          )
+                          .slice(0, 6)
+                          .map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              className="tavila-role-chip"
+                              onClick={() => {
+                                openProductDetails(p);
+                                setBottomPanel(null);
+                              }}
+                            >
+                              {p.name} —{' '}
+                              {p.price === null
+                                ? isArabic
+                                  ? 'السعر يحدد عند الطلب'
+                                  : 'Price on request'
+                                : formatMoney(language, p.price)}
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className="tavila-primary"
+                      onClick={() => {
+                        setBottomPanel(null);
+                        setShowNotificationsDrawer(true);
+                      }}
+                    >
+                      {isArabic
+                        ? `إشعاراتي وفواتيري (${customerOrders.length})`
+                        : `My Notifications & Orders (${customerOrders.length})`}
+                    </button>
+                  </div>
+                ) : (
+                  <form
+                    onSubmit={handleCustomerSubscribe}
+                    style={{ display: 'grid', gap: 6 }}
+                  >
+                    <input
+                      type="text"
+                      required
+                      className="tavila-input"
+                      value={customerSub.name}
+                      onChange={(e) =>
+                        setCustomerSub((p) => ({ ...p, name: e.target.value }))
+                      }
+                      placeholder={isArabic ? 'الاسم الكامل' : 'Full Name'}
+                    />
+                    <input
+                      type="email"
+                      required
+                      className="tavila-input"
+                      value={customerSub.email}
+                      onChange={(e) =>
+                        setCustomerSub((p) => ({ ...p, email: e.target.value }))
+                      }
+                      placeholder={
+                        isArabic ? 'البريد الإلكتروني' : 'Email Address'
+                      }
+                    />
+                    <input
+                      type="password"
+                      required
+                      className="tavila-input"
+                      value={customerSub.password}
+                      onChange={(e) =>
+                        setCustomerSub((p) => ({
+                          ...p,
+                          password: e.target.value
+                        }))
+                      }
+                      placeholder={isArabic ? 'كلمة المرور' : 'Password'}
+                    />
+                    <input
+                      type="tel"
+                      required
+                      className="tavila-input"
+                      value={customerSub.phone}
+                      onChange={(e) =>
+                        setCustomerSub((p) => ({ ...p, phone: e.target.value }))
+                      }
+                      placeholder={isArabic ? 'رقم الموبايل' : 'Phone Number'}
+                    />
+                    <input
+                      type="text"
+                      className="tavila-input"
+                      value={customerSub.address}
+                      onChange={(e) =>
+                        setCustomerSub((p) => ({
+                          ...p,
+                          address: e.target.value
+                        }))
+                      }
+                      placeholder={
+                        isArabic ? 'العنوان بالتفصيل' : 'Detailed Address'
+                      }
+                    />
+
+                    <div className="tavila-code-banner">
+                      <span>
+                        {isArabic
+                          ? `كود التفعيل: ${customerSub.activationCode}`
+                          : `Activation Code: ${customerSub.activationCode}`}
+                      </span>
+                      <button
+                        type="button"
+                        className="tavila-role-chip"
+                        onClick={() => {
+                          const fresh = generateActivationCode();
+                          setCustomerSub((p) => ({
+                            ...p,
+                            activationCode: fresh
+                          }));
+                          setCustomerCodeInput(fresh);
+                        }}
+                      >
+                        {isArabic ? 'كود جديد' : 'New Code'}
+                      </button>
+                    </div>
+
+                    <input
+                      type="text"
+                      className="tavila-input"
+                      value={customerCodeInput}
+                      onChange={(e) => setCustomerCodeInput(e.target.value)}
+                      placeholder={
+                        isArabic
+                          ? 'أدخل كود التفعيل (اختياري أو تلقائي)'
+                          : 'Enter activation code'
+                      }
+                    />
+
+                    <button type="submit" className="tavila-primary">
+                      {isArabic
+                        ? 'تأكيد الاشتراك والدخول'
+                        : 'Confirm & Sign In'}
+                    </button>
+                  </form>
+                )}
+
+                <div className="tavila-panel-row" style={{ marginTop: 8 }}>
+                  <button type="button" onClick={openPartnerSubscription}>
+                    {isArabic
+                      ? 'اشتراك الشركاء (تاجر • مندوب • شركة توصيل • كول سنتر)'
+                      : 'Partner Subscription (Merchant • Courier • Delivery • Call Center)'}
+                  </button>
+                </div>
+
+                <div className="tavila-panel-row">
+                  <button type="button" onClick={openCallCenterStaffEntryMenu}>
+                    {isArabic
+                      ? 'دخول موظفي خدمة العملاء / الكول سنتر'
+                      : 'Call Center Staff Sign In'}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {bottomPanel === 'payment' && (
+              <div style={{ display: 'grid', gap: 6 }}>
+                {paymentMethodChoices.map((choice) => (
+                  <button
+                    key={choice.id}
+                    type="button"
+                    className={`tavila-payment-choice ${
+                      selectedPaymentMethod === choice.id ? 'selected' : ''
+                    }`}
+                    onClick={() => setSelectedPaymentMethod(choice.id)}
+                  >
+                    <span>{isArabic ? choice.ar : choice.en}</span>
+                    <span>{selectedPaymentMethod === choice.id ? '✓' : ''}</span>
+                  </button>
+                ))}
+
+                {(selectedPaymentMethod === 'visa' ||
+                  selectedPaymentMethod === 'mastercard' ||
+                  selectedPaymentMethod === 'meeza') && (
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '2fr 1fr',
+                      gap: 6
+                    }}
+                  >
+                    <input
+                      type="text"
+                      className="tavila-input"
+                      value={paymentCardNumber}
+                      onChange={(e) => setPaymentCardNumber(e.target.value)}
+                      placeholder={isArabic ? 'رقم البطاقة' : 'Card Number'}
+                    />
+                    <input
+                      type="text"
+                      className="tavila-input"
+                      value={paymentCardExpiry}
+                      onChange={(e) => setPaymentCardExpiry(e.target.value)}
+                      placeholder="MM/YY"
+                    />
+                  </div>
+                )}
+
+                {(selectedPaymentMethod === 'ewallet' ||
+                  selectedPaymentMethod === 'instapay') && (
+                  <input
+                    type="tel"
+                    className="tavila-input"
+                    value={walletOrInstapayPhone}
+                    onChange={(e) => setWalletOrInstapayPhone(e.target.value)}
+                    placeholder={
+                      isArabic
+                        ? 'رقم المحفظة أو إنستا باي'
+                        : 'Wallet or InstaPay Phone'
+                    }
+                  />
+                )}
+
+                {selectedPaymentMethod === 'other' && (
+                  <input
+                    type="text"
+                    className="tavila-input"
+                    value={otherPaymentOptionText}
+                    onChange={(e) => setOtherPaymentOptionText(e.target.value)}
+                    placeholder={
+                      isArabic
+                        ? 'اكتب وسيلة الدفع المفضلة'
+                        : 'Enter preferred payment option'
+                    }
+                  />
+                )}
+
+                <label
+                  style={{
+                    fontSize: 11,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    marginTop: 4
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={cardEnabledForLater}
+                    onChange={(e) => setCardEnabledForLater(e.target.checked)}
+                  />
+                  {isArabic
+                    ? 'حفظ وسيلة الدفع للاستخدام اللاحق'
+                    : 'Save payment method for later'}
+                </label>
+
+                <button
+                  type="button"
+                  className="tavila-primary"
+                  onClick={() => {
+                    setPanelFeedback(
+                      isArabic
+                        ? 'تم حفظ تفضيلات الدفع بنجاح.'
+                        : 'Payment preferences saved.'
+                    );
+                    setBottomPanel(null);
+                  }}
+                >
+                  {isArabic ? 'حفظ وسيلة الدفع' : 'Save Payment Method'}
+                </button>
+              </div>
+            )}
+
+            {bottomPanel === 'partner' && (
+              <form
+                onSubmit={handlePartnerSubmit}
+                style={{ display: 'grid', gap: 6 }}
+              >
+                <div className="tavila-role-row">
+                  {(
+                    [
+                      ['merchant', isArabic ? 'تاجر' : 'Merchant'],
+                      ['courier', isArabic ? 'مندوب' : 'Courier'],
+                      [
+                        'delivery_company',
+                        isArabic ? 'شركة توصيل' : 'Delivery Co.'
+                      ],
+                      [
+                        'call_center_partner',
+                        isArabic ? 'كول سنتر' : 'Call Center'
+                      ]
+                    ] as Array<[PartnerRole, string]>
+                  ).map(([rKey, rLabel]) => (
+                    <button
+                      key={rKey}
+                      type="button"
+                      className={`tavila-role-chip ${
+                        partnerRole === rKey ? 'active' : ''
+                      }`}
+                      onClick={() => setPartnerRole(rKey)}
+                    >
+                      {rLabel}
+                    </button>
+                  ))}
+                </div>
+
+                <input
+                  type="text"
+                  required
+                  className="tavila-input"
+                  value={partnerName}
+                  onChange={(e) => setPartnerName(e.target.value)}
+                  placeholder={isArabic ? 'الاسم الكامل' : 'Full Name'}
+                />
+                <input
+                  type="tel"
+                  required
+                  className="tavila-input"
+                  value={partnerPhone}
+                  onChange={(e) => setPartnerPhone(e.target.value)}
+                  placeholder={isArabic ? 'رقم الهاتف' : 'Phone Number'}
+                />
+                <input
+                  type="tel"
+                  className="tavila-input"
+                  value={partnerWhatsapp}
+                  onChange={(e) => setPartnerWhatsapp(e.target.value)}
+                  placeholder={isArabic ? 'رقم واتساب' : 'WhatsApp Number'}
+                />
+                <input
+                  type="email"
+                  className="tavila-input"
+                  value={partnerEmail}
+                  onChange={(e) => setPartnerEmail(e.target.value)}
+                  placeholder={isArabic ? 'البريد الإلكتروني' : 'Email'}
+                />
+                <input
+                  type="password"
+                  required
+                  className="tavila-input"
+                  value={partnerPassword}
+                  onChange={(e) => setPartnerPassword(e.target.value)}
+                  placeholder={isArabic ? 'كلمة المرور' : 'Password'}
+                />
+                {(partnerRole === 'merchant' ||
+                  partnerRole === 'delivery_company') && (
+                  <input
+                    type="text"
+                    className="tavila-input"
+                    value={partnerStoreName}
+                    onChange={(e) => setPartnerStoreName(e.target.value)}
+                    placeholder={
+                      isArabic
+                        ? 'اسم النشاط / المتجر / الشركة'
+                        : 'Store / Company Name'
+                    }
+                  />
+                )}
+                <input
+                  type="text"
+                  required
+                  className="tavila-input"
+                  value={partnerAddress}
+                  onChange={(e) => setPartnerAddress(e.target.value)}
+                  placeholder={isArabic ? 'العنوان' : 'Address'}
+                />
+
+                {partnerRole === 'courier' && (
+                  <input
+                    type="text"
+                    className="tavila-input"
+                    value={vehicleType}
+                    onChange={(e) => setVehicleType(e.target.value)}
+                    placeholder={
+                      isArabic ? 'نوع المركبة (موتوسيكل / سيارة)' : 'Vehicle Type'
+                    }
+                  />
+                )}
+
+                <MobileCameraUploader
+                  language={language}
+                  label={isArabic ? 'بطاقة الهوية' : 'ID Card'}
+                  folder="ids"
+                  value={idCardImage}
+                  onChange={setIdCardImage}
+                />
+
+                {(partnerRole === 'merchant' ||
+                  partnerRole === 'delivery_company') && (
+                  <MobileCameraUploader
+                    language={language}
+                    label={
+                      isArabic
+                        ? 'السجل التجاري / البطاقة الضريبية'
+                        : 'Commercial Register'
+                    }
+                    folder="commercial"
+                    value={commercialRegisterImage}
+                    onChange={setCommercialRegisterImage}
+                  />
+                )}
+
+                {partnerRole === 'courier' && (
+                  <>
+                    <MobileCameraUploader
+                      language={language}
+                      label={
+                        isArabic ? 'رخصة القيادة' : "Driver's License"
+                      }
+                      folder="licenses"
+                      value={driverLicenseImage}
+                      onChange={setDriverLicenseImage}
+                    />
+                    <MobileCameraUploader
+                      language={language}
+                      label={
+                        isArabic ? 'رخصة المركبة' : 'Vehicle License'
+                      }
+                      folder="licenses"
+                      value={vehicleLicenseImage}
+                      onChange={setVehicleLicenseImage}
+                    />
+                  </>
+                )}
+
+                {partnerRole === 'call_center_partner' && (
+                  <MobileCameraUploader
+                    language={language}
+                    label={
+                      isArabic
+                        ? 'مستند إضافي / شهادة خبرة (اختياري)'
+                        : 'Additional Document (Optional)'
+                    }
+                    folder="call-center"
+                    value={callCenterExtraDocImage}
+                    onChange={setCallCenterExtraDocImage}
+                  />
+                )}
+
+                <div className="tavila-code-banner">
+                  <span>
+                    {isArabic
+                      ? `كود التفعيل: ${partnerActivationCode}`
+                      : `Activation Code: ${partnerActivationCode}`}
+                  </span>
+                  <button
+                    type="button"
+                    className="tavila-role-chip"
+                    onClick={() => {
+                      const fresh = generateActivationCode();
+                      setPartnerActivationCode(fresh);
+                      setPartnerCodeInput(fresh);
+                    }}
+                  >
+                    {isArabic ? 'كود جديد' : 'New Code'}
+                  </button>
+                </div>
+
+                <input
+                  type="text"
+                  className="tavila-input"
+                  value={partnerCodeInput}
+                  onChange={(e) => setPartnerCodeInput(e.target.value)}
+                  placeholder={
+                    isArabic ? 'كود التفعيل' : 'Activation Code'
+                  }
+                />
+
+                <button type="submit" className="tavila-primary">
+                  {isArabic ? 'إرسال طلب الشراكة' : 'Submit Partner Request'}
+                </button>
+              </form>
+            )}
+
+            {bottomPanel === 'call_center_login' && (
+              <form
+                onSubmit={handleCallCenterAgentLogin}
+                style={{ display: 'grid', gap: 6 }}
+              >
+                <input
+                  type="text"
+                  required
+                  className="tavila-input"
+                  value={ccLoginIdentifier}
+                  onChange={(e) => setCcLoginIdentifier(e.target.value)}
+                  placeholder={
+                    isArabic
+                      ? 'رقم الموبايل أو واتساب أو البريد الإلكتروني'
+                      : 'Phone, WhatsApp, or Email'
+                  }
+                />
+                <input
+                  type="password"
+                  required
+                  className="tavila-input"
+                  value={ccLoginPassword}
+                  onChange={(e) => setCcLoginPassword(e.target.value)}
+                  placeholder={isArabic ? 'كلمة المرور' : 'Password'}
+                />
+                <button type="submit" className="tavila-primary">
+                  {isArabic
+                    ? 'دخول لوحة خدمة العملاء'
+                    : 'Sign In to Call Center'}
+                </button>
+                <button
+                  type="button"
+                  className="tavila-role-chip"
+                  onClick={() => {
+                    setPartnerRole('call_center_partner');
+                    setBottomPanel('partner');
+                  }}
+                >
+                  {isArabic
+                    ? 'طلب انضمام جديد كموظف خدمة عملاء'
+                    : 'Apply as New Call Center Staff'}
+                </button>
+              </form>
+            )}
+          </div>
         </div>
-      </footer>
+      )}
     </div>
   );
-  }
+}

@@ -1829,6 +1829,102 @@ export default function App() {
   const [showNotificationsDrawer, setShowNotificationsDrawer] = useState<boolean>(false);
   const [nowTickMs, setNowTickMs] = useState<number>(() => Date.now());
   const [cancelNoticeMsg, setCancelNoticeMsg] = useState<string>('');
+  const [dismissedFloatingOrderIds, setDismissedFloatingOrderIds] = useState<string[]>([]);
+
+  const activeFloatingOrder = useMemo(() => {
+    if (!customerSub.isVerified) return null;
+    return (
+      customerOrders.find(
+        (o) => o.status !== 'cancelled' && !dismissedFloatingOrderIds.includes(o.orderId)
+      ) || null
+    );
+  }, [customerSub.isVerified, customerOrders, dismissedFloatingOrderIds]);
+
+  const activeNotificationBadgeCount = useMemo(() => {
+    if (!customerSub.isVerified) return 0;
+    return customerOrders.filter((o) => o.status !== 'cancelled').length;
+  }, [customerSub.isVerified, customerOrders]);
+
+  const handleReactivateCancelledOrder = (orderId: string) => {
+    const target = customerOrders.find((o) => o.orderId === orderId);
+    if (!target) return;
+    const nowTime = new Date().toLocaleTimeString(isArabic ? 'ar-EG' : 'en-US');
+    const reactivatedAtMs = Date.now();
+
+    setCustomerOrders((prev) =>
+      prev.map((o) =>
+        o.orderId === orderId
+          ? {
+              ...o,
+              status: 'confirmed',
+              createdAtMs: reactivatedAtMs,
+              failureReason: undefined,
+              steps: o.steps.map((st, idx) =>
+                idx <= 1
+                  ? { ...st, completed: true, timestamp: nowTime }
+                  : { ...st, completed: false, timestamp: undefined }
+              )
+            }
+          : o
+      )
+    );
+
+    if (activeOrderInvoice && activeOrderInvoice.orderId === orderId) {
+      setActiveOrderInvoice({
+        ...activeOrderInvoice,
+        status: 'confirmed',
+        createdAtMs: reactivatedAtMs,
+        failureReason: undefined
+      });
+    }
+
+    setDismissedFloatingOrderIds((prev) => prev.filter((id) => id !== orderId));
+
+    setDeliveryOrders((prev) => {
+      const exists = prev.some((d) => d.id === orderId);
+      if (exists) {
+        return prev.map((d) => (d.id === orderId ? { ...d, returned: false } : d));
+      }
+      return [
+        {
+          id: orderId,
+          customerName: target.customerName || customerSub.name || 'عميل TAVILA',
+          customerPhone: target.customerPhone || customerSub.phone || '',
+          customerAddress: target.deliveryAddress || '',
+          merchantName: 'شركاء TAVILA',
+          merchantLocation: liveGeoLocation.city || 'بورسعيد',
+          courierName: 'قيد التعيين التلقائي',
+          deliveryCompanyName: 'TAVILA Express',
+          itemSummary: target.items.map((i) => `${i.name} × ${i.quantity}`).join(' | '),
+          dateTime: nowTime,
+          amount: target.total,
+          deliveryFee: target.deliveryFee,
+          cashCollected: false,
+          settledToManagement: false,
+          returned: false,
+          stage: 'approved_with_merchant'
+        },
+        ...prev
+      ];
+    });
+
+    appendCallCenterLog({
+      actorName: target.customerName || customerSub.name || 'عميل',
+      actorRole: 'customer_reactivate',
+      orderId,
+      actionType: isArabic
+        ? 'إعادة تنشيط وإعادة شراء عملية ملغاة'
+        : 'Reactivated & Repurchased Cancelled Order',
+      actionResult: isArabic ? 'تم التنشيط بنجاح' : 'Reactivated Successfully',
+      notes: orderId
+    });
+
+    setCancelNoticeMsg(
+      isArabic
+        ? `تم إعادة تنشيط الطلب #${orderId} بنجاح وبدء المتابعة من جديد.`
+        : `Order #${orderId} reactivated and tracking resumed.`
+    );
+  };
 
   useEffect(() => {
     const t = window.setInterval(() => setNowTickMs(Date.now()), 1000);
@@ -1917,10 +2013,14 @@ export default function App() {
       notes: orderId
     });
 
+    setDismissedFloatingOrderIds((prev) =>
+      prev.includes(orderId) ? prev : [...prev, orderId]
+    );
+
     setCancelNoticeMsg(
       isArabic
-        ? `تم إلغاء الطلب #${orderId} بنجاح خلال فترة الـ 5 دقائق.`
-        : `Order #${orderId} cancelled within the 5-minute window.`
+        ? `تم إلغاء الطلب #${orderId} وحفظه في الإشعارات مع إمكانية إعادة التنشيط والشراء.`
+        : `Order #${orderId} cancelled and kept in notifications with reactivation option.`
     );
   };
 
@@ -4917,7 +5017,7 @@ export default function App() {
               <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
               <path d="M13.73 21a2 2 0 0 1-3.46 0" />
             </svg>
-            {customerSub.isVerified && customerOrders.length > 0 && (
+            {customerSub.isVerified && activeNotificationBadgeCount > 0 && (
               <span
                 style={{
                   position: 'absolute',
@@ -4935,7 +5035,7 @@ export default function App() {
                   placeItems: 'center'
                 }}
               >
-                {customerOrders.length}
+                {activeNotificationBadgeCount}
               </span>
             )}
           </button>
@@ -8084,6 +8184,32 @@ export default function App() {
                                 </div>
                               )}
 
+                                                            {ord.status === 'cancelled' && (
+                                <div style={{ marginBottom: 6 }}>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleReactivateCancelledOrder(ord.orderId)
+                                    }
+                                    style={{
+                                      width: '100%',
+                                      padding: '7px 10px',
+                                      borderRadius: 8,
+                                      border: '1px solid #059669',
+                                      background: '#ecfdf5',
+                                      color: '#065f46',
+                                      fontWeight: 800,
+                                      fontSize: 11.5,
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    {isArabic
+                                      ? '🔄 إعادة تنشيط العملية وإعادة الشراء'
+                                      : '🔄 Reactivate & Repurchase Order'}
+                                  </button>
+                                </div>
+                              )}
+
                               {canCancel && (
                                 <div style={{ marginBottom: 6 }}>
                                   <button
@@ -8644,50 +8770,89 @@ export default function App() {
       </nav>
 
       {/* إشعار عائم لمتابعة حالة آخر طلب نشط على الصفحة */}
-      {customerSub.isVerified && customerOrders.length > 0 && !showOrderSuccessModal && (
+      {activeFloatingOrder && !showOrderSuccessModal && (
         <div
-          onClick={() => setBottomPanel('account')}
-          role="button"
-          tabIndex={0}
           style={{
             position: 'fixed',
             bottom: 66,
             left: 14,
             right: 14,
-            maxWidth: 460,
+            maxWidth: 480,
             margin: '0 auto',
             background:
-              customerOrders[0].status === 'failed' ? '#991b1b' : '#065f46',
+              activeFloatingOrder.status === 'failed' ? '#991b1b' : '#065f46',
             color: '#ffffff',
             borderRadius: 12,
-            padding: '9px 14px',
+            padding: '9px 12px',
             boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
             zIndex: 900,
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            cursor: 'pointer',
+            gap: 8,
             fontSize: 12
           }}
         >
-          <span>
-            {customerOrders[0].status === 'failed'
-              ? isArabic
-                ? `⚠️ فشل الطلب #${customerOrders[0].orderId} — اضغط للتفاصيل في صفحتك`
-                : `⚠️ Order #${customerOrders[0].orderId} failed — Tap to view`
-              : isArabic
-                ? `🚚 متابعة طلبك #${customerOrders[0].orderId} (${
-                    customerOrders[0].steps.filter((s) => s.completed).slice(-1)[0]
-                      ?.labelAr || 'قيد التنفيذ'
-                  })`
-                : `🚚 Tracking Order #${customerOrders[0].orderId} (${
-                    customerOrders[0].steps.filter((s) => s.completed).slice(-1)[0]
-                      ?.labelEn || 'In Progress'
-                  })`}
-          </span>
-          <strong style={{ textDecoration: 'underline' }}>
-            {isArabic ? 'التفاصيل' : 'Details'}
-          </strong>
+          <div
+            onClick={() => setBottomPanel('account')}
+            role="button"
+            tabIndex={0}
+            style={{
+              flex: 1,
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 6,
+              cursor: 'pointer'
+            }}
+          >
+            <span>
+              {activeFloatingOrder.status === 'failed'
+                ? isArabic
+                  ? `⚠️ فشل الطلب #${activeFloatingOrder.orderId} — اضغط للتفاصيل في صفحتك`
+                  : `⚠️ Order #${activeFloatingOrder.orderId} failed — Tap to view`
+                : isArabic
+                  ? `🚚 متابعة طلبك #${activeFloatingOrder.orderId} (${
+                      activeFloatingOrder.steps.filter((s) => s.completed).slice(-1)[0]
+                        ?.labelAr || 'قيد التنفيذ'
+                    })`
+                  : `🚚 Tracking Order #${activeFloatingOrder.orderId} (${
+                      activeFloatingOrder.steps.filter((s) => s.completed).slice(-1)[0]
+                        ?.labelEn || 'In Progress'
+                    })`}
+            </span>
+            <strong style={{ textDecoration: 'underline', whiteSpace: 'nowrap' }}>
+              {isArabic ? 'التفاصيل' : 'Details'}
+            </strong>
+          </div>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDismissedFloatingOrderIds((prev) =>
+                prev.includes(activeFloatingOrder.orderId)
+                  ? prev
+                  : [...prev, activeFloatingOrder.orderId]
+              );
+            }}
+            aria-label={isArabic ? 'إغلاق متابعة الطلب' : 'Close Order Tracker'}
+            title={isArabic ? 'إغلاق' : 'Close'}
+            style={{
+              width: 24,
+              height: 24,
+              borderRadius: 99,
+              border: '1px solid rgba(255,255,255,0.45)',
+              background: 'rgba(0,0,0,0.2)',
+              color: '#ffffff',
+              display: 'grid',
+              placeItems: 'center',
+              cursor: 'pointer',
+              flexShrink: 0
+            }}
+          >
+            <X size={13} />
+          </button>
         </div>
       )}
 
@@ -8834,7 +8999,33 @@ export default function App() {
                         ))}
                       </div>
 
-                      {canCancel && (
+                                                    {ord.status === 'cancelled' && (
+                                <div style={{ marginBottom: 6 }}>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleReactivateCancelledOrder(ord.orderId)
+                                    }
+                                    style={{
+                                      width: '100%',
+                                      padding: '7px 10px',
+                                      borderRadius: 8,
+                                      border: '1px solid #059669',
+                                      background: '#ecfdf5',
+                                      color: '#065f46',
+                                      fontWeight: 800,
+                                      fontSize: 11.5,
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    {isArabic
+                                      ? '🔄 إعادة تنشيط العملية وإعادة الشراء'
+                                      : '🔄 Reactivate & Repurchase Order'}
+                                  </button>
+                                </div>
+                              )}
+
+                              {canCancel && (
                         <button
                           type="button"
                           onClick={() => handleCancelOrderWithinWindow(ord.orderId)}

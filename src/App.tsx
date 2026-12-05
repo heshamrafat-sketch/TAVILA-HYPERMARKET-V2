@@ -446,8 +446,296 @@ const DEFAULT_ORDERS: CustomerOrder[] = [
   },
 ];
 
+
+type ExtendedAdminSection =
+  | AdminSection
+  | 'categories'
+  | 'products'
+  | 'roles'
+  | 'partners'
+  | 'monitor';
+
+interface SubCategoryItem {
+  id: string;
+  name: string;
+  productCount: number;
+  active: boolean;
+}
+
+interface MainCategoryItem {
+  id: string;
+  name: string;
+  code: string;
+  owner: string;
+  active: boolean;
+  subcategories: SubCategoryItem[];
+}
+
+interface CatalogProductItem {
+  id: string;
+  sku: string;
+  name: string;
+  mainCategory: string;
+  subCategory: string;
+  partnerPage: string;
+  price: number;
+  stock: number;
+  status: 'متاح' | 'منخفض' | 'مخفي';
+}
+
+interface PersonRoleAssignment {
+  id: string;
+  personName: string;
+  department: string;
+  role: 'مدير عام' | 'مدير عمليات وجودة' | 'مشرف أقسام ومنتجات' | 'مسؤول شركاء Tavila' | 'فني / عامل تشغيل';
+  assignedUnits: string[];
+  active: boolean;
+}
+
+interface TavilaPartnerPage {
+  id: string;
+  slug: string;
+  partnerName: string;
+  specialty: string;
+  managerName: string;
+  featuredProductsCount: number;
+  published: boolean;
+  healthScore: number;
+}
+
+interface OperationStreamEvent {
+  id: string;
+  timestamp: string;
+  domain: 'المنتجات' | 'الأقسام' | 'الأشخاص والأدوار' | 'شركاء Tavila' | 'الطلبات والتشغيل';
+  actionType: 'إضافة' | 'تعديل' | 'حذف' | 'إسناد' | 'ترحيل';
+  summary: string;
+  actor: string;
+  status: 'سليم' | 'تنبيه' | 'حرج';
+}
+
+const DEFAULT_CATEGORIES: MainCategoryItem[] = [
+  {
+    id: 'CAT-01',
+    name: 'الأغذية والمشروبات والشراب',
+    code: 'FNB-MAIN',
+    owner: 'هشام أحمد رأفت',
+    active: true,
+    subcategories: [
+      { id: 'SUB-101', name: 'تصنيع الشربات والعصائر', productCount: 24, active: true },
+      { id: 'SUB-102', name: 'البطاطس المجمدة والتعبئة', productCount: 18, active: true },
+      { id: 'SUB-103', name: 'المخبوزات والمنتجات الطازجة', productCount: 31, active: true },
+    ],
+  },
+  {
+    id: 'CAT-02',
+    name: 'الديكور المنزلي والسيراميك',
+    code: 'DEC-MAIN',
+    owner: 'سارة حسن',
+    active: true,
+    subcategories: [
+      { id: 'SUB-201', name: 'مباخر وفازات سيراميك وخرسانة', productCount: 16, active: true },
+      { id: 'SUB-202', name: 'شموع وقواعد أكواب يدوية', productCount: 12, active: true },
+    ],
+  },
+  {
+    id: 'CAT-03',
+    name: 'اللوجستيات والمخازن والتوريد',
+    code: 'LOG-MAIN',
+    owner: 'محمود عبد الله',
+    active: true,
+    subcategories: [
+      { id: 'SUB-301', name: 'مستلزمات التعبئة والتغليف', productCount: 19, active: true },
+      { id: 'SUB-302', name: 'معدات السلامة والجودة (Food Safety)', productCount: 9, active: true },
+    ],
+  },
+];
+
+const DEFAULT_PRODUCTS: CatalogProductItem[] = [
+  {
+    id: 'PRD-01',
+    sku: 'TVL-SYR-001',
+    name: 'مركز شراب الفواكه الطبيعي 5 لتر',
+    mainCategory: 'الأغذية والمشروبات والشراب',
+    subCategory: 'تصنيع الشربات والعصائر',
+    partnerPage: 'صفحة واحة المشروبات الدولية',
+    price: 260,
+    stock: 85,
+    status: 'متاح',
+  },
+  {
+    id: 'PRD-02',
+    sku: 'TVL-POT-002',
+    name: 'بطاطس نصف مقلية جاهزة للقلي 2.5 كجم',
+    mainCategory: 'الأغذية والمشروبات والشراب',
+    subCategory: 'البطاطس المجمدة والتعبئة',
+    partnerPage: 'صفحة مزارع التونكايا الغذائية',
+    price: 92,
+    stock: 14,
+    status: 'منخفض',
+  },
+  {
+    id: 'PRD-03',
+    sku: 'TVL-DEC-003',
+    name: 'مبخرة سيراميك مطفية أسود وذهبي',
+    mainCategory: 'الديكور المنزلي والسيراميك',
+    subCategory: 'مباخر وفازات سيراميك وخرسانة',
+    partnerPage: 'صفحة دورا هوم جاليري',
+    price: 340,
+    stock: 28,
+    status: 'متاح',
+  },
+];
+
+const DEFAULT_ROLES_PEOPLE: PersonRoleAssignment[] = [
+  {
+    id: 'USR-01',
+    personName: 'هشام أحمد رأفت',
+    department: 'الإدارة العليا والتشغيل والجودة',
+    role: 'مدير عام',
+    assignedUnits: ['جميع الأقسام', 'شركاء Tavila', 'مراقبة العمليات', 'الفنيين والعمال'],
+    active: true,
+  },
+  {
+    id: 'USR-02',
+    personName: 'محمود عبد الله',
+    department: 'الجودة وسلامة الغذاء والتشغيل',
+    role: 'مدير عمليات وجودة',
+    assignedUnits: ['الأغذية والمشروبات والشراب', 'مراقبة العمليات'],
+    active: true,
+  },
+  {
+    id: 'USR-03',
+    personName: 'سارة حسن',
+    department: 'الأقسام والمنتجات والشركاء',
+    role: 'مشرف أقسام ومنتجات',
+    assignedUnits: ['الديكور المنزلي والسيراميك', 'صفحات شركاء Tavila'],
+    active: true,
+  },
+];
+
+const DEFAULT_PARTNER_PAGES: TavilaPartnerPage[] = [
+  {
+    id: 'PRT-01',
+    slug: '/partners/wahet-al-mashrobat',
+    partnerName: 'واحة المشروبات الدولية',
+    specialty: 'المشروبات والشراب المركز',
+    managerName: 'محمود عبد الله',
+    featuredProductsCount: 24,
+    published: true,
+    healthScore: 98,
+  },
+  {
+    id: 'PRT-02',
+    slug: '/partners/altunkaya-foods',
+    partnerName: 'مزارع التونكايا الغذائية',
+    specialty: 'البطاطس والتعبئة والتصدير',
+    managerName: 'هشام أحمد رأفت',
+    featuredProductsCount: 18,
+    published: true,
+    healthScore: 95,
+  },
+  {
+    id: 'PRT-03',
+    slug: '/partners/dora-home-gallery',
+    partnerName: 'دورا هوم جاليري',
+    specialty: 'ديكور منزلي وسيراميك يدوي',
+    managerName: 'سارة حسن',
+    featuredProductsCount: 16,
+    published: true,
+    healthScore: 92,
+  },
+];
+
+const DEFAULT_OPS_EVENTS: OperationStreamEvent[] = [
+  {
+    id: 'OPS-901',
+    timestamp: 'الآن',
+    domain: 'شركاء Tavila',
+    actionType: 'ترحيل',
+    summary: 'ترحيل حملة منتجات الشراب والبطاطس إلى واجهة صفحة واحة المشروبات الدولية.',
+    actor: 'هشام أحمد رأفت',
+    status: 'سليم',
+  },
+  {
+    id: 'OPS-902',
+    timestamp: 'منذ 4 دقائق',
+    domain: 'المنتجات',
+    actionType: 'تعديل',
+    summary: 'تحديث مخزون بطاطس 2.5 كجم إلى 14 عبوة وتفعيل تنبيه حد إعادة الطلب.',
+    actor: 'محمود عبد الله',
+    status: 'تنبيه',
+  },
+  {
+    id: 'OPS-903',
+    timestamp: 'منذ 11 دقيقة',
+    domain: 'الأشخاص والأدوار',
+    actionType: 'إسناد',
+    summary: 'إسناد صلاحية متابعة صفحات شركاء Tavila والأقسام الفرعية إلى سارة حسن.',
+    actor: 'هشام أحمد رأفت',
+    status: 'سليم',
+  },
+];
+
 export function AdminControlCenter() {
-  const [section, setSection] = useState<AdminSection>('overview');
+  const [section, setSection] = useState<ExtendedAdminSection>('overview');
+
+  // الأقسام الرئيسية والفرعية
+  const [categories, setCategories] = useState<MainCategoryItem[]>(DEFAULT_CATEGORIES);
+  const [newMainCatName, setNewMainCatName] = useState('');
+  const [newMainCatOwner, setNewMainCatOwner] = useState('هشام أحمد رأفت');
+  const [selectedMainCatId, setSelectedMainCatId] = useState<string>('CAT-01');
+  const [newSubCatName, setNewSubCatName] = useState('');
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [editingCatName, setEditingCatName] = useState('');
+
+  // المنتجات
+  const [products, setProducts] = useState<CatalogProductItem[]>(DEFAULT_PRODUCTS);
+  const [prodName, setProdName] = useState('');
+  const [prodSku, setProdSku] = useState('');
+  const [prodMainCat, setProdMainCat] = useState('الأغذية والمشروبات والشراب');
+  const [prodSubCat, setProdSubCat] = useState('تصنيع الشربات والعصائر');
+  const [prodPartner, setProdPartner] = useState('صفحة واحة المشروبات الدولية');
+  const [prodPrice, setProdPrice] = useState('120');
+  const [prodStock, setProdStock] = useState('25');
+  const [editingProdId, setEditingProdId] = useState<string | null>(null);
+
+  // الأشخاص والأدوار
+  const [peopleRoles, setPeopleRoles] = useState<PersonRoleAssignment[]>(DEFAULT_ROLES_PEOPLE);
+  const [personNameInput, setPersonNameInput] = useState('');
+  const [personDeptInput, setPersonDeptInput] = useState('التشغيل والجودة');
+  const [personRoleInput, setPersonRoleInput] = useState<PersonRoleAssignment['role']>('مشرف أقسام ومنتجات');
+  const [personUnitInput, setPersonUnitInput] = useState('الأقسام الرئيسية والفرعية');
+
+  // صفحات شركاء Tavila
+  const [partnerPages, setPartnerPages] = useState<TavilaPartnerPage[]>(DEFAULT_PARTNER_PAGES);
+  const [partnerNameInput, setPartnerNameInput] = useState('');
+  const [partnerSlugInput, setPartnerSlugInput] = useState('');
+  const [partnerSpecInput, setPartnerSpecInput] = useState('');
+  const [partnerManagerInput, setPartnerManagerInput] = useState('هشام أحمد رأفت');
+
+  // مراقبة العمليات المباشرة
+  const [opsEvents, setOpsEvents] = useState<OperationStreamEvent[]>(DEFAULT_OPS_EVENTS);
+  const [opsFilterDomain, setOpsFilterDomain] = useState<string>('الكل');
+
+  const logOperation = (
+    domain: OperationStreamEvent['domain'],
+    actionType: OperationStreamEvent['actionType'],
+    summary: string,
+    status: OperationStreamEvent['status'] = 'سليم'
+  ) => {
+    setOpsEvents((prev) => [
+      {
+        id: `OPS-${Math.floor(100 + Math.random() * 899)}`,
+        timestamp: 'الآن',
+        domain,
+        actionType,
+        summary,
+        actor: profile.executiveName,
+        status,
+      },
+      ...prev.slice(0, 29),
+    ]);
+  };
   const [query, setQuery] = useState('');
   const [selectedZoneFilter, setSelectedZoneFilter] = useState<string>('الكل');
   const [selectedVisibilityFilter, setSelectedVisibilityFilter] = useState<string>('الكل');
@@ -946,13 +1234,43 @@ export function AdminControlCenter() {
     pushNotice(`تم إسناد الطلب ${id} إلى (${ownerName}).`);
   };
 
-  const sectionTabs: { id: AdminSection; label: string; count?: number; icon: React.ReactNode }[] = [
+  const sectionTabs: { id: ExtendedAdminSection; label: string; count?: number; icon: React.ReactNode }[] = [
     { id: 'overview', label: 'نظرة عامة', icon: <LayoutDashboard className="w-4 h-4" /> },
+    {
+      id: 'categories',
+      label: 'الأقسام الرئيسية والفرعية',
+      count: categories.length,
+      icon: <Layers className="w-4 h-4" />,
+    },
+    {
+      id: 'products',
+      label: 'المنتجات',
+      count: products.length,
+      icon: <Package className="w-4 h-4" />,
+    },
+    {
+      id: 'roles',
+      label: 'الأشخاص والأدوار',
+      count: peopleRoles.length,
+      icon: <UserCheck className="w-4 h-4" />,
+    },
+    {
+      id: 'partners',
+      label: 'صفحات شركاء Tavila',
+      count: partnerPages.length,
+      icon: <Store className="w-4 h-4" />,
+    },
+    {
+      id: 'monitor',
+      label: 'مراقبة العمليات',
+      count: opsEvents.length,
+      icon: <Activity className="w-4 h-4" />,
+    },
     {
       id: 'placements',
       label: 'المواضع والمحتوى',
       count: placements.length,
-      icon: <Layers className="w-4 h-4" />,
+      icon: <SlidersHorizontal className="w-4 h-4" />,
     },
     {
       id: 'assignments',
@@ -971,7 +1289,7 @@ export function AdminControlCenter() {
       id: 'approvals',
       label: 'تعديلات التجار',
       count: approvals.filter((a) => a.decision === 'بانتظار الموافقة').length,
-      icon: <UserCheck className="w-4 h-4" />,
+      icon: <CheckCircle2 className="w-4 h-4" />,
     },
     {
       id: 'subscriptions',
@@ -983,7 +1301,7 @@ export function AdminControlCenter() {
       id: 'orders',
       label: 'الطلبات',
       count: orders.length,
-      icon: <Package className="w-4 h-4" />,
+      icon: <CreditCard className="w-4 h-4" />,
     },
   ];
 
@@ -2198,6 +2516,936 @@ export function AdminControlCenter() {
           </section>
         )}
 
+
+        {/* 1. إدارة الأقسام الرئيسية والفرعية: إضافة، تعديل، حذف، إسناد، ترحيل */}
+        {section === 'categories' && (
+          <section className="space-y-5">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!newMainCatName.trim()) return;
+                  const created: MainCategoryItem = {
+                    id: `CAT-${Math.floor(10 + Math.random() * 89)}`,
+                    name: newMainCatName.trim(),
+                    code: `CAT-${Math.floor(100 + Math.random() * 899)}`,
+                    owner: newMainCatOwner,
+                    active: true,
+                    subcategories: [],
+                  };
+                  setCategories((prev) => [created, ...prev]);
+                  setSelectedMainCatId(created.id);
+                  setNewMainCatName('');
+                  pushNotice(`تمت إضافة القسم الرئيسي "${created.name}".`);
+                  logOperation('الأقسام', 'إضافة', `إضافة قسم رئيسي: ${created.name}`);
+                }}
+                className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3"
+              >
+                <h2 className="text-sm font-black text-slate-900">إضافة قسم رئيسي جديد وإسناده</h2>
+                <input
+                  type="text"
+                  value={newMainCatName}
+                  onChange={(e) => setNewMainCatName(e.target.value)}
+                  placeholder="اسم القسم الرئيسي (مثال: المشروبات والشراب)"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+                <div className="flex items-center gap-2">
+                  <select
+                    value={newMainCatOwner}
+                    onChange={(e) => setNewMainCatOwner(e.target.value)}
+                    className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white"
+                  >
+                    {peopleRoles.map((p) => (
+                      <option key={p.id} value={p.personName}>
+                        مسؤول القسم: {p.personName}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="submit"
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl cursor-pointer"
+                  >
+                    + إضافة قسم رئيسي
+                  </button>
+                </div>
+              </form>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!newSubCatName.trim()) return;
+                  setCategories((prev) =>
+                    prev.map((cat) =>
+                      cat.id === selectedMainCatId
+                        ? {
+                            ...cat,
+                            subcategories: [
+                              ...cat.subcategories,
+                              {
+                                id: `SUB-${Math.floor(100 + Math.random() * 899)}`,
+                                name: newSubCatName.trim(),
+                                productCount: 0,
+                                active: true,
+                              },
+                            ],
+                          }
+                        : cat
+                    )
+                  );
+                  pushNotice(`تمت إضافة القسم الفرعي "${newSubCatName.trim()}".`);
+                  logOperation('الأقسام', 'إضافة', `إضافة قسم فرعي: ${newSubCatName.trim()}`);
+                  setNewSubCatName('');
+                }}
+                className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3"
+              >
+                <h2 className="text-sm font-black text-slate-900">إضافة قسم فرعي داخل قسم رئيسي</h2>
+                <select
+                  value={selectedMainCatId}
+                  onChange={(e) => setSelectedMainCatId(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name} ({cat.code})
+                    </option>
+                  ))}
+                </select>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={newSubCatName}
+                    onChange={(e) => setNewSubCatName(e.target.value)}
+                    placeholder="اسم القسم الفرعي (مثال: شراب مركز بدون سكر)"
+                    className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  />
+                  <button
+                    type="submit"
+                    className="bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl cursor-pointer"
+                  >
+                    + إضافة فرعي
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {categories.map((cat) => (
+                <div
+                  key={cat.id}
+                  className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
+                    {editingCatId === cat.id ? (
+                      <div className="flex-1 flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={editingCatName}
+                          onChange={(e) => setEditingCatName(e.target.value)}
+                          className="flex-1 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingCatName.trim()) {
+                              setCategories((prev) =>
+                                prev.map((c) =>
+                                  c.id === cat.id ? { ...c, name: editingCatName.trim() } : c
+                                )
+                              );
+                              pushNotice(`تم تعديل القسم إلى "${editingCatName.trim()}".`);
+                              logOperation('الأقسام', 'تعديل', `تعديل اسم القسم إلى: ${editingCatName.trim()}`);
+                            }
+                            setEditingCatId(null);
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                        >
+                          حفظ
+                        </button>
+                      </div>
+                    ) : (
+                      <div>
+                        <div className="font-black text-slate-900 text-sm">{cat.name}</div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">
+                          المسؤول: <strong className="text-slate-700">{cat.owner}</strong>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCatId(cat.id);
+                          setEditingCatName(cat.name);
+                        }}
+                        className="p-1.5 rounded-lg bg-sky-600 text-white hover:bg-sky-500 cursor-pointer"
+                        title="تعديل القسم"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCategories((prev) => prev.filter((c) => c.id !== cat.id));
+                          pushNotice(`تم حذف القسم "${cat.name}".`);
+                          logOperation('الأقسام', 'حذف', `حذف القسم الرئيسي: ${cat.name}`, 'تنبيه');
+                        }}
+                        className="p-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-500 cursor-pointer"
+                        title="حذف القسم"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* إسناد مسؤول القسم الرئيسي */}
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="text-slate-500 font-bold">إسناد إلى:</span>
+                    <select
+                      value={cat.owner}
+                      onChange={(e) => {
+                        setCategories((prev) =>
+                          prev.map((c) => (c.id === cat.id ? { ...c, owner: e.target.value } : c))
+                        );
+                        pushNotice(`تم إسناد (${cat.name}) إلى ${e.target.value}.`);
+                        logOperation('الأقسام', 'إسناد', `إسناد ${cat.name} إلى ${e.target.value}`);
+                      }}
+                      className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold"
+                    >
+                      {peopleRoles.map((p) => (
+                        <option key={p.id} value={p.personName}>
+                          {p.personName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* الأقسام الفرعية + ترحيل وحذف */}
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-extrabold text-slate-500">
+                      الأقسام الفرعية ({cat.subcategories.length}):
+                    </div>
+                    {cat.subcategories.map((sub) => (
+                      <div
+                        key={sub.id}
+                        className="flex items-center justify-between gap-1.5 p-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs"
+                      >
+                        <span className="font-bold text-slate-800 truncate">{sub.name}</span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <select
+                            aria-label="ترحيل قسم فرعي"
+                            value={cat.id}
+                            onChange={(e) => {
+                              const targetCatId = e.target.value;
+                              if (targetCatId === cat.id) return;
+                              const targetCat = categories.find((c) => c.id === targetCatId);
+                              setCategories((prev) =>
+                                prev.map((c) => {
+                                  if (c.id === cat.id) {
+                                    return {
+                                      ...c,
+                                      subcategories: c.subcategories.filter((s) => s.id !== sub.id),
+                                    };
+                                  }
+                                  if (c.id === targetCatId) {
+                                    return {
+                                      ...c,
+                                      subcategories: [...c.subcategories, sub],
+                                    };
+                                  }
+                                  return c;
+                                })
+                              );
+                              pushNotice(`تم ترحيل "${sub.name}" إلى (${targetCat?.name || targetCatId}).`);
+                              logOperation(
+                                'الأقسام',
+                                'ترحيل',
+                                `ترحيل الفرعي "${sub.name}" إلى ${targetCat?.name || targetCatId}`
+                              );
+                            }}
+                            className="rounded-lg border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold"
+                          >
+                            {categories.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                نقل إلى: {c.name}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCategories((prev) =>
+                                prev.map((c) =>
+                                  c.id === cat.id
+                                    ? {
+                                        ...c,
+                                        subcategories: c.subcategories.filter((s) => s.id !== sub.id),
+                                      }
+                                    : c
+                                )
+                              );
+                              pushNotice(`تم حذف القسم الفرعي "${sub.name}".`);
+                              logOperation('الأقسام', 'حذف', `حذف القسم الفرعي: ${sub.name}`);
+                            }}
+                            className="p-1 rounded-md bg-rose-100 text-rose-700 hover:bg-rose-200 cursor-pointer"
+                            title="حذف الفرعي"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 2. إدارة المنتجات: إضافة، تعديل، حذف، ترحيل بين الأقسام والشركاء */}
+        {section === 'products' && (
+          <section className="space-y-5">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!prodName.trim()) return;
+                const parsedPrice = Math.max(0, Number(prodPrice) || 0);
+                const parsedStock = Math.max(0, Number(prodStock) || 0);
+                const computedStatus: CatalogProductItem['status'] =
+                  parsedStock === 0 ? 'مخفي' : parsedStock < 15 ? 'منخفض' : 'متاح';
+
+                if (editingProdId) {
+                  setProducts((prev) =>
+                    prev.map((p) =>
+                      p.id === editingProdId
+                        ? {
+                            ...p,
+                            name: prodName.trim(),
+                            sku: prodSku.trim() || p.sku,
+                            mainCategory: prodMainCat,
+                            subCategory: prodSubCat,
+                            partnerPage: prodPartner,
+                            price: parsedPrice,
+                            stock: parsedStock,
+                            status: computedStatus,
+                          }
+                        : p
+                    )
+                  );
+                  pushNotice(`تم تعديل المنتج "${prodName.trim()}".`);
+                  logOperation('المنتجات', 'تعديل', `تعديل بيانات المنتج: ${prodName.trim()}`);
+                  setEditingProdId(null);
+                } else {
+                  const created: CatalogProductItem = {
+                    id: `PRD-${Math.floor(10 + Math.random() * 89)}`,
+                    sku: prodSku.trim() || `TVL-${Math.floor(100 + Math.random() * 899)}`,
+                    name: prodName.trim(),
+                    mainCategory: prodMainCat,
+                    subCategory: prodSubCat,
+                    partnerPage: prodPartner,
+                    price: parsedPrice,
+                    stock: parsedStock,
+                    status: computedStatus,
+                  };
+                  setProducts((prev) => [created, ...prev]);
+                  pushNotice(`تمت إضافة المنتج "${created.name}".`);
+                  logOperation('المنتجات', 'إضافة', `إضافة منتج جديد: ${created.name}`);
+                }
+                setProdName('');
+                setProdSku('');
+              }}
+              className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-6 gap-3 items-end"
+            >
+              <div className="md:col-span-2">
+                <label className="block text-xs font-bold text-slate-700 mb-1">اسم المنتج</label>
+                <input
+                  type="text"
+                  value={prodName}
+                  onChange={(e) => setProdName(e.target.value)}
+                  placeholder="مثال: شراب مركز بنكهة الليمون والنعناع"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">القسم الرئيسي</label>
+                <select
+                  value={prodMainCat}
+                  onChange={(e) => setProdMainCat(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white"
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">صفحة شريك Tavila</label>
+                <select
+                  value={prodPartner}
+                  onChange={(e) => setProdPartner(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white"
+                >
+                  {partnerPages.map((pr) => (
+                    <option key={pr.id} value={`صفحة ${pr.partnerName}`}>
+                      صفحة {pr.partnerName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">السعر / المخزون</label>
+                <div className="flex gap-1.5">
+                  <input
+                    type="number"
+                    min={0}
+                    value={prodPrice}
+                    onChange={(e) => setProdPrice(e.target.value)}
+                    placeholder="السعر"
+                    className="w-1/2 rounded-xl border border-slate-300 px-2 py-2 text-xs"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    value={prodStock}
+                    onChange={(e) => setProdStock(e.target.value)}
+                    placeholder="المخزون"
+                    className="w-1/2 rounded-xl border border-slate-300 px-2 py-2 text-xs"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                className="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl cursor-pointer"
+              >
+                {editingProdId ? 'حفظ التعديل' : '+ إضافة منتج'}
+              </button>
+            </form>
+
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+              <table className="w-full text-right text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
+                  <tr>
+                    <th className="p-3">المنتج</th>
+                    <th className="p-3">القسم / ترحيل</th>
+                    <th className="p-3">صفحة شريك Tavila</th>
+                    <th className="p-3">السعر والمخزون</th>
+                    <th className="p-3">الحالة</th>
+                    <th className="p-3">إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {products.map((prod) => (
+                    <tr key={prod.id}>
+                      <td className="p-3">
+                        <div className="font-bold text-slate-900">{prod.name}</div>
+                        <div className="text-[11px] text-slate-400 font-mono">{prod.sku}</div>
+                      </td>
+                      <td className="p-3">
+                        <select
+                          value={prod.mainCategory}
+                          onChange={(e) => {
+                            const nextCat = e.target.value;
+                            setProducts((prev) =>
+                              prev.map((item) =>
+                                item.id === prod.id ? { ...item, mainCategory: nextCat } : item
+                              )
+                            );
+                            pushNotice(`تم ترحيل "${prod.name}" إلى (${nextCat}).`);
+                            logOperation('المنتجات', 'ترحيل', `ترحيل المنتج ${prod.name} إلى ${nextCat}`);
+                          }}
+                          className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold"
+                        >
+                          {categories.map((c) => (
+                            <option key={c.id} value={c.name}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </select>
+                        <div className="text-[11px] text-slate-500 mt-0.5">{prod.subCategory}</div>
+                      </td>
+                      <td className="p-3">
+                        <select
+                          value={prod.partnerPage}
+                          onChange={(e) => {
+                            const nextPartner = e.target.value;
+                            setProducts((prev) =>
+                              prev.map((item) =>
+                                item.id === prod.id ? { ...item, partnerPage: nextPartner } : item
+                              )
+                            );
+                            pushNotice(`تم ترحيل "${prod.name}" إلى (${nextPartner}).`);
+                            logOperation('شركاء Tavila', 'ترحيل', `ربط ${prod.name} بـ ${nextPartner}`);
+                          }}
+                          className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold"
+                        >
+                          {partnerPages.map((pr) => (
+                            <option key={pr.id} value={`صفحة ${pr.partnerName}`}>
+                              صفحة {pr.partnerName}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="p-3">
+                        <div className="font-black text-slate-900">{prod.price} ج.م</div>
+                        <div className="text-xs text-slate-500">المخزون: {prod.stock}</div>
+                      </td>
+                      <td className="p-3">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                            prod.status === 'متاح'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : prod.status === 'منخفض'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-slate-200 text-slate-700'
+                          }`}
+                        >
+                          {prod.status}
+                        </span>
+                      </td>
+                      <td className="p-3">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingProdId(prod.id);
+                              setProdName(prod.name);
+                              setProdSku(prod.sku);
+                              setProdMainCat(prod.mainCategory);
+                              setProdSubCat(prod.subCategory);
+                              setProdPartner(prod.partnerPage);
+                              setProdPrice(String(prod.price));
+                              setProdStock(String(prod.stock));
+                            }}
+                            className="p-2 rounded-xl bg-sky-600 text-white hover:bg-sky-500 cursor-pointer"
+                            title="تعديل"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProducts((prev) => prev.filter((item) => item.id !== prod.id));
+                              pushNotice(`تم حذف المنتج "${prod.name}".`);
+                              logOperation('المنتجات', 'حذف', `حذف المنتج: ${prod.name}`, 'تنبيه');
+                            }}
+                            className="p-2 rounded-xl bg-rose-600 text-white hover:bg-rose-500 cursor-pointer"
+                            title="حذف"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* 3. إدارة الأشخاص والأدوار: إضافة، تعديل الدور، إسناد الوحدات، حذف */}
+        {section === 'roles' && (
+          <section className="space-y-5">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!personNameInput.trim()) return;
+                const created: PersonRoleAssignment = {
+                  id: `USR-${Math.floor(10 + Math.random() * 89)}`,
+                  personName: personNameInput.trim(),
+                  department: personDeptInput.trim() || 'التشغيل العام',
+                  role: personRoleInput,
+                  assignedUnits: [personUnitInput],
+                  active: true,
+                };
+                setPeopleRoles((prev) => [created, ...prev]);
+                pushNotice(`تمت إضافة "${created.personName}" بدور (${created.role}).`);
+                logOperation('الأشخاص والأدوار', 'إضافة', `إسناد دور ${created.role} إلى ${created.personName}`);
+                setPersonNameInput('');
+              }}
+              className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-5 gap-3 items-end"
+            >
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">اسم الشخص</label>
+                <input
+                  type="text"
+                  value={personNameInput}
+                  onChange={(e) => setPersonNameInput(e.target.value)}
+                  placeholder="الاسم الثلاثي"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">الإدارة / الوحدة</label>
+                <input
+                  type="text"
+                  value={personDeptInput}
+                  onChange={(e) => setPersonDeptInput(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">الدور الوظيفي</label>
+                <select
+                  value={personRoleInput}
+                  onChange={(e) =>
+                    setPersonRoleInput(e.target.value as PersonRoleAssignment['role'])
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white"
+                >
+                  <option value="مدير عام">مدير عام</option>
+                  <option value="مدير عمليات وجودة">مدير عمليات وجودة</option>
+                  <option value="مشرف أقسام ومنتجات">مشرف أقسام ومنتجات</option>
+                  <option value="مسؤول شركاء Tavila">مسؤول شركاء Tavila</option>
+                  <option value="فني / عامل تشغيل">فني / عامل تشغيل</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">نطاق الإسناد</label>
+                <select
+                  value={personUnitInput}
+                  onChange={(e) => setPersonUnitInput(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white"
+                >
+                  <option value="الأقسام الرئيسية والفرعية">الأقسام الرئيسية والفرعية</option>
+                  <option value="المنتجات والمخزون">المنتجات والمخزون</option>
+                  <option value="صفحات شركاء Tavila">صفحات شركاء Tavila</option>
+                  <option value="مراقبة العمليات">مراقبة العمليات</option>
+                </select>
+              </div>
+              <button
+                type="submit"
+                className="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl cursor-pointer"
+              >
+                + إسناد دور
+              </button>
+            </form>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {peopleRoles.map((member) => (
+                <div
+                  key={member.id}
+                  className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-black text-slate-900">{member.personName}</div>
+                      <div className="text-xs text-slate-500">{member.department}</div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-900">
+                      {member.role}
+                    </span>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                      تعديل الدور / الإسناد
+                    </label>
+                    <select
+                      value={member.role}
+                      onChange={(e) => {
+                        const nextRole = e.target.value as PersonRoleAssignment['role'];
+                        setPeopleRoles((prev) =>
+                          prev.map((m) => (m.id === member.id ? { ...m, role: nextRole } : m))
+                        );
+                        pushNotice(`تم تعديل دور ${member.personName} إلى (${nextRole}).`);
+                        logOperation('الأشخاص والأدوار', 'تعديل', `تغيير دور ${member.personName} إلى ${nextRole}`);
+                      }}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold"
+                    >
+                      <option value="مدير عام">مدير عام</option>
+                      <option value="مدير عمليات وجودة">مدير عمليات وجودة</option>
+                      <option value="مشرف أقسام ومنتجات">مشرف أقسام ومنتجات</option>
+                      <option value="مسؤول شركاء Tavila">مسؤول شركاء Tavila</option>
+                      <option value="فني / عامل تشغيل">فني / عامل تشغيل</option>
+                    </select>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {member.assignedUnits.map((unit) => (
+                      <span
+                        key={unit}
+                        className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700"
+                      >
+                        {unit}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPeopleRoles((prev) =>
+                          prev.map((m) =>
+                            m.id === member.id
+                              ? {
+                                  ...m,
+                                  assignedUnits: m.assignedUnits.includes('صفحات شركاء Tavila')
+                                    ? m.assignedUnits
+                                    : [...m.assignedUnits, 'صفحات شركاء Tavila'],
+                                }
+                              : m
+                          )
+                        );
+                        pushNotice(`تم إسناد صفحات شركاء Tavila إلى ${member.personName}.`);
+                        logOperation('الأشخاص والأدوار', 'إسناد', `إسناد صفحات شركاء Tavila إلى ${member.personName}`);
+                      }}
+                      className="text-xs font-extrabold px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 cursor-pointer"
+                    >
+                      + إسناد الشركاء
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPeopleRoles((prev) => prev.filter((m) => m.id !== member.id));
+                        pushNotice(`تم حذف "${member.personName}" من قائمة الأدوار.`);
+                        logOperation('الأشخاص والأدوار', 'حذف', `حذف ${member.personName} من سجل الأدوار`);
+                      }}
+                      className="text-xs font-extrabold px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer"
+                    >
+                      حذف
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 4. إدارة صفحات شركاء Tavila: إضافة، تعديل، ترحيل، نشر/إخفاء، حذف */}
+        {section === 'partners' && (
+          <section className="space-y-5">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!partnerNameInput.trim()) return;
+                const cleanSlug =
+                  partnerSlugInput.trim() ||
+                  `/partners/${partnerNameInput.trim().toLowerCase().replace(/\s+/g, '-')}`;
+                const created: TavilaPartnerPage = {
+                  id: `PRT-${Math.floor(10 + Math.random() * 89)}`,
+                  slug: cleanSlug.startsWith('/') ? cleanSlug : `/${cleanSlug}`,
+                  partnerName: partnerNameInput.trim(),
+                  specialty: partnerSpecInput.trim() || 'شريك تجاري معتمد في Tavila',
+                  managerName: partnerManagerInput,
+                  featuredProductsCount: 0,
+                  published: true,
+                  healthScore: 95,
+                };
+                setPartnerPages((prev) => [created, ...prev]);
+                pushNotice(`تم إنشاء صفحة شريك Tavila: "${created.partnerName}".`);
+                logOperation('شركاء Tavila', 'إضافة', `إضافة صفحة شريك: ${created.partnerName}`);
+                setPartnerNameInput('');
+                setPartnerSlugInput('');
+                setPartnerSpecInput('');
+              }}
+              className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-5 gap-3 items-end"
+            >
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">اسم الشريك</label>
+                <input
+                  type="text"
+                  value={partnerNameInput}
+                  onChange={(e) => setPartnerNameInput(e.target.value)}
+                  placeholder="مثال: مصنع الشراب والمرطبات"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">رابط الصفحة (Slug)</label>
+                <input
+                  type="text"
+                  value={partnerSlugInput}
+                  onChange={(e) => setPartnerSlugInput(e.target.value)}
+                  placeholder="/partners/partner-name"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">التخصص</label>
+                <input
+                  type="text"
+                  value={partnerSpecInput}
+                  onChange={(e) => setPartnerSpecInput(e.target.value)}
+                  placeholder="مجال نشاط الشريك"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">المدير المسؤول</label>
+                <select
+                  value={partnerManagerInput}
+                  onChange={(e) => setPartnerManagerInput(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white"
+                >
+                  {peopleRoles.map((p) => (
+                    <option key={p.id} value={p.personName}>
+                      {p.personName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="submit"
+                className="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl cursor-pointer"
+              >
+                + إضافة صفحة شريك
+              </button>
+            </form>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {partnerPages.map((pr) => (
+                <div
+                  key={pr.id}
+                  className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-black text-slate-900 text-sm">{pr.partnerName}</div>
+                      <div className="text-[11px] text-emerald-700 font-mono mt-0.5">{pr.slug}</div>
+                    </div>
+                    <span
+                      className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                        pr.published
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {pr.published ? 'منشورة' : 'مخفية'}
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-slate-600">{pr.specialty}</p>
+                  <div className="text-xs text-slate-500">
+                    المسؤول: <strong className="text-slate-800">{pr.managerName}</strong> • مؤشر الأداء:{' '}
+                    <strong className="text-emerald-700">{pr.healthScore}%</strong>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPartnerPages((prev) =>
+                          prev.map((item) =>
+                            item.id === pr.id ? { ...item, published: !item.published } : item
+                          )
+                        );
+                        pushNotice(`تم تحديث حالة نشر صفحة ${pr.partnerName}.`);
+                        logOperation('شركاء Tavila', 'تعديل', `تبديل حالة نشر صفحة ${pr.partnerName}`);
+                      }}
+                      className="flex-1 text-xs font-extrabold py-2 px-2.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 cursor-pointer"
+                    >
+                      {pr.published ? 'إخفاء الصفحة' : 'نشر الصفحة'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPartnerPages((prev) =>
+                          prev.map((item) =>
+                            item.id === pr.id
+                              ? { ...item, healthScore: Math.min(100, item.healthScore + 2) }
+                              : item
+                          )
+                        );
+                        pushNotice(`تم ترحيل وتحديث بيانات صفحة ${pr.partnerName}.`);
+                        logOperation('شركاء Tavila', 'ترحيل', `مزامنة وترحيل صفحة الشريك ${pr.partnerName}`);
+                      }}
+                      className="text-xs font-extrabold py-2 px-2.5 rounded-xl bg-sky-600 text-white hover:bg-sky-500 cursor-pointer"
+                    >
+                      ترحيل
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPartnerPages((prev) => prev.filter((item) => item.id !== pr.id));
+                        pushNotice(`تم حذف صفحة الشريك ${pr.partnerName}.`);
+                        logOperation('شركاء Tavila', 'حذف', `حذف صفحة الشريك ${pr.partnerName}`, 'تنبيه');
+                      }}
+                      className="p-2 rounded-xl bg-rose-600 text-white hover:bg-rose-500 cursor-pointer"
+                      title="حذف صفحة الشريك"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 5. مراقبة العمليات المباشرة بشكل واضح وسهل وسريع */}
+        {section === 'monitor' && (
+          <section className="space-y-5">
+            <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Activity className="w-4 h-4 text-emerald-600" />
+                <h2 className="text-sm font-black text-slate-900">
+                  راصد مراقبة العمليات الفوري (الأقسام، المنتجات، الأدوار، الشركاء)
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {['الكل', 'الأقسام', 'المنتجات', 'الأشخاص والأدوار', 'شركاء Tavila', 'الطلبات والتشغيل'].map(
+                  (dom) => (
+                    <button
+                      key={dom}
+                      type="button"
+                      onClick={() => setOpsFilterDomain(dom)}
+                      className={`text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer ${
+                        opsFilterDomain === dom
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      {dom}
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {opsEvents
+                .filter((ev) => opsFilterDomain === 'الكل' || ev.domain === opsFilterDomain)
+                .map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-slate-900 text-white">
+                          {ev.domain}
+                        </span>
+                        <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900">
+                          {ev.actionType}
+                        </span>
+                        <span className="text-[11px] text-slate-400">
+                          {ev.timestamp} • بواسطة: <strong className="text-slate-600">{ev.actor}</strong>
+                        </span>
+                      </div>
+                      <p className="text-sm font-bold text-slate-800">{ev.summary}</p>
+                    </div>
+                    <span
+                      className={`text-xs font-black px-3 py-1 rounded-full self-start sm:self-center ${
+                        ev.status === 'سليم'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : ev.status === 'تنبيه'
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-rose-100 text-rose-800'
+                      }`}
+                    >
+                      {ev.status}
+                    </span>
+                  </div>
+                ))}
+            </div>
+          </section>
+        )}
+
         <footer className="bg-white rounded-2xl p-4 border border-slate-200 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
@@ -2213,7 +3461,7 @@ export function AdminControlCenter() {
               <User className="w-3.5 h-3.5" /> الحساب
             </span>
           </div>
-          <div>src/App.tsx — تحديث كامل (App-v5.tsx)</div>
+          <div>src/App.tsx — تحديث كامل (App-v6.tsx)</div>
         </footer>
       </main>
     </div>
@@ -2246,4 +3494,4 @@ export default function App() {
       <AdminControlCenter />
     </div>
   );
-  }
+}

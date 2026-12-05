@@ -214,6 +214,11 @@ type CustomerOrderRecord = {
   paymentMethod: string;
   customerName: string;
   customerPhone: string;
+  governorate?: string;
+  city?: string;
+  district?: string;
+  streetOrArea?: string;
+  notes?: string;
   deliveryAddress: string;
   geoLocationText: string;
   status: CustomerOrderStatus;
@@ -1808,6 +1813,106 @@ export default function App() {
   const [showOrderSuccessModal, setShowOrderSuccessModal] = useState(false);
   const [lastActiveSectionBeforeCheckout, setLastActiveSectionBeforeCheckout] =
     useState<string>('الرئيسية');
+
+  const [confirmForm, setConfirmForm] = useState({
+    governorate: 'بورسعيد',
+    city: 'بورسعيد',
+    district: '',
+    streetOrArea: '',
+    detailedAddress: '',
+    phone: '',
+    notes: ''
+  });
+  const [confirmSavedNotice, setConfirmSavedNotice] = useState<string>('');
+
+  useEffect(() => {
+    if (activeOrderInvoice) {
+      const parts = (activeOrderInvoice.geoLocationText || '')
+        .split(/[،,]/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const inferredStreet =
+        activeOrderInvoice.streetOrArea ||
+        parts.find((p) => p.includes('شارع') || p.includes('St.')) ||
+        '';
+      const inferredDistrict =
+        activeOrderInvoice.district ||
+        liveGeoLocation.district ||
+        parts[0] ||
+        'حي الضواحي';
+      const inferredCity =
+        activeOrderInvoice.city ||
+        liveGeoLocation.city ||
+        parts[parts.length - 1] ||
+        'بورسعيد';
+
+      setConfirmForm({
+        governorate: activeOrderInvoice.governorate || 'بورسعيد',
+        city: inferredCity,
+        district: inferredDistrict,
+        streetOrArea: inferredStreet,
+        detailedAddress: activeOrderInvoice.deliveryAddress || customerSub.address || '',
+        phone: activeOrderInvoice.customerPhone || customerSub.phone || '',
+        notes: activeOrderInvoice.notes || ''
+      });
+      setConfirmSavedNotice('');
+    }
+  }, [activeOrderInvoice, liveGeoLocation, customerSub.address, customerSub.phone]);
+
+  const handleSaveOrderDeliveryDetails = () => {
+    if (!activeOrderInvoice) return;
+    const composedAddress = [
+      confirmForm.detailedAddress.trim(),
+      confirmForm.streetOrArea.trim(),
+      confirmForm.district.trim(),
+      confirmForm.city.trim(),
+      confirmForm.governorate.trim()
+    ]
+      .filter(Boolean)
+      .join(' - ');
+
+    const composedGeo = [
+      confirmForm.streetOrArea.trim(),
+      confirmForm.district.trim(),
+      confirmForm.city.trim(),
+      confirmForm.governorate.trim()
+    ]
+      .filter(Boolean)
+      .join('، ');
+
+    const updatedOrder: CustomerOrderRecord = {
+      ...activeOrderInvoice,
+      governorate: confirmForm.governorate.trim(),
+      city: confirmForm.city.trim(),
+      district: confirmForm.district.trim(),
+      streetOrArea: confirmForm.streetOrArea.trim(),
+      customerPhone: confirmForm.phone.trim(),
+      notes: confirmForm.notes.trim(),
+      deliveryAddress: composedAddress || activeOrderInvoice.deliveryAddress,
+      geoLocationText: composedGeo || activeOrderInvoice.geoLocationText
+    };
+
+    setActiveOrderInvoice(updatedOrder);
+    setCustomerOrders((prev) =>
+      prev.map((o) => (o.orderId === updatedOrder.orderId ? updatedOrder : o))
+    );
+    setDeliveryOrders((prev) =>
+      prev.map((d) =>
+        d.id === updatedOrder.orderId
+          ? {
+              ...d,
+              customerPhone: updatedOrder.customerPhone,
+              customerAddress: updatedOrder.deliveryAddress
+            }
+          : d
+      )
+    );
+    setConfirmSavedNotice(
+      isArabic
+        ? 'تم حفظ بيانات المحافظة والمدينة والحي والشارع والعنوان والهاتف والملاحظات بنجاح.'
+        : 'Delivery address, phone, and notes saved successfully.'
+    );
+  };
 
   useEffect(() => {
     safeStorageSet('tavila-customer-orders', JSON.stringify(customerOrders));
@@ -8403,19 +8508,24 @@ export default function App() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: 16
+            padding: '10px',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            boxSizing: 'border-box'
           }}
         >
           <div
             style={{
               background: '#ffffff',
-              borderRadius: 18,
-              maxWidth: 500,
+              borderRadius: 16,
+              maxWidth: 'min(520px, 100%)',
               width: '100%',
-              padding: 20,
+              padding: '14px',
               boxShadow: '0 25px 50px -12px rgba(0,0,0,0.35)',
-              maxHeight: '90vh',
-              overflowY: 'auto'
+              maxHeight: '92vh',
+              overflowY: 'auto',
+              overflowX: 'hidden',
+              boxSizing: 'border-box'
             }}
           >
             <div
@@ -8427,13 +8537,20 @@ export default function App() {
                 }`,
                 color:
                   activeOrderInvoice.status === 'failed' ? '#991b1b' : '#065f46',
-                padding: 14,
+                padding: '10px 12px',
                 borderRadius: 12,
                 textAlign: 'center',
-                marginBottom: 14
+                marginBottom: 10
               }}
             >
-              <h3 style={{ margin: '0 0 4px', fontSize: 17 }}>
+              <h3
+                style={{
+                  margin: '0 0 3px',
+                  fontSize: 15.5,
+                  wordBreak: 'break-word',
+                  overflowWrap: 'anywhere'
+                }}
+              >
                 {activeOrderInvoice.status === 'failed'
                   ? isArabic
                     ? '⚠️ تعذر إتمام الطلب — تم حفظ العملية في صفحتك'
@@ -8442,7 +8559,7 @@ export default function App() {
                     ? '✅ تم تنفيذ طلبك بنجاح!'
                     : '✅ Your Order Has Been Executed!'}
               </h3>
-              <p style={{ margin: 0, fontSize: 12.5 }}>
+              <p style={{ margin: 0, fontSize: 11.5, wordBreak: 'break-word' }}>
                 {isArabic
                   ? `رقم الفاتورة: #${activeOrderInvoice.orderId} • ${activeOrderInvoice.createdAt}`
                   : `Invoice #${activeOrderInvoice.orderId} • ${activeOrderInvoice.createdAt}`}
@@ -8453,24 +8570,240 @@ export default function App() {
               style={{
                 border: '1px solid #e2e8f0',
                 borderRadius: 12,
-                padding: 12,
-                marginBottom: 14
+                padding: '10px 12px',
+                marginBottom: 10,
+                boxSizing: 'border-box'
               }}
             >
-              <h4 style={{ margin: '0 0 8px', fontSize: 14, color: '#0f172a' }}>
+              <h4
+                style={{
+                  margin: '0 0 8px',
+                  fontSize: 13.5,
+                  color: '#0f172a',
+                  wordBreak: 'break-word'
+                }}
+              >
                 {isArabic
                   ? '🧾 فاتورة الطلب لإعادة التأكيد على تفاصيل العملية'
                   : '🧾 Order Invoice for Final Confirmation'}
               </h4>
-              <div style={{ fontSize: 12.5, color: '#334155', lineHeight: 1.65 }}>
-                <div>
-                  <strong>{isArabic ? 'العميل:' : 'Customer:'}</strong>{' '}
-                  {activeOrderInvoice.customerName}
+
+              <div
+                style={{
+                  fontSize: 12.5,
+                  color: '#0f172a',
+                  fontWeight: 700,
+                  marginBottom: 8,
+                  wordBreak: 'break-word',
+                  overflowWrap: 'anywhere'
+                }}
+              >
+                <strong>{isArabic ? 'العميل:' : 'Customer:'}</strong>{' '}
+                {activeOrderInvoice.customerName}
+              </div>
+
+              {/* خانات بيانات العنوان والتواصل والملاحظات أسفل اسم العميل */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+                  gap: 7,
+                  marginBottom: 8,
+                  background: '#f8fafc',
+                  padding: 8,
+                  borderRadius: 10,
+                  border: '1px solid #e2e8f0',
+                  boxSizing: 'border-box'
+                }}
+              >
+                <label style={{ display: 'grid', gap: 3, fontSize: 11.5, fontWeight: 700, color: '#334155' }}>
+                  <span>{isArabic ? 'المحافظة' : 'Governorate'}</span>
+                  <input
+                    type="text"
+                    value={confirmForm.governorate}
+                    onChange={(e) =>
+                      setConfirmForm((p) => ({ ...p, governorate: e.target.value }))
+                    }
+                    placeholder={isArabic ? 'المحافظة' : 'Governorate'}
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      borderRadius: 8,
+                      border: '1px solid #cbd5e1',
+                      fontSize: 12,
+                      background: '#fff',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </label>
+
+                <label style={{ display: 'grid', gap: 3, fontSize: 11.5, fontWeight: 700, color: '#334155' }}>
+                  <span>{isArabic ? 'المدينة' : 'City'}</span>
+                  <input
+                    type="text"
+                    value={confirmForm.city}
+                    onChange={(e) =>
+                      setConfirmForm((p) => ({ ...p, city: e.target.value }))
+                    }
+                    placeholder={isArabic ? 'المدينة' : 'City'}
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      borderRadius: 8,
+                      border: '1px solid #cbd5e1',
+                      fontSize: 12,
+                      background: '#fff',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </label>
+
+                <label style={{ display: 'grid', gap: 3, fontSize: 11.5, fontWeight: 700, color: '#334155' }}>
+                  <span>{isArabic ? 'الحي' : 'District'}</span>
+                  <input
+                    type="text"
+                    value={confirmForm.district}
+                    onChange={(e) =>
+                      setConfirmForm((p) => ({ ...p, district: e.target.value }))
+                    }
+                    placeholder={isArabic ? 'الحي' : 'District'}
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      borderRadius: 8,
+                      border: '1px solid #cbd5e1',
+                      fontSize: 12,
+                      background: '#fff',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </label>
+
+                <label style={{ display: 'grid', gap: 3, fontSize: 11.5, fontWeight: 700, color: '#334155' }}>
+                  <span>{isArabic ? 'اسم الشارع / المنطقة' : 'Street / Area'}</span>
+                  <input
+                    type="text"
+                    value={confirmForm.streetOrArea}
+                    onChange={(e) =>
+                      setConfirmForm((p) => ({ ...p, streetOrArea: e.target.value }))
+                    }
+                    placeholder={isArabic ? 'اسم الشارع / المنطقة' : 'Street / Area'}
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      borderRadius: 8,
+                      border: '1px solid #cbd5e1',
+                      fontSize: 12,
+                      background: '#fff',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </label>
+
+                <label style={{ gridColumn: '1 / -1', display: 'grid', gap: 3, fontSize: 11.5, fontWeight: 700, color: '#334155' }}>
+                  <span>{isArabic ? 'العنوان' : 'Address'}</span>
+                  <input
+                    type="text"
+                    value={confirmForm.detailedAddress}
+                    onChange={(e) =>
+                      setConfirmForm((p) => ({
+                        ...p,
+                        detailedAddress: e.target.value
+                      }))
+                    }
+                    placeholder={isArabic ? 'العنوان بالتفصيل' : 'Detailed Address'}
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      borderRadius: 8,
+                      border: '1px solid #cbd5e1',
+                      fontSize: 12,
+                      background: '#fff',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </label>
+
+                <label style={{ gridColumn: '1 / -1', display: 'grid', gap: 3, fontSize: 11.5, fontWeight: 700, color: '#334155' }}>
+                  <span>{isArabic ? 'رقم هاتف التواصل' : 'Contact Phone'}</span>
+                  <input
+                    type="tel"
+                    value={confirmForm.phone}
+                    onChange={(e) =>
+                      setConfirmForm((p) => ({ ...p, phone: e.target.value }))
+                    }
+                    placeholder={isArabic ? 'رقم هاتف التواصل' : 'Contact Phone'}
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      borderRadius: 8,
+                      border: '1px solid #cbd5e1',
+                      fontSize: 12,
+                      background: '#fff',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </label>
+
+                <label style={{ gridColumn: '1 / -1', display: 'grid', gap: 3, fontSize: 11.5, fontWeight: 700, color: '#334155' }}>
+                  <span>{isArabic ? 'ملاحظات' : 'Notes'}</span>
+                  <textarea
+                    rows={2}
+                    value={confirmForm.notes}
+                    onChange={(e) =>
+                      setConfirmForm((p) => ({ ...p, notes: e.target.value }))
+                    }
+                    placeholder={isArabic ? 'ملاحظات إضافية للطلب' : 'Additional notes'}
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      borderRadius: 8,
+                      border: '1px solid #cbd5e1',
+                      fontSize: 12,
+                      background: '#fff',
+                      resize: 'vertical',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </label>
+
+                <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="button"
+                    onClick={handleSaveOrderDeliveryDetails}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: 8,
+                      border: '1px solid #0f766e',
+                      background: '#f0fdfa',
+                      color: '#0f766e',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {isArabic ? '💾 حفظ بيانات التوصيل والتواصل' : '💾 Save Delivery Details'}
+                  </button>
                 </div>
-                <div>
-                  <strong>{isArabic ? 'العنوان:' : 'Address:'}</strong>{' '}
-                  {activeOrderInvoice.deliveryAddress}
-                </div>
+
+                {confirmSavedNotice && (
+                  <div
+                    style={{
+                      gridColumn: '1 / -1',
+                      fontSize: 11.5,
+                      color: '#065f46',
+                      background: '#ecfdf5',
+                      padding: '5px 8px',
+                      borderRadius: 7,
+                      fontWeight: 700
+                    }}
+                  >
+                    {confirmSavedNotice}
+                  </div>
+                )}
+              </div>
+
+              <div style={{ fontSize: 12, color: '#334155', lineHeight: 1.6, wordBreak: 'break-word' }}>
                 <div>
                   <strong>{isArabic ? 'الموقع الجغرافي:' : 'Location:'}</strong>{' '}
                   {activeOrderInvoice.geoLocationText}
@@ -8491,14 +8824,17 @@ export default function App() {
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
-                    fontSize: 12.5,
-                    marginBottom: 5
+                    alignItems: 'flex-start',
+                    gap: 8,
+                    fontSize: 12,
+                    marginBottom: 5,
+                    wordBreak: 'break-word'
                   }}
                 >
-                  <span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
                     {it.name} × {it.quantity}
                   </span>
-                  <strong>
+                  <strong style={{ whiteSpace: 'nowrap' }}>
                     {typeof it.price === 'number'
                       ? `${it.price * it.quantity} ${isArabic ? 'ج.م' : 'EGP'}`
                       : isArabic
@@ -8519,7 +8855,7 @@ export default function App() {
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
-                  fontSize: 14.5,
+                  fontSize: 14,
                   fontWeight: 800,
                   color: '#0f172a'
                 }}
@@ -8531,21 +8867,29 @@ export default function App() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gap: 8 }}>
+            <div style={{ display: 'grid', gap: 8, width: '100%', boxSizing: 'border-box' }}>
               <button
                 type="button"
                 onClick={() => {
+                  handleSaveOrderDeliveryDetails();
                   setShowOrderSuccessModal(false);
                   setBottomPanel('account');
                 }}
                 style={{
-                  padding: 11,
+                  width: '100%',
+                  maxWidth: '100%',
+                  padding: '10px 12px',
                   borderRadius: 10,
                   border: 'none',
                   background: '#0f172a',
                   color: '#fff',
                   fontWeight: 700,
-                  cursor: 'pointer'
+                  fontSize: 12.5,
+                  lineHeight: 1.4,
+                  whiteSpace: 'normal',
+                  wordBreak: 'break-word',
+                  cursor: 'pointer',
+                  boxSizing: 'border-box'
                 }}
               >
                 {isArabic
@@ -8566,13 +8910,20 @@ export default function App() {
                   }
                 }}
                 style={{
-                  padding: 10,
+                  width: '100%',
+                  maxWidth: '100%',
+                  padding: '9px 12px',
                   borderRadius: 10,
                   border: '1px solid #cbd5e1',
                   background: '#f8fafc',
                   color: '#0f172a',
                   fontWeight: 700,
-                  cursor: 'pointer'
+                  fontSize: 12,
+                  lineHeight: 1.4,
+                  whiteSpace: 'normal',
+                  wordBreak: 'break-word',
+                  cursor: 'pointer',
+                  boxSizing: 'border-box'
                 }}
               >
                 {isArabic
@@ -8580,7 +8931,15 @@ export default function App() {
                   : `↩️ Back to Where You Left Off (${activeOrderInvoice.lastSectionBeforeOrder})`}
               </button>
 
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))',
+                  gap: 8,
+                  width: '100%',
+                  boxSizing: 'border-box'
+                }}
+              >
                 <button
                   type="button"
                   onClick={() => {
@@ -8589,13 +8948,17 @@ export default function App() {
                     navigateToPath('/');
                   }}
                   style={{
-                    flex: 1,
-                    padding: 10,
+                    width: '100%',
+                    padding: '9px 10px',
                     borderRadius: 10,
                     border: '1px solid #cbd5e1',
                     background: '#fff',
                     fontWeight: 700,
-                    cursor: 'pointer'
+                    fontSize: 12,
+                    whiteSpace: 'normal',
+                    wordBreak: 'break-word',
+                    cursor: 'pointer',
+                    boxSizing: 'border-box'
                   }}
                 >
                   {isArabic ? '🏠 الرئيسية' : '🏠 Home'}
@@ -8610,12 +8973,14 @@ export default function App() {
                     }
                   }}
                   style={{
-                    flex: 1,
-                    padding: 10,
+                    width: '100%',
+                    padding: '9px 8px',
                     borderRadius: 10,
                     border: '1px solid #cbd5e1',
                     background: '#fff',
-                    fontWeight: 700
+                    fontWeight: 700,
+                    fontSize: 12,
+                    boxSizing: 'border-box'
                   }}
                 >
                   <option value="" disabled>
@@ -8634,4 +8999,4 @@ export default function App() {
       )}
     </div>
   );
-}
+  }

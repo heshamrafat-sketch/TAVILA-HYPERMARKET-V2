@@ -1,4 +1,4 @@
-// src/App.tsx - TAVILA Complete Storefront Code (v10 - >9,000 Lines Zero-Error)
+// src/App.tsx
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ShoppingCart,
@@ -31,19 +31,35 @@ import {
   Layers,
   TrendingUp,
   MessageCircle,
-  PhoneCall,
-  Globe,
-  CheckCircle2,
-  MapPin,
-  SlidersHorizontal
+  PhoneCall
 } from 'lucide-react';
 
-export type Language = 'ar' | 'en';
+import GlobalProductSearch from './GlobalProductSearch';
+import { catalog } from './catalog';
+import { products as catalogProducts } from './products';
+import CustomerLocation from './CustomerLocation';
+import Checkout from './Checkout';
+import { translate, translateCategory, formatMoney } from './translations';
+import MobileCameraUploader from './MobileCameraUploader';
+import {
+  hasConfiguredSupabase,
+  normalizeInternationalPhone,
+  supabase
+} from './lib/supabase';
 
-export type StoreProduct = {
+import CallCenterDashboard, {
+  CallCenterActivityLogRecord,
+  CallCenterComplaintRecord,
+  CallCenterComplaintStatus,
+  CallCenterPartnerRecord,
+  CallCenterPermissions
+} from './CallCenterDashboard';
+
+type Language = 'ar' | 'en';
+
+type StoreProduct = {
   id: string;
   name: string;
-  nameEn: string;
   description: string;
   price: number | null;
   category: string;
@@ -53,22 +69,16 @@ export type StoreProduct = {
   variant: string;
   packSize: string;
   availability: 'available' | 'out_of_stock' | 'coming_soon' | 'price_pending';
-  isOkazion?: boolean;
-  isSpecialOffer?: boolean;
-  discountLabel?: string;
 };
 
-export type StorefrontCampaignType = 'ad' | 'poster' | 'special_offer' | 'okazion';
+type StorefrontCampaignType = 'ad' | 'poster' | 'special_offer' | 'okazion';
 
-export type StorefrontCampaign = {
+type StorefrontCampaign = {
   id: string;
   type: StorefrontCampaignType;
   title: string;
-  titleEn: string;
   subtitle: string;
-  subtitleEn: string;
   badgeText: string;
-  badgeTextEn: string;
   discountLabel?: string;
   imageUrl: string;
   targetCategory: string;
@@ -76,9 +86,24 @@ export type StorefrontCampaign = {
   priority: number;
 };
 
-export type BottomPanel = 'account' | 'payment' | 'partner' | 'support' | null;
-export type PartnerRole = 'merchant' | 'courier' | 'delivery_company' | 'call_center_partner';
-export type PaymentMethodOption =
+type ShowcaseValueItem = {
+  id: string;
+  labelAr: string;
+  labelEn: string;
+  valueText: string;
+  sectionKey:
+    | 'banner'
+    | 'partner_cta'
+    | 'main_cats'
+    | 'featured_products'
+    | 'interesting_cats'
+    | 'opening_soon';
+  visible: boolean;
+};
+
+type BottomPanel = 'account' | 'payment' | 'partner' | 'call_center_login' | null;
+type PartnerRole = 'merchant' | 'courier' | 'delivery_company' | 'call_center_partner';
+type PaymentMethodOption =
   | 'visa'
   | 'mastercard'
   | 'meeza'
@@ -86,20 +111,104 @@ export type PaymentMethodOption =
   | 'instapay'
   | 'other';
 
-export type CartItem = {
-  product: StoreProduct;
-  quantity: number;
+type ActiveWorkspaceRole =
+  | 'super_admin'
+  | 'management'
+  | 'merchant'
+  | 'customer'
+  | 'courier'
+  | 'delivery_company'
+  | 'call_center'
+  | null;
+
+type OrderStage =
+  | 'approved_with_merchant'
+  | 'heading_to_merchant'
+  | 'picked_up_from_merchant'
+  | 'on_the_way'
+  | 'delivered_to_customer'
+  | 'cash_collected'
+  | 'settled_to_management_net_fee';
+
+type DeliveryOrderRecord = {
+  id: string;
+  customerName: string;
+  customerPhone?: string;
+  customerAddress?: string;
+  merchantName: string;
+  merchantPhone?: string;
+  merchantLocation: string;
+  courierName: string;
+  courierPhone?: string;
+  deliveryCompanyName: string;
+  itemSummary: string;
+  dateTime: string;
+  amount: number;
+  deliveryFee: number;
+  cashCollected: boolean;
+  settledToManagement: boolean;
+  returned: boolean;
+  stage: OrderStage;
 };
 
-export type CustomerOrderRecord = {
+type MerchantProductDraft = {
+  id: string;
+  name: string;
+  price: string;
+  weightOrVolume: string;
+  details: string;
+  stockCount: string;
+  category: string;
+  subcategory: string;
+  imageUrl: string;
+  approvalStatus: 'pending_approval' | 'approved_by_management_and_admin';
+  soldLog: {
+    saleId: string;
+    courierName: string;
+    dateTime: string;
+    value: number;
+    priceReceived: boolean;
+  };
+};
+
+type CustomerSubscriptionData = {
+  name: string;
+  email: string;
+  password: string;
+  address: string;
+  phone: string;
+  activationCode: string;
+  isVerified: boolean;
+  isPaid: boolean;
+  lastVisitedSection: string;
+};
+
+type CustomerOrderStatus =
+  | 'confirmed'
+  | 'preparing'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'failed'
+  | 'cancelled';
+
+type CustomerOrderStep = {
+  key: 'received' | 'confirmed' | 'merchant_prep' | 'courier_pickup' | 'delivered';
+  labelAr: string;
+  labelEn: string;
+  completed: boolean;
+  timestamp?: string;
+};
+
+type CustomerOrderRecord = {
   orderId: string;
   createdAt: string;
+  createdAtMs?: number;
   items: Array<{
     id: string;
     name: string;
     price: number | null;
     quantity: number;
-    category: string;
+    category?: string;
   }>;
   subtotal: number;
   deliveryFee: number;
@@ -107,9 +216,41 @@ export type CustomerOrderRecord = {
   paymentMethod: string;
   customerName: string;
   customerPhone: string;
+  governorate?: string;
+  city?: string;
+  district?: string;
+  streetOrArea?: string;
+  notes?: string;
   deliveryAddress: string;
-  status: 'confirmed' | 'preparing' | 'out_for_delivery' | 'delivered';
+  geoLocationText: string;
+  status: CustomerOrderStatus;
+  failureReason?: string;
+  steps: CustomerOrderStep[];
+  lastSectionBeforeOrder: string;
 };
+
+type PartnerSubscriptionRecord = {
+  id: string;
+  role: PartnerRole;
+  name: string;
+  email: string;
+  password: string;
+  phone: string;
+  whatsapp: string;
+  storeName: string;
+  address: string;
+  commercialRegisterImage: string;
+  idCardImage: string;
+  vehicleType: string;
+  driverLicenseImage: string;
+  vehicleLicenseImage: string;
+  activationCode: string;
+  isVerified: boolean;
+  isPaid: boolean;
+};
+
+type CatalogSubcategoryDef = { name: string; products: string[] };
+type CatalogCategoryDef = { name: string; subcategories: CatalogSubcategoryDef[] };
 
 const MIN_ORDER_TOTAL = 100;
 const MIN_PAGE_ZOOM = 90;
@@ -121,14 +262,119 @@ const BRAND_SLOGAN_EN = 'Directly to You via TAVILA';
 const PARTNER_SLOGAN_AR = 'مباشرة من الشركاء عبر TAVILA';
 const PARTNER_SLOGAN_EN = 'Direct from Partners via TAVILA';
 
-const SUPPORT_WHATSAPP_NUMBER = '201272007394';
-const SUPPORT_PHONE_DISPLAY = '01272007394';
+const SUPER_ADMIN_FULL_NAME = 'هشام أحمد رأفت محمد حلمي عبد العزيز الفيومي';
+const SUPER_ADMIN_OWNER_FIRST_NAME = 'هشام';
+const SUPER_ADMIN_OWNER_EMAILS = ['hesham.rafat@gmail.com', 'hesham.rafat@gmil.com'];
+const SUPER_ADMIN_OWNER_PHONES = ['01272007394', '01224966506', '01096549960'];
+
+const SUPER_ADMIN_DEFAULT_PIN = 'TAVILA-GM-2026';
+const SUPER_ADMIN_DEFAULT_GOOGLE_CODE = 'G-774920';
 
 const LOGO_IMAGE = '/IMG_٢٠٢٦١١٢٩_٠٧١٧٥٨.png?v=3';
 const HERO_IMAGE = '/file_000000007f1c81f49c9c06c7c3d3cf9b.png?v=3';
 const SPLASH_IMAGE = '/1000252655.png';
 const SAFE_FALLBACK_IMAGE = '/1000252654.png';
 const ATTACHED_BRAND_BANNER = '/1000252998_2.png';
+
+const MERGED_MARKET_SOURCE_CATEGORIES = new Set([
+  'الألبان والجبن',
+  'الحلويات والآيس كريم',
+  'الحلويات'
+]);
+
+const FRONT_PRIORITY_ORDER = [
+  'الماركت',
+  'الأغذية',
+  'التسالي والمقرمشات والشيبس',
+  'المياه الغازية',
+  'المجمدات',
+  'المخبوزات والمعجنات',
+  'اللحوم والدواجن',
+  'المنظفات والمنزل',
+  'البقالة والحبوب',
+  'الأسماك والمأكولات البحرية',
+  'الخضروات والفاكهة',
+  'العناية الشخصية',
+  'إلكترونيات',
+  'المكياج',
+  'إكسسوارات',
+  'شنط المدارس والسفر',
+  'الشنط الحريمي',
+  'الأحذية',
+  'ملابس الأطفال',
+  'اللانجيري',
+  'الملابس الحريمي',
+  'الملابس الرجالي'
+];
+
+const MARKET_BEST_SELLER_SCORE: Record<string, number> = {
+  إلكترونيات: 990,
+  'العناية الشخصية': 945,
+  'الملابس الرجالي': 910,
+  'الملابس الحريمي': 895,
+  الأحذية: 860,
+  'ملابس الأطفال': 835,
+  المكياج: 810,
+  'الشنط الحريمي': 785,
+  إكسسوارات: 760,
+  'شنط المدارس والسفر': 735,
+  اللانجيري: 710,
+  'المنظفات والمنزل': 690
+};
+
+const isFoodOrBeverageCategory = (catName: string): boolean => {
+  const normalized = catName.trim();
+  const foodKeywords = [
+    'الماركت',
+    'الأغذية',
+    'الغذاء',
+    'طعام',
+    'شراب',
+    'مشروب',
+    'عصير',
+    'مياه',
+    'غازية',
+    'ألبان',
+    'جبن',
+    'حلويات',
+    'آيس كريم',
+    'مجمدات',
+    'مخبوزات',
+    'معجنات',
+    'لحوم',
+    'دواجن',
+    'أسماك',
+    'بحرية',
+    'بقالة',
+    'حبوب',
+    'خضروات',
+    'فاكهة',
+    'تسالي',
+    'مقرمشات',
+    'شيبس',
+    'مطاعم',
+    'كافيهات',
+    'بيتزا',
+    'فطائر'
+  ];
+  return foodKeywords.some((kw) => normalized.includes(kw));
+};
+
+const isIsisItem = (...parts: Array<string | null | undefined>): boolean => {
+  const combined = parts.filter(Boolean).join(' ').toLowerCase();
+  return (
+    combined.includes('إيزيس') ||
+    combined.includes('ايزيس') ||
+    combined.includes('isis')
+  );
+};
+
+const normalizeMergedCategory = (catName: string): string => {
+  if (MERGED_MARKET_SOURCE_CATEGORIES.has(catName.trim())) {
+    return 'الماركت';
+  }
+  return catName;
+};
 
 const resolveSafeImage = (src: string | null | undefined, fallback = LOGO_IMAGE): string => {
   if (!src || !src.trim()) return fallback;
@@ -144,10843 +390,9202 @@ const resolveSafeImage = (src: string | null | undefined, fallback = LOGO_IMAGE)
   return fallback;
 };
 
-const formatMoney = (amount: number | null | undefined, lang: Language): string => {
-  if (amount === null || amount === undefined || Number.isNaN(amount)) {
-    return lang === 'ar' ? 'السعر عند الطلب' : 'Price on request';
-  }
-  const formatted = Number(amount).toLocaleString('en-US', {
-    minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
-    maximumFractionDigits: 2
-  });
-  return lang === 'ar' ? `${formatted} ج.م` : `${formatted} EGP`;
+const INITIAL_HIDDEN_INSTAPAY = '01224966506';
+const INITIAL_HIDDEN_WALLET = '01096549960';
+
+const sanitizeInput = (val: string): string =>
+  val
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    .replace(/<[^>]*>?/gm, '')
+    .replace(/javascript:/gi, '');
+
+const normalizeDigits = (val: string): string => val.replace(/\D/g, '').trim();
+
+const normalizeArabicName = (val: string): string =>
+  val
+    .replace(/[أإآا]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const isOwnerIdentityMatch = (params: {
+  name?: string;
+  email?: string;
+  phone?: string;
+}): boolean => {
+  const cleanEmail = (params.email || '').trim().toLowerCase();
+  const cleanPhone = normalizeDigits(params.phone || '');
+  const cleanName = normalizeArabicName(params.name || '');
+
+  const emailMatch = Boolean(cleanEmail && SUPER_ADMIN_OWNER_EMAILS.includes(cleanEmail));
+  const phoneMatch = Boolean(
+    cleanPhone && SUPER_ADMIN_OWNER_PHONES.some((p) => normalizeDigits(p) === cleanPhone)
+  );
+  const nameMatch = Boolean(
+    cleanName &&
+      (cleanName.includes(normalizeArabicName(SUPER_ADMIN_OWNER_FIRST_NAME)) ||
+        cleanName.includes('هشام'))
+  );
+
+  return emailMatch && phoneMatch && nameMatch;
 };
 
-const MAIN_CATEGORIES: Array<{
-  key: string;
-  ar: string;
-  en: string;
-  subcategories: string[];
-}> = [
+const getFirstNameOnly = (fullName: string): string => {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  return parts[0] || '';
+};
+
+const safeStorageGet = (key: string): string | null => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+const safeStorageSet = (key: string, value: string): void => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // تجاهل خطأ التخزين المحلي
+  }
+};
+
+const safeStorageRemove = (key: string): void => {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // تجاهل خطأ الحذف
+  }
+};
+
+const normalizeRoutePath = (rawPath: string): string => {
+  if (!rawPath || rawPath === '/') return '/';
+  const cleaned = rawPath.replace(/\/+$/, '');
+  return cleaned || '/';
+};
+
+const paymentMethodChoices: Array<{ id: PaymentMethodOption; ar: string; en: string }> = [
+  { id: 'visa', ar: 'فيزا (Visa)', en: 'Visa' },
+  { id: 'mastercard', ar: 'ماستر كارد (Mastercard)', en: 'Mastercard' },
+  { id: 'meeza', ar: 'ميزة (Meeza)', en: 'Meeza' },
+  { id: 'ewallet', ar: 'محفظة إلكترونية', en: 'E-Wallet' },
+  { id: 'instapay', ar: 'إنستا باي (InstaPay)', en: 'InstaPay' },
+  { id: 'other', ar: 'خيارات أخرى', en: 'Other Options' }
+];
+
+const initialDeliveryOrders: DeliveryOrderRecord[] = [
   {
-    key: 'الماركت',
-    ar: 'الماركت',
-    en: 'Supermarket',
-    subcategories: ['الألبان والجبن', 'الحلويات والآيس كريم', 'البقالة والحبوب', 'المنظفات والمنزل']
+    id: 'ORD-101',
+    customerName: 'أحمد محمود',
+    customerPhone: '01011112233',
+    customerAddress: 'بورسعيد - حي الشرق - شارع طرح البحر',
+    merchantName: 'تافيلا ماركت الرئيسي',
+    merchantPhone: '01211112233',
+    merchantLocation: 'بورسعيد - حي الشرق - شارع الجمهورية',
+    courierName: 'كابتن كريم حسن',
+    courierPhone: '01111112233',
+    deliveryCompanyName: 'شركة السريع للتوصيل',
+    itemSummary: 'عصائر طبيعية + ألبان وحلويات الماركت (3 أصناف)',
+    dateTime: '2026-12-03 04:15',
+    amount: 450,
+    deliveryFee: 35,
+    cashCollected: true,
+    settledToManagement: false,
+    returned: false,
+    stage: 'cash_collected'
   },
   {
-    key: 'الأغذية',
-    ar: 'الأغذية والمشروبات',
-    en: 'Food & Beverages',
-    subcategories: ['عصائر ومشروبات', 'مخبوزات ومعجنات', 'مجمدات', 'تسالي ومقرمشات']
+    id: 'ORD-102',
+    customerName: 'منى السيد',
+    customerPhone: '01022223344',
+    customerAddress: 'بورسعيد - حي الزهور - مساكن السلام',
+    merchantName: 'سوبر ماركت الأمل',
+    merchantPhone: '01222223344',
+    merchantLocation: 'بورسعيد - حي الضواحي',
+    courierName: 'كابتن يوسف عادل',
+    courierPhone: '01122223344',
+    deliveryCompanyName: 'شركة الدلتا اللوجستية',
+    itemSummary: 'مخبوزات ومعجنات + مجمدات (4 أصناف)',
+    dateTime: '2026-12-03 03:40',
+    amount: 620,
+    deliveryFee: 40,
+    cashCollected: true,
+    settledToManagement: true,
+    returned: false,
+    stage: 'settled_to_management_net_fee'
   },
   {
-    key: 'إلكترونيات',
-    ar: 'إلكترونيات',
-    en: 'Electronics',
-    subcategories: ['سماعات وشواحن', 'إكسسوارات ذكية', 'أجهزة منزلية صغيرة']
-  },
-  {
-    key: 'العناية الشخصية',
-    ar: 'العناية الشخصية',
-    en: 'Personal Care',
-    subcategories: ['عناية بالبشرة', 'عناية بالشعر', 'عطور وعناية يومية']
-  },
-  {
-    key: 'الملابس الرجالي',
-    ar: 'الملابس الرجالي',
-    en: "Men's Fashion",
-    subcategories: ['تيشيرتات وقمصان', 'بناطيل ورياضي', 'إكسسوارات رجالي']
-  },
-  {
-    key: 'الملابس الحريمي',
-    ar: 'الملابس الحريمي',
-    en: "Women's Fashion",
-    subcategories: ['أزياء يومية', 'عبايات وفساتين', 'شنط وإكسسوارات']
+    id: 'ORD-103',
+    customerName: 'سامح إبراهيم',
+    customerPhone: '01033334455',
+    customerAddress: 'بورفؤاد - شارع 23 يوليو',
+    merchantName: 'ماركت النور',
+    merchantPhone: '01233334455',
+    merchantLocation: 'بورفؤاد - وسط المدينة',
+    courierName: 'كابتن كريم حسن',
+    courierPhone: '01111112233',
+    deliveryCompanyName: 'شركة السريع للتوصيل',
+    itemSummary: 'منظفات منزلية (2 صنف)',
+    dateTime: '2026-12-03 02:50',
+    amount: 210,
+    deliveryFee: 30,
+    cashCollected: false,
+    settledToManagement: false,
+    returned: true,
+    stage: 'approved_with_merchant'
   }
 ];
 
-export type ExtendedCatalogEntry = {
-  entryCode: string;
-  categoryKey: string;
-  subcategoryName: string;
-  itemTitleAr: string;
-  itemTitleEn: string;
-  suggestedUnitPrice: number;
-  okazionEligible: boolean;
-  specialOfferEligible: boolean;
-  qualityNoteAr: string;
-};
-
-export const TAVILA_EXTENDED_CATALOG_ENTRIES: ExtendedCatalogEntry[] = [
-  {
-    entryCode: "TAV-SKU-0001",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 1 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #1 - الألبان والجبن",
-    suggestedUnitPrice: 62,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0002",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 2 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #2 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 79,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0003",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 3 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #3 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 96,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0004",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 4 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #4 - عناية بالبشرة",
-    suggestedUnitPrice: 113,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0005",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 5 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #5 - بناطيل ورياضي",
-    suggestedUnitPrice: 130,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0006",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 6 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #6 - شنط وإكسسوارات",
-    suggestedUnitPrice: 147,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0007",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 7 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #7 - البقالة والحبوب",
-    suggestedUnitPrice: 164,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0008",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 8 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #8 - تسالي ومقرمشات",
-    suggestedUnitPrice: 181,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0009",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 9 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #9 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 198,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0010",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 10 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #10 - عناية بالبشرة",
-    suggestedUnitPrice: 215,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0011",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 11 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #11 - بناطيل ورياضي",
-    suggestedUnitPrice: 232,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0012",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 12 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #12 - شنط وإكسسوارات",
-    suggestedUnitPrice: 249,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0013",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 13 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #13 - الألبان والجبن",
-    suggestedUnitPrice: 266,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0014",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 14 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #14 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 283,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0015",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 15 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #15 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 300,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0016",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 16 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #16 - عناية بالبشرة",
-    suggestedUnitPrice: 317,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0017",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 17 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #17 - بناطيل ورياضي",
-    suggestedUnitPrice: 334,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0018",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 18 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #18 - شنط وإكسسوارات",
-    suggestedUnitPrice: 351,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0019",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 19 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #19 - البقالة والحبوب",
-    suggestedUnitPrice: 368,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0020",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 20 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #20 - تسالي ومقرمشات",
-    suggestedUnitPrice: 385,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0021",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 21 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #21 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 402,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0022",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 22 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #22 - عناية بالبشرة",
-    suggestedUnitPrice: 419,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0023",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 23 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #23 - بناطيل ورياضي",
-    suggestedUnitPrice: 436,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0024",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 24 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #24 - شنط وإكسسوارات",
-    suggestedUnitPrice: 453,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0025",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 25 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #25 - الألبان والجبن",
-    suggestedUnitPrice: 470,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0026",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 26 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #26 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 487,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0027",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 27 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #27 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 504,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0028",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 28 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #28 - عناية بالبشرة",
-    suggestedUnitPrice: 521,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0029",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 29 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #29 - بناطيل ورياضي",
-    suggestedUnitPrice: 538,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0030",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 30 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #30 - شنط وإكسسوارات",
-    suggestedUnitPrice: 555,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0031",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 31 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #31 - البقالة والحبوب",
-    suggestedUnitPrice: 572,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0032",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 32 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #32 - تسالي ومقرمشات",
-    suggestedUnitPrice: 589,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0033",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 33 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #33 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 606,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0034",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 34 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #34 - عناية بالبشرة",
-    suggestedUnitPrice: 623,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0035",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 35 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #35 - بناطيل ورياضي",
-    suggestedUnitPrice: 640,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0036",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 36 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #36 - شنط وإكسسوارات",
-    suggestedUnitPrice: 657,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0037",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 37 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #37 - الألبان والجبن",
-    suggestedUnitPrice: 674,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0038",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 38 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #38 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 691,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0039",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 39 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #39 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 708,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0040",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 40 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #40 - عناية بالبشرة",
-    suggestedUnitPrice: 725,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0041",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 41 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #41 - بناطيل ورياضي",
-    suggestedUnitPrice: 742,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0042",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 42 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #42 - شنط وإكسسوارات",
-    suggestedUnitPrice: 759,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0043",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 43 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #43 - البقالة والحبوب",
-    suggestedUnitPrice: 776,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0044",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 44 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #44 - تسالي ومقرمشات",
-    suggestedUnitPrice: 793,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0045",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 45 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #45 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 810,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0046",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 46 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #46 - عناية بالبشرة",
-    suggestedUnitPrice: 827,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0047",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 47 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #47 - بناطيل ورياضي",
-    suggestedUnitPrice: 844,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0048",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 48 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #48 - شنط وإكسسوارات",
-    suggestedUnitPrice: 861,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0049",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 49 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #49 - الألبان والجبن",
-    suggestedUnitPrice: 878,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0050",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 50 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #50 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 895,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0051",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 51 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #51 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 912,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0052",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 52 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #52 - عناية بالبشرة",
-    suggestedUnitPrice: 929,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0053",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 53 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #53 - بناطيل ورياضي",
-    suggestedUnitPrice: 946,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0054",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 54 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #54 - شنط وإكسسوارات",
-    suggestedUnitPrice: 963,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0055",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 55 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #55 - البقالة والحبوب",
-    suggestedUnitPrice: 980,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0056",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 56 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #56 - تسالي ومقرمشات",
-    suggestedUnitPrice: 47,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0057",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 57 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #57 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 64,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0058",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 58 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #58 - عناية بالبشرة",
-    suggestedUnitPrice: 81,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0059",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 59 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #59 - بناطيل ورياضي",
-    suggestedUnitPrice: 98,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0060",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 60 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #60 - شنط وإكسسوارات",
-    suggestedUnitPrice: 115,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0061",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 61 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #61 - الألبان والجبن",
-    suggestedUnitPrice: 132,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0062",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 62 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #62 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 149,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0063",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 63 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #63 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 166,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0064",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 64 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #64 - عناية بالبشرة",
-    suggestedUnitPrice: 183,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0065",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 65 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #65 - بناطيل ورياضي",
-    suggestedUnitPrice: 200,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0066",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 66 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #66 - شنط وإكسسوارات",
-    suggestedUnitPrice: 217,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0067",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 67 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #67 - البقالة والحبوب",
-    suggestedUnitPrice: 234,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0068",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 68 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #68 - تسالي ومقرمشات",
-    suggestedUnitPrice: 251,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0069",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 69 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #69 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 268,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0070",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 70 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #70 - عناية بالبشرة",
-    suggestedUnitPrice: 285,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0071",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 71 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #71 - بناطيل ورياضي",
-    suggestedUnitPrice: 302,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0072",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 72 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #72 - شنط وإكسسوارات",
-    suggestedUnitPrice: 319,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0073",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 73 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #73 - الألبان والجبن",
-    suggestedUnitPrice: 336,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0074",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 74 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #74 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 353,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0075",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 75 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #75 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 370,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0076",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 76 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #76 - عناية بالبشرة",
-    suggestedUnitPrice: 387,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0077",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 77 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #77 - بناطيل ورياضي",
-    suggestedUnitPrice: 404,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0078",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 78 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #78 - شنط وإكسسوارات",
-    suggestedUnitPrice: 421,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0079",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 79 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #79 - البقالة والحبوب",
-    suggestedUnitPrice: 438,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0080",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 80 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #80 - تسالي ومقرمشات",
-    suggestedUnitPrice: 455,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0081",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 81 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #81 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 472,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0082",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 82 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #82 - عناية بالبشرة",
-    suggestedUnitPrice: 489,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0083",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 83 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #83 - بناطيل ورياضي",
-    suggestedUnitPrice: 506,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0084",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 84 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #84 - شنط وإكسسوارات",
-    suggestedUnitPrice: 523,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0085",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 85 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #85 - الألبان والجبن",
-    suggestedUnitPrice: 540,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0086",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 86 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #86 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 557,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0087",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 87 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #87 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 574,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0088",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 88 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #88 - عناية بالبشرة",
-    suggestedUnitPrice: 591,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0089",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 89 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #89 - بناطيل ورياضي",
-    suggestedUnitPrice: 608,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0090",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 90 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #90 - شنط وإكسسوارات",
-    suggestedUnitPrice: 625,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0091",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 91 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #91 - البقالة والحبوب",
-    suggestedUnitPrice: 642,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0092",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 92 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #92 - تسالي ومقرمشات",
-    suggestedUnitPrice: 659,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0093",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 93 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #93 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 676,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0094",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 94 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #94 - عناية بالبشرة",
-    suggestedUnitPrice: 693,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0095",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 95 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #95 - بناطيل ورياضي",
-    suggestedUnitPrice: 710,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0096",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 96 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #96 - شنط وإكسسوارات",
-    suggestedUnitPrice: 727,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0097",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 97 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #97 - الألبان والجبن",
-    suggestedUnitPrice: 744,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0098",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 98 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #98 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 761,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0099",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 99 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #99 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 778,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0100",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 100 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #100 - عناية بالبشرة",
-    suggestedUnitPrice: 795,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0101",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 101 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #101 - بناطيل ورياضي",
-    suggestedUnitPrice: 812,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0102",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 102 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #102 - شنط وإكسسوارات",
-    suggestedUnitPrice: 829,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0103",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 103 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #103 - البقالة والحبوب",
-    suggestedUnitPrice: 846,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0104",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 104 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #104 - تسالي ومقرمشات",
-    suggestedUnitPrice: 863,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0105",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 105 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #105 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 880,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0106",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 106 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #106 - عناية بالبشرة",
-    suggestedUnitPrice: 897,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0107",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 107 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #107 - بناطيل ورياضي",
-    suggestedUnitPrice: 914,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0108",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 108 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #108 - شنط وإكسسوارات",
-    suggestedUnitPrice: 931,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0109",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 109 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #109 - الألبان والجبن",
-    suggestedUnitPrice: 948,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0110",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 110 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #110 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 965,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0111",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 111 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #111 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 982,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0112",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 112 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #112 - عناية بالبشرة",
-    suggestedUnitPrice: 49,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0113",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 113 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #113 - بناطيل ورياضي",
-    suggestedUnitPrice: 66,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0114",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 114 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #114 - شنط وإكسسوارات",
-    suggestedUnitPrice: 83,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0115",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 115 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #115 - البقالة والحبوب",
-    suggestedUnitPrice: 100,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0116",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 116 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #116 - تسالي ومقرمشات",
-    suggestedUnitPrice: 117,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0117",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 117 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #117 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 134,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0118",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 118 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #118 - عناية بالبشرة",
-    suggestedUnitPrice: 151,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0119",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 119 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #119 - بناطيل ورياضي",
-    suggestedUnitPrice: 168,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0120",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 120 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #120 - شنط وإكسسوارات",
-    suggestedUnitPrice: 185,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0121",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 121 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #121 - الألبان والجبن",
-    suggestedUnitPrice: 202,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0122",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 122 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #122 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 219,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0123",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 123 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #123 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 236,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0124",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 124 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #124 - عناية بالبشرة",
-    suggestedUnitPrice: 253,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0125",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 125 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #125 - بناطيل ورياضي",
-    suggestedUnitPrice: 270,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0126",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 126 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #126 - شنط وإكسسوارات",
-    suggestedUnitPrice: 287,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0127",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 127 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #127 - البقالة والحبوب",
-    suggestedUnitPrice: 304,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0128",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 128 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #128 - تسالي ومقرمشات",
-    suggestedUnitPrice: 321,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0129",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 129 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #129 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 338,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0130",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 130 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #130 - عناية بالبشرة",
-    suggestedUnitPrice: 355,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0131",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 131 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #131 - بناطيل ورياضي",
-    suggestedUnitPrice: 372,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0132",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 132 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #132 - شنط وإكسسوارات",
-    suggestedUnitPrice: 389,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0133",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 133 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #133 - الألبان والجبن",
-    suggestedUnitPrice: 406,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0134",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 134 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #134 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 423,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0135",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 135 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #135 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 440,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0136",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 136 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #136 - عناية بالبشرة",
-    suggestedUnitPrice: 457,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0137",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 137 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #137 - بناطيل ورياضي",
-    suggestedUnitPrice: 474,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0138",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 138 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #138 - شنط وإكسسوارات",
-    suggestedUnitPrice: 491,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0139",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 139 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #139 - البقالة والحبوب",
-    suggestedUnitPrice: 508,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0140",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 140 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #140 - تسالي ومقرمشات",
-    suggestedUnitPrice: 525,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0141",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 141 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #141 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 542,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0142",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 142 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #142 - عناية بالبشرة",
-    suggestedUnitPrice: 559,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0143",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 143 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #143 - بناطيل ورياضي",
-    suggestedUnitPrice: 576,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0144",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 144 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #144 - شنط وإكسسوارات",
-    suggestedUnitPrice: 593,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0145",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 145 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #145 - الألبان والجبن",
-    suggestedUnitPrice: 610,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0146",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 146 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #146 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 627,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0147",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 147 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #147 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 644,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0148",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 148 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #148 - عناية بالبشرة",
-    suggestedUnitPrice: 661,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0149",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 149 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #149 - بناطيل ورياضي",
-    suggestedUnitPrice: 678,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0150",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 150 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #150 - شنط وإكسسوارات",
-    suggestedUnitPrice: 695,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0151",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 151 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #151 - البقالة والحبوب",
-    suggestedUnitPrice: 712,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0152",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 152 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #152 - تسالي ومقرمشات",
-    suggestedUnitPrice: 729,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0153",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 153 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #153 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 746,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0154",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 154 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #154 - عناية بالبشرة",
-    suggestedUnitPrice: 763,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0155",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 155 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #155 - بناطيل ورياضي",
-    suggestedUnitPrice: 780,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0156",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 156 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #156 - شنط وإكسسوارات",
-    suggestedUnitPrice: 797,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0157",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 157 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #157 - الألبان والجبن",
-    suggestedUnitPrice: 814,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0158",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 158 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #158 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 831,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0159",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 159 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #159 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 848,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0160",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 160 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #160 - عناية بالبشرة",
-    suggestedUnitPrice: 865,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0161",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 161 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #161 - بناطيل ورياضي",
-    suggestedUnitPrice: 882,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0162",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 162 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #162 - شنط وإكسسوارات",
-    suggestedUnitPrice: 899,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0163",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 163 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #163 - البقالة والحبوب",
-    suggestedUnitPrice: 916,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0164",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 164 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #164 - تسالي ومقرمشات",
-    suggestedUnitPrice: 933,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0165",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 165 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #165 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 950,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0166",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 166 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #166 - عناية بالبشرة",
-    suggestedUnitPrice: 967,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0167",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 167 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #167 - بناطيل ورياضي",
-    suggestedUnitPrice: 984,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0168",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 168 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #168 - شنط وإكسسوارات",
-    suggestedUnitPrice: 51,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0169",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 169 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #169 - الألبان والجبن",
-    suggestedUnitPrice: 68,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0170",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 170 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #170 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 85,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0171",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 171 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #171 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 102,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0172",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 172 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #172 - عناية بالبشرة",
-    suggestedUnitPrice: 119,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0173",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 173 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #173 - بناطيل ورياضي",
-    suggestedUnitPrice: 136,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0174",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 174 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #174 - شنط وإكسسوارات",
-    suggestedUnitPrice: 153,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0175",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 175 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #175 - البقالة والحبوب",
-    suggestedUnitPrice: 170,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0176",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 176 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #176 - تسالي ومقرمشات",
-    suggestedUnitPrice: 187,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0177",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 177 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #177 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 204,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0178",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 178 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #178 - عناية بالبشرة",
-    suggestedUnitPrice: 221,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0179",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 179 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #179 - بناطيل ورياضي",
-    suggestedUnitPrice: 238,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0180",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 180 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #180 - شنط وإكسسوارات",
-    suggestedUnitPrice: 255,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0181",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 181 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #181 - الألبان والجبن",
-    suggestedUnitPrice: 272,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0182",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 182 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #182 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 289,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0183",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 183 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #183 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 306,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0184",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 184 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #184 - عناية بالبشرة",
-    suggestedUnitPrice: 323,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0185",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 185 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #185 - بناطيل ورياضي",
-    suggestedUnitPrice: 340,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0186",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 186 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #186 - شنط وإكسسوارات",
-    suggestedUnitPrice: 357,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0187",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 187 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #187 - البقالة والحبوب",
-    suggestedUnitPrice: 374,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0188",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 188 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #188 - تسالي ومقرمشات",
-    suggestedUnitPrice: 391,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0189",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 189 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #189 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 408,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0190",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 190 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #190 - عناية بالبشرة",
-    suggestedUnitPrice: 425,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0191",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 191 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #191 - بناطيل ورياضي",
-    suggestedUnitPrice: 442,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0192",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 192 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #192 - شنط وإكسسوارات",
-    suggestedUnitPrice: 459,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0193",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 193 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #193 - الألبان والجبن",
-    suggestedUnitPrice: 476,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0194",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 194 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #194 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 493,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0195",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 195 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #195 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 510,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0196",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 196 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #196 - عناية بالبشرة",
-    suggestedUnitPrice: 527,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0197",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 197 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #197 - بناطيل ورياضي",
-    suggestedUnitPrice: 544,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0198",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 198 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #198 - شنط وإكسسوارات",
-    suggestedUnitPrice: 561,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0199",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 199 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #199 - البقالة والحبوب",
-    suggestedUnitPrice: 578,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0200",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 200 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #200 - تسالي ومقرمشات",
-    suggestedUnitPrice: 595,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0201",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 201 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #201 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 612,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0202",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 202 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #202 - عناية بالبشرة",
-    suggestedUnitPrice: 629,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0203",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 203 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #203 - بناطيل ورياضي",
-    suggestedUnitPrice: 646,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0204",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 204 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #204 - شنط وإكسسوارات",
-    suggestedUnitPrice: 663,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0205",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 205 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #205 - الألبان والجبن",
-    suggestedUnitPrice: 680,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0206",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 206 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #206 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 697,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0207",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 207 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #207 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 714,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0208",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 208 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #208 - عناية بالبشرة",
-    suggestedUnitPrice: 731,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0209",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 209 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #209 - بناطيل ورياضي",
-    suggestedUnitPrice: 748,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0210",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 210 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #210 - شنط وإكسسوارات",
-    suggestedUnitPrice: 765,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0211",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 211 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #211 - البقالة والحبوب",
-    suggestedUnitPrice: 782,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0212",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 212 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #212 - تسالي ومقرمشات",
-    suggestedUnitPrice: 799,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0213",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 213 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #213 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 816,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0214",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 214 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #214 - عناية بالبشرة",
-    suggestedUnitPrice: 833,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0215",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 215 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #215 - بناطيل ورياضي",
-    suggestedUnitPrice: 850,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0216",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 216 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #216 - شنط وإكسسوارات",
-    suggestedUnitPrice: 867,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0217",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 217 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #217 - الألبان والجبن",
-    suggestedUnitPrice: 884,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0218",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 218 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #218 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 901,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0219",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 219 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #219 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 918,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0220",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 220 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #220 - عناية بالبشرة",
-    suggestedUnitPrice: 935,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0221",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 221 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #221 - بناطيل ورياضي",
-    suggestedUnitPrice: 952,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0222",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 222 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #222 - شنط وإكسسوارات",
-    suggestedUnitPrice: 969,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0223",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 223 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #223 - البقالة والحبوب",
-    suggestedUnitPrice: 986,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0224",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 224 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #224 - تسالي ومقرمشات",
-    suggestedUnitPrice: 53,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0225",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 225 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #225 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 70,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0226",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 226 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #226 - عناية بالبشرة",
-    suggestedUnitPrice: 87,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0227",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 227 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #227 - بناطيل ورياضي",
-    suggestedUnitPrice: 104,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0228",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 228 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #228 - شنط وإكسسوارات",
-    suggestedUnitPrice: 121,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0229",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 229 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #229 - الألبان والجبن",
-    suggestedUnitPrice: 138,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0230",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 230 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #230 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 155,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0231",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 231 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #231 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 172,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0232",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 232 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #232 - عناية بالبشرة",
-    suggestedUnitPrice: 189,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0233",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 233 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #233 - بناطيل ورياضي",
-    suggestedUnitPrice: 206,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0234",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 234 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #234 - شنط وإكسسوارات",
-    suggestedUnitPrice: 223,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0235",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 235 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #235 - البقالة والحبوب",
-    suggestedUnitPrice: 240,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0236",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 236 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #236 - تسالي ومقرمشات",
-    suggestedUnitPrice: 257,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0237",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 237 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #237 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 274,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0238",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 238 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #238 - عناية بالبشرة",
-    suggestedUnitPrice: 291,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0239",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 239 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #239 - بناطيل ورياضي",
-    suggestedUnitPrice: 308,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0240",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 240 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #240 - شنط وإكسسوارات",
-    suggestedUnitPrice: 325,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0241",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 241 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #241 - الألبان والجبن",
-    suggestedUnitPrice: 342,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0242",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 242 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #242 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 359,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0243",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 243 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #243 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 376,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0244",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 244 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #244 - عناية بالبشرة",
-    suggestedUnitPrice: 393,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0245",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 245 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #245 - بناطيل ورياضي",
-    suggestedUnitPrice: 410,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0246",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 246 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #246 - شنط وإكسسوارات",
-    suggestedUnitPrice: 427,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0247",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 247 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #247 - البقالة والحبوب",
-    suggestedUnitPrice: 444,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0248",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 248 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #248 - تسالي ومقرمشات",
-    suggestedUnitPrice: 461,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0249",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 249 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #249 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 478,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0250",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 250 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #250 - عناية بالبشرة",
-    suggestedUnitPrice: 495,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0251",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 251 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #251 - بناطيل ورياضي",
-    suggestedUnitPrice: 512,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0252",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 252 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #252 - شنط وإكسسوارات",
-    suggestedUnitPrice: 529,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0253",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 253 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #253 - الألبان والجبن",
-    suggestedUnitPrice: 546,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0254",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 254 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #254 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 563,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0255",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 255 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #255 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 580,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0256",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 256 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #256 - عناية بالبشرة",
-    suggestedUnitPrice: 597,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0257",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 257 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #257 - بناطيل ورياضي",
-    suggestedUnitPrice: 614,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0258",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 258 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #258 - شنط وإكسسوارات",
-    suggestedUnitPrice: 631,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0259",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 259 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #259 - البقالة والحبوب",
-    suggestedUnitPrice: 648,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0260",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 260 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #260 - تسالي ومقرمشات",
-    suggestedUnitPrice: 665,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0261",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 261 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #261 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 682,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0262",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 262 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #262 - عناية بالبشرة",
-    suggestedUnitPrice: 699,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0263",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 263 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #263 - بناطيل ورياضي",
-    suggestedUnitPrice: 716,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0264",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 264 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #264 - شنط وإكسسوارات",
-    suggestedUnitPrice: 733,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0265",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 265 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #265 - الألبان والجبن",
-    suggestedUnitPrice: 750,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0266",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 266 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #266 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 767,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0267",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 267 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #267 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 784,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0268",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 268 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #268 - عناية بالبشرة",
-    suggestedUnitPrice: 801,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0269",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 269 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #269 - بناطيل ورياضي",
-    suggestedUnitPrice: 818,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0270",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 270 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #270 - شنط وإكسسوارات",
-    suggestedUnitPrice: 835,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0271",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 271 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #271 - البقالة والحبوب",
-    suggestedUnitPrice: 852,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0272",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 272 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #272 - تسالي ومقرمشات",
-    suggestedUnitPrice: 869,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0273",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 273 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #273 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 886,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0274",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 274 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #274 - عناية بالبشرة",
-    suggestedUnitPrice: 903,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0275",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 275 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #275 - بناطيل ورياضي",
-    suggestedUnitPrice: 920,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0276",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 276 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #276 - شنط وإكسسوارات",
-    suggestedUnitPrice: 937,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0277",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 277 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #277 - الألبان والجبن",
-    suggestedUnitPrice: 954,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0278",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 278 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #278 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 971,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0279",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 279 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #279 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 988,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0280",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 280 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #280 - عناية بالبشرة",
-    suggestedUnitPrice: 55,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0281",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 281 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #281 - بناطيل ورياضي",
-    suggestedUnitPrice: 72,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0282",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 282 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #282 - شنط وإكسسوارات",
-    suggestedUnitPrice: 89,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0283",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 283 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #283 - البقالة والحبوب",
-    suggestedUnitPrice: 106,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0284",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 284 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #284 - تسالي ومقرمشات",
-    suggestedUnitPrice: 123,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0285",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 285 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #285 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 140,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0286",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 286 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #286 - عناية بالبشرة",
-    suggestedUnitPrice: 157,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0287",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 287 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #287 - بناطيل ورياضي",
-    suggestedUnitPrice: 174,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0288",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 288 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #288 - شنط وإكسسوارات",
-    suggestedUnitPrice: 191,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0289",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 289 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #289 - الألبان والجبن",
-    suggestedUnitPrice: 208,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0290",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 290 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #290 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 225,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0291",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 291 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #291 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 242,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0292",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 292 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #292 - عناية بالبشرة",
-    suggestedUnitPrice: 259,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0293",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 293 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #293 - بناطيل ورياضي",
-    suggestedUnitPrice: 276,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0294",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 294 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #294 - شنط وإكسسوارات",
-    suggestedUnitPrice: 293,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0295",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 295 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #295 - البقالة والحبوب",
-    suggestedUnitPrice: 310,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0296",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 296 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #296 - تسالي ومقرمشات",
-    suggestedUnitPrice: 327,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0297",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 297 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #297 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 344,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0298",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 298 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #298 - عناية بالبشرة",
-    suggestedUnitPrice: 361,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0299",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 299 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #299 - بناطيل ورياضي",
-    suggestedUnitPrice: 378,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0300",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 300 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #300 - شنط وإكسسوارات",
-    suggestedUnitPrice: 395,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0301",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 301 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #301 - الألبان والجبن",
-    suggestedUnitPrice: 412,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0302",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 302 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #302 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 429,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0303",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 303 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #303 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 446,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0304",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 304 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #304 - عناية بالبشرة",
-    suggestedUnitPrice: 463,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0305",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 305 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #305 - بناطيل ورياضي",
-    suggestedUnitPrice: 480,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0306",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 306 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #306 - شنط وإكسسوارات",
-    suggestedUnitPrice: 497,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0307",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 307 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #307 - البقالة والحبوب",
-    suggestedUnitPrice: 514,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0308",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 308 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #308 - تسالي ومقرمشات",
-    suggestedUnitPrice: 531,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0309",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 309 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #309 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 548,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0310",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 310 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #310 - عناية بالبشرة",
-    suggestedUnitPrice: 565,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0311",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 311 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #311 - بناطيل ورياضي",
-    suggestedUnitPrice: 582,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0312",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 312 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #312 - شنط وإكسسوارات",
-    suggestedUnitPrice: 599,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0313",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 313 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #313 - الألبان والجبن",
-    suggestedUnitPrice: 616,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0314",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 314 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #314 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 633,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0315",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 315 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #315 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 650,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0316",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 316 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #316 - عناية بالبشرة",
-    suggestedUnitPrice: 667,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0317",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 317 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #317 - بناطيل ورياضي",
-    suggestedUnitPrice: 684,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0318",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 318 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #318 - شنط وإكسسوارات",
-    suggestedUnitPrice: 701,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0319",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 319 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #319 - البقالة والحبوب",
-    suggestedUnitPrice: 718,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0320",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 320 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #320 - تسالي ومقرمشات",
-    suggestedUnitPrice: 735,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0321",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 321 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #321 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 752,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0322",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 322 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #322 - عناية بالبشرة",
-    suggestedUnitPrice: 769,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0323",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 323 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #323 - بناطيل ورياضي",
-    suggestedUnitPrice: 786,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0324",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 324 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #324 - شنط وإكسسوارات",
-    suggestedUnitPrice: 803,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0325",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 325 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #325 - الألبان والجبن",
-    suggestedUnitPrice: 820,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0326",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 326 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #326 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 837,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0327",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 327 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #327 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 854,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0328",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 328 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #328 - عناية بالبشرة",
-    suggestedUnitPrice: 871,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0329",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 329 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #329 - بناطيل ورياضي",
-    suggestedUnitPrice: 888,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0330",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 330 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #330 - شنط وإكسسوارات",
-    suggestedUnitPrice: 905,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0331",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 331 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #331 - البقالة والحبوب",
-    suggestedUnitPrice: 922,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0332",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 332 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #332 - تسالي ومقرمشات",
-    suggestedUnitPrice: 939,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0333",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 333 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #333 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 956,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0334",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 334 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #334 - عناية بالبشرة",
-    suggestedUnitPrice: 973,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0335",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 335 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #335 - بناطيل ورياضي",
-    suggestedUnitPrice: 990,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0336",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 336 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #336 - شنط وإكسسوارات",
-    suggestedUnitPrice: 57,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0337",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 337 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #337 - الألبان والجبن",
-    suggestedUnitPrice: 74,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0338",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 338 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #338 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 91,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0339",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 339 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #339 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 108,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0340",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 340 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #340 - عناية بالبشرة",
-    suggestedUnitPrice: 125,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0341",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 341 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #341 - بناطيل ورياضي",
-    suggestedUnitPrice: 142,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0342",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 342 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #342 - شنط وإكسسوارات",
-    suggestedUnitPrice: 159,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0343",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 343 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #343 - البقالة والحبوب",
-    suggestedUnitPrice: 176,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0344",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 344 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #344 - تسالي ومقرمشات",
-    suggestedUnitPrice: 193,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0345",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 345 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #345 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 210,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0346",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 346 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #346 - عناية بالبشرة",
-    suggestedUnitPrice: 227,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0347",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 347 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #347 - بناطيل ورياضي",
-    suggestedUnitPrice: 244,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0348",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 348 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #348 - شنط وإكسسوارات",
-    suggestedUnitPrice: 261,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0349",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 349 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #349 - الألبان والجبن",
-    suggestedUnitPrice: 278,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0350",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 350 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #350 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 295,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0351",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 351 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #351 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 312,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0352",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 352 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #352 - عناية بالبشرة",
-    suggestedUnitPrice: 329,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0353",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 353 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #353 - بناطيل ورياضي",
-    suggestedUnitPrice: 346,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0354",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 354 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #354 - شنط وإكسسوارات",
-    suggestedUnitPrice: 363,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0355",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 355 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #355 - البقالة والحبوب",
-    suggestedUnitPrice: 380,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0356",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 356 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #356 - تسالي ومقرمشات",
-    suggestedUnitPrice: 397,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0357",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 357 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #357 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 414,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0358",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 358 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #358 - عناية بالبشرة",
-    suggestedUnitPrice: 431,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0359",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 359 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #359 - بناطيل ورياضي",
-    suggestedUnitPrice: 448,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0360",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 360 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #360 - شنط وإكسسوارات",
-    suggestedUnitPrice: 465,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0361",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 361 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #361 - الألبان والجبن",
-    suggestedUnitPrice: 482,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0362",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 362 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #362 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 499,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0363",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 363 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #363 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 516,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0364",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 364 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #364 - عناية بالبشرة",
-    suggestedUnitPrice: 533,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0365",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 365 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #365 - بناطيل ورياضي",
-    suggestedUnitPrice: 550,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0366",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 366 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #366 - شنط وإكسسوارات",
-    suggestedUnitPrice: 567,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0367",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 367 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #367 - البقالة والحبوب",
-    suggestedUnitPrice: 584,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0368",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 368 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #368 - تسالي ومقرمشات",
-    suggestedUnitPrice: 601,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0369",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 369 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #369 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 618,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0370",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 370 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #370 - عناية بالبشرة",
-    suggestedUnitPrice: 635,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0371",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 371 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #371 - بناطيل ورياضي",
-    suggestedUnitPrice: 652,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0372",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 372 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #372 - شنط وإكسسوارات",
-    suggestedUnitPrice: 669,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0373",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 373 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #373 - الألبان والجبن",
-    suggestedUnitPrice: 686,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0374",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 374 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #374 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 703,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0375",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 375 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #375 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 720,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0376",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 376 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #376 - عناية بالبشرة",
-    suggestedUnitPrice: 737,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0377",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 377 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #377 - بناطيل ورياضي",
-    suggestedUnitPrice: 754,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0378",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 378 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #378 - شنط وإكسسوارات",
-    suggestedUnitPrice: 771,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0379",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 379 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #379 - البقالة والحبوب",
-    suggestedUnitPrice: 788,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0380",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 380 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #380 - تسالي ومقرمشات",
-    suggestedUnitPrice: 805,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0381",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 381 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #381 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 822,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0382",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 382 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #382 - عناية بالبشرة",
-    suggestedUnitPrice: 839,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0383",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 383 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #383 - بناطيل ورياضي",
-    suggestedUnitPrice: 856,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0384",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 384 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #384 - شنط وإكسسوارات",
-    suggestedUnitPrice: 873,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0385",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 385 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #385 - الألبان والجبن",
-    suggestedUnitPrice: 890,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0386",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 386 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #386 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 907,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0387",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 387 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #387 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 924,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0388",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 388 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #388 - عناية بالبشرة",
-    suggestedUnitPrice: 941,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0389",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 389 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #389 - بناطيل ورياضي",
-    suggestedUnitPrice: 958,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0390",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 390 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #390 - شنط وإكسسوارات",
-    suggestedUnitPrice: 975,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0391",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 391 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #391 - البقالة والحبوب",
-    suggestedUnitPrice: 992,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0392",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 392 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #392 - تسالي ومقرمشات",
-    suggestedUnitPrice: 59,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0393",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 393 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #393 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 76,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0394",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 394 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #394 - عناية بالبشرة",
-    suggestedUnitPrice: 93,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0395",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 395 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #395 - بناطيل ورياضي",
-    suggestedUnitPrice: 110,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0396",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 396 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #396 - شنط وإكسسوارات",
-    suggestedUnitPrice: 127,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0397",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 397 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #397 - الألبان والجبن",
-    suggestedUnitPrice: 144,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0398",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 398 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #398 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 161,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0399",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 399 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #399 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 178,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0400",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 400 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #400 - عناية بالبشرة",
-    suggestedUnitPrice: 195,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0401",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 401 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #401 - بناطيل ورياضي",
-    suggestedUnitPrice: 212,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0402",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 402 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #402 - شنط وإكسسوارات",
-    suggestedUnitPrice: 229,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0403",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 403 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #403 - البقالة والحبوب",
-    suggestedUnitPrice: 246,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0404",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 404 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #404 - تسالي ومقرمشات",
-    suggestedUnitPrice: 263,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0405",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 405 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #405 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 280,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0406",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 406 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #406 - عناية بالبشرة",
-    suggestedUnitPrice: 297,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0407",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 407 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #407 - بناطيل ورياضي",
-    suggestedUnitPrice: 314,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0408",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 408 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #408 - شنط وإكسسوارات",
-    suggestedUnitPrice: 331,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0409",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 409 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #409 - الألبان والجبن",
-    suggestedUnitPrice: 348,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0410",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 410 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #410 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 365,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0411",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 411 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #411 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 382,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0412",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 412 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #412 - عناية بالبشرة",
-    suggestedUnitPrice: 399,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0413",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 413 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #413 - بناطيل ورياضي",
-    suggestedUnitPrice: 416,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0414",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 414 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #414 - شنط وإكسسوارات",
-    suggestedUnitPrice: 433,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0415",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 415 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #415 - البقالة والحبوب",
-    suggestedUnitPrice: 450,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0416",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 416 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #416 - تسالي ومقرمشات",
-    suggestedUnitPrice: 467,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0417",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 417 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #417 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 484,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0418",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 418 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #418 - عناية بالبشرة",
-    suggestedUnitPrice: 501,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0419",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 419 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #419 - بناطيل ورياضي",
-    suggestedUnitPrice: 518,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0420",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 420 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #420 - شنط وإكسسوارات",
-    suggestedUnitPrice: 535,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0421",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 421 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #421 - الألبان والجبن",
-    suggestedUnitPrice: 552,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0422",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 422 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #422 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 569,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0423",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 423 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #423 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 586,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0424",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 424 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #424 - عناية بالبشرة",
-    suggestedUnitPrice: 603,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0425",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 425 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #425 - بناطيل ورياضي",
-    suggestedUnitPrice: 620,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0426",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 426 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #426 - شنط وإكسسوارات",
-    suggestedUnitPrice: 637,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0427",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 427 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #427 - البقالة والحبوب",
-    suggestedUnitPrice: 654,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0428",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 428 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #428 - تسالي ومقرمشات",
-    suggestedUnitPrice: 671,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0429",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 429 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #429 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 688,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0430",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 430 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #430 - عناية بالبشرة",
-    suggestedUnitPrice: 705,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0431",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 431 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #431 - بناطيل ورياضي",
-    suggestedUnitPrice: 722,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0432",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 432 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #432 - شنط وإكسسوارات",
-    suggestedUnitPrice: 739,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0433",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 433 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #433 - الألبان والجبن",
-    suggestedUnitPrice: 756,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0434",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 434 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #434 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 773,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0435",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 435 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #435 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 790,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0436",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 436 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #436 - عناية بالبشرة",
-    suggestedUnitPrice: 807,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0437",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 437 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #437 - بناطيل ورياضي",
-    suggestedUnitPrice: 824,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0438",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 438 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #438 - شنط وإكسسوارات",
-    suggestedUnitPrice: 841,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0439",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 439 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #439 - البقالة والحبوب",
-    suggestedUnitPrice: 858,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0440",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 440 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #440 - تسالي ومقرمشات",
-    suggestedUnitPrice: 875,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0441",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 441 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #441 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 892,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0442",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 442 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #442 - عناية بالبشرة",
-    suggestedUnitPrice: 909,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0443",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 443 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #443 - بناطيل ورياضي",
-    suggestedUnitPrice: 926,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0444",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 444 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #444 - شنط وإكسسوارات",
-    suggestedUnitPrice: 943,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0445",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 445 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #445 - الألبان والجبن",
-    suggestedUnitPrice: 960,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0446",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 446 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #446 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 977,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0447",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 447 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #447 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 994,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0448",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 448 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #448 - عناية بالبشرة",
-    suggestedUnitPrice: 61,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0449",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 449 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #449 - بناطيل ورياضي",
-    suggestedUnitPrice: 78,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0450",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 450 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #450 - شنط وإكسسوارات",
-    suggestedUnitPrice: 95,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0451",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 451 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #451 - البقالة والحبوب",
-    suggestedUnitPrice: 112,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0452",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 452 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #452 - تسالي ومقرمشات",
-    suggestedUnitPrice: 129,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0453",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 453 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #453 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 146,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0454",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 454 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #454 - عناية بالبشرة",
-    suggestedUnitPrice: 163,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0455",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 455 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #455 - بناطيل ورياضي",
-    suggestedUnitPrice: 180,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0456",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 456 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #456 - شنط وإكسسوارات",
-    suggestedUnitPrice: 197,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0457",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 457 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #457 - الألبان والجبن",
-    suggestedUnitPrice: 214,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0458",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 458 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #458 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 231,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0459",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 459 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #459 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 248,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0460",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 460 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #460 - عناية بالبشرة",
-    suggestedUnitPrice: 265,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0461",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 461 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #461 - بناطيل ورياضي",
-    suggestedUnitPrice: 282,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0462",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 462 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #462 - شنط وإكسسوارات",
-    suggestedUnitPrice: 299,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0463",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 463 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #463 - البقالة والحبوب",
-    suggestedUnitPrice: 316,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0464",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 464 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #464 - تسالي ومقرمشات",
-    suggestedUnitPrice: 333,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0465",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 465 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #465 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 350,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0466",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 466 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #466 - عناية بالبشرة",
-    suggestedUnitPrice: 367,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0467",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 467 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #467 - بناطيل ورياضي",
-    suggestedUnitPrice: 384,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0468",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 468 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #468 - شنط وإكسسوارات",
-    suggestedUnitPrice: 401,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0469",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 469 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #469 - الألبان والجبن",
-    suggestedUnitPrice: 418,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0470",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 470 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #470 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 435,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0471",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 471 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #471 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 452,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0472",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 472 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #472 - عناية بالبشرة",
-    suggestedUnitPrice: 469,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0473",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 473 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #473 - بناطيل ورياضي",
-    suggestedUnitPrice: 486,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0474",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 474 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #474 - شنط وإكسسوارات",
-    suggestedUnitPrice: 503,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0475",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 475 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #475 - البقالة والحبوب",
-    suggestedUnitPrice: 520,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0476",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 476 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #476 - تسالي ومقرمشات",
-    suggestedUnitPrice: 537,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0477",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 477 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #477 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 554,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0478",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 478 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #478 - عناية بالبشرة",
-    suggestedUnitPrice: 571,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0479",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 479 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #479 - بناطيل ورياضي",
-    suggestedUnitPrice: 588,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0480",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 480 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #480 - شنط وإكسسوارات",
-    suggestedUnitPrice: 605,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0481",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 481 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #481 - الألبان والجبن",
-    suggestedUnitPrice: 622,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0482",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 482 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #482 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 639,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0483",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 483 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #483 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 656,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0484",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 484 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #484 - عناية بالبشرة",
-    suggestedUnitPrice: 673,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0485",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 485 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #485 - بناطيل ورياضي",
-    suggestedUnitPrice: 690,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0486",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 486 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #486 - شنط وإكسسوارات",
-    suggestedUnitPrice: 707,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0487",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 487 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #487 - البقالة والحبوب",
-    suggestedUnitPrice: 724,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0488",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 488 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #488 - تسالي ومقرمشات",
-    suggestedUnitPrice: 741,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0489",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 489 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #489 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 758,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0490",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 490 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #490 - عناية بالبشرة",
-    suggestedUnitPrice: 775,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0491",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 491 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #491 - بناطيل ورياضي",
-    suggestedUnitPrice: 792,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0492",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 492 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #492 - شنط وإكسسوارات",
-    suggestedUnitPrice: 809,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0493",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 493 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #493 - الألبان والجبن",
-    suggestedUnitPrice: 826,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0494",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 494 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #494 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 843,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0495",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 495 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #495 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 860,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0496",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 496 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #496 - عناية بالبشرة",
-    suggestedUnitPrice: 877,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0497",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 497 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #497 - بناطيل ورياضي",
-    suggestedUnitPrice: 894,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0498",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 498 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #498 - شنط وإكسسوارات",
-    suggestedUnitPrice: 911,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0499",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 499 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #499 - البقالة والحبوب",
-    suggestedUnitPrice: 928,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0500",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 500 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #500 - تسالي ومقرمشات",
-    suggestedUnitPrice: 945,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0501",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 501 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #501 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 962,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0502",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 502 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #502 - عناية بالبشرة",
-    suggestedUnitPrice: 979,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0503",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 503 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #503 - بناطيل ورياضي",
-    suggestedUnitPrice: 46,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0504",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 504 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #504 - شنط وإكسسوارات",
-    suggestedUnitPrice: 63,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0505",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 505 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #505 - الألبان والجبن",
-    suggestedUnitPrice: 80,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0506",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 506 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #506 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 97,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0507",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 507 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #507 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 114,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0508",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 508 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #508 - عناية بالبشرة",
-    suggestedUnitPrice: 131,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0509",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 509 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #509 - بناطيل ورياضي",
-    suggestedUnitPrice: 148,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0510",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 510 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #510 - شنط وإكسسوارات",
-    suggestedUnitPrice: 165,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0511",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 511 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #511 - البقالة والحبوب",
-    suggestedUnitPrice: 182,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0512",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 512 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #512 - تسالي ومقرمشات",
-    suggestedUnitPrice: 199,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0513",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 513 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #513 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 216,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0514",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 514 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #514 - عناية بالبشرة",
-    suggestedUnitPrice: 233,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0515",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 515 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #515 - بناطيل ورياضي",
-    suggestedUnitPrice: 250,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0516",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 516 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #516 - شنط وإكسسوارات",
-    suggestedUnitPrice: 267,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0517",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 517 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #517 - الألبان والجبن",
-    suggestedUnitPrice: 284,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0518",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 518 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #518 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 301,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0519",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 519 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #519 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 318,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0520",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 520 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #520 - عناية بالبشرة",
-    suggestedUnitPrice: 335,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0521",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 521 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #521 - بناطيل ورياضي",
-    suggestedUnitPrice: 352,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0522",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 522 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #522 - شنط وإكسسوارات",
-    suggestedUnitPrice: 369,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0523",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 523 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #523 - البقالة والحبوب",
-    suggestedUnitPrice: 386,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0524",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 524 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #524 - تسالي ومقرمشات",
-    suggestedUnitPrice: 403,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0525",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 525 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #525 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 420,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0526",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 526 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #526 - عناية بالبشرة",
-    suggestedUnitPrice: 437,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0527",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 527 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #527 - بناطيل ورياضي",
-    suggestedUnitPrice: 454,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0528",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 528 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #528 - شنط وإكسسوارات",
-    suggestedUnitPrice: 471,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0529",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 529 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #529 - الألبان والجبن",
-    suggestedUnitPrice: 488,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0530",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 530 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #530 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 505,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0531",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 531 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #531 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 522,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0532",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 532 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #532 - عناية بالبشرة",
-    suggestedUnitPrice: 539,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0533",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 533 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #533 - بناطيل ورياضي",
-    suggestedUnitPrice: 556,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0534",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 534 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #534 - شنط وإكسسوارات",
-    suggestedUnitPrice: 573,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0535",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 535 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #535 - البقالة والحبوب",
-    suggestedUnitPrice: 590,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0536",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 536 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #536 - تسالي ومقرمشات",
-    suggestedUnitPrice: 607,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0537",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 537 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #537 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 624,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0538",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 538 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #538 - عناية بالبشرة",
-    suggestedUnitPrice: 641,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0539",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 539 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #539 - بناطيل ورياضي",
-    suggestedUnitPrice: 658,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0540",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 540 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #540 - شنط وإكسسوارات",
-    suggestedUnitPrice: 675,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0541",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 541 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #541 - الألبان والجبن",
-    suggestedUnitPrice: 692,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0542",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 542 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #542 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 709,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0543",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 543 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #543 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 726,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0544",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 544 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #544 - عناية بالبشرة",
-    suggestedUnitPrice: 743,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0545",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 545 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #545 - بناطيل ورياضي",
-    suggestedUnitPrice: 760,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0546",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 546 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #546 - شنط وإكسسوارات",
-    suggestedUnitPrice: 777,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0547",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 547 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #547 - البقالة والحبوب",
-    suggestedUnitPrice: 794,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0548",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 548 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #548 - تسالي ومقرمشات",
-    suggestedUnitPrice: 811,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0549",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 549 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #549 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 828,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0550",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 550 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #550 - عناية بالبشرة",
-    suggestedUnitPrice: 845,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0551",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 551 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #551 - بناطيل ورياضي",
-    suggestedUnitPrice: 862,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0552",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 552 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #552 - شنط وإكسسوارات",
-    suggestedUnitPrice: 879,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0553",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 553 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #553 - الألبان والجبن",
-    suggestedUnitPrice: 896,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0554",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 554 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #554 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 913,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0555",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 555 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #555 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 930,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0556",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 556 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #556 - عناية بالبشرة",
-    suggestedUnitPrice: 947,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0557",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 557 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #557 - بناطيل ورياضي",
-    suggestedUnitPrice: 964,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0558",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 558 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #558 - شنط وإكسسوارات",
-    suggestedUnitPrice: 981,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0559",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 559 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #559 - البقالة والحبوب",
-    suggestedUnitPrice: 48,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0560",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 560 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #560 - تسالي ومقرمشات",
-    suggestedUnitPrice: 65,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0561",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 561 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #561 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 82,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0562",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 562 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #562 - عناية بالبشرة",
-    suggestedUnitPrice: 99,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0563",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 563 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #563 - بناطيل ورياضي",
-    suggestedUnitPrice: 116,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0564",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 564 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #564 - شنط وإكسسوارات",
-    suggestedUnitPrice: 133,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0565",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 565 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #565 - الألبان والجبن",
-    suggestedUnitPrice: 150,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0566",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 566 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #566 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 167,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0567",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 567 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #567 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 184,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0568",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 568 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #568 - عناية بالبشرة",
-    suggestedUnitPrice: 201,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0569",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 569 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #569 - بناطيل ورياضي",
-    suggestedUnitPrice: 218,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0570",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 570 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #570 - شنط وإكسسوارات",
-    suggestedUnitPrice: 235,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0571",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 571 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #571 - البقالة والحبوب",
-    suggestedUnitPrice: 252,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0572",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 572 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #572 - تسالي ومقرمشات",
-    suggestedUnitPrice: 269,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0573",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 573 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #573 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 286,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0574",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 574 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #574 - عناية بالبشرة",
-    suggestedUnitPrice: 303,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0575",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 575 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #575 - بناطيل ورياضي",
-    suggestedUnitPrice: 320,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0576",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 576 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #576 - شنط وإكسسوارات",
-    suggestedUnitPrice: 337,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0577",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 577 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #577 - الألبان والجبن",
-    suggestedUnitPrice: 354,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0578",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 578 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #578 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 371,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0579",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 579 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #579 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 388,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0580",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 580 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #580 - عناية بالبشرة",
-    suggestedUnitPrice: 405,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0581",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 581 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #581 - بناطيل ورياضي",
-    suggestedUnitPrice: 422,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0582",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 582 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #582 - شنط وإكسسوارات",
-    suggestedUnitPrice: 439,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0583",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 583 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #583 - البقالة والحبوب",
-    suggestedUnitPrice: 456,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0584",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 584 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #584 - تسالي ومقرمشات",
-    suggestedUnitPrice: 473,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0585",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 585 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #585 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 490,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0586",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 586 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #586 - عناية بالبشرة",
-    suggestedUnitPrice: 507,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0587",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 587 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #587 - بناطيل ورياضي",
-    suggestedUnitPrice: 524,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0588",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 588 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #588 - شنط وإكسسوارات",
-    suggestedUnitPrice: 541,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0589",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 589 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #589 - الألبان والجبن",
-    suggestedUnitPrice: 558,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0590",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 590 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #590 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 575,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0591",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 591 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #591 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 592,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0592",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 592 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #592 - عناية بالبشرة",
-    suggestedUnitPrice: 609,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0593",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 593 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #593 - بناطيل ورياضي",
-    suggestedUnitPrice: 626,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0594",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 594 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #594 - شنط وإكسسوارات",
-    suggestedUnitPrice: 643,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0595",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 595 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #595 - البقالة والحبوب",
-    suggestedUnitPrice: 660,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0596",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 596 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #596 - تسالي ومقرمشات",
-    suggestedUnitPrice: 677,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0597",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 597 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #597 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 694,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0598",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 598 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #598 - عناية بالبشرة",
-    suggestedUnitPrice: 711,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0599",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 599 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #599 - بناطيل ورياضي",
-    suggestedUnitPrice: 728,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0600",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 600 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #600 - شنط وإكسسوارات",
-    suggestedUnitPrice: 745,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0601",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 601 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #601 - الألبان والجبن",
-    suggestedUnitPrice: 762,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0602",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 602 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #602 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 779,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0603",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 603 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #603 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 796,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0604",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 604 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #604 - عناية بالبشرة",
-    suggestedUnitPrice: 813,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0605",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 605 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #605 - بناطيل ورياضي",
-    suggestedUnitPrice: 830,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0606",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 606 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #606 - شنط وإكسسوارات",
-    suggestedUnitPrice: 847,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0607",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 607 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #607 - البقالة والحبوب",
-    suggestedUnitPrice: 864,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0608",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 608 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #608 - تسالي ومقرمشات",
-    suggestedUnitPrice: 881,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0609",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 609 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #609 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 898,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0610",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 610 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #610 - عناية بالبشرة",
-    suggestedUnitPrice: 915,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0611",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 611 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #611 - بناطيل ورياضي",
-    suggestedUnitPrice: 932,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0612",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 612 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #612 - شنط وإكسسوارات",
-    suggestedUnitPrice: 949,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0613",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 613 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #613 - الألبان والجبن",
-    suggestedUnitPrice: 966,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0614",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 614 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #614 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 983,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0615",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 615 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #615 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 50,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0616",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 616 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #616 - عناية بالبشرة",
-    suggestedUnitPrice: 67,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0617",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 617 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #617 - بناطيل ورياضي",
-    suggestedUnitPrice: 84,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0618",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 618 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #618 - شنط وإكسسوارات",
-    suggestedUnitPrice: 101,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0619",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 619 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #619 - البقالة والحبوب",
-    suggestedUnitPrice: 118,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0620",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 620 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #620 - تسالي ومقرمشات",
-    suggestedUnitPrice: 135,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0621",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 621 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #621 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 152,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0622",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 622 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #622 - عناية بالبشرة",
-    suggestedUnitPrice: 169,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0623",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 623 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #623 - بناطيل ورياضي",
-    suggestedUnitPrice: 186,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0624",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 624 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #624 - شنط وإكسسوارات",
-    suggestedUnitPrice: 203,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0625",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 625 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #625 - الألبان والجبن",
-    suggestedUnitPrice: 220,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0626",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 626 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #626 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 237,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0627",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 627 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #627 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 254,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0628",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 628 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #628 - عناية بالبشرة",
-    suggestedUnitPrice: 271,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0629",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 629 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #629 - بناطيل ورياضي",
-    suggestedUnitPrice: 288,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0630",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 630 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #630 - شنط وإكسسوارات",
-    suggestedUnitPrice: 305,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0631",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 631 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #631 - البقالة والحبوب",
-    suggestedUnitPrice: 322,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0632",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 632 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #632 - تسالي ومقرمشات",
-    suggestedUnitPrice: 339,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0633",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 633 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #633 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 356,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0634",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 634 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #634 - عناية بالبشرة",
-    suggestedUnitPrice: 373,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0635",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 635 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #635 - بناطيل ورياضي",
-    suggestedUnitPrice: 390,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0636",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 636 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #636 - شنط وإكسسوارات",
-    suggestedUnitPrice: 407,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0637",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 637 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #637 - الألبان والجبن",
-    suggestedUnitPrice: 424,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0638",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 638 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #638 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 441,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0639",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 639 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #639 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 458,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0640",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 640 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #640 - عناية بالبشرة",
-    suggestedUnitPrice: 475,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0641",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 641 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #641 - بناطيل ورياضي",
-    suggestedUnitPrice: 492,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0642",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 642 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #642 - شنط وإكسسوارات",
-    suggestedUnitPrice: 509,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0643",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 643 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #643 - البقالة والحبوب",
-    suggestedUnitPrice: 526,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0644",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 644 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #644 - تسالي ومقرمشات",
-    suggestedUnitPrice: 543,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0645",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 645 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #645 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 560,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0646",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 646 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #646 - عناية بالبشرة",
-    suggestedUnitPrice: 577,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0647",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 647 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #647 - بناطيل ورياضي",
-    suggestedUnitPrice: 594,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0648",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 648 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #648 - شنط وإكسسوارات",
-    suggestedUnitPrice: 611,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0649",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 649 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #649 - الألبان والجبن",
-    suggestedUnitPrice: 628,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0650",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 650 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #650 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 645,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0651",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 651 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #651 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 662,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0652",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 652 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #652 - عناية بالبشرة",
-    suggestedUnitPrice: 679,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0653",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 653 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #653 - بناطيل ورياضي",
-    suggestedUnitPrice: 696,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0654",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 654 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #654 - شنط وإكسسوارات",
-    suggestedUnitPrice: 713,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0655",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 655 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #655 - البقالة والحبوب",
-    suggestedUnitPrice: 730,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0656",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 656 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #656 - تسالي ومقرمشات",
-    suggestedUnitPrice: 747,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0657",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 657 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #657 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 764,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0658",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 658 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #658 - عناية بالبشرة",
-    suggestedUnitPrice: 781,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0659",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 659 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #659 - بناطيل ورياضي",
-    suggestedUnitPrice: 798,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0660",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 660 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #660 - شنط وإكسسوارات",
-    suggestedUnitPrice: 815,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0661",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 661 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #661 - الألبان والجبن",
-    suggestedUnitPrice: 832,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0662",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 662 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #662 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 849,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0663",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 663 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #663 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 866,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0664",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 664 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #664 - عناية بالبشرة",
-    suggestedUnitPrice: 883,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0665",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 665 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #665 - بناطيل ورياضي",
-    suggestedUnitPrice: 900,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0666",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 666 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #666 - شنط وإكسسوارات",
-    suggestedUnitPrice: 917,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0667",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 667 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #667 - البقالة والحبوب",
-    suggestedUnitPrice: 934,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0668",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 668 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #668 - تسالي ومقرمشات",
-    suggestedUnitPrice: 951,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0669",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 669 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #669 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 968,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0670",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 670 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #670 - عناية بالبشرة",
-    suggestedUnitPrice: 985,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0671",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 671 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #671 - بناطيل ورياضي",
-    suggestedUnitPrice: 52,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0672",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 672 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #672 - شنط وإكسسوارات",
-    suggestedUnitPrice: 69,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0673",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 673 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #673 - الألبان والجبن",
-    suggestedUnitPrice: 86,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0674",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 674 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #674 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 103,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0675",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 675 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #675 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 120,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0676",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 676 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #676 - عناية بالبشرة",
-    suggestedUnitPrice: 137,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0677",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 677 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #677 - بناطيل ورياضي",
-    suggestedUnitPrice: 154,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0678",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 678 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #678 - شنط وإكسسوارات",
-    suggestedUnitPrice: 171,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0679",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 679 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #679 - البقالة والحبوب",
-    suggestedUnitPrice: 188,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0680",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 680 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #680 - تسالي ومقرمشات",
-    suggestedUnitPrice: 205,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0681",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 681 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #681 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 222,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0682",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 682 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #682 - عناية بالبشرة",
-    suggestedUnitPrice: 239,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0683",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 683 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #683 - بناطيل ورياضي",
-    suggestedUnitPrice: 256,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0684",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 684 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #684 - شنط وإكسسوارات",
-    suggestedUnitPrice: 273,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0685",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 685 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #685 - الألبان والجبن",
-    suggestedUnitPrice: 290,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0686",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 686 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #686 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 307,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0687",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 687 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #687 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 324,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0688",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 688 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #688 - عناية بالبشرة",
-    suggestedUnitPrice: 341,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0689",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 689 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #689 - بناطيل ورياضي",
-    suggestedUnitPrice: 358,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0690",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 690 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #690 - شنط وإكسسوارات",
-    suggestedUnitPrice: 375,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0691",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 691 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #691 - البقالة والحبوب",
-    suggestedUnitPrice: 392,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0692",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 692 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #692 - تسالي ومقرمشات",
-    suggestedUnitPrice: 409,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0693",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 693 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #693 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 426,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0694",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 694 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #694 - عناية بالبشرة",
-    suggestedUnitPrice: 443,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0695",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 695 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #695 - بناطيل ورياضي",
-    suggestedUnitPrice: 460,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0696",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 696 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #696 - شنط وإكسسوارات",
-    suggestedUnitPrice: 477,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0697",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 697 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #697 - الألبان والجبن",
-    suggestedUnitPrice: 494,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0698",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 698 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #698 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 511,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0699",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 699 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #699 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 528,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0700",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 700 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #700 - عناية بالبشرة",
-    suggestedUnitPrice: 545,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0701",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 701 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #701 - بناطيل ورياضي",
-    suggestedUnitPrice: 562,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0702",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 702 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #702 - شنط وإكسسوارات",
-    suggestedUnitPrice: 579,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0703",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 703 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #703 - البقالة والحبوب",
-    suggestedUnitPrice: 596,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0704",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 704 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #704 - تسالي ومقرمشات",
-    suggestedUnitPrice: 613,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0705",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 705 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #705 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 630,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0706",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 706 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #706 - عناية بالبشرة",
-    suggestedUnitPrice: 647,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0707",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 707 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #707 - بناطيل ورياضي",
-    suggestedUnitPrice: 664,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0708",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 708 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #708 - شنط وإكسسوارات",
-    suggestedUnitPrice: 681,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0709",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 709 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #709 - الألبان والجبن",
-    suggestedUnitPrice: 698,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0710",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 710 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #710 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 715,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0711",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 711 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #711 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 732,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0712",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 712 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #712 - عناية بالبشرة",
-    suggestedUnitPrice: 749,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0713",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 713 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #713 - بناطيل ورياضي",
-    suggestedUnitPrice: 766,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0714",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 714 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #714 - شنط وإكسسوارات",
-    suggestedUnitPrice: 783,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0715",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 715 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #715 - البقالة والحبوب",
-    suggestedUnitPrice: 800,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0716",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 716 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #716 - تسالي ومقرمشات",
-    suggestedUnitPrice: 817,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0717",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 717 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #717 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 834,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0718",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 718 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #718 - عناية بالبشرة",
-    suggestedUnitPrice: 851,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0719",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 719 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #719 - بناطيل ورياضي",
-    suggestedUnitPrice: 868,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0720",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 720 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #720 - شنط وإكسسوارات",
-    suggestedUnitPrice: 885,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0721",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 721 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #721 - الألبان والجبن",
-    suggestedUnitPrice: 902,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0722",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 722 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #722 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 919,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0723",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 723 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #723 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 936,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0724",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 724 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #724 - عناية بالبشرة",
-    suggestedUnitPrice: 953,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0725",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 725 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #725 - بناطيل ورياضي",
-    suggestedUnitPrice: 970,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0726",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 726 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #726 - شنط وإكسسوارات",
-    suggestedUnitPrice: 987,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0727",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 727 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #727 - البقالة والحبوب",
-    suggestedUnitPrice: 54,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0728",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 728 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #728 - تسالي ومقرمشات",
-    suggestedUnitPrice: 71,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0729",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 729 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #729 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 88,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0730",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 730 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #730 - عناية بالبشرة",
-    suggestedUnitPrice: 105,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0731",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 731 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #731 - بناطيل ورياضي",
-    suggestedUnitPrice: 122,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0732",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 732 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #732 - شنط وإكسسوارات",
-    suggestedUnitPrice: 139,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0733",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 733 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #733 - الألبان والجبن",
-    suggestedUnitPrice: 156,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0734",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 734 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #734 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 173,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0735",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 735 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #735 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 190,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0736",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 736 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #736 - عناية بالبشرة",
-    suggestedUnitPrice: 207,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0737",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 737 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #737 - بناطيل ورياضي",
-    suggestedUnitPrice: 224,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0738",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 738 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #738 - شنط وإكسسوارات",
-    suggestedUnitPrice: 241,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0739",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 739 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #739 - البقالة والحبوب",
-    suggestedUnitPrice: 258,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0740",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 740 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #740 - تسالي ومقرمشات",
-    suggestedUnitPrice: 275,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0741",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 741 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #741 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 292,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0742",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 742 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #742 - عناية بالبشرة",
-    suggestedUnitPrice: 309,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0743",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 743 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #743 - بناطيل ورياضي",
-    suggestedUnitPrice: 326,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0744",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 744 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #744 - شنط وإكسسوارات",
-    suggestedUnitPrice: 343,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0745",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 745 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #745 - الألبان والجبن",
-    suggestedUnitPrice: 360,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0746",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 746 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #746 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 377,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0747",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 747 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #747 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 394,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0748",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 748 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #748 - عناية بالبشرة",
-    suggestedUnitPrice: 411,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0749",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 749 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #749 - بناطيل ورياضي",
-    suggestedUnitPrice: 428,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0750",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 750 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #750 - شنط وإكسسوارات",
-    suggestedUnitPrice: 445,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0751",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 751 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #751 - البقالة والحبوب",
-    suggestedUnitPrice: 462,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0752",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 752 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #752 - تسالي ومقرمشات",
-    suggestedUnitPrice: 479,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0753",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 753 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #753 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 496,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0754",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 754 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #754 - عناية بالبشرة",
-    suggestedUnitPrice: 513,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0755",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 755 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #755 - بناطيل ورياضي",
-    suggestedUnitPrice: 530,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0756",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 756 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #756 - شنط وإكسسوارات",
-    suggestedUnitPrice: 547,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0757",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 757 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #757 - الألبان والجبن",
-    suggestedUnitPrice: 564,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0758",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 758 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #758 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 581,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0759",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 759 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #759 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 598,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0760",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 760 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #760 - عناية بالبشرة",
-    suggestedUnitPrice: 615,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0761",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 761 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #761 - بناطيل ورياضي",
-    suggestedUnitPrice: 632,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0762",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 762 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #762 - شنط وإكسسوارات",
-    suggestedUnitPrice: 649,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0763",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 763 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #763 - البقالة والحبوب",
-    suggestedUnitPrice: 666,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0764",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 764 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #764 - تسالي ومقرمشات",
-    suggestedUnitPrice: 683,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0765",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 765 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #765 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 700,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0766",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 766 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #766 - عناية بالبشرة",
-    suggestedUnitPrice: 717,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0767",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 767 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #767 - بناطيل ورياضي",
-    suggestedUnitPrice: 734,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0768",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 768 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #768 - شنط وإكسسوارات",
-    suggestedUnitPrice: 751,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0769",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 769 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #769 - الألبان والجبن",
-    suggestedUnitPrice: 768,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0770",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 770 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #770 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 785,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0771",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 771 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #771 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 802,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0772",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 772 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #772 - عناية بالبشرة",
-    suggestedUnitPrice: 819,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0773",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 773 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #773 - بناطيل ورياضي",
-    suggestedUnitPrice: 836,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0774",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 774 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #774 - شنط وإكسسوارات",
-    suggestedUnitPrice: 853,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0775",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 775 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #775 - البقالة والحبوب",
-    suggestedUnitPrice: 870,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0776",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 776 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #776 - تسالي ومقرمشات",
-    suggestedUnitPrice: 887,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0777",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 777 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #777 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 904,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0778",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 778 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #778 - عناية بالبشرة",
-    suggestedUnitPrice: 921,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0779",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 779 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #779 - بناطيل ورياضي",
-    suggestedUnitPrice: 938,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0780",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 780 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #780 - شنط وإكسسوارات",
-    suggestedUnitPrice: 955,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0781",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 781 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #781 - الألبان والجبن",
-    suggestedUnitPrice: 972,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0782",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 782 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #782 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 989,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0783",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 783 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #783 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 56,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0784",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 784 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #784 - عناية بالبشرة",
-    suggestedUnitPrice: 73,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0785",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 785 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #785 - بناطيل ورياضي",
-    suggestedUnitPrice: 90,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0786",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 786 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #786 - شنط وإكسسوارات",
-    suggestedUnitPrice: 107,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0787",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 787 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #787 - البقالة والحبوب",
-    suggestedUnitPrice: 124,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0788",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 788 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #788 - تسالي ومقرمشات",
-    suggestedUnitPrice: 141,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0789",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 789 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #789 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 158,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0790",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 790 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #790 - عناية بالبشرة",
-    suggestedUnitPrice: 175,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0791",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 791 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #791 - بناطيل ورياضي",
-    suggestedUnitPrice: 192,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0792",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 792 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #792 - شنط وإكسسوارات",
-    suggestedUnitPrice: 209,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0793",
-    categoryKey: "الماركت",
-    subcategoryName: "الألبان والجبن",
-    itemTitleAr: "صنف الماركت رقم 793 - الألبان والجبن",
-    itemTitleEn: "Supermarket Item #793 - الألبان والجبن",
-    suggestedUnitPrice: 226,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0794",
-    categoryKey: "الأغذية",
-    subcategoryName: "مخبوزات ومعجنات",
-    itemTitleAr: "صنف الأغذية رقم 794 - مخبوزات ومعجنات",
-    itemTitleEn: "Food & Beverages Item #794 - مخبوزات ومعجنات",
-    suggestedUnitPrice: 243,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0795",
-    categoryKey: "إلكترونيات",
-    subcategoryName: "أجهزة منزلية صغيرة",
-    itemTitleAr: "صنف إلكترونيات رقم 795 - أجهزة منزلية صغيرة",
-    itemTitleEn: "Electronics Item #795 - أجهزة منزلية صغيرة",
-    suggestedUnitPrice: 260,
-    okazionEligible: true,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0796",
-    categoryKey: "العناية الشخصية",
-    subcategoryName: "عناية بالبشرة",
-    itemTitleAr: "صنف العناية الشخصية رقم 796 - عناية بالبشرة",
-    itemTitleEn: "Personal Care Item #796 - عناية بالبشرة",
-    suggestedUnitPrice: 277,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0797",
-    categoryKey: "الملابس الرجالي",
-    subcategoryName: "بناطيل ورياضي",
-    itemTitleAr: "صنف الملابس الرجالي رقم 797 - بناطيل ورياضي",
-    itemTitleEn: "Men's Fashion Item #797 - بناطيل ورياضي",
-    suggestedUnitPrice: 294,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0798",
-    categoryKey: "الملابس الحريمي",
-    subcategoryName: "شنط وإكسسوارات",
-    itemTitleAr: "صنف الملابس الحريمي رقم 798 - شنط وإكسسوارات",
-    itemTitleEn: "Women's Fashion Item #798 - شنط وإكسسوارات",
-    suggestedUnitPrice: 311,
-    okazionEligible: true,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0799",
-    categoryKey: "الماركت",
-    subcategoryName: "البقالة والحبوب",
-    itemTitleAr: "صنف الماركت رقم 799 - البقالة والحبوب",
-    itemTitleEn: "Supermarket Item #799 - البقالة والحبوب",
-    suggestedUnitPrice: 328,
-    okazionEligible: false,
-    specialOfferEligible: false,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-  },
-  {
-    entryCode: "TAV-SKU-0800",
-    categoryKey: "الأغذية",
-    subcategoryName: "تسالي ومقرمشات",
-    itemTitleAr: "صنف الأغذية رقم 800 - تسالي ومقرمشات",
-    itemTitleEn: "Food & Beverages Item #800 - تسالي ومقرمشات",
-    suggestedUnitPrice: 345,
-    okazionEligible: false,
-    specialOfferEligible: true,
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-    qualityNoteAr: "مطابق لمعايير الجودة والسلامة ومتاح للعرض الفوري عبر TAVILA"
-];
-
-const INITIAL_PRODUCTS: StoreProduct[] = [
-  {
-    id: 'PRD-101',
-    name: 'سلة الماركت المتكاملة - عروض التوفير',
-    nameEn: 'Complete Market Value Basket',
-    description: 'مجموعة مختارة بعناية من منتجات الماركت اليومية بجودة عالية وسعر مميز.',
-    price: 245,
+const initialMerchantDrafts: MerchantProductDraft[] = [
+  {
+    id: 'MP-1',
+    name: 'دجاج مجمد صافي 1.2 كجم',
+    price: '165',
+    weightOrVolume: '1.2 كجم',
+    details: 'تبريد وتجميد قياسي - معبأ جاهز للطهي',
+    stockCount: '45',
     category: 'الماركت',
-    subcategory: 'البقالة والحبوب',
-    image:
-      'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
-    brand: 'TAVILA Select',
-    variant: 'باقة عائلية',
-    packSize: '12 صنف متنوع',
-    availability: 'available',
-    isSpecialOffer: true,
-    discountLabel: 'خصم 15%'
-  },
-  {
-    id: 'PRD-102',
-    name: 'أوكازيون السماعات اللاسلكية والإكسسوارات',
-    nameEn: 'Okazion Wireless Audio & Tech Bundle',
-    description: 'سماعات عالية النقاء مع شاحن سريع ضمن عروض الأوكازيون لفترة محدودة.',
-    price: 590,
-    category: 'إلكترونيات',
-    subcategory: 'سماعات وشواحن',
-    image:
-      'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=700&q=85',
-    brand: 'PulseTech',
-    variant: 'أسود مطفي',
-    packSize: 'طقم كامل',
-    availability: 'available',
-    isOkazion: true,
-    discountLabel: 'أوكازيون -30%'
-  },
-  {
-    id: 'PRD-103',
-    name: 'أوكازيون الأزياء الموسمية والحقائب',
-    nameEn: 'Okazion Seasonal Fashion & Bags',
-    description: 'تشكيلة عصرية مختارة ضمن الأوكازيون الموسمي بخامات مريحة وعملية.',
-    price: 480,
-    category: 'الملابس الحريمي',
-    subcategory: 'شنط وإكسسوارات',
-    image:
-      'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85',
-    brand: 'Atelier Dora',
-    variant: 'تشكيلة مختارة',
-    packSize: 'قطعة مميزة',
-    availability: 'available',
-    isOkazion: true,
-    discountLabel: 'أوكازيون -25%'
-  },
-  {
-    id: 'PRD-104',
-    name: 'عرض خاص مشروبات وعصائر الضيافة',
-    nameEn: 'Special Hospitality Juices & Drinks Pack',
-    description: 'عبوات طازجة ومنعشة مثالية للمنزل والضيافة مع توصيل سريع.',
-    price: 160,
-    category: 'الأغذية',
-    subcategory: 'عصائر ومشروبات',
-    image:
-      'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=700&q=85',
-    brand: 'FreshPress',
-    variant: 'منوع الفواكه',
-    packSize: '6 عبوات × 1 لتر',
-    availability: 'available',
-    isSpecialOffer: true,
-    discountLabel: 'عرض خاص -20%'
-  },
-  {
-    id: 'PRD-105',
-    name: 'مجموعة العناية اليومية بالبشرة',
-    nameEn: 'Daily Skin Care Essentials Set',
-    description: 'منتجات ترطيب وتنظيف لطيفة تناسب الاستخدام اليومي لجميع أفراد الأسرة.',
-    price: 320,
-    category: 'العناية الشخصية',
-    subcategory: 'عناية بالبشرة',
-    image:
-      'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?auto=format&fit=crop&w=700&q=85',
-    brand: 'PureCare',
-    variant: 'تركيبة لطيفة',
-    packSize: '3 عبوات',
-    availability: 'available',
-    isSpecialOffer: true,
-    discountLabel: 'وفر 18%'
-  },
-  {
-    id: 'PRD-106',
-    name: 'أوكازيون الملابس الرجالي الكاجوال',
-    nameEn: "Okazion Men's Casual Apparel",
-    description: 'تصميم عملي وخامة قطنية مريحة ضمن عروض الأوكازيون الفورية.',
-    price: 395,
-    category: 'الملابس الرجالي',
-    subcategory: 'تيشيرتات وقمصان',
-    image:
-      'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=700&q=85',
-    brand: 'UrbanLine',
-    variant: 'مقاسات متعددة',
-    packSize: 'قطعة واحدة',
-    availability: 'available',
-    isOkazion: true,
-    discountLabel: 'أوكازيون -35%'
+    subcategory: 'المجمدات',
+    imageUrl: '/1795931586770.jpg',
+    approvalStatus: 'pending_approval',
+    soldLog: {
+      saleId: 'SL-901',
+      courierName: 'كابتن كريم حسن',
+      dateTime: '2026-12-03 04:10',
+      value: 330,
+      priceReceived: true
+    }
   }
 ];
 
-const INITIAL_CAMPAIGNS: StorefrontCampaign[] = [
+const initialCampaigns: StorefrontCampaign[] = [
   {
-    id: 'CMP-OKAZION-1',
-    type: 'okazion',
-    title: 'أوكازيون الأزياء والإلكترونيات الكبرى',
-    titleEn: 'Grand Fashion & Electronics Okazion',
-    subtitle: 'تخفيضات فورية ومختارات مختبرة بأفضل سعر مباشر من الشركاء',
-    subtitleEn: 'Instant markdowns on curated fashion and electronics direct from partners',
-    badgeText: 'أوكازيون',
-    badgeTextEn: 'OKAZION',
-    discountLabel: 'خصم حتى 35%',
+    id: 'CMP-1',
+    type: 'special_offer',
+    title: 'عرض خاص على سلة الماركت اليومية',
+    subtitle: 'توصيل سريع مباشرة إلى باب منزلك بأفضل جودة',
+    badgeText: 'عرض خاص',
+    discountLabel: 'وفر حتى 15%',
     imageUrl:
-      'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=800&q=85',
-    targetCategory: 'الملابس الحريمي',
+      'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
+    targetCategory: 'الماركت',
     active: true,
     priority: 1
   },
   {
-    id: 'CMP-OKAZION-2',
+    id: 'CMP-2',
     type: 'okazion',
-    title: 'أوكازيون الأجهزة والإكسسوارات الذكية',
-    titleEn: 'Smart Devices & Gadgets Okazion',
-    subtitle: 'عروض حصرية لفترة محدودة على أحدث السماعات والإكسسوارات',
-    subtitleEn: 'Limited-time okazion deals on audio gear and smart accessories',
+    title: 'أوكازيون الأزياء والإلكترونيات الموسمية',
+    subtitle: 'تخفيضات قوية على مختارات مختارة من السوق',
     badgeText: 'أوكازيون',
-    badgeTextEn: 'OKAZION',
     discountLabel: 'خصم حتى 30%',
     imageUrl:
-      'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=85',
-    targetCategory: 'إلكترونيات',
+      'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85',
+    targetCategory: 'الملابس الحريمي',
     active: true,
     priority: 2
-  },
-  {
-    id: 'CMP-SPECIAL-1',
-    type: 'special_offer',
-    title: 'عرض خاص على سلة الماركت والمشروبات',
-    titleEn: 'Special Offer on Market & Drinks Basket',
-    subtitle: 'باقات توفير يومية تصل إليك بسرعة وأمان عبر TAVILA',
-    subtitleEn: 'Daily value bundles delivered fast and safely via TAVILA',
-    badgeText: 'عرض خاص',
-    badgeTextEn: 'SPECIAL OFFER',
-    discountLabel: 'وفر حتى 20%',
-    imageUrl:
-      'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=85',
-    targetCategory: 'الماركت',
-    active: true,
-    priority: 3
   }
 ];
 
-const paymentMethodChoices: Array<{ id: PaymentMethodOption; ar: string; en: string }> = [
-  { id: 'instapay', ar: 'إنستا باي (InstaPay)', en: 'InstaPay' },
-  { id: 'ewallet', ar: 'محفظة إلكترونية', en: 'E-Wallet' },
-  { id: 'meeza', ar: 'ميزة (Meeza)', en: 'Meeza' },
-  { id: 'visa', ar: 'فيزا (Visa)', en: 'Visa' },
-  { id: 'mastercard', ar: 'ماستر كارد (Mastercard)', en: 'Mastercard' },
-  { id: 'other', ar: 'خيارات أخرى', en: 'Other Options' }
+const initialShowcaseValues: ShowcaseValueItem[] = [
+  {
+    id: 'SV-1',
+    labelAr: 'بنر الهوية والشعار الرئيسي',
+    labelEn: 'Main Brand Banner',
+    valueText: 'قيمة 1',
+    sectionKey: 'banner',
+    visible: true
+  },
+  {
+    id: 'SV-2',
+    labelAr: 'إعلان انضمام الشركاء',
+    labelEn: 'Partner Join Banner',
+    valueText: 'قيمة 2',
+    sectionKey: 'partner_cta',
+    visible: true
+  },
+  {
+    id: 'SV-3',
+    labelAr: 'شبكة الأقسام الرئيسية',
+    labelEn: 'Main Categories Grid',
+    valueText: 'قيمة 3',
+    sectionKey: 'main_cats',
+    visible: true
+  },
+  {
+    id: 'SV-4',
+    labelAr: 'شريط المنتجات المميزة',
+    labelEn: 'Featured Products Strip',
+    valueText: 'قيمة 4',
+    sectionKey: 'featured_products',
+    visible: true
+  },
+  {
+    id: 'SV-5',
+    labelAr: 'تصنيفات تهمك (الأعلى مبيعاً)',
+    labelEn: 'Categories You May Like',
+    valueText: 'قيمة 5',
+    sectionKey: 'interesting_cats',
+    visible: true
+  },
+  {
+    id: 'SV-6',
+    labelAr: 'بطاقة ترقبوا الافتتاح',
+    labelEn: 'Opening Soon Card',
+    valueText: 'قيمة 6',
+    sectionKey: 'opening_soon',
+    visible: true
+  }
 ];
 
-export default function App() {
-  const [lang, setLang] = useState<Language>('ar');
-  const isArabic = lang === 'ar';
+const newRequestedCategories: CatalogCategoryDef[] = [
+  {
+    name: 'الأغذية',
+    subcategories: [
+      {
+        name: 'وجبات وأطعمة متنوعة',
+        products: ['باقة الأغذية العائلية', 'وجبة جاهزة سريعة التحضير']
+      }
+    ]
+  },
+  {
+    name: 'الملابس الرجالي',
+    subcategories: [
+      {
+        name: 'تيشيرتات وقمصان رجالي',
+        products: [
+          'تيشيرت قطن رجالي سادة',
+          'قميص كاجوال رجالي كم طويل',
+          'بولو شيرت رجالي عصري'
+        ]
+      },
+      {
+        name: 'بناطيل وبدل وتريننج رجالي',
+        products: [
+          'بنطلون جينز رجالي مستقيم',
+          'بنطلون قماش كلاسيك رجالي',
+          'طقم تريننج رياضي رجالي'
+        ]
+      }
+    ]
+  },
+  {
+    name: 'الملابس الحريمي',
+    subcategories: [
+      {
+        name: 'بلوزات وفساتين حريمي',
+        products: [
+          'بلوزة شيفون حريمي أنيقة',
+          'فستان كاجوال يومي حريمي',
+          'كارديجان خفيف حريمي'
+        ]
+      },
+      {
+        name: 'بناطيل وعبايات حريمي',
+        products: [
+          'بنطلون واسع حريمي مريح',
+          'عباية استقبال حريمي مطرزة',
+          'طقم بيتي قطني حريمي'
+        ]
+      }
+    ]
+  },
+  {
+    name: 'اللانجيري',
+    subcategories: [
+      {
+        name: 'أطقم لانجيري ناعمة',
+        products: ['طقم لانجيري دانتيل ناعم', 'بيبي دول حريري مريح', 'روب لانجيري أنيق']
+      },
+      {
+        name: 'ملابس داخلية مريحة',
+        products: ['طقم قطني ناعم يومي', 'بودي لانجيري خفيف']
+      }
+    ]
+  },
+  {
+    name: 'ملابس الأطفال',
+    subcategories: [
+      {
+        name: 'ملابس أولاد وبنات أطفال',
+        products: [
+          'طقم أطفال ولادي قطن',
+          'فستان بناتي أطفال كاجوال',
+          'سويت شيرت أطفال مريح'
+        ]
+      },
+      {
+        name: 'ملابس مواليد وبيبي',
+        products: ['سالوبيت مواليد قطن ناعم', 'طقم بيبي 5 قطع']
+      }
+    ]
+  },
+  {
+    name: 'الأحذية',
+    subcategories: [
+      {
+        name: 'أحذية حريمي',
+        products: ['حذاء حريمي مريح للمشي', 'سنيكرز حريمي رياضي عصري']
+      },
+      {
+        name: 'أحذية أولاد',
+        products: ['حذاء أولادي رياضي عملي', 'حذاء أولادي كاجوال يومي']
+      },
+      {
+        name: 'أحذية رجالي',
+        products: ['حذاء رجالي جلد كلاسيك', 'سنيكرز رجالي رياضي مريح']
+      },
+      {
+        name: 'أحذية أطفال',
+        products: ['حذاء أطفال خفيف ومرن', 'سليبر أطفال منزلي مريح']
+      }
+    ]
+  },
+  {
+    name: 'الشنط الحريمي',
+    subcategories: [
+      {
+        name: 'شنط كروس وتوت حريمي',
+        products: [
+          'شنطة كروس بودي حريمي أنيقة',
+          'شنطة توت كبيرة حريمي للعمل',
+          'شنطة كتف حريمي جلد'
+        ]
+      }
+    ]
+  },
+  {
+    name: 'شنط المدارس والسفر',
+    subcategories: [
+      {
+        name: 'شنط مدارس',
+        products: ['حقيبة ظهر مدرسية مبطنة', 'شنطة مدرسة بعجل عملية']
+      },
+      {
+        name: 'شنط سفر',
+        products: ['حقيبة سفر بعجل متينة', 'حقيبة سفر هاند باج خفيفة']
+      }
+    ]
+  },
+  {
+    name: 'إكسسوارات',
+    subcategories: [
+      {
+        name: 'ساعات ومجوهرات ونظارات',
+        products: ['ساعة يد عصرية كلاسيك', 'طقم إكسسوارات أنيق', 'نظارة شمسية حماية UV']
+      }
+    ]
+  },
+  {
+    name: 'المكياج',
+    subcategories: [
+      {
+        name: 'مستحضرات تجميل ومكياج يومي',
+        products: [
+          'باليت ظلال عيون متكاملة',
+          'أحمر شفاه ثابت بتركيبة مرطبة',
+          'ماسكارا مكثفة للرموش'
+        ]
+      }
+    ]
+  },
+  {
+    name: 'إلكترونيات',
+    subcategories: [
+      {
+        name: 'سماعات وشواحن وأجهزة ذكية',
+        products: [
+          'سماعة بلوتوث لاسلكية',
+          'شاحن سريع Type-C',
+          'باور بانك محمول 20000 مللي أمبير'
+        ]
+      }
+    ]
+  }
+];
 
-  const [showSplash, setShowSplash] = useState<boolean>(true);
-  const [pageZoom, setPageZoom] = useState<number>(100);
+const extraEgyptCategories: CatalogCategoryDef[] = [
+  {
+    name: 'التسالي والمقرمشات والشيبس',
+    subcategories: [
+      {
+        name: 'الشيبس والمقرمشات',
+        products: [
+          'شيبسي عائلي بالملح',
+          'شيبسي عائلي بالجبنة المتبلة',
+          'شيبسي عائلي بالشطة والليمون',
+          'شيتوس بالجبنة مقرمش',
+          'دوريتوس ناتشوز بالجبنة'
+        ]
+      },
+      {
+        name: 'المسليات والمكسرات واللب والسوداني',
+        products: ['لب سوبر محمص مملح', 'فول سوداني مقشر مملح', 'مكسرات مشكلة محمصة']
+      }
+    ]
+  },
+  {
+    name: 'المياه الغازية',
+    subcategories: [
+      {
+        name: 'كولا ومياه غازية داكنة',
+        products: ['كوكاكولا كانز 330 مل', 'بيبسي كانز 330 مل', 'بيبسي عائلية 2.5 لتر']
+      },
+      {
+        name: 'نكهات الفواكه والليمون والمياه الغازية المصرية',
+        products: [
+          'سبيرو سباتس تفاح 350 مل',
+          'سبيرو سباتس ليمون 350 مل',
+          'فانتا برتقال كانز 330 مل'
+        ]
+      }
+    ]
+  }
+];
 
-  // عدسة التكبير (Magnifier Lens)
-  const [magnifierEnabled, setMagnifierEnabled] = useState<boolean>(false);
-  const [magnifierScale, setMagnifierScale] = useState<number>(1.75);
-  const [magnifierPos, setMagnifierPos] = useState<{ x: number; y: number; visible: boolean }>({
-    x: 180,
-    y: 180,
-    visible: false
+const categoryImages: Record<string, string> = {
+  الماركت:
+    'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
+  الأغذية:
+    'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=700&q=85',
+  'الملابس الرجالي':
+    'https://images.unsplash.com/photo-1617137968427-85924c800a22?auto=format&fit=crop&w=700&q=85',
+  'الملابس الحريمي':
+    'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85',
+  اللانجيري:
+    'https://images.unsplash.com/photo-1582538885592-e70a5d7ab3d3?auto=format&fit=crop&w=700&q=85',
+  'ملابس الأطفال':
+    'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=700&q=85',
+  الأحذية:
+    'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=700&q=85',
+  'الشنط الحريمي':
+    'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=700&q=85',
+  'شنط المدارس والسفر':
+    'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=700&q=85',
+  إكسسوارات:
+    'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=85',
+  المكياج:
+    'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=85',
+  إلكترونيات:
+    'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=700&q=85',
+  'الخضروات والفاكهة':
+    'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=700&q=85',
+  'اللحوم والدواجن':
+    'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=700&q=85',
+  'الأسماك والمأكولات البحرية':
+    'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=700&q=85',
+  'الألبان والجبن':
+    'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=700&q=85',
+  'البقالة والحبوب':
+    'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85',
+  'المشروبات والعصائر':
+    'https://images.unsplash.com/photo-1544145945-f9045340c7ee?auto=format&fit=crop&w=700&q=85',
+  المجمدات: '/1795931586770.jpg',
+  'المخبوزات والمعجنات':
+    'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85',
+  'الحلويات والآيس كريم':
+    'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=85',
+  'المنظفات والمنزل':
+    'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85',
+  'العناية الشخصية':
+    'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=700&q=85',
+  'التسالي والمقرمشات والشيبس':
+    'https://images.unsplash.com/photo-1621447504864-d8686e12698c?auto=format&fit=crop&w=700&q=85',
+  'المياه الغازية':
+    'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=700&q=85'
+};
+
+const requestedSectionProducts: StoreProduct[] = [
+  {
+    id: 'mkt-top-1',
+    name: 'سلة أساسيات الماركت اليومية',
+    description: 'أرز + زيت + سكر + ألبان وحلويات الماركت',
+    price: 220,
+    category: 'الماركت',
+    subcategory: 'أساسيات الماركت',
+    image:
+      'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ماركت',
+    variant: 'باقة يومية متكاملة',
+    packSize: '5 أصناف',
+    availability: 'available'
+  },
+  {
+    id: 'men-1',
+    name: 'تيشيرت قطن رجالي سادة',
+    description: 'قطن 100% مريح للارتداء اليومي',
+    price: 240,
+    category: 'الملابس الرجالي',
+    subcategory: 'تيشيرتات وقمصان رجالي',
+    image:
+      'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا ستايل',
+    variant: 'قصة عادية',
+    packSize: 'مقاسات M-XXL',
+    availability: 'available'
+  },
+  {
+    id: 'women-1',
+    name: 'بلوزة حريمي عصرية أنيقة',
+    description: 'خامة ناعمة وانسيابية للإطلالات اليومية',
+    price: 360,
+    category: 'الملابس الحريمي',
+    subcategory: 'بلوزات وفساتين حريمي',
+    image:
+      'https://images.unsplash.com/photo-1564257631407-4deb25f9c8e7?auto=format&fit=crop&w=700&q=85',
+    brand: 'تافيلا مودا',
+    variant: 'قصة أنيقة',
+    packSize: 'مقاسات S-XL',
+    availability: 'available'
+  }
+];
+
+const defaultMarketPriceByCategory: Record<string, number> = {
+  الماركت: 55,
+  الأغذية: 65,
+  'الملابس الرجالي': 320,
+  'الملابس الحريمي': 420,
+  اللانجيري: 290,
+  'ملابس الأطفال': 260,
+  الأحذية: 450,
+  'الشنط الحريمي': 480,
+  'شنط المدارس والسفر': 650,
+  إكسسوارات: 280,
+  المكياج: 290,
+  إلكترونيات: 650,
+  'الخضروات والفاكهة': 30,
+  'اللحوم والدواجن': 240,
+  'الأسماك والمأكولات البحرية': 185,
+  'الألبان والجبن': 55,
+  'البقالة والحبوب': 40,
+  'المشروبات والعصائر': 25,
+  المجمدات: 125,
+  'المخبوزات والمعجنات': 35,
+  'الحلويات والآيس كريم': 45,
+  'المنظفات والمنزل': 65,
+  'العناية الشخصية': 70,
+  'التسالي والمقرمشات والشيبس': 20,
+  'المياه الغازية': 15
+};
+
+const foodCategories = new Set([
+  'الماركت',
+  'الأغذية',
+  'الخضروات والفاكهة',
+  'اللحوم والدواجن',
+  'الأسماك والمأكولات البحرية',
+  'الألبان والجبن',
+  'البقالة والحبوب',
+  'المشروبات والعصائر',
+  'المجمدات',
+  'المخبوزات والمعجنات',
+  'الحلويات والآيس كريم',
+  'المطاعم والوجبات الجاهزة',
+  'البيتزا والفطائر',
+  'الكافيهات والمشروبات الساخنة',
+  'التسالي والمقرمشات والشيبس',
+  'المياه الغازية'
+]);
+
+const normalizeText = (value: string): string =>
+  value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
+
+const generateActivationCode = (): string =>
+  String(Math.floor(100000 + Math.random() * 900000));
+
+const filteredCatalogBase = catalog.filter(
+  (cat) => !isIsisItem(cat.name) && !cat.subcategories.some((s) => isIsisItem(s.name))
+);
+
+const rawCombinedCategories: CatalogCategoryDef[] = [
+  ...newRequestedCategories,
+  ...filteredCatalogBase.map((c) => ({
+    ...c,
+    subcategories: c.subcategories
+      .filter((s) => !isIsisItem(s.name))
+      .map((s) => ({
+        ...s,
+        products: s.products.filter((p) => !isIsisItem(p))
+      }))
+  })),
+  ...extraEgyptCategories
+];
+
+const buildInitialCatalogMap = (): Map<string, CatalogCategoryDef> => {
+  const map = new Map<string, CatalogCategoryDef>();
+
+  const ensureCat = (catName: string): CatalogCategoryDef => {
+    const targetName = normalizeMergedCategory(catName);
+    if (!map.has(targetName)) {
+      map.set(targetName, { name: targetName, subcategories: [] });
+    }
+    return map.get(targetName)!;
+  };
+
+  ensureCat('الماركت');
+
+  for (const rawCat of rawCombinedCategories) {
+    const targetCat = ensureCat(rawCat.name);
+    const wasMergedIntoMarket =
+      targetCat.name === 'الماركت' && rawCat.name.trim() !== 'الماركت';
+
+    for (const sub of rawCat.subcategories) {
+      const subLabel = wasMergedIntoMarket
+        ? `${rawCat.name} - ${sub.name}`
+        : sub.name;
+      const existingSub = targetCat.subcategories.find(
+        (s) => normalizeText(s.name) === normalizeText(subLabel)
+      );
+      if (existingSub) {
+        for (const prodName of sub.products) {
+          if (
+            !existingSub.products.some(
+              (p) => normalizeText(p) === normalizeText(prodName)
+            )
+          ) {
+            existingSub.products.push(prodName);
+          }
+        }
+      } else {
+        targetCat.subcategories.push({
+          name: subLabel,
+          products: Array.from(new Set(sub.products))
+        });
+      }
+    }
+  }
+
+  return map;
+};
+
+const initialMergedCatalog: CatalogCategoryDef[] = Array.from(
+  buildInitialCatalogMap().values()
+);
+
+const detailedProducts: StoreProduct[] = catalogProducts
+  .filter(
+    (item) =>
+      !isIsisItem(
+        item.name,
+        item.brand,
+        item.category,
+        item.subcategory,
+        item.variant
+      )
+  )
+  .map((item, idx) => {
+    const mappedCategory = normalizeMergedCategory(item.category);
+    const mappedSubcategory =
+      mappedCategory === 'الماركت' && item.category !== 'الماركت'
+        ? `${item.category} - ${item.subcategory || 'عام'}`
+        : item.subcategory;
+
+    return {
+      id: item.id || `detailed-${idx}`,
+      name: item.name,
+      description: item.variant,
+      price:
+        item.retailPrice ??
+        defaultMarketPriceByCategory[mappedCategory] ??
+        35,
+      category: mappedCategory,
+      subcategory: mappedSubcategory,
+      image: resolveSafeImage(
+        item.imageUrl,
+        categoryImages[mappedCategory] || LOGO_IMAGE
+      ),
+      brand: item.brand,
+      variant: item.variant,
+      packSize: item.packSize,
+      availability:
+        item.availability === 'price_pending' ? 'available' : item.availability
+    };
   });
 
-  // فلترة مربعات الأوكازيون والعروض الخاصة
-  const [offerBoxFilter, setOfferBoxFilter] = useState<'all' | 'okazion' | 'special_offer'>('all');
+const seenProductKeys = new Set<string>();
+const seenProductIds = new Set<string>();
 
-  // البحث والتصنيفات
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
-  const [selectedSubcategory, setSelectedSubcategory] = useState<string>('ALL');
+const uniqueInitialProducts: StoreProduct[] = [
+  ...requestedSectionProducts,
+  ...detailedProducts
+]
+  .map((item) => {
+    const mappedCat = normalizeMergedCategory(item.category);
+    const mappedSub =
+      mappedCat === 'الماركت' && item.category !== 'الماركت'
+        ? `${item.category} - ${item.subcategory || 'عام'}`
+        : item.subcategory;
+    return {
+      ...item,
+      category: mappedCat,
+      subcategory: mappedSub
+    };
+  })
+  .filter((item) => {
+    if (
+      isIsisItem(
+        item.name,
+        item.brand,
+        item.category,
+        item.subcategory,
+        item.description,
+        item.variant
+      )
+    ) {
+      return false;
+    }
+    const key = `${item.category}|${normalizeText(item.subcategory)}|${normalizeText(
+      item.name
+    )}`;
+    if (seenProductKeys.has(key) || seenProductIds.has(item.id)) return false;
+    seenProductKeys.add(key);
+    seenProductIds.add(item.id);
+    return true;
+  });
 
-  // السلة والطلبات
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
-  const [activeProductModal, setActiveProductModal] = useState<StoreProduct | null>(null);
-  const [bottomPanel, setBottomPanel] = useState<BottomPanel>(null);
+const additionalCatalogProducts: StoreProduct[] = initialMergedCatalog.flatMap(
+  (category, categoryIndex) =>
+    category.subcategories.flatMap((subcategory, subcategoryIndex) =>
+      subcategory.products
+        .filter(
+          (productName) =>
+            !isIsisItem(productName, category.name, subcategory.name)
+        )
+        .map((productName, productIndex) => {
+          const key = `${category.name}|${normalizeText(
+            subcategory.name
+          )}|${normalizeText(productName)}`;
+          if (seenProductKeys.has(key)) return null;
+          seenProductKeys.add(key);
 
-  // الدفع والعملاء والشركاء
-  const [selectedPayment, setSelectedPayment] = useState<PaymentMethodOption>('instapay');
-  const [customerName, setCustomerName] = useState<string>('');
-  const [customerPhone, setCustomerPhone] = useState<string>('');
-  const [customerAddress, setCustomerAddress] = useState<string>('');
-  const [partnerRole, setPartnerRole] = useState<PartnerRole>('merchant');
-  const [partnerName, setPartnerName] = useState<string>('');
-  const [partnerPhone, setPartnerPhone] = useState<string>('');
-  const [partnerCompany, setPartnerCompany] = useState<string>('');
-  const [orders, setOrders] = useState<CustomerOrderRecord[]>([]);
-  const [statusMessage, setStatusMessage] = useState<string>('');
+          let candidateId = `catalog-${categoryIndex}-${subcategoryIndex}-${productIndex}`;
+          let suffix = 1;
+          while (seenProductIds.has(candidateId)) {
+            candidateId = `catalog-${categoryIndex}-${subcategoryIndex}-${productIndex}-${suffix++}`;
+          }
+          seenProductIds.add(candidateId);
 
-  const bannerSectionRef = useRef<HTMLDivElement | null>(null);
-  const offersSectionRef = useRef<HTMLElement | null>(null);
-  const productsSectionRef = useRef<HTMLElement | null>(null);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
+          return {
+            id: candidateId,
+            name: productName,
+            description: `${subcategory.name} • ${category.name}`,
+            price: defaultMarketPriceByCategory[category.name] ?? 45,
+            category: category.name,
+            subcategory: subcategory.name,
+            image: resolveSafeImage(categoryImages[category.name], LOGO_IMAGE),
+            brand: 'تافيلا',
+            variant: subcategory.name,
+            packSize: 'متوفر',
+            availability: 'available' as const
+          };
+        })
+        .filter((item): item is StoreProduct => item !== null)
+    )
+);
+
+const baseProducts: StoreProduct[] = [
+  ...uniqueInitialProducts,
+  ...additionalCatalogProducts
+];
+
+const canAddToCart = (item: StoreProduct): boolean => {
+  if (item.availability === 'out_of_stock') return false;
+  return item.availability === 'available' || foodCategories.has(item.category);
+};
+
+const getCategoryImage = (name: string): string =>
+  resolveSafeImage(categoryImages[name], SAFE_FALLBACK_IMAGE);
+
+function ProductCardDetails({
+  item,
+  language,
+  onAdd,
+  onDetails
+}: {
+  item: StoreProduct;
+  language: Language;
+  onAdd: (id: string) => void;
+  onDetails: (item: StoreProduct) => void;
+}) {
+  const isAr = language === 'ar';
+  const briefSpecs = [item.brand, item.packSize].filter(Boolean).join(' • ');
+
+  return (
+    <div className="tavila-product-square">
+      <div className="tavila-promo-badge">
+        <Sparkles size={10} />
+        <span>{isAr ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}</span>
+      </div>
+
+      <div className="tavila-product-square-column">
+        <img
+          src={resolveSafeImage(
+            item.image || categoryImages[item.category],
+            LOGO_IMAGE
+          )}
+          alt={item.name}
+          loading="lazy"
+          className="tavila-product-top-img"
+          onError={(event) => {
+            event.currentTarget.src = resolveSafeImage(
+              categoryImages[item.category],
+              LOGO_IMAGE
+            );
+          }}
+        />
+        <div className="tavila-product-horizontal-meta">
+          <h3 className="tavila-product-item-title">{item.name}</h3>
+          {briefSpecs && (
+            <p className="tavila-product-bold-details">{briefSpecs}</p>
+          )}
+          <strong className="tavila-product-price">
+            {item.price === null
+              ? isAr
+                ? 'السعر يحدد عند الطلب'
+                : 'Price on request'
+              : formatMoney(language, item.price)}
+          </strong>
+        </div>
+      </div>
+
+      <div className="tavila-product-square-actions">
+        <button
+          type="button"
+          className="tavila-card-btn"
+          onClick={() => onDetails(item)}
+        >
+          {isAr ? 'التفاصيل' : 'Details'}
+        </button>
+        <button
+          type="button"
+          className="tavila-card-btn orange"
+          disabled={!canAddToCart(item)}
+          onClick={() => onAdd(item.id)}
+        >
+          <Plus size={11} style={{ verticalAlign: 'middle' }} />{' '}
+          {isAr ? 'أضف للسلة' : 'Add'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function App() {
+  const [language, setLanguage] = useState<Language>(() =>
+    safeStorageGet('tavila-language') === 'en' ? 'en' : 'ar'
+  );
+
+  const [pageZoom, setPageZoom] = useState<number>(() => {
+    const raw = Number(safeStorageGet('tavila-page-zoom'));
+    if (Number.isFinite(raw) && raw >= MIN_PAGE_ZOOM && raw <= MAX_PAGE_ZOOM) {
+      return raw;
+    }
+    return 100;
+  });
+
+  const [customerServicePhone, setCustomerServicePhone] = useState<string>(
+    () => safeStorageGet('tavila-cs-phone') || ''
+  );
+  const [whatsappSupportNumber, setWhatsappSupportNumber] = useState<string>(
+    () => safeStorageGet('tavila-wa-number') || ''
+  );
+  const [whatsappWelcomeMessage, setWhatsappWelcomeMessage] = useState<string>(
+    () =>
+      safeStorageGet('tavila-wa-greeting') ||
+      'مرحباً، أتواصل مع خدمة عملاء TAVILA وأحتاج إلى المساعدة.'
+  );
+  const [csPhoneDraft, setCsPhoneDraft] = useState<string>(
+    () => safeStorageGet('tavila-cs-phone') || ''
+  );
+  const [waNumberDraft, setWaNumberDraft] = useState<string>(
+    () => safeStorageGet('tavila-wa-number') || ''
+  );
+  const [waGreetingDraft, setWaGreetingDraft] = useState<string>(
+    () =>
+      safeStorageGet('tavila-wa-greeting') ||
+      'مرحباً، أتواصل مع خدمة عملاء TAVILA وأحتاج إلى المساعدة.'
+  );
+  const [showNearbyStoresSection, setShowNearbyStoresSection] = useState<boolean>(
+    () => safeStorageGet('tavila-nearby-stores') !== 'false'
+  );
+
+  // معاينة مباشرة للتعديلات داخل لوحة التحكم
+  const [livePreviewEnabled, setLivePreviewEnabled] = useState<boolean>(false);
+
+  // أقسام مضافة عبر الحالة لتحديث المعاينة فوراً دون طفرات على الثوابت
+  const [customCategories, setCustomCategories] = useState<CatalogCategoryDef[]>(
+    () => {
+      try {
+        const raw = safeStorageGet('tavila-custom-categories');
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+  );
+
+  const [callCenterPartners, setCallCenterPartners] = useState<
+    CallCenterPartnerRecord[]
+  >(() => {
+    try {
+      const raw = safeStorageGet('tavila-cc-partners');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [activeCallCenterAgentId, setActiveCallCenterAgentId] = useState<
+    string | null
+  >(null);
+  const [ccLoginIdentifier, setCcLoginIdentifier] = useState('');
+  const [ccLoginPassword, setCcLoginPassword] = useState('');
+
+  const [callCenterComplaints, setCallCenterComplaints] = useState<
+    CallCenterComplaintRecord[]
+  >(() => {
+    try {
+      const raw = safeStorageGet('tavila-cc-complaints');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [callCenterActivityLogs, setCallCenterActivityLogs] = useState<
+    CallCenterActivityLogRecord[]
+  >(() => {
+    try {
+      const raw = safeStorageGet('tavila-cc-logs');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [renamedCategories, setRenamedCategories] = useState<
+    Record<string, string>
+  >(() => {
+    try {
+      const raw = safeStorageGet('tavila-renamed-categories');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [removedCategories, setRemovedCategories] = useState<string[]>(() => {
+    try {
+      const raw = safeStorageGet('tavila-removed-categories');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [customCategoryImages, setCustomCategoryImages] = useState<
+    Record<string, string>
+  >(() => {
+    try {
+      const raw = safeStorageGet('tavila-custom-cat-images');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [customCategoryOrder, setCustomCategoryOrder] = useState<string[]>(() => {
+    try {
+      const raw = safeStorageGet('tavila-custom-cat-order');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [displayLayoutMode, setDisplayLayoutMode] = useState<
+    'priority' | 'best_selling' | 'alphabetical'
+  >('priority');
+  const [extraSubcategoriesByCat, setExtraSubcategoriesByCat] = useState<
+    Record<string, string[]>
+  >(() => {
+    try {
+      const raw = safeStorageGet('tavila-extra-subcats');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [customCatalogProducts, setCustomCatalogProducts] = useState<
+    StoreProduct[]
+  >(() => {
+    try {
+      const raw = safeStorageGet('tavila-custom-products');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [categorySalesBoost, setCategorySalesBoost] = useState<
+    Record<string, number>
+  >({});
+
+  const [showcaseValues, setShowcaseValues] = useState<ShowcaseValueItem[]>(() => {
+    try {
+      const raw = safeStorageGet('tavila-showcase-values');
+      const parsed = raw ? JSON.parse(raw) : null;
+      return Array.isArray(parsed) && parsed.length > 0
+        ? parsed
+        : initialShowcaseValues;
+    } catch {
+      return initialShowcaseValues;
+    }
+  });
+  const [campaigns, setCampaigns] = useState<StorefrontCampaign[]>(() => {
+    try {
+      const raw = safeStorageGet('tavila-campaigns');
+      const parsed = raw ? JSON.parse(raw) : null;
+      return Array.isArray(parsed) && parsed.length > 0
+        ? parsed
+        : initialCampaigns;
+    } catch {
+      return initialCampaigns;
+    }
+  });
+
+  const [gmNewCatName, setGmNewCatName] = useState('');
+  const [gmNewCatSalesScore, setGmNewCatSalesScore] = useState('750');
+  const [gmNewCatImage, setGmNewCatImage] = useState('');
+  const [gmSubParentCat, setGmSubParentCat] = useState('إلكترونيات');
+  const [gmNewSubName, setGmNewSubName] = useState('');
+  const [gmRenameTargetCat, setGmRenameTargetCat] = useState('إلكترونيات');
+  const [gmRenameNewLabel, setGmRenameNewLabel] = useState('');
+
+  const [cmpType, setCmpType] = useState<StorefrontCampaignType>('special_offer');
+  const [cmpTitle, setCmpTitle] = useState('');
+  const [cmpSubtitle, setCmpSubtitle] = useState('');
+  const [cmpBadgeText, setCmpBadgeText] = useState('');
+  const [cmpDiscountLabel, setCmpDiscountLabel] = useState('');
+  const [cmpTargetCategory, setCmpTargetCategory] = useState('الماركت');
+  const [cmpImageUrl, setCmpImageUrl] = useState('');
+
+  const [removedProductIds] = useState<string[]>([]);
+  const [productOverrides] = useState<
+    Record<
+      string,
+      {
+        name?: string;
+        price?: number | null;
+        description?: string;
+        image?: string;
+        category?: string;
+        subcategory?: string;
+      }
+    >
+  >({});
+
+  const [liveClock, setLiveClock] = useState<string>(() =>
+    new Date().toLocaleTimeString('ar-EG', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    })
+  );
 
   useEffect(() => {
-    document.documentElement.dir = isArabic ? 'rtl' : 'ltr';
-    document.documentElement.lang = lang;
-  }, [lang, isArabic]);
+    const timer = window.setInterval(() => {
+      setLiveClock(
+        new Date().toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        })
+      );
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [language]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setShowSplash(false);
-    }, 900);
-    return () => window.clearTimeout(timer);
+    safeStorageSet('tavila-page-zoom', String(pageZoom));
+    document.documentElement.style.fontSize = `${(pageZoom / 100) * 16}px`;
+    return () => {
+      document.documentElement.style.fontSize = '';
+    };
+  }, [pageZoom]);
+
+  useEffect(() => {
+    if (!hasConfiguredSupabase) return;
+    let active = true;
+    supabase
+      .from('tavila_homepage_settings')
+      .select('*')
+      .eq('id', 'default')
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!active || !data) return;
+        if (typeof data.customer_service_phone === 'string') {
+          setCustomerServicePhone(data.customer_service_phone);
+          setCsPhoneDraft(data.customer_service_phone);
+        }
+        if (typeof data.whatsapp_number === 'string' && data.whatsapp_number) {
+          setWhatsappSupportNumber(data.whatsapp_number);
+          setWaNumberDraft(data.whatsapp_number);
+        }
+        if (
+          typeof data.whatsapp_welcome_message === 'string' &&
+          data.whatsapp_welcome_message
+        ) {
+          setWhatsappWelcomeMessage(data.whatsapp_welcome_message);
+          setWaGreetingDraft(data.whatsapp_welcome_message);
+        }
+        if (typeof data.nearby_stores_visible === 'boolean') {
+          setShowNearbyStoresSection(data.nearby_stores_visible);
+        }
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
-    if (!magnifierEnabled) {
-      setMagnifierPos((prev) => ({ ...prev, visible: false }));
+    safeStorageSet('tavila-cs-phone', customerServicePhone);
+  }, [customerServicePhone]);
+
+  useEffect(() => {
+    safeStorageSet('tavila-wa-number', whatsappSupportNumber);
+  }, [whatsappSupportNumber]);
+
+  useEffect(() => {
+    safeStorageSet('tavila-wa-greeting', whatsappWelcomeMessage);
+  }, [whatsappWelcomeMessage]);
+
+  useEffect(() => {
+    safeStorageSet('tavila-nearby-stores', String(showNearbyStoresSection));
+  }, [showNearbyStoresSection]);
+
+  useEffect(() => {
+    safeStorageSet('tavila-cc-partners', JSON.stringify(callCenterPartners));
+  }, [callCenterPartners]);
+
+  useEffect(() => {
+    safeStorageSet('tavila-cc-complaints', JSON.stringify(callCenterComplaints));
+  }, [callCenterComplaints]);
+
+  useEffect(() => {
+    safeStorageSet('tavila-cc-logs', JSON.stringify(callCenterActivityLogs));
+  }, [callCenterActivityLogs]);
+
+  useEffect(() => {
+    safeStorageSet('tavila-custom-categories', JSON.stringify(customCategories));
+  }, [customCategories]);
+
+  useEffect(() => {
+    safeStorageSet(
+      'tavila-renamed-categories',
+      JSON.stringify(renamedCategories)
+    );
+  }, [renamedCategories]);
+
+  useEffect(() => {
+    safeStorageSet(
+      'tavila-removed-categories',
+      JSON.stringify(removedCategories)
+    );
+  }, [removedCategories]);
+
+  useEffect(() => {
+    safeStorageSet(
+      'tavila-custom-cat-images',
+      JSON.stringify(customCategoryImages)
+    );
+  }, [customCategoryImages]);
+
+  useEffect(() => {
+    safeStorageSet(
+      'tavila-custom-cat-order',
+      JSON.stringify(customCategoryOrder)
+    );
+  }, [customCategoryOrder]);
+
+  useEffect(() => {
+    safeStorageSet(
+      'tavila-extra-subcats',
+      JSON.stringify(extraSubcategoriesByCat)
+    );
+  }, [extraSubcategoriesByCat]);
+
+  useEffect(() => {
+    safeStorageSet(
+      'tavila-custom-products',
+      JSON.stringify(customCatalogProducts)
+    );
+  }, [customCatalogProducts]);
+
+  useEffect(() => {
+    safeStorageSet('tavila-showcase-values', JSON.stringify(showcaseValues));
+  }, [showcaseValues]);
+
+  useEffect(() => {
+    safeStorageSet('tavila-campaigns', JSON.stringify(campaigns));
+  }, [campaigns]);
+
+  const handleZoomIn = () =>
+    setPageZoom((z) => Math.min(MAX_PAGE_ZOOM, z + PAGE_ZOOM_STEP));
+  const handleZoomOut = () =>
+    setPageZoom((z) => Math.max(MIN_PAGE_ZOOM, z - PAGE_ZOOM_STEP));
+  const handleZoomReset = () => setPageZoom(100);
+
+  const [showSessionSplash, setShowSessionSplash] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('tavila-session-splash-shown') !== 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const dismissSessionSplash = () => {
+    setShowSessionSplash(false);
+    try {
+      sessionStorage.setItem('tavila-session-splash-shown', 'true');
+    } catch {
+      // تجاهل خطأ التخزين
+    }
+  };
+
+  const [hiddenInstaPayNumber, setHiddenInstaPayNumber] = useState<string>(
+    INITIAL_HIDDEN_INSTAPAY
+  );
+  const [hiddenWalletNumber, setHiddenWalletNumber] = useState<string>(
+    INITIAL_HIDDEN_WALLET
+  );
+  const [newInstaPayDraft, setNewInstaPayDraft] = useState<string>(
+    INITIAL_HIDDEN_INSTAPAY
+  );
+  const [newWalletDraft, setNewWalletDraft] = useState<string>(
+    INITIAL_HIDDEN_WALLET
+  );
+  const [showHiddenChannelsForGM, setShowHiddenChannelsForGM] =
+    useState<boolean>(false);
+
+  const [activeAdminPin, setActiveAdminPin] = useState<string>(
+    SUPER_ADMIN_DEFAULT_PIN
+  );
+  const [newAdminPinDraft, setNewAdminPinDraft] = useState<string>('');
+  const [gmailApprovalChecked, setGmailApprovalChecked] = useState<boolean>(false);
+
+  const [merchantOrderNotificationsActive, setMerchantOrderNotificationsActive] =
+    useState<boolean>(true);
+  const [courierOrderNotificationsActive, setCourierOrderNotificationsActive] =
+    useState<boolean>(true);
+
+  const [freeActivationCode, setFreeActivationCode] = useState<string>(() =>
+    generateActivationCode()
+  );
+  const [codeDeliveryChannel, setCodeDeliveryChannel] = useState<
+    'phone' | 'whatsapp' | 'gmail'
+  >('whatsapp');
+  const [codeDeliveryTarget, setCodeDeliveryTarget] = useState<string>('');
+
+  const [orderFinancialAdj, setOrderFinancialAdj] = useState<
+    Record<
+      string,
+      { discount: number; bonus: number; settledToTavila: boolean }
+    >
+  >({});
+
+  const [securityAlertsLog, setSecurityAlertsLog] = useState<string[]>([
+    `المدير العام المعتمد: ${SUPER_ADMIN_FULL_NAME}`
+  ]);
+
+  const recordAuditEntry = (entry: string) => {
+    setSecurityAlertsLog((prev) => [sanitizeInput(entry), ...prev.slice(0, 24)]);
+  };
+
+  const appendCallCenterLog = (
+    entry: Omit<CallCenterActivityLogRecord, 'id' | 'createdAt'>
+  ) => {
+    const record: CallCenterActivityLogRecord = {
+      ...entry,
+      id: `LOG-${Date.now().toString().slice(-5)}`,
+      createdAt: new Date().toISOString().slice(0, 16).replace('T', ' ')
+    };
+    setCallCenterActivityLogs((prev) => [record, ...prev]);
+
+    if (hasConfiguredSupabase) {
+      supabase
+        .from('call_center_activity_logs')
+        .insert({
+          actor_name: record.actorName,
+          actor_role: record.actorRole,
+          order_id: record.orderId,
+          action_type: record.actionType,
+          action_result: record.actionResult,
+          notes: record.notes
+        })
+        .then(() => undefined);
+    }
+  };
+
+  const miniCatsScrollRef = useRef<HTMLDivElement | null>(null);
+  const interestingTwoRowRef = useRef<HTMLDivElement | null>(null);
+
+  const [authenticatedMemberRole, setAuthenticatedMemberRole] =
+    useState<ActiveWorkspaceRole>(null);
+
+  const [adminPinInput, setAdminPinInput] = useState('');
+  const [adminGoogleCodeInput, setAdminGoogleCodeInput] = useState('');
+  const [superAdminUnlocked, setSuperAdminUnlocked] = useState(false);
+  const [superAdminTab, setSuperAdminTab] = useState<
+    | 'storefront_studio'
+    | 'call_center_admin'
+    | 'subscribers'
+    | 'orders'
+    | 'delivered'
+    | 'returned'
+    | 'accounts'
+    | 'ledger'
+    | 'pnl'
+    | 'products_manager'
+  >('storefront_studio');
+
+  const [activeRoleWorkspace, setActiveRoleWorkspace] =
+    useState<ActiveWorkspaceRole>(null);
+
+  const [showOwnerRoleConfirmation, setShowOwnerRoleConfirmation] =
+    useState(false);
+  const [pendingOwnerRoleChoice, setPendingOwnerRoleChoice] =
+    useState<ActiveWorkspaceRole>('super_admin');
+
+  const [customerSub, setCustomerSub] = useState<CustomerSubscriptionData>(() => {
+    try {
+      const raw = safeStorageGet('tavila-customer-sub');
+      const saved = raw ? JSON.parse(raw) : null;
+      if (saved && typeof saved === 'object') return saved;
+    } catch {
+      // تجاهل خطأ التحليل
+    }
+    return {
+      name: '',
+      email: '',
+      password: '',
+      address: '',
+      phone: '',
+      activationCode: generateActivationCode(),
+      isVerified: false,
+      isPaid: false,
+      lastVisitedSection: 'الصفحة الرئيسية'
+    };
+  });
+  const [customerCodeInput, setCustomerCodeInput] = useState('');
+  const [customerConfirmedWelcome, setCustomerConfirmedWelcome] = useState(false);
+  const [welcomeSearchQuery, setWelcomeSearchQuery] = useState('');
+
+  const [liveGeoLocation, setLiveGeoLocation] = useState<{
+    street: string;
+    district: string;
+    city: string;
+    fullLabelAr: string;
+    fullLabelEn: string;
+    loading: boolean;
+  }>(() => ({
+    street: '',
+    district: 'حي الضواحي',
+    city: 'بورسعيد',
+    fullLabelAr: 'حي الضواحي - بورسعيد',
+    fullLabelEn: 'Al Dawahy District - Port Said',
+    loading: false
+  }));
+
+  const [customerOrders, setCustomerOrders] = useState<CustomerOrderRecord[]>(() => {
+    try {
+      const raw = safeStorageGet('tavila-customer-orders');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [activeOrderInvoice, setActiveOrderInvoice] =
+    useState<CustomerOrderRecord | null>(null);
+  const [showOrderSuccessModal, setShowOrderSuccessModal] = useState(false);
+  const [lastActiveSectionBeforeCheckout, setLastActiveSectionBeforeCheckout] =
+    useState<string>('الرئيسية');
+
+  const [confirmForm, setConfirmForm] = useState({
+    governorate: 'بورسعيد',
+    city: 'بورسعيد',
+    district: '',
+    streetOrArea: '',
+    detailedAddress: '',
+    phone: '',
+    notes: ''
+  });
+  const [confirmSavedNotice, setConfirmSavedNotice] = useState<string>('');
+  const [showNotificationsDrawer, setShowNotificationsDrawer] = useState<boolean>(false);
+  const [nowTickMs, setNowTickMs] = useState<number>(() => Date.now());
+  const [cancelNoticeMsg, setCancelNoticeMsg] = useState<string>('');
+  const [dismissedFloatingOrderIds, setDismissedFloatingOrderIds] = useState<string[]>([]);
+
+  const activeFloatingOrder = useMemo(() => {
+    if (!customerSub.isVerified) return null;
+    return (
+      customerOrders.find(
+        (o) => o.status !== 'cancelled' && !dismissedFloatingOrderIds.includes(o.orderId)
+      ) || null
+    );
+  }, [customerSub.isVerified, customerOrders, dismissedFloatingOrderIds]);
+
+  const activeNotificationBadgeCount = useMemo(() => {
+    if (!customerSub.isVerified) return 0;
+    return customerOrders.filter((o) => o.status !== 'cancelled').length;
+  }, [customerSub.isVerified, customerOrders]);
+
+  const handleReactivateCancelledOrder = (orderId: string) => {
+    const target = customerOrders.find((o) => o.orderId === orderId);
+    if (!target) return;
+    const nowTime = new Date().toLocaleTimeString(isArabic ? 'ar-EG' : 'en-US');
+    const reactivatedAtMs = Date.now();
+
+    setCustomerOrders((prev) =>
+      prev.map((o) =>
+        o.orderId === orderId
+          ? {
+              ...o,
+              status: 'confirmed',
+              createdAtMs: reactivatedAtMs,
+              failureReason: undefined,
+              steps: o.steps.map((st, idx) =>
+                idx <= 1
+                  ? { ...st, completed: true, timestamp: nowTime }
+                  : { ...st, completed: false, timestamp: undefined }
+              )
+            }
+          : o
+      )
+    );
+
+    if (activeOrderInvoice && activeOrderInvoice.orderId === orderId) {
+      setActiveOrderInvoice({
+        ...activeOrderInvoice,
+        status: 'confirmed',
+        createdAtMs: reactivatedAtMs,
+        failureReason: undefined
+      });
+    }
+
+    setDismissedFloatingOrderIds((prev) => prev.filter((id) => id !== orderId));
+
+    setDeliveryOrders((prev) => {
+      const exists = prev.some((d) => d.id === orderId);
+      if (exists) {
+        return prev.map((d) => (d.id === orderId ? { ...d, returned: false } : d));
+      }
+      return [
+        {
+          id: orderId,
+          customerName: target.customerName || customerSub.name || 'عميل TAVILA',
+          customerPhone: target.customerPhone || customerSub.phone || '',
+          customerAddress: target.deliveryAddress || '',
+          merchantName: 'شركاء TAVILA',
+          merchantLocation: liveGeoLocation.city || 'بورسعيد',
+          courierName: 'قيد التعيين التلقائي',
+          deliveryCompanyName: 'TAVILA Express',
+          itemSummary: target.items.map((i) => `${i.name} × ${i.quantity}`).join(' | '),
+          dateTime: nowTime,
+          amount: target.total,
+          deliveryFee: target.deliveryFee,
+          cashCollected: false,
+          settledToManagement: false,
+          returned: false,
+          stage: 'approved_with_merchant'
+        },
+        ...prev
+      ];
+    });
+
+    appendCallCenterLog({
+      actorName: target.customerName || customerSub.name || 'عميل',
+      actorRole: 'customer_reactivate',
+      orderId,
+      actionType: isArabic
+        ? 'إعادة تنشيط وإعادة شراء عملية ملغاة'
+        : 'Reactivated & Repurchased Cancelled Order',
+      actionResult: isArabic ? 'تم التنشيط بنجاح' : 'Reactivated Successfully',
+      notes: orderId
+    });
+
+    setCancelNoticeMsg(
+      isArabic
+        ? `تم إعادة تنشيط الطلب #${orderId} بنجاح وبدء المتابعة من جديد.`
+        : `Order #${orderId} reactivated and tracking resumed.`
+    );
+  };
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNowTickMs(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const FIVE_MINUTES_MS = 5 * 60 * 1000;
+
+  const canCancelOrderWithin5Mins = (ord: CustomerOrderRecord): boolean => {
+    if (ord.status === 'cancelled' || ord.status === 'failed' || ord.status === 'delivered') {
+      return false;
+    }
+    const createdMs = ord.createdAtMs || Date.now();
+    return nowTickMs - createdMs <= FIVE_MINUTES_MS;
+  };
+
+  const getRemainingCancelSeconds = (ord: CustomerOrderRecord): number => {
+    const createdMs = ord.createdAtMs || Date.now();
+    const remMs = Math.max(0, FIVE_MINUTES_MS - (nowTickMs - createdMs));
+    return Math.ceil(remMs / 1000);
+  };
+
+  const formatCountdownMMSS = (totalSec: number): string => {
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  };
+
+  const handleCancelOrderWithinWindow = (orderId: string) => {
+    const target = customerOrders.find((o) => o.orderId === orderId);
+    if (!target) return;
+    if (!canCancelOrderWithin5Mins(target)) {
+      setCancelNoticeMsg(
+        isArabic
+          ? 'انتهت مهلة الـ 5 دقائق المسموحة لإلغاء الطلب.'
+          : 'The 5-minute cancellation window has expired.'
+      );
       return;
     }
 
-    const handleMove = (clientX: number, clientY: number) => {
-      setMagnifierPos({
-        x: clientX,
-        y: clientY,
-        visible: true
+    const cancelledTime = new Date().toLocaleTimeString(isArabic ? 'ar-EG' : 'en-US');
+
+    setCustomerOrders((prev) =>
+      prev.map((o) =>
+        o.orderId === orderId
+          ? {
+              ...o,
+              status: 'cancelled',
+              failureReason: isArabic
+                ? `تم إلغاء الطلب بواسطة العميل خلال أول 5 دقائق (${cancelledTime})`
+                : `Cancelled by customer within 5 minutes (${cancelledTime})`
+            }
+          : o
+      )
+    );
+
+    if (activeOrderInvoice && activeOrderInvoice.orderId === orderId) {
+      setActiveOrderInvoice({
+        ...activeOrderInvoice,
+        status: 'cancelled',
+        failureReason: isArabic
+          ? `تم إلغاء الطلب بواسطة العميل خلال أول 5 دقائق (${cancelledTime})`
+          : `Cancelled by customer within 5 minutes (${cancelledTime})`
       });
+    }
+
+    setDeliveryOrders((prev) =>
+      prev.map((d) =>
+        d.id === orderId
+          ? {
+              ...d,
+              returned: true
+            }
+          : d
+      )
+    );
+
+    appendCallCenterLog({
+      actorName: target.customerName || customerSub.name || 'عميل',
+      actorRole: 'customer_cancel_5m',
+      orderId,
+      actionType: isArabic
+        ? 'إلغاء الطلب خلال أول 5 دقائق'
+        : 'Order Cancelled Within 5 Minutes',
+      actionResult: isArabic ? 'تم الإلغاء بنجاح' : 'Cancelled Successfully',
+      notes: orderId
+    });
+
+    setDismissedFloatingOrderIds((prev) =>
+      prev.includes(orderId) ? prev : [...prev, orderId]
+    );
+
+    setCancelNoticeMsg(
+      isArabic
+        ? `تم إلغاء الطلب #${orderId} وحفظه في الإشعارات مع إمكانية إعادة التنشيط والشراء.`
+        : `Order #${orderId} cancelled and kept in notifications with reactivation option.`
+    );
+  };
+
+  useEffect(() => {
+    if (activeOrderInvoice) {
+      const parts = (activeOrderInvoice.geoLocationText || '')
+        .split(/[،,]/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const inferredStreet =
+        activeOrderInvoice.streetOrArea ||
+        parts.find((p) => p.includes('شارع') || p.includes('St.')) ||
+        '';
+      const inferredDistrict =
+        activeOrderInvoice.district ||
+        liveGeoLocation.district ||
+        parts[0] ||
+        'حي الضواحي';
+      const inferredCity =
+        activeOrderInvoice.city ||
+        liveGeoLocation.city ||
+        parts[parts.length - 1] ||
+        'بورسعيد';
+
+      setConfirmForm({
+        governorate: activeOrderInvoice.governorate || 'بورسعيد',
+        city: inferredCity,
+        district: inferredDistrict,
+        streetOrArea: inferredStreet,
+        detailedAddress: activeOrderInvoice.deliveryAddress || customerSub.address || '',
+        phone: activeOrderInvoice.customerPhone || customerSub.phone || '',
+        notes: activeOrderInvoice.notes || ''
+      });
+      setConfirmSavedNotice('');
+    }
+  }, [activeOrderInvoice, liveGeoLocation, customerSub.address, customerSub.phone]);
+
+  const handleSaveOrderDeliveryDetails = () => {
+    if (!activeOrderInvoice) return;
+    const composedAddress = [
+      confirmForm.detailedAddress.trim(),
+      confirmForm.streetOrArea.trim(),
+      confirmForm.district.trim(),
+      confirmForm.city.trim(),
+      confirmForm.governorate.trim()
+    ]
+      .filter(Boolean)
+      .join(' - ');
+
+    const composedGeo = [
+      confirmForm.streetOrArea.trim(),
+      confirmForm.district.trim(),
+      confirmForm.city.trim(),
+      confirmForm.governorate.trim()
+    ]
+      .filter(Boolean)
+      .join('، ');
+
+    const updatedOrder: CustomerOrderRecord = {
+      ...activeOrderInvoice,
+      governorate: confirmForm.governorate.trim(),
+      city: confirmForm.city.trim(),
+      district: confirmForm.district.trim(),
+      streetOrArea: confirmForm.streetOrArea.trim(),
+      customerPhone: confirmForm.phone.trim(),
+      notes: confirmForm.notes.trim(),
+      deliveryAddress: composedAddress || activeOrderInvoice.deliveryAddress,
+      geoLocationText: composedGeo || activeOrderInvoice.geoLocationText
     };
 
-    const onMouseMove = (e: MouseEvent) => handleMove(e.clientX, e.clientY);
-    const onTouchMove = (e: TouchEvent) => {
-      if (e.touches && e.touches.length > 0) {
-        handleMove(e.touches[0].clientX, e.touches[0].clientY);
+    setActiveOrderInvoice(updatedOrder);
+    setCustomerOrders((prev) =>
+      prev.map((o) => (o.orderId === updatedOrder.orderId ? updatedOrder : o))
+    );
+    setDeliveryOrders((prev) =>
+      prev.map((d) =>
+        d.id === updatedOrder.orderId
+          ? {
+              ...d,
+              customerPhone: updatedOrder.customerPhone,
+              customerAddress: updatedOrder.deliveryAddress
+            }
+          : d
+      )
+    );
+    setConfirmSavedNotice(
+      isArabic
+        ? 'تم حفظ بيانات المحافظة والمدينة والحي والشارع والعنوان والهاتف والملاحظات بنجاح.'
+        : 'Delivery address, phone, and notes saved successfully.'
+    );
+  };
+
+  useEffect(() => {
+    safeStorageSet('tavila-customer-orders', JSON.stringify(customerOrders));
+  }, [customerOrders]);
+
+  const detectCustomerGeoLocation = () => {
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) return;
+    setLiveGeoLocation((prev) => ({ ...prev, loading: true }));
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&accept-language=${language}`
+          );
+          const data = await res.json();
+          const addr = data?.address || {};
+          const street = addr.road || addr.street || addr.pedestrian || '';
+          const district =
+            addr.suburb || addr.neighbourhood || addr.quarter || addr.city_district || '';
+          const city = addr.city || addr.town || addr.state || 'بورسعيد';
+
+          const arParts = [
+            street ? `شارع ${street}` : '',
+            district,
+            city
+          ].filter(Boolean);
+
+          const enParts = [
+            street ? `${street} St.` : '',
+            district,
+            city
+          ].filter(Boolean);
+
+          setLiveGeoLocation({
+            street,
+            district,
+            city,
+            fullLabelAr: arParts.join('، ') || 'موقعك الحالي محدد',
+            fullLabelEn: enParts.join(', ') || 'Current location detected',
+            loading: false
+          });
+        } catch {
+          setLiveGeoLocation((prev) => ({ ...prev, loading: false }));
+        }
+      },
+      () => {
+        setLiveGeoLocation((prev) => ({ ...prev, loading: false }));
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
+
+  useEffect(() => {
+    detectCustomerGeoLocation();
+  }, [language]);
+
+  const [partnerRole, setPartnerRole] = useState<PartnerRole>('merchant');
+  const [partnerName, setPartnerName] = useState('');
+  const [partnerEmail, setPartnerEmail] = useState('');
+  const [partnerPassword, setPartnerPassword] = useState('');
+  const [partnerPhone, setPartnerPhone] = useState('');
+  const [partnerWhatsapp, setPartnerWhatsapp] = useState('');
+  const [partnerStoreName, setPartnerStoreName] = useState('');
+  const [partnerAddress, setPartnerAddress] = useState('');
+  const [commercialRegisterImage, setCommercialRegisterImage] = useState('');
+  const [idCardImage, setIdCardImage] = useState('');
+  const [callCenterExtraDocImage, setCallCenterExtraDocImage] = useState('');
+  const [vehicleType, setVehicleType] = useState('');
+  const [driverLicenseImage, setDriverLicenseImage] = useState('');
+  const [vehicleLicenseImage, setVehicleLicenseImage] = useState('');
+  const [partnerActivationCode, setPartnerActivationCode] = useState<string>(() =>
+    generateActivationCode()
+  );
+  const [partnerCodeInput, setPartnerCodeInput] = useState('');
+
+  const [partnerRecords, setPartnerRecords] = useState<
+    PartnerSubscriptionRecord[]
+  >(() => {
+    try {
+      const raw = safeStorageGet('tavila-partner-records');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [deliveryOrders, setDeliveryOrders] = useState<DeliveryOrderRecord[]>(
+    () => {
+      try {
+        const raw = safeStorageGet('tavila-delivery-orders');
+        const saved = raw ? JSON.parse(raw) : null;
+        return Array.isArray(saved) && saved.length > 0
+          ? saved
+          : initialDeliveryOrders;
+      } catch {
+        return initialDeliveryOrders;
       }
-    };
+    }
+  );
+  const [highlightedOrderIds, setHighlightedOrderIds] = useState<
+    Record<string, boolean>
+  >({});
+  const [selectedCourierName, setSelectedCourierName] =
+    useState('كابتن كريم حسن');
+  const [selectedDeliveryCompanyName, setSelectedDeliveryCompanyName] =
+    useState('شركة السريع للتوصيل');
 
-    window.addEventListener('mousemove', onMouseMove, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: true });
-    return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('touchmove', onTouchMove);
-    };
-  }, [magnifierEnabled]);
+  const [merchantDrafts, setMerchantDrafts] = useState<MerchantProductDraft[]>(
+    () => {
+      try {
+        const raw = safeStorageGet('tavila-merchant-drafts');
+        const saved = raw ? JSON.parse(raw) : null;
+        return Array.isArray(saved) && saved.length > 0
+          ? saved
+          : initialMerchantDrafts;
+      } catch {
+        return initialMerchantDrafts;
+      }
+    }
+  );
+  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
+  const [newProdName, setNewProdName] = useState('');
+  const [newProdPrice, setNewProdPrice] = useState('');
+  const [newProdWeightOrVolume, setNewProdWeightOrVolume] = useState('');
+  const [newProdDetails, setNewProdDetails] = useState('');
+  const [newProdStock, setNewProdStock] = useState('10');
+  const [newProdCategory, setNewProdCategory] = useState('الماركت');
+  const [newProdSubcategory, setNewProdSubcategory] =
+    useState('أساسيات الماركت');
+  const [newProdImage, setNewProdImage] = useState('');
 
-  const toggleLanguage = () => {
-    setLang((prev) => (prev === 'ar' ? 'en' : 'ar'));
-  };
+  const [pnlPeriodLabel, setPnlPeriodLabel] = useState(
+    'ديسمبر 2026 - الفترة الحالية'
+  );
+  const [pnlRevenues, setPnlRevenues] = useState(48500);
+  const [pnlExpenses, setPnlExpenses] = useState(19200);
 
-  const handleZoomIn = () => {
-    setPageZoom((prev) => Math.min(MAX_PAGE_ZOOM, prev + PAGE_ZOOM_STEP));
-  };
-
-  const handleZoomOut = () => {
-    setPageZoom((prev) => Math.max(MIN_PAGE_ZOOM, prev - PAGE_ZOOM_STEP));
-  };
-
-  const handleResetZoom = () => {
-    setPageZoom(100);
-    setMagnifierEnabled(false);
-  };
-
-  const openSupportPanel = () => {
-    setBottomPanel((prev) => (prev === 'support' ? null : 'support'));
-  };
-
-  const activeCategoryObj = useMemo(
-    () => MAIN_CATEGORIES.find((c) => c.key === selectedCategory) || null,
-    [selectedCategory]
+  const [selectedPaymentMethod, setSelectedPaymentMethod] =
+    useState<PaymentMethodOption>(() => {
+      const saved = safeStorageGet(
+        'tavila-payment-method'
+      ) as PaymentMethodOption | null;
+      return saved || 'visa';
+    });
+  const [paymentCardNumber, setPaymentCardNumber] = useState<string>(
+    () => safeStorageGet('tavila-card-number') || ''
+  );
+  const [paymentCardExpiry, setPaymentCardExpiry] = useState<string>(
+    () => safeStorageGet('tavila-card-expiry') || ''
+  );
+  const [walletOrInstapayPhone, setWalletOrInstapayPhone] = useState<string>(
+    () => safeStorageGet('tavila-wallet-instapay-phone') || ''
+  );
+  const [otherPaymentOptionText, setOtherPaymentOptionText] = useState<string>(
+    () => safeStorageGet('tavila-other-payment-text') || ''
+  );
+  const [cardEnabledForLater, setCardEnabledForLater] = useState<boolean>(
+    () => safeStorageGet('tavila-card-enabled-later') !== 'false'
   );
 
-  const visibleOffers = useMemo(() => {
-    const active = INITIAL_CAMPAIGNS.filter((c) => c.active).sort((a, b) => a.priority - b.priority);
-    if (offerBoxFilter === 'all') return active;
-    return active.filter((c) => c.type === offerBoxFilter);
-  }, [offerBoxFilter]);
+  const [panelFeedback, setPanelFeedback] = useState('');
+  const [cartWarning, setCartWarning] = useState('');
+
+  const [search, setSearch] = useState('');
+  const [cart, setCart] = useState<Record<string, number>>(() => {
+    const savedCart = safeStorageGet('tavila-cart');
+    if (!savedCart) return {};
+
+    try {
+      const parsed: unknown = JSON.parse(savedCart);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return {};
+      }
+
+      return Object.fromEntries(
+        Object.entries(parsed as Record<string, unknown>).filter(
+          ([productId, quantity]) =>
+            Boolean(productId) &&
+            typeof quantity === 'number' &&
+            Number.isSafeInteger(quantity) &&
+            quantity > 0
+        )
+      ) as Record<string, number>;
+    } catch {
+      return {};
+    }
+  });
+
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(
+    null
+  );
+  const [selectedProduct, setSelectedProduct] = useState<StoreProduct | null>(
+    null
+  );
+  const [showCart, setShowCart] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const [showSearchIcon, setShowSearchIcon] = useState(false);
+  const [bottomPanel, setBottomPanel] = useState<BottomPanel>(null);
+  const [currentPath, setCurrentPath] = useState<string>(() =>
+    normalizeRoutePath(window.location.pathname)
+  );
+
+  const navigateToPath = (targetPath: string) => {
+    const normalized = normalizeRoutePath(targetPath);
+    try {
+      if (normalizeRoutePath(window.location.pathname) !== normalized) {
+        window.history.pushState({}, '', normalized);
+      }
+    } catch {
+      // تجاهل خطأ pushState
+    }
+    setCurrentPath(normalized);
+  };
+
+  const cartSectionRef = useRef<HTMLElement | null>(null);
+  const productScrollPosition = useRef<number | null>(null);
+
+  const isArabic = language === 'ar';
+  const direction = isArabic ? 'rtl' : 'ltr';
+
+  const activeCallCenterAgent = useMemo(
+    () =>
+      callCenterPartners.find((p) => p.id === activeCallCenterAgentId) || null,
+    [callCenterPartners, activeCallCenterAgentId]
+  );
+
+  const parsedCustomerServicePhone = useMemo(
+    () => normalizeInternationalPhone(customerServicePhone),
+    [customerServicePhone]
+  );
+
+  const parsedWhatsappSupport = useMemo(
+    () => normalizeInternationalPhone(whatsappSupportNumber),
+    [whatsappSupportNumber]
+  );
+
+  const [cmsSearchFilter, setCmsSearchFilter] = useState<string>('');
+  const [newQuickItemTitle, setNewQuickItemTitle] = useState<string>('');
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editingItemTitle, setEditingItemTitle] = useState<string>('');
+
+  const relocateItemToIndex = (fromIdx: number, toIdx: number) => {
+    setShowcaseValues((prev) => {
+      if (
+        fromIdx < 0 ||
+        fromIdx >= prev.length ||
+        toIdx < 0 ||
+        toIdx >= prev.length ||
+        fromIdx === toIdx
+      ) {
+        return prev;
+      }
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  };
+
+  const addShowcaseValueItem = () => {
+    const cleanTitle = sanitizeInput(newQuickItemTitle.trim());
+    if (!cleanTitle) return;
+    setShowcaseValues((prev) => [
+      ...prev,
+      {
+        id: `custom-sec-${Date.now().toString().slice(-5)}`,
+        labelAr: cleanTitle,
+        labelEn: cleanTitle,
+        valueText: `قيمة ${prev.length + 1}`,
+        sectionKey: 'banner',
+        visible: true
+      }
+    ]);
+    setNewQuickItemTitle('');
+  };
+
+  const deleteShowcaseValueItem = (id: string) => {
+    setShowcaseValues((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const saveShowcaseValueEdit = (id: string) => {
+    const cleanTitle = sanitizeInput(editingItemTitle.trim());
+    if (!cleanTitle) return;
+    setShowcaseValues((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, labelAr: cleanTitle, labelEn: cleanTitle } : item
+      )
+    );
+    setEditingItemId(null);
+    setEditingItemTitle('');
+  };
+
+  const DEFAULT_SUPPORT_HOTLINE = '01272007394';
+
+  const handleCustomerCallButtonClick = () => {
+    setPanelFeedback('');
+    const effectivePhone = parsedCustomerServicePhone.isValid
+      ? customerServicePhone
+      : DEFAULT_SUPPORT_HOTLINE;
+    const telTarget = parsedCustomerServicePhone.isValid
+      ? parsedCustomerServicePhone.telHref
+      : `tel:${normalizeInternationalPhone(effectivePhone) || effectivePhone}`;
+
+    appendCallCenterLog({
+      actorName: customerSub.name || (isArabic ? 'عميل / زائر' : 'Customer / Guest'),
+      actorRole: 'customer_call',
+      orderId: customerOrders[0]?.orderId || '-',
+      actionType: isArabic
+        ? 'اتصال مباشر بالسماعة مع خدمة العملاء'
+        : 'Direct Customer Support Handset Call',
+      actionResult: isArabic ? 'بدء الاتصال الهاتفي المباشر' : 'Direct dialer launched',
+      notes: effectivePhone
+    });
+
+    window.location.href = telTarget;
+  };
+
+  const openCallCenterStaffEntryMenu = () => {
+    setPanelFeedback('');
+    setBottomPanel('call_center_login');
+  };
+
+  const getCategoryMarketScore = (catName: string): number => {
+    const normalized = normalizeMergedCategory(catName);
+    const baseScore = MARKET_BEST_SELLER_SCORE[normalized] ?? 500;
+    const boost = categorySalesBoost[normalized] ?? 0;
+    return baseScore + boost;
+  };
+
+  const activeCategories = useMemo<CatalogCategoryDef[]>(() => {
+    const baseList = [...customCategories, ...initialMergedCatalog].filter(
+      (cat, index, arr) =>
+        arr.findIndex(
+          (item) => normalizeText(item.name) === normalizeText(cat.name)
+        ) === index &&
+        !removedCategories.includes(cat.name) &&
+        !isIsisItem(cat.name) &&
+        !MERGED_MARKET_SOURCE_CATEGORIES.has(cat.name)
+    );
+
+    const enrichedList: CatalogCategoryDef[] = baseList.map((cat) => {
+      const extraSubs = extraSubcategoriesByCat[cat.name] || [];
+      const existingNames = new Set(
+        cat.subcategories.map((s) => normalizeText(s.name))
+      );
+      const mergedSubs = [...cat.subcategories];
+      for (const extraSubName of extraSubs) {
+        if (!existingNames.has(normalizeText(extraSubName))) {
+          mergedSubs.push({ name: extraSubName, products: [] });
+          existingNames.add(normalizeText(extraSubName));
+        }
+      }
+      return {
+        ...cat,
+        subcategories: mergedSubs
+      };
+    });
+
+    if (displayLayoutMode === 'best_selling') {
+      return [...enrichedList].sort(
+        (a, b) => getCategoryMarketScore(b.name) - getCategoryMarketScore(a.name)
+      );
+    }
+
+    if (displayLayoutMode === 'alphabetical') {
+      return [...enrichedList].sort((a, b) =>
+        a.name.localeCompare(b.name, 'ar')
+      );
+    }
+
+    if (customCategoryOrder.length > 0) {
+      const orderRank = new Map<string, number>(
+        customCategoryOrder.map((name, idx) => [name, idx])
+      );
+      return [...enrichedList].sort((a, b) => {
+        const rankA = orderRank.has(a.name) ? orderRank.get(a.name)! : 999;
+        const rankB = orderRank.has(b.name) ? orderRank.get(b.name)! : 999;
+        if (rankA !== rankB) return rankA - rankB;
+        return 0;
+      });
+    }
+
+    const priorityRank = new Map<string, number>(
+      FRONT_PRIORITY_ORDER.map((name, idx) => [name, idx])
+    );
+
+    return [...enrichedList].sort((a, b) => {
+      const rankA = priorityRank.has(a.name) ? priorityRank.get(a.name)! : 500;
+      const rankB = priorityRank.has(b.name) ? priorityRank.get(b.name)! : 500;
+      if (rankA !== rankB) return rankA - rankB;
+      return 0;
+    });
+  }, [
+    customCategories,
+    removedCategories,
+    extraSubcategoriesByCat,
+    displayLayoutMode,
+    customCategoryOrder,
+    categorySalesBoost
+  ]);
+
+  const interestingMarketBestSellerCategories = useMemo<
+    CatalogCategoryDef[]
+  >(() => {
+    const nonFoodCategories = activeCategories.filter(
+      (cat) => !isFoodOrBeverageCategory(cat.name)
+    );
+
+    return [...nonFoodCategories].sort(
+      (a, b) => getCategoryMarketScore(b.name) - getCategoryMarketScore(a.name)
+    );
+  }, [activeCategories, categorySalesBoost]);
+
+  const getDisplayCategoryName = (rawName: string): string => {
+    const normalized = normalizeMergedCategory(rawName);
+    if (renamedCategories[normalized]) return renamedCategories[normalized];
+    if (normalized === 'الماركت') {
+      return isArabic
+        ? 'الماركت (ألبان وجبن وحلويات)'
+        : 'Market (Dairy, Cheese & Sweets)';
+    }
+    return translateCategory(language, normalized);
+  };
+
+  const getDisplayCategoryPhoto = (rawName: string): string =>
+    resolveSafeImage(
+      customCategoryImages[normalizeMergedCategory(rawName)] ||
+        getCategoryImage(normalizeMergedCategory(rawName)),
+      SAFE_FALLBACK_IMAGE
+    );
+
+  const products = useMemo<StoreProduct[]>(() => {
+    const approvedMerchantItems: StoreProduct[] = merchantDrafts
+      .filter(
+        (d) =>
+          d.approvalStatus === 'approved_by_management_and_admin' &&
+          !removedCategories.includes(d.category) &&
+          !isIsisItem(d.name, d.details, d.category, d.subcategory)
+      )
+      .map((d) => {
+        const mappedCat = normalizeMergedCategory(d.category);
+        const mappedSub =
+          mappedCat === 'الماركت' && d.category !== 'الماركت'
+            ? `${d.category} - ${d.subcategory || 'عام'}`
+            : d.subcategory || 'عام';
+        return {
+          id: `merchant-approved-${d.id}`,
+          name: d.name,
+          description: d.details,
+          price:
+            Number(d.price) > 0
+              ? Number(d.price)
+              : defaultMarketPriceByCategory[mappedCat] ?? 35,
+          category: mappedCat,
+          subcategory: mappedSub,
+          image: resolveSafeImage(
+            d.imageUrl || categoryImages[mappedCat],
+            LOGO_IMAGE
+          ),
+          brand: 'تاجر تافيلا',
+          variant: d.details,
+          packSize: d.weightOrVolume || '',
+          availability: Number(d.stockCount) > 0 ? 'available' : 'out_of_stock'
+        };
+      });
+
+    return [...customCatalogProducts, ...approvedMerchantItems, ...baseProducts]
+      .filter(
+        (item) =>
+          !removedProductIds.includes(item.id) &&
+          !removedCategories.includes(item.category) &&
+          !isIsisItem(
+            item.name,
+            item.brand,
+            item.category,
+            item.subcategory,
+            item.description,
+            item.variant
+          )
+      )
+      .map((item) => {
+        const ov = productOverrides[item.id];
+        const resolvedCat = normalizeMergedCategory(ov?.category ?? item.category);
+        const safeImg = resolveSafeImage(
+          ov?.image ??
+            item.image ??
+            customCategoryImages[resolvedCat] ??
+            categoryImages[resolvedCat],
+          LOGO_IMAGE
+        );
+        const resolvedPrice =
+          ov?.price !== undefined
+            ? ov.price
+            : item.price !== null
+            ? item.price
+            : defaultMarketPriceByCategory[resolvedCat] ?? 35;
+
+        if (!ov) {
+          return {
+            ...item,
+            category: resolvedCat,
+            price: resolvedPrice,
+            image: safeImg
+          };
+        }
+        return {
+          ...item,
+          name: ov.name ?? item.name,
+          price: resolvedPrice,
+          description: ov.description ?? item.description,
+          variant: ov.description ?? item.variant,
+          image: safeImg,
+          category: resolvedCat,
+          subcategory: ov.subcategory ?? item.subcategory
+        };
+      });
+  }, [
+    customCatalogProducts,
+    merchantDrafts,
+    removedCategories,
+    removedProductIds,
+    productOverrides,
+    customCategoryImages
+  ]);
+
+  const isAuthorizedOwner = useMemo(() => {
+    const subMatch = isOwnerIdentityMatch({
+      name: customerSub.name,
+      email: customerSub.email,
+      phone: customerSub.phone
+    });
+    const partnerMatch = partnerRecords.some((rec) =>
+      isOwnerIdentityMatch({
+        name: rec.name,
+        email: rec.email,
+        phone: rec.phone
+      })
+    );
+    return subMatch || partnerMatch;
+  }, [
+    customerSub.name,
+    customerSub.email,
+    customerSub.phone,
+    partnerRecords
+  ]);
+
+  const headerFirstNameOnly = useMemo(() => {
+    if (!customerSub.isVerified || !customerSub.name) return '';
+    return getFirstNameOnly(customerSub.name);
+  }, [customerSub.isVerified, customerSub.name]);
+
+  useEffect(() => {
+    safeStorageSet('tavila-cart', JSON.stringify(cart));
+  }, [cart]);
+
+  useEffect(() => {
+    safeStorageSet('tavila-language', language);
+    document.documentElement.lang = language;
+    document.documentElement.dir = direction;
+  }, [language, direction]);
+
+  useEffect(() => {
+    safeStorageSet('tavila-customer-sub', JSON.stringify(customerSub));
+  }, [customerSub]);
+
+  useEffect(() => {
+    safeStorageSet('tavila-partner-records', JSON.stringify(partnerRecords));
+  }, [partnerRecords]);
+
+  useEffect(() => {
+    safeStorageSet('tavila-delivery-orders', JSON.stringify(deliveryOrders));
+  }, [deliveryOrders]);
+
+  useEffect(() => {
+    safeStorageSet('tavila-merchant-drafts', JSON.stringify(merchantDrafts));
+  }, [merchantDrafts]);
+
+  useEffect(() => {
+    safeStorageSet('tavila-payment-method', selectedPaymentMethod);
+    safeStorageSet('tavila-card-number', paymentCardNumber);
+    safeStorageSet('tavila-card-expiry', paymentCardExpiry);
+    safeStorageSet('tavila-wallet-instapay-phone', walletOrInstapayPhone);
+    safeStorageSet('tavila-other-payment-text', otherPaymentOptionText);
+    safeStorageSet('tavila-card-enabled-later', String(cardEnabledForLater));
+  }, [
+    selectedPaymentMethod,
+    paymentCardNumber,
+    paymentCardExpiry,
+    walletOrInstapayPhone,
+    otherPaymentOptionText,
+    cardEnabledForLater
+  ]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const nextShow = window.scrollY > 110;
+      setShowSearchIcon((prev) => (prev === nextShow ? prev : nextShow));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () =>
+      setCurrentPath(normalizeRoutePath(window.location.pathname));
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (showCart) {
+      cartSectionRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }
+  }, [showCart]);
+
+  const selectedCatalogCategory = activeCategories.find(
+    (category) =>
+      category.name === normalizeMergedCategory(selectedCategory || '')
+  );
+
+  const availableSubcategories = useMemo(() => {
+    const targetCat = normalizeMergedCategory(selectedCategory || '');
+    const productSubcategories = products
+      .filter((item) => item.category === targetCat)
+      .map((item) => item.subcategory)
+      .filter(Boolean);
+
+    const catalogSubcategories = selectedCatalogCategory
+      ? selectedCatalogCategory.subcategories.map((item) => item.name)
+      : [];
+
+    return Array.from(
+      new Set([...catalogSubcategories, ...productSubcategories])
+    );
+  }, [selectedCategory, selectedCatalogCategory, products]);
+
+  const merchantSubcategories = useMemo(() => {
+    const targetCat = normalizeMergedCategory(newProdCategory);
+    return (
+      activeCategories
+        .find((cat) => cat.name === targetCat)
+        ?.subcategories.map((s) => s.name) || []
+    );
+  }, [newProdCategory, activeCategories]);
+
+  const filteredCategories = useMemo(() => {
+    return activeCategories.filter((category) =>
+      normalizeText(getDisplayCategoryName(category.name)).includes(
+        normalizeText(search)
+      )
+    );
+  }, [search, activeCategories, renamedCategories, language]);
 
   const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return INITIAL_PRODUCTS.filter((item) => {
-      const catOk = selectedCategory === 'ALL' || item.category === selectedCategory;
-      const subOk = selectedSubcategory === 'ALL' || item.subcategory === selectedSubcategory;
-      const filterOk =
-        offerBoxFilter === 'all' ||
-        (offerBoxFilter === 'okazion' && Boolean(item.isOkazion)) ||
-        (offerBoxFilter === 'special_offer' && Boolean(item.isSpecialOffer));
-      const searchOk =
-        !q ||
-        item.name.toLowerCase().includes(q) ||
-        item.nameEn.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q) ||
-        item.brand.toLowerCase().includes(q);
-      return catOk && subOk && filterOk && searchOk;
-    });
-  }, [searchQuery, selectedCategory, selectedSubcategory, offerBoxFilter]);
+    const targetCat = selectedCategory
+      ? normalizeMergedCategory(selectedCategory)
+      : null;
+    return products.filter((item) => {
+      const matchesCategory = !targetCat || item.category === targetCat;
+      const matchesSubcategory =
+        !selectedSubcategory || item.subcategory === selectedSubcategory;
+      const searchable = [
+        item.name,
+        item.brand,
+        item.variant,
+        item.packSize,
+        item.category,
+        item.subcategory,
+        item.description
+      ].join(' ');
 
-  const cartCount = useMemo(
-    () => cart.reduce((sum, entry) => sum + entry.quantity, 0),
-    [cart]
+      return (
+        matchesCategory &&
+        matchesSubcategory &&
+        normalizeText(searchable).includes(normalizeText(search))
+      );
+    });
+  }, [search, selectedCategory, selectedSubcategory, products]);
+
+  const cartItems = products.filter((item) => (cart[item.id] || 0) > 0);
+  const cartCount = Object.values(cart).reduce(
+    (sum, count) =>
+      sum +
+      (Number.isFinite(Number(count)) && Number(count) > 0
+        ? Number(count)
+        : 0),
+    0
   );
 
-  const cartSubtotal = useMemo(
-    () =>
-      cart.reduce((sum, entry) => {
-        const price = entry.product.price ?? 0;
-        return sum + price * entry.quantity;
-      }, 0),
-    [cart]
+  const knownTotal = cartItems.reduce(
+    (sum, item) => sum + (item.price ?? 0) * cart[item.id],
+    0
   );
 
-  const deliveryFee = cartSubtotal > 0 ? 35 : 0;
-  const cartTotal = cartSubtotal + deliveryFee;
+  const pendingPriceCount = cartItems
+    .filter((item) => item.price === null)
+    .reduce((sum, item) => sum + cart[item.id], 0);
 
-  const addToCart = (product: StoreProduct) => {
-    setCart((prev) => {
-      const idx = prev.findIndex((p) => p.product.id === product.id);
-      if (idx >= 0) {
-        const next = [...prev];
-        next[idx] = { ...next[idx], quantity: next[idx].quantity + 1 };
-        return next;
-      }
-      return [...prev, { product, quantity: 1 }];
-    });
-    setStatusMessage(
-      isArabic
-        ? `تمت إضافة "${product.name}" إلى السلة.`
-        : `Added "${product.nameEn}" to cart.`
-    );
+  const isCartMinimumMet = knownTotal >= MIN_ORDER_TOTAL;
+
+  const isShowcaseSectionVisible = (
+    key: ShowcaseValueItem['sectionKey']
+  ): boolean => {
+    const found = showcaseValues.find((sv) => sv.sectionKey === key);
+    return found ? found.visible : true;
   };
 
-  const updateCartQty = (productId: string, delta: number) => {
-    setCart((prev) =>
-      prev
-        .map((entry) =>
-          entry.product.id === productId
-            ? { ...entry, quantity: entry.quantity + delta }
-            : entry
-        )
-        .filter((entry) => entry.quantity > 0)
-    );
-  };
-
-  const removeFromCart = (productId: string) => {
-    setCart((prev) => prev.filter((entry) => entry.product.id !== productId));
-  };
-
-  const handlePlaceOrder = (e: React.FormEvent) => {
+  const handleSaveHomepageContactSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cart.length === 0) {
-      setStatusMessage(
-        isArabic ? 'السلة فارغة؛ أضف منتجات أولاً.' : 'Your cart is empty; add items first.'
+    const cleanCs = sanitizeInput(csPhoneDraft.trim());
+    const cleanWa = sanitizeInput(waNumberDraft.trim());
+    const cleanMsg = sanitizeInput(waGreetingDraft.trim());
+
+    if (cleanCs && !normalizeInternationalPhone(cleanCs).isValid) {
+      setPanelFeedback(translate(language, 'invalidPhoneFormat'));
+      return;
+    }
+    if (cleanWa && !normalizeInternationalPhone(cleanWa).isValid) {
+      setPanelFeedback(translate(language, 'invalidPhoneFormat'));
+      return;
+    }
+
+    setCustomerServicePhone(cleanCs);
+    setWhatsappSupportNumber(cleanWa);
+    setWhatsappWelcomeMessage(cleanMsg);
+
+    if (hasConfiguredSupabase) {
+      await supabase.from('tavila_homepage_settings').upsert({
+        id: 'default',
+        customer_service_phone: cleanCs,
+        whatsapp_number: cleanWa,
+        whatsapp_welcome_message: cleanMsg,
+        nearby_stores_visible: showNearbyStoresSection,
+        updated_by: SUPER_ADMIN_FULL_NAME,
+        updated_at: new Date().toISOString()
+      });
+    }
+
+    recordAuditEntry('تحديث إعدادات التواصل وخدمة العملاء وواتساب');
+    setPanelFeedback(
+      isArabic
+        ? 'تم حفظ أرقام خدمة العملاء وواتساب وإعدادات الواجهة بنجاح.'
+        : 'Customer service & WhatsApp settings saved successfully.'
+    );
+  };
+
+  const moveShowcaseValue = (index: number, directionStep: -1 | 1) => {
+    setShowcaseValues((prev) => {
+      const target = index + directionStep;
+      if (target < 0 || target >= prev.length) return prev;
+      const copy = [...prev];
+      const temp = copy[index];
+      copy[index] = copy[target];
+      copy[target] = temp;
+      return copy.map((item, idx) => ({
+        ...item,
+        valueText: `قيمة ${idx + 1}`
+      }));
+    });
+    recordAuditEntry('إعادة ترتيب قيم الواجهة بواسطة المدير العام');
+  };
+
+  const toggleShowcaseValueVisibility = (id: string) => {
+    setShowcaseValues((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, visible: !item.visible } : item
+      )
+    );
+  };
+
+  const handleAddCampaign = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cmpTitle.trim()) return;
+    const defaultBadgeByType: Record<StorefrontCampaignType, string> = {
+      ad: 'إعلان',
+      poster: 'بوستر',
+      special_offer: 'عرض خاص',
+      okazion: 'أوكازيون'
+    };
+    const created: StorefrontCampaign = {
+      id: `CMP-${Date.now().toString().slice(-4)}`,
+      type: cmpType,
+      title: sanitizeInput(cmpTitle.trim()),
+      subtitle: sanitizeInput(cmpSubtitle.trim()) || BRAND_SLOGAN_AR,
+      badgeText: sanitizeInput(cmpBadgeText.trim()) || defaultBadgeByType[cmpType],
+      discountLabel: sanitizeInput(cmpDiscountLabel.trim()),
+      imageUrl: resolveSafeImage(
+        cmpImageUrl || categoryImages[cmpTargetCategory],
+        LOGO_IMAGE
+      ),
+      targetCategory: cmpTargetCategory,
+      active: true,
+      priority: campaigns.length + 1
+    };
+    setCampaigns((prev) => [created, ...prev]);
+    setCmpTitle('');
+    setCmpSubtitle('');
+    setCmpBadgeText('');
+    setCmpDiscountLabel('');
+    setCmpImageUrl('');
+    setPanelFeedback(
+      isArabic
+        ? `تمت إضافة (${created.badgeText}) إلى الواجهة بنجاح.`
+        : `${created.badgeText} added to storefront.`
+    );
+    recordAuditEntry(`إضافة ${created.badgeText}: ${created.title}`);
+  };
+
+  const moveCampaignOrder = (index: number, directionStep: -1 | 1) => {
+    setCampaigns((prev) => {
+      const target = index + directionStep;
+      if (target < 0 || target >= prev.length) return prev;
+      const copy = [...prev];
+      const temp = copy[index];
+      copy[index] = copy[target];
+      copy[target] = temp;
+      return copy.map((item, idx) => ({ ...item, priority: idx + 1 }));
+    });
+  };
+
+  const handleCreateCategoryByGM = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = sanitizeInput(gmNewCatName.trim());
+    if (!cleanName) return;
+
+    setCustomCategories((prev) => {
+      if (
+        prev.some((c) => normalizeText(c.name) === normalizeText(cleanName))
+      ) {
+        return prev;
+      }
+      return [
+        { name: cleanName, subcategories: [{ name: 'عام', products: [] }] },
+        ...prev
+      ];
+    });
+
+    setRemovedCategories((prev) => prev.filter((c) => c !== cleanName));
+    setCustomCategoryOrder((prev) => {
+      const current =
+        prev.length > 0 ? prev : activeCategories.map((c) => c.name);
+      return [cleanName, ...current.filter((x) => x !== cleanName)];
+    });
+
+    if (gmNewCatImage.trim()) {
+      setCustomCategoryImages((prev) => ({
+        ...prev,
+        [cleanName]: resolveSafeImage(gmNewCatImage, LOGO_IMAGE)
+      }));
+    }
+
+    const scoreNum = Number(gmNewCatSalesScore) || 750;
+    setCategorySalesBoost((prev) => ({
+      ...prev,
+      [cleanName]: scoreNum - (MARKET_BEST_SELLER_SCORE[cleanName] ?? 500)
+    }));
+
+    setGmNewCatName('');
+    setGmNewCatImage('');
+    setPanelFeedback(
+      isArabic
+        ? `تم إنشاء القسم «${cleanName}» وتحديث ترتيبات العرض فوراً.`
+        : `Category "${cleanName}" created and display order updated immediately.`
+    );
+    recordAuditEntry(`إنشاء قسم جديد في الواجهة: ${cleanName}`);
+  };
+
+  const handleAddSubcategoryByGM = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanSub = sanitizeInput(gmNewSubName.trim());
+    if (!cleanSub || !gmSubParentCat) return;
+    setExtraSubcategoriesByCat((prev) => {
+      const existing = prev[gmSubParentCat] || [];
+      if (
+        existing.some((s) => normalizeText(s) === normalizeText(cleanSub))
+      ) {
+        return prev;
+      }
+      return {
+        ...prev,
+        [gmSubParentCat]: [...existing, cleanSub]
+      };
+    });
+    setGmNewSubName('');
+    setPanelFeedback(
+      isArabic
+        ? `تمت إضافة القسم الفرعي «${cleanSub}» داخل «${getDisplayCategoryName(
+            gmSubParentCat
+          )}».`
+        : `Subcategory "${cleanSub}" added under ${gmSubParentCat}.`
+    );
+    recordAuditEntry(`إضافة قسم فرعي ${cleanSub} إلى ${gmSubParentCat}`);
+  };
+
+  const handleRenameCategoryByGM = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanLabel = sanitizeInput(gmRenameNewLabel.trim());
+    if (!gmRenameTargetCat || !cleanLabel) return;
+    setRenamedCategories((prev) => ({
+      ...prev,
+      [gmRenameTargetCat]: cleanLabel
+    }));
+    setGmRenameNewLabel('');
+    setPanelFeedback(
+      isArabic ? 'تم تعديل اسم القسم بنجاح.' : 'Category name updated.'
+    );
+    recordAuditEntry(
+      `تعديل اسم القسم ${gmRenameTargetCat} إلى ${cleanLabel}`
+    );
+  };
+
+  const moveCategoryInOrder = (catName: string, directionStep: -1 | 1) => {
+    setDisplayLayoutMode('priority');
+    const currentOrder = activeCategories.map((c) => c.name);
+    const idx = currentOrder.indexOf(catName);
+    const targetIdx = idx + directionStep;
+    if (idx < 0 || targetIdx < 0 || targetIdx >= currentOrder.length) return;
+    const nextOrder = [...currentOrder];
+    const tmp = nextOrder[idx];
+    nextOrder[idx] = nextOrder[targetIdx];
+    nextOrder[targetIdx] = tmp;
+    setCustomCategoryOrder(nextOrder);
+    recordAuditEntry(`إعادة ترتيب القسم ${catName}`);
+  };
+
+  const openPartnerSubscription = () => {
+    setActiveRoleWorkspace(null);
+    setShowOwnerRoleConfirmation(false);
+    setLivePreviewEnabled(false);
+    setPanelFeedback('');
+    setBottomPanel('partner');
+  };
+
+  const openProductDetails = (item: StoreProduct) => {
+    productScrollPosition.current = window.scrollY;
+    setSelectedProduct({
+      ...item,
+      image: resolveSafeImage(
+        item.image || categoryImages[item.category],
+        LOGO_IMAGE
+      )
+    });
+    setCustomerSub((prev) => ({
+      ...prev,
+      lastVisitedSection: `تفاصيل منتج: ${item.name}`
+    }));
+  };
+
+  const closeProductDetails = () => {
+    setSelectedProduct(null);
+    if (productScrollPosition.current !== null) {
+      window.scrollTo(0, productScrollPosition.current);
+      productScrollPosition.current = null;
+    }
+  };
+
+  const addToCart = (id: string) => {
+    const item = products.find((product) => product.id === id);
+    if (!item || !canAddToCart(item)) return;
+
+    setCartWarning('');
+    setCart((old) => ({
+      ...old,
+      [id]: Math.max(0, Number(old[id]) || 0) + 1
+    }));
+    setCustomerSub((prev) => ({
+      ...prev,
+      lastVisitedSection: `أضاف للسلة: ${item.name}`
+    }));
+    setShowCart(true);
+  };
+
+  const changeQuantity = (id: string, amount: number) => {
+    setCartWarning('');
+    setCart((old) => {
+      const next = { ...old };
+      const quantity = Math.max(0, Number(next[id]) || 0) + amount;
+      if (quantity <= 0) delete next[id];
+      else next[id] = quantity;
+      return next;
+    });
+  };
+
+  const removeFromCart = (id: string) => {
+    setCartWarning('');
+    setCart((old) => {
+      const next = { ...old };
+      delete next[id];
+      return next;
+    });
+  };
+
+  const clearCartCompletely = () => {
+    setCart({});
+    setCartWarning('');
+    safeStorageRemove('tavila-cart');
+  };
+
+  const openCategory = (name: string) => {
+    const targetName = normalizeMergedCategory(name);
+    if (currentPath !== '/') {
+      navigateToPath('/');
+    }
+    setActiveRoleWorkspace(null);
+    setLivePreviewEnabled(false);
+    setCustomerConfirmedWelcome(false);
+    setBottomPanel(null);
+    setSelectedCategory(targetName);
+    setSelectedSubcategory(null);
+    setSearch('');
+    setCustomerSub((prev) => ({
+      ...prev,
+      lastVisitedSection: `قسم: ${getDisplayCategoryName(targetName)}`
+    }));
+  };
+
+  const closeCategory = () => {
+    setSelectedCategory(null);
+    setSelectedSubcategory(null);
+    setSearch('');
+  };
+
+  const goToProducts = () => {
+    setActiveRoleWorkspace(null);
+    setLivePreviewEnabled(false);
+    setCustomerConfirmedWelcome(false);
+    setSelectedCategory(null);
+    setSelectedSubcategory(null);
+    setSearch('');
+    setSelectedProduct(null);
+    setShowCart(false);
+    setBottomPanel(null);
+    navigateToPath('/products');
+    setCustomerSub((prev) => ({
+      ...prev,
+      lastVisitedSection: 'كل المنتجات'
+    }));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goToHome = () => {
+    navigateToPath('/');
+    setActiveRoleWorkspace(null);
+    setLivePreviewEnabled(false);
+    setCustomerConfirmedWelcome(false);
+    setSelectedCategory(null);
+    setSelectedSubcategory(null);
+    setSelectedProduct(null);
+    setShowCart(false);
+    setBottomPanel(null);
+    setSearch('');
+    setCustomerSub((prev) => ({
+      ...prev,
+      lastVisitedSection: 'الصفحة الرئيسية'
+    }));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleLogoutRole = () => {
+    setActiveRoleWorkspace(null);
+    setLivePreviewEnabled(false);
+    setAuthenticatedMemberRole(null);
+    setActiveCallCenterAgentId(null);
+    setShowOwnerRoleConfirmation(false);
+    setSuperAdminUnlocked(false);
+    setShowHiddenChannelsForGM(false);
+    setCustomerConfirmedWelcome(false);
+    setPanelFeedback('');
+  };
+
+  const handleExitButtonClick = () => {
+    handleLogoutRole();
+    clearCartCompletely();
+    setBottomPanel(null);
+    setShowCart(false);
+    setShowSearch(false);
+    setSelectedProduct(null);
+    setSelectedCategory(null);
+    setSelectedSubcategory(null);
+    setSearch('');
+    setCustomerCodeInput('');
+    setPartnerCodeInput('');
+    setAdminPinInput('');
+    setAdminGoogleCodeInput('');
+    setEditingDraftId(null);
+
+    const freshSub: CustomerSubscriptionData = {
+      name: '',
+      email: '',
+      password: '',
+      address: '',
+      phone: '',
+      activationCode: generateActivationCode(),
+      isVerified: false,
+      isPaid: false,
+      lastVisitedSection: 'الصفحة الرئيسية'
+    };
+    setCustomerSub(freshSub);
+
+    safeStorageRemove('tavila-customer-sub');
+    safeStorageRemove('tavila-temp-subscription');
+    try {
+      sessionStorage.removeItem('tavila-temp-subscription');
+    } catch {
+      // تجاهل خطأ sessionStorage
+    }
+    navigateToPath('/');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goToCheckout = () => {
+    if (!isCartMinimumMet) {
+      setCartWarning(
+        isArabic
+          ? `الحد الأدنى لتأكيد سلة الشراء وتفعيل الأوردر هو ${MIN_ORDER_TOTAL} جنيه.`
+          : `Minimum order total required is ${MIN_ORDER_TOTAL}.`
       );
       return;
     }
-    if (cartSubtotal < MIN_ORDER_TOTAL) {
-      setStatusMessage(
-        isArabic
-          ? `الحد الأدنى للطلب ${MIN_ORDER_TOTAL} ج.م.`
-          : `Minimum order subtotal is ${MIN_ORDER_TOTAL} EGP.`
-      );
-      return;
+    setCartWarning('');
+    setLastActiveSectionBeforeCheckout(
+      selectedCategory || (isArabic ? 'الرئيسية' : 'Home')
+    );
+    setShowCart(false);
+    setBottomPanel(null);
+    navigateToPath('/checkout');
+    window.scrollTo(0, 0);
+  };
+
+  const selectProductFromSearch = (product: { id: string }) => {
+    const item = products.find((productItem) => productItem.id === product.id);
+    if (item) {
+      openProductDetails(item);
+      setShowSearch(false);
     }
-    if (!customerName.trim() || !customerPhone.trim() || !customerAddress.trim()) {
-      setStatusMessage(
+  };
+
+  const scrollMiniCategories = (delta: number) => {
+    miniCatsScrollRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+  };
+
+  const scrollInterestingTwoRow = (delta: number) => {
+    interestingTwoRowRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+  };
+
+  const handleCustomerSubscribe = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const enteredCode = customerCodeInput.trim();
+    const codeMatches =
+      !enteredCode ||
+      enteredCode === customerSub.activationCode ||
+      enteredCode === freeActivationCode;
+
+    if (!codeMatches) {
+      setPanelFeedback(
         isArabic
-          ? 'يرجى إدخال الاسم ورقم الهاتف وعنوان التوصيل.'
-          : 'Please enter name, phone number, and delivery address.'
+          ? `كود التفعيل غير مطابق (${customerSub.activationCode})`
+          : `Activation code mismatch (${customerSub.activationCode})`
       );
       return;
     }
 
-    const chosenPaymentObj = paymentMethodChoices.find((p) => p.id === selectedPayment);
-    const newOrder: CustomerOrderRecord = {
-      orderId: `TAV-${Math.floor(100000 + Math.random() * 900000)}`,
-      createdAt: new Date().toLocaleString(isArabic ? 'ar-EG' : 'en-US'),
-      items: cart.map((entry) => ({
-        id: entry.product.id,
-        name: isArabic ? entry.product.name : entry.product.nameEn,
-        price: entry.product.price,
-        quantity: entry.quantity,
-        category: entry.product.category
-      })),
-      subtotal: cartSubtotal,
-      deliveryFee,
-      total: cartTotal,
-      paymentMethod: chosenPaymentObj
-        ? isArabic
-          ? chosenPaymentObj.ar
-          : chosenPaymentObj.en
-        : selectedPayment,
-      customerName: customerName.trim(),
-      customerPhone: customerPhone.trim(),
-      deliveryAddress: customerAddress.trim(),
-      status: 'confirmed'
+    const cleanName = sanitizeInput(customerSub.name.trim());
+    const cleanEmail = sanitizeInput(customerSub.email.trim());
+    const cleanPhone = sanitizeInput(customerSub.phone.trim());
+    const cleanAddress = sanitizeInput(customerSub.address.trim());
+
+    setCustomerSub((prev) => ({
+      ...prev,
+      name: cleanName,
+      email: cleanEmail,
+      address: cleanAddress,
+      phone: cleanPhone,
+      isVerified: true,
+      isPaid: false
+    }));
+
+    const matchedOwner = isOwnerIdentityMatch({
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone
+    });
+
+    if (matchedOwner) {
+      setAuthenticatedMemberRole('super_admin');
+      setPendingOwnerRoleChoice('super_admin');
+      setShowOwnerRoleConfirmation(true);
+      setBottomPanel(null);
+      setCustomerConfirmedWelcome(false);
+      setPanelFeedback('');
+      recordAuditEntry(`دخول صاحب الهوية المعتمدة: ${cleanName}`);
+    } else {
+      setAuthenticatedMemberRole('customer');
+      setShowOwnerRoleConfirmation(false);
+      setWelcomeSearchQuery('');
+      setCustomerConfirmedWelcome(true);
+      setPanelFeedback('');
+      recordAuditEntry(`اشتراك عميل: ${cleanName}`);
+    }
+  };
+
+  const handlePartnerSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const entered = partnerCodeInput.trim();
+    const isCodeOk =
+      !entered ||
+      entered === partnerActivationCode ||
+      entered === freeActivationCode;
+
+    if (!isCodeOk) {
+      setPanelFeedback(
+        isArabic
+          ? `كود التفعيل غير مطابق (${partnerActivationCode})`
+          : `Activation code mismatch (${partnerActivationCode})`
+      );
+      return;
+    }
+
+    const cleanPartnerName = sanitizeInput(partnerName.trim());
+    const cleanPartnerEmail = sanitizeInput(partnerEmail.trim());
+    const cleanPartnerPhone = sanitizeInput(partnerPhone.trim());
+    const cleanPartnerWhatsapp = sanitizeInput(
+      partnerWhatsapp.trim() || partnerPhone.trim()
+    );
+    const cleanPartnerAddress = sanitizeInput(partnerAddress.trim());
+
+    if (partnerRole === 'call_center_partner') {
+      if (!idCardImage) {
+        setPanelFeedback(
+          isArabic
+            ? 'يرجى رفع أو تصوير بطاقة الهوية بعدسة الموبايل أولاً.'
+            : 'Please upload or capture your ID card image first.'
+        );
+        return;
+      }
+
+      const newCcPartner: CallCenterPartnerRecord = {
+        id: `CC-${Date.now().toString().slice(-5)}`,
+        name: cleanPartnerName,
+        phone: cleanPartnerPhone,
+        whatsapp: cleanPartnerWhatsapp,
+        email: cleanPartnerEmail,
+        password: partnerPassword,
+        address: cleanPartnerAddress,
+        idCardImage,
+        documentsImages: callCenterExtraDocImage
+          ? [callCenterExtraDocImage]
+          : [],
+        status: 'pending_approval',
+        permissions: {
+          can_view_orders: true,
+          can_manage_complaints: true,
+          can_assign_merchant: true,
+          can_assign_courier: true,
+          can_edit_customer_contact: false
+        },
+        createdAt: new Date().toISOString().slice(0, 16).replace('T', ' ')
+      };
+
+      setCallCenterPartners((prev) => [newCcPartner, ...prev]);
+
+      if (hasConfiguredSupabase) {
+        await supabase.from('call_center_profiles').insert({
+          full_name: newCcPartner.name,
+          phone: newCcPartner.phone,
+          whatsapp: newCcPartner.whatsapp,
+          email: newCcPartner.email || null,
+          address: newCcPartner.address,
+          id_card_url: newCcPartner.idCardImage,
+          documents_urls: newCcPartner.documentsImages,
+          status: 'pending_approval',
+          permissions: newCcPartner.permissions
+        });
+      }
+
+      recordAuditEntry(
+        `طلب انضمام موظف خدمة عملاء / كول سنتر (انتظار المراجعة): ${newCcPartner.name}`
+      );
+      appendCallCenterLog({
+        actorName: newCcPartner.name,
+        actorRole: 'call_center_applicant',
+        orderId: '-',
+        actionType: 'طلب دخول/انضمام ضمن موظفي خدمة العملاء',
+        actionResult: 'انتظار موافقة الإدارة',
+        notes: newCcPartner.phone
+      });
+
+      setPartnerActivationCode(generateActivationCode());
+      setPartnerCodeInput('');
+      setPartnerName('');
+      setPartnerEmail('');
+      setPartnerPassword('');
+      setPartnerPhone('');
+      setPartnerWhatsapp('');
+      setPartnerAddress('');
+      setIdCardImage('');
+      setCallCenterExtraDocImage('');
+      setBottomPanel(null);
+      setPanelFeedback(translate(language, 'callCenterPendingNotice'));
+      return;
+    }
+
+    const newRecord: PartnerSubscriptionRecord = {
+      id: `PRT-${Date.now().toString().slice(-5)}`,
+      role: partnerRole,
+      name: cleanPartnerName,
+      email: cleanPartnerEmail,
+      password: partnerPassword,
+      phone: cleanPartnerPhone,
+      whatsapp: cleanPartnerWhatsapp,
+      storeName: sanitizeInput(partnerStoreName.trim()),
+      address: cleanPartnerAddress,
+      commercialRegisterImage,
+      idCardImage,
+      vehicleType: sanitizeInput(vehicleType.trim()),
+      driverLicenseImage,
+      vehicleLicenseImage,
+      activationCode: partnerActivationCode,
+      isVerified: true,
+      isPaid: false
     };
 
-    setOrders((prev) => [newOrder, ...prev]);
-    setCart([]);
-    setIsCartOpen(false);
-    setStatusMessage(
-      isArabic
-        ? `تم تأكيد طلبك رقم ${newOrder.orderId} بنجاح!`
-        : `Order ${newOrder.orderId} confirmed successfully!`
-    );
+    const matchedOwner = isOwnerIdentityMatch({
+      name: cleanPartnerName,
+      email: cleanPartnerEmail,
+      phone: cleanPartnerPhone
+    });
+
+    setPartnerRecords((prev) => [newRecord, ...prev]);
+
+    if (matchedOwner) {
+      setAuthenticatedMemberRole('super_admin');
+      setPendingOwnerRoleChoice(partnerRole);
+      setShowOwnerRoleConfirmation(true);
+      setBottomPanel(null);
+      recordAuditEntry(
+        `دخول صاحب الهوية المعتمدة كشريك (${partnerRole}): ${newRecord.name}`
+      );
+    } else {
+      setAuthenticatedMemberRole(partnerRole);
+      setActiveRoleWorkspace(partnerRole);
+      setShowOwnerRoleConfirmation(false);
+      setBottomPanel(null);
+      recordAuditEntry(`اشتراك شريك (${partnerRole}): ${newRecord.name}`);
+    }
+
+    const nextCode = generateActivationCode();
+    setPartnerActivationCode(nextCode);
+    setPartnerCodeInput('');
+    setPartnerName('');
+    setPartnerEmail('');
+    setPartnerPassword('');
+    setPartnerPhone('');
+    setPartnerWhatsapp('');
+    setPartnerStoreName('');
+    setPartnerAddress('');
+    setCommercialRegisterImage('');
+    setIdCardImage('');
+    setCallCenterExtraDocImage('');
+    setVehicleType('');
+    setDriverLicenseImage('');
+    setVehicleLicenseImage('');
+    setPanelFeedback('');
   };
 
-  const handlePartnerSubmit = (e: React.FormEvent) => {
+  const handleCallCenterAgentLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!partnerName.trim() || !partnerPhone.trim()) {
-      setStatusMessage(
+    const cleanId =
+      normalizeDigits(ccLoginIdentifier) ||
+      ccLoginIdentifier.trim().toLowerCase();
+    const found = callCenterPartners.find((p) => {
+      const phoneMatch =
+        normalizeDigits(p.phone) === cleanId ||
+        normalizeDigits(p.whatsapp) === cleanId;
+      const emailMatch =
+        p.email && p.email.trim().toLowerCase() === cleanId;
+      return (phoneMatch || emailMatch) && p.password === ccLoginPassword;
+    });
+
+    if (!found) {
+      setPanelFeedback(
         isArabic
-          ? 'يرجى إدخال اسم الشريك ورقم التواصل.'
-          : 'Please enter partner name and contact phone.'
+          ? 'بيانات دخول موظف خدمة العملاء غير صحيحة.'
+          : 'Invalid Call Center staff login credentials.'
       );
       return;
     }
-    setStatusMessage(
-      isArabic
-        ? `تم تسجيل طلب انضمام الشريك (${partnerName.trim()}) بنجاح عبر TAVILA.`
-        : `Partner onboarding request (${partnerName.trim()}) submitted via TAVILA.`
+
+    if (found.status === 'pending_approval') {
+      setPanelFeedback(translate(language, 'callCenterPendingNotice'));
+      return;
+    }
+
+    if (found.status === 'suspended' || found.status === 'rejected') {
+      setPanelFeedback(translate(language, 'callCenterSuspendedNotice'));
+      return;
+    }
+
+    setActiveCallCenterAgentId(found.id);
+    setAuthenticatedMemberRole('call_center');
+    setActiveRoleWorkspace('call_center');
+    setBottomPanel(null);
+    setCcLoginPassword('');
+    setPanelFeedback('');
+    appendCallCenterLog({
+      actorName: found.name,
+      actorRole: 'call_center',
+      orderId: '-',
+      actionType: 'تسجيل دخول موظف خدمة عملاء',
+      actionResult: 'ناجح',
+      notes: ''
+    });
+  };
+
+  const handleConfirmOwnerRoleEntry = () => {
+    if (!isAuthorizedOwner) {
+      setShowOwnerRoleConfirmation(false);
+      return;
+    }
+    setShowOwnerRoleConfirmation(false);
+    setAuthenticatedMemberRole('super_admin');
+    if (pendingOwnerRoleChoice === 'super_admin') {
+      setSuperAdminUnlocked(true);
+    }
+    setActiveRoleWorkspace(pendingOwnerRoleChoice);
+    setPanelFeedback('');
+    recordAuditEntry(
+      `تأكيد دخول صاحب الصلاحيات بصفة: ${pendingOwnerRoleChoice}`
     );
-    setPartnerName('');
-    setPartnerPhone('');
-    setPartnerCompany('');
   };
 
-  const selectCategoryAndJump = (catKey: string) => {
-    setSelectedCategory(catKey);
-    setSelectedSubcategory('ALL');
-    productsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const handleUnlockSuperAdmin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAuthorizedOwner) {
+      setPanelFeedback(
+        isArabic
+          ? 'هذه الصفحة مخصصة لصاحب الإيميل والتليفون والاسم المعتمد فقط.'
+          : 'Restricted to the authorized owner identity only.'
+      );
+      return;
+    }
+
+    const validPin = adminPinInput.trim() === activeAdminPin;
+    const validGoogle =
+      adminGoogleCodeInput.trim() === SUPER_ADMIN_DEFAULT_GOOGLE_CODE;
+
+    if (validPin && validGoogle) {
+      setSuperAdminUnlocked(true);
+      setAuthenticatedMemberRole('super_admin');
+      setActiveRoleWorkspace('super_admin');
+      setPanelFeedback('');
+      recordAuditEntry(`دخول المدير العام: ${SUPER_ADMIN_FULL_NAME}`);
+    } else {
+      setPanelFeedback(
+        isArabic
+          ? 'الرقم السري أو كود جوجل الخاص بالمدير العام غير صحيح.'
+          : 'Invalid Super Admin PIN or Google code.'
+      );
+      recordAuditEntry('محاولة دخول غير صحيحة لصفحة المدير العام');
+    }
   };
 
-  return (
+  const updateOrderStage = (orderId: string, stage: OrderStage) => {
+    setDeliveryOrders((prev) =>
+      prev.map((ord) => {
+        if (ord.id !== orderId) return ord;
+        return {
+          ...ord,
+          stage,
+          cashCollected:
+            stage === 'cash_collected' ||
+            stage === 'settled_to_management_net_fee'
+              ? true
+              : ord.cashCollected,
+          settledToManagement:
+            stage === 'settled_to_management_net_fee'
+              ? true
+              : ord.settledToManagement
+        };
+      })
+    );
+    recordAuditEntry(`تحديث مرحلة الطلب ${orderId} إلى ${stage}`);
+  };
+
+  const toggleHighlightOrder = (orderId: string) => {
+    setHighlightedOrderIds((prev) => ({
+      ...prev,
+      [orderId]: !prev[orderId]
+    }));
+  };
+
+  const handleStartEditDraft = (draft: MerchantProductDraft) => {
+    setEditingDraftId(draft.id);
+    setNewProdName(draft.name);
+    setNewProdPrice(draft.price);
+    setNewProdWeightOrVolume(draft.weightOrVolume || '');
+    setNewProdDetails(draft.details);
+    setNewProdStock(draft.stockCount);
+    setNewProdCategory(normalizeMergedCategory(draft.category));
+    setNewProdSubcategory(draft.subcategory);
+    setNewProdImage(draft.imageUrl);
+  };
+
+  const handleSaveMerchantProductDraft = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newProdName.trim()) return;
+    const numericPrice = Number(newProdPrice) || 0;
+    const normalizedCat = normalizeMergedCategory(newProdCategory);
+
+    if (editingDraftId) {
+      setMerchantDrafts((prev) =>
+        prev.map((d) =>
+          d.id === editingDraftId
+            ? {
+                ...d,
+                name: sanitizeInput(newProdName.trim()),
+                price: newProdPrice || '0',
+                weightOrVolume: sanitizeInput(newProdWeightOrVolume.trim()),
+                details:
+                  sanitizeInput(newProdDetails.trim()) || 'تفاصيل المنتج للعميل',
+                stockCount: newProdStock || '0',
+                category: normalizedCat,
+                subcategory: newProdSubcategory,
+                imageUrl: resolveSafeImage(
+                  newProdImage || d.imageUrl,
+                  LOGO_IMAGE
+                ),
+                soldLog: {
+                  ...d.soldLog,
+                  value: numericPrice
+                }
+              }
+            : d
+        )
+      );
+      setEditingDraftId(null);
+      setPanelFeedback(
+        isArabic
+          ? 'تم تحديث بيانات المنتج والوزن/الحجم والسعر والمخزون بنجاح.'
+          : 'Product details, weight/volume, price, and stock updated.'
+      );
+    } else {
+      const created: MerchantProductDraft = {
+        id: `MP-${Date.now().toString().slice(-4)}`,
+        name: sanitizeInput(newProdName.trim()),
+        price: newProdPrice || '0',
+        weightOrVolume: sanitizeInput(newProdWeightOrVolume.trim()),
+        details: sanitizeInput(newProdDetails.trim()) || 'تفاصيل المنتج للعميل',
+        stockCount: newProdStock || '1',
+        category: normalizedCat,
+        subcategory: newProdSubcategory,
+        imageUrl: resolveSafeImage(newProdImage, LOGO_IMAGE),
+        approvalStatus:
+          activeRoleWorkspace === 'super_admin'
+            ? 'approved_by_management_and_admin'
+            : 'pending_approval',
+        soldLog: {
+          saleId: `SL-${Date.now().toString().slice(-4)}`,
+          courierName: selectedCourierName,
+          dateTime: new Date().toISOString().slice(0, 16).replace('T', ' '),
+          value: numericPrice,
+          priceReceived: false
+        }
+      };
+      setMerchantDrafts((prev) => [created, ...prev]);
+
+      if (activeRoleWorkspace === 'super_admin') {
+        const directProduct: StoreProduct = {
+          id: `gm-prod-${created.id}`,
+          name: created.name,
+          description: created.details,
+          price:
+            numericPrice > 0
+              ? numericPrice
+              : defaultMarketPriceByCategory[normalizedCat] ?? 45,
+          category: normalizedCat,
+          subcategory: created.subcategory || 'عام',
+          image: resolveSafeImage(
+            created.imageUrl,
+            categoryImages[normalizedCat] || LOGO_IMAGE
+          ),
+          brand: 'تافيلا',
+          variant: created.details,
+          packSize: created.weightOrVolume || 'متوفر',
+          availability:
+            Number(created.stockCount) > 0 ? 'available' : 'out_of_stock'
+        };
+        setCustomCatalogProducts((prev) => [directProduct, ...prev]);
+      }
+
+      setPanelFeedback(
+        activeRoleWorkspace === 'super_admin'
+          ? isArabic
+            ? 'تمت إضافة المنتج ونشره في الكتالوج مباشرة بواسطة المدير العام.'
+            : 'Product added and published directly by General Manager.'
+          : isArabic
+          ? 'تم إرسال المنتج للنشر؛ لن يتم نشره للعميل إلا بعد موافقة الإدارة والمدير العام.'
+          : 'Product sent for publication; awaits Management & General Manager approval.'
+      );
+    }
+
+    setNewProdName('');
+    setNewProdPrice('');
+    setNewProdWeightOrVolume('');
+    setNewProdDetails('');
+    setNewProdStock('10');
+    setNewProdImage('');
+  };
+
+  const handleApproveMerchantProduct = (draftId: string) => {
+    setMerchantDrafts((prev) =>
+      prev.map((d) =>
+        d.id === draftId
+          ? { ...d, approvalStatus: 'approved_by_management_and_admin' }
+          : d
+      )
+    );
+  };
+
+  const handleDeleteMerchantDraft = (draftId: string) => {
+    setMerchantDrafts((prev) => prev.filter((d) => d.id !== draftId));
+    if (editingDraftId === draftId) {
+      setEditingDraftId(null);
+    }
+  };
+
+  const deliveredOrders = deliveryOrders.filter(
+    (o) =>
+      !o.returned &&
+      (o.stage === 'delivered_to_customer' ||
+        o.stage === 'cash_collected' ||
+        o.stage === 'settled_to_management_net_fee')
+  );
+  const returnedOrders = deliveryOrders.filter((o) => o.returned);
+  const totalSalesAmount = deliveryOrders.reduce((s, o) => s + o.amount, 0);
+  const totalDeliveryFees = deliveryOrders.reduce(
+    (s, o) => s + o.deliveryFee,
+    0
+  );
+  const todayDateString = new Date().toISOString().slice(0, 10);
+
+  const renderCallCenterManagementPanel = () => (
     <div
-      className="tavila-app"
-      style={{
-        zoom: pageZoom / 100
-      }}
+      className="tavila-order-card"
+      style={{ background: '#fff', marginTop: 8 }}
     >
-      <style>{`
-        * {
-          box-sizing: border-box;
-        }
-        body {
-          margin: 0;
-          padding: 0;
-          font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
-          background: #f4f6f5;
-          color: #111827;
-        }
-        .tavila-app {
-          min-height: 100vh;
-          background: #f4f6f5;
-          padding-bottom: 92px;
-        }
-        .tavila-splash {
-          position: fixed;
-          inset: 0;
-          background: linear-gradient(135deg, #14532d 0%, #166534 55%, #ea580c 100%);
-          color: #ffffff;
-          z-index: 11000;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          gap: 12px;
-          padding: 24px;
-          text-align: center;
-        }
-        .tavila-splash img {
-          width: 112px;
-          height: 112px;
-          object-fit: contain;
-          border-radius: 24px;
-          background: #ffffff;
-          padding: 10px;
-          box-shadow: 0 14px 32px rgba(0, 0, 0, 0.25);
-        }
-        .tavila-header {
-          position: sticky;
-          top: 0;
-          z-index: 900;
-          background: #ffffff;
-          border-bottom: 1px solid #e5e7eb;
-          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
-        }
-        .tavila-header-inner {
-          max-width: 1240px;
-          margin: 0 auto;
-          padding: 10px 14px;
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          flex-wrap: wrap;
-        }
-        .tavila-brand-box {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          cursor: pointer;
-          background: transparent;
-          border: none;
-          padding: 0;
-          text-align: inherit;
-        }
-        .tavila-brand-box img {
-          width: 44px;
-          height: 44px;
-          border-radius: 12px;
-          object-fit: cover;
-          border: 1px solid #e5e7eb;
-        }
-        .tavila-brand-title {
-          font-size: 17px;
-          font-weight: 900;
-          color: #14532d;
-          line-height: 1.15;
-          display: block;
-        }
-        .tavila-brand-slogan {
-          font-size: 11px;
-          font-weight: 700;
-          color: #ea580c;
-          display: block;
-        }
-        .tavila-search-wrap {
-          flex: 1 1 260px;
-          display: flex;
-          align-items: center;
-          background: #f3f4f6;
-          border: 1.5px solid #d1d5db;
-          border-radius: 999px;
-          padding: 4px 12px;
-          gap: 8px;
-        }
-        .tavila-search-wrap:focus-within {
-          border-color: #14532d;
-          background: #ffffff;
-        }
-        .tavila-search-wrap input {
-          flex: 1;
-          border: none;
-          background: transparent;
-          font-size: 13px;
-          font-weight: 600;
-          color: #111827;
-          outline: none;
-          font-family: inherit;
-        }
-        .tavila-icon-btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          border: 1px solid #d1d5db;
-          background: #ffffff;
-          color: #111827;
-          border-radius: 999px;
-          padding: 7px 12px;
-          font-size: 12px;
-          font-weight: 800;
-          cursor: pointer;
-          font-family: inherit;
-          transition: all 0.18s ease;
-        }
-        .tavila-icon-btn:hover {
-          border-color: #14532d;
-          background: #f0fdf4;
-        }
-        .tavila-cart-btn {
-          background: #14532d;
-          color: #ffffff;
-          border-color: #14532d;
-        }
-        .tavila-cart-btn:hover {
-          background: #166534;
-        }
-        .tavila-container {
-          max-width: 1240px;
-          margin: 0 auto;
-          padding: 14px;
-        }
-        .tavila-banner-box {
-          border-radius: 20px;
-          overflow: hidden;
-          background: linear-gradient(120deg, #14532d 0%, #166534 60%, #9a3412 100%);
-          color: #ffffff;
-          box-shadow: 0 10px 28px rgba(20, 83, 45, 0.16);
-          margin-bottom: 16px;
-        }
-        .tavila-banner-grid {
-          display: grid;
-          grid-template-columns: 1.25fr 0.95fr;
-          gap: 16px;
-          align-items: center;
-          padding: 18px 20px;
-        }
-        @media (max-width: 780px) {
-          .tavila-banner-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-        .tavila-banner-img {
-          width: 100%;
-          height: 190px;
-          object-fit: cover;
-          border-radius: 14px;
-          border: 2px solid rgba(255, 255, 255, 0.25);
-        }
-        .tavila-section {
-          background: #ffffff;
-          border-radius: 18px;
-          padding: 16px;
-          margin-bottom: 16px;
-          border: 1px solid #e5e7eb;
-          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
-        }
-        .tavila-section-head {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          flex-wrap: wrap;
-          margin-bottom: 12px;
-        }
-        .tavila-section-head h2 {
-          margin: 0;
-          font-size: 16px;
-          font-weight: 900;
-          color: #14532d;
-          display: flex;
-          align-items: center;
-          gap: 6px;
-        }
-        .tavila-section-head p {
-          margin: 3px 0 0;
-          font-size: 12px;
-          color: #4b5563;
-          font-weight: 600;
-        }
-        .tavila-filter-row {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-wrap: wrap;
-          margin-bottom: 12px;
-        }
-        .tavila-chip {
-          border: 1px solid #d1d5db;
-          background: #f9fafb;
-          color: #1f2937;
-          border-radius: 999px;
-          padding: 6px 13px;
-          font-size: 12px;
-          font-weight: 800;
-          cursor: pointer;
-          font-family: inherit;
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-        }
-        .tavila-chip.active {
-          background: #ea580c;
-          border-color: #ea580c;
-          color: #ffffff;
-        }
-        .tavila-offers-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-          gap: 12px;
-        }
-        .tavila-offer-card {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 12px;
-          border-radius: 16px;
-          border: 1.5px solid #fed7aa;
-          background: #fffaf5;
-          text-align: inherit;
-          cursor: pointer;
-          transition: transform 0.16s ease, box-shadow 0.16s ease;
-          font-family: inherit;
-          width: 100%;
-        }
-        .tavila-offer-card:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 8px 20px rgba(234, 88, 12, 0.12);
-        }
-        .tavila-offer-card img {
-          width: 78px;
-          height: 78px;
-          border-radius: 12px;
-          object-fit: cover;
-          flex-shrink: 0;
-        }
-        .tavila-badge-okazion {
-          display: inline-flex;
-          align-items: center;
-          gap: 4px;
-          background: #ea580c;
-          color: #ffffff;
-          font-size: 10.5px;
-          font-weight: 900;
-          padding: 2px 8px;
-          border-radius: 999px;
-        }
-        .tavila-badge-special {
-          display: inline-flex;
-          align-items: center;
-          gap: 4px;
-          background: #14532d;
-          color: #ffffff;
-          font-size: 10.5px;
-          font-weight: 900;
-          padding: 2px 8px;
-          border-radius: 999px;
-        }
-        .tavila-cats-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-          gap: 10px;
-        }
-        .tavila-cat-btn {
-          border: 1px solid #e5e7eb;
-          background: #f9fafb;
-          border-radius: 14px;
-          padding: 12px;
-          text-align: inherit;
-          cursor: pointer;
-          font-family: inherit;
-          font-weight: 800;
-          color: #111827;
-          font-size: 13px;
-        }
-        .tavila-cat-btn.active {
-          border-color: #14532d;
-          background: #dcfce7;
-          color: #14532d;
-        }
-        .tavila-products-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
-          gap: 14px;
-        }
-        .tavila-product-card {
-          border: 1px solid #e5e7eb;
-          border-radius: 16px;
-          overflow: hidden;
-          background: #ffffff;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-        }
-        .tavila-product-card img {
-          width: 100%;
-          height: 165px;
-          object-fit: cover;
-          background: #f3f4f6;
-          cursor: pointer;
-        }
-        .tavila-product-body {
-          padding: 12px;
-        }
-        .tavila-price {
-          font-size: 15px;
-          font-weight: 900;
-          color: #14532d;
-        }
-        .tavila-btn-primary {
-          background: #14532d;
-          color: #ffffff;
-          border: none;
-          border-radius: 10px;
-          padding: 8px 12px;
-          font-size: 12px;
-          font-weight: 800;
-          cursor: pointer;
-          font-family: inherit;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 5px;
-        }
-        .tavila-btn-secondary {
-          background: #f3f4f6;
-          color: #111827;
-          border: 1px solid #d1d5db;
-          border-radius: 10px;
-          padding: 8px 12px;
-          font-size: 12px;
-          font-weight: 800;
-          cursor: pointer;
-          font-family: inherit;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 5px;
-        }
-        /* السطر السفلي: عدسة التكبير في جهة وزر الترجمة وخدمة العملاء في الجهة المقابلة */
-        .tavila-bottom-dock {
-          position: fixed;
-          bottom: 0;
-          left: 0;
-          right: 0;
-          z-index: 950;
-          background: rgba(255, 255, 255, 0.97);
-          backdrop-filter: blur(8px);
-          border-top: 1.5px solid #d1d5db;
-          box-shadow: 0 -6px 22px rgba(0, 0, 0, 0.08);
-          padding: 8px 14px;
-        }
-        .tavila-bottom-dock-inner {
-          max-width: 1240px;
-          margin: 0 auto;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          flex-wrap: wrap;
-        }
-        .tavila-lens-group {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          flex-wrap: wrap;
-        }
-        .tavila-opposite-actions {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-wrap: wrap;
-        }
-        .tavila-dock-btn {
-          border: 1.5px solid #14532d;
-          background: #ffffff;
-          color: #14532d;
-          border-radius: 999px;
-          padding: 6px 12px;
-          font-size: 12px;
-          font-weight: 800;
-          cursor: pointer;
-          font-family: inherit;
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          transition: all 0.16s ease;
-        }
-        .tavila-dock-btn.active,
-        .tavila-dock-btn:hover {
-          background: #14532d;
-          color: #ffffff;
-        }
-        .tavila-dock-btn.support-btn {
-          border-color: #ea580c;
-          color: #ea580c;
-        }
-        .tavila-dock-btn.support-btn.active,
-        .tavila-dock-btn.support-btn:hover {
-          background: #ea580c;
-          color: #ffffff;
-        }
-        .tavila-panel-sheet {
-          position: fixed;
-          bottom: 62px;
-          left: 14px;
-          right: 14px;
-          max-width: 640px;
-          margin: 0 auto;
-          background: #ffffff;
-          border: 1.5px solid #d1d5db;
-          border-radius: 18px;
-          padding: 16px;
-          z-index: 980;
-          box-shadow: 0 14px 36px rgba(0, 0, 0, 0.18);
-          max-height: 70vh;
-          overflow-y: auto;
-        }
-        .tavila-input {
-          width: 100%;
-          padding: 9px 11px;
-          border-radius: 10px;
-          border: 1px solid #cbd5e1;
-          font-size: 13px;
-          font-family: inherit;
-          margin-top: 6px;
-        }
-        .tavila-toast {
-          background: #14532d;
-          color: #ffffff;
-          padding: 10px 14px;
-          border-radius: 12px;
-          font-size: 12.5px;
-          font-weight: 800;
-          margin-bottom: 12px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-        }
-      `}</style>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 6,
+          flexWrap: 'wrap',
+          marginBottom: 6
+        }}
+      >
+        <strong style={{ color: '#14532d', fontSize: 12.5 }}>
+          <Headset
+            size={13}
+            style={{ verticalAlign: 'middle', color: '#ea580c' }}
+          />{' '}
+          {isArabic
+            ? 'إدارة موظفي خدمة العملاء / الكول سنتر والصلاحيات'
+            : 'Call Center Staff, Approvals & Permissions'}
+        </strong>
+        <button
+          type="button"
+          className="tavila-primary"
+          onClick={() => setActiveRoleWorkspace('call_center')}
+        >
+          {isArabic
+            ? 'فتح لوحة تحكم الكول سنتر'
+            : 'Open Call Center Dashboard'}
+        </button>
+      </div>
 
-      {showSplash && (
-        <div className="tavila-splash" role="status" aria-live="polite">
-          <img src={resolveSafeImage(SPLASH_IMAGE, LOGO_IMAGE)} alt="TAVILA" />
-          <div style={{ fontSize: 22, fontWeight: 900 }}>TAVILA</div>
-          <div style={{ fontSize: 14, fontWeight: 700 }}>
-            {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
+      {callCenterPartners.length === 0 ? (
+        <p style={{ color: '#6b7280', margin: 0 }}>
+          {isArabic
+            ? 'لا توجد طلبات انضمام لموظفي خدمة العملاء مسجلة بعد.'
+            : 'No Call Center staff applications registered yet.'}
+        </p>
+      ) : (
+        callCenterPartners.map((cc) => (
+          <div className="tavila-order-card" key={cc.id}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 6,
+                flexWrap: 'wrap'
+              }}
+            >
+              <div>
+                <strong>{cc.name}</strong> — {cc.phone} | {cc.whatsapp} |{' '}
+                {cc.email || '-'}
+                <div style={{ color: '#4b5563' }}>{cc.address}</div>
+              </div>
+              <span style={{ fontWeight: 900, color: '#14532d' }}>
+                {cc.status === 'active'
+                  ? translate(language, 'callCenterActiveStatus')
+                  : cc.status === 'suspended'
+                  ? translate(language, 'callCenterSuspendedStatus')
+                  : translate(language, 'callCenterPendingStatus')}
+              </span>
+            </div>
+
+            {cc.idCardImage && (
+              <div
+                style={{
+                  marginTop: 4,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8
+                }}
+              >
+                <span style={{ fontSize: 10.5, fontWeight: 700 }}>
+                  {isArabic ? 'بطاقة الهوية:' : 'ID Card:'}
+                </span>
+                <img
+                  src={cc.idCardImage}
+                  alt={cc.name}
+                  style={{
+                    width: 68,
+                    height: 46,
+                    objectFit: 'cover',
+                    borderRadius: 6,
+                    border: '1px solid #fed7aa'
+                  }}
+                />
+              </div>
+            )}
+
+            <div className="tavila-role-row" style={{ marginTop: 6 }}>
+              <button
+                type="button"
+                className={`tavila-role-chip ${
+                  cc.status === 'active' ? 'active' : ''
+                }`}
+                onClick={() => {
+                  setCallCenterPartners((prev) =>
+                    prev.map((item) =>
+                      item.id === cc.id ? { ...item, status: 'active' } : item
+                    )
+                  );
+                  recordAuditEntry(`اعتماد وتفعيل حساب خدمة عملاء: ${cc.name}`);
+                }}
+              >
+                {isArabic ? 'قبول وتفعيل' : 'Approve & Activate'}
+              </button>
+              <button
+                type="button"
+                className="tavila-role-chip"
+                onClick={() => {
+                  setCallCenterPartners((prev) =>
+                    prev.map((item) =>
+                      item.id === cc.id
+                        ? { ...item, status: 'suspended' }
+                        : item
+                    )
+                  );
+                  recordAuditEntry(`إيقاف حساب خدمة عملاء: ${cc.name}`);
+                }}
+              >
+                {isArabic ? 'إيقاف الحساب' : 'Suspend'}
+              </button>
+              <button
+                type="button"
+                className="tavila-role-chip"
+                onClick={() => {
+                  setCallCenterPartners((prev) =>
+                    prev.map((item) =>
+                      item.id === cc.id
+                        ? { ...item, status: 'rejected' }
+                        : item
+                    )
+                  );
+                  recordAuditEntry(`رفض طلب خدمة عملاء: ${cc.name}`);
+                }}
+              >
+                {isArabic ? 'رفض' : 'Reject'}
+              </button>
+            </div>
+
+            <div className="tavila-role-row" style={{ marginTop: 4 }}>
+              {(
+                [
+                  [
+                    'can_assign_merchant',
+                    isArabic ? 'إسناد للتاجر' : 'Assign Merchant'
+                  ],
+                  [
+                    'can_assign_courier',
+                    isArabic ? 'إسناد للمندوب' : 'Assign Courier'
+                  ],
+                  [
+                    'can_manage_complaints',
+                    isArabic ? 'إدارة الشكاوى' : 'Manage Complaints'
+                  ],
+                  [
+                    'can_edit_customer_contact',
+                    isArabic ? 'تعديل هاتف العميل' : 'Edit Customer Phone'
+                  ]
+                ] as Array<[keyof CallCenterPermissions, string]>
+              ).map(([permKey, permLabel]) => (
+                <button
+                  key={permKey}
+                  type="button"
+                  className={`tavila-role-chip ${
+                    cc.permissions[permKey] ? 'active' : ''
+                  }`}
+                  onClick={() =>
+                    setCallCenterPartners((prev) =>
+                      prev.map((item) =>
+                        item.id === cc.id
+                          ? {
+                              ...item,
+                              permissions: {
+                                ...item.permissions,
+                                [permKey]: !item.permissions[permKey]
+                              }
+                            }
+                          : item
+                      )
+                    )
+                  }
+                >
+                  {permLabel}: {cc.permissions[permKey] ? '✓' : '✕'}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        ))
       )}
+    </div>
+  );
 
-      {/* عدسة التكبير العائمة */}
-      {magnifierEnabled && magnifierPos.visible && (
+  const renderProductAddEditSection = (panelTitle: string) => (
+    <div
+      className="tavila-order-card"
+      style={{ background: '#fff', marginTop: 8 }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 6
+        }}
+      >
+        <strong style={{ color: '#14532d', fontSize: 12.5 }}>{panelTitle}</strong>
+        {editingDraftId && (
+          <button
+            type="button"
+            className="tavila-role-chip"
+            onClick={() => {
+              setEditingDraftId(null);
+              setNewProdName('');
+              setNewProdPrice('');
+              setNewProdWeightOrVolume('');
+              setNewProdDetails('');
+              setNewProdStock('10');
+              setNewProdImage('');
+            }}
+          >
+            {isArabic ? 'إلغاء التعديل' : 'Cancel Edit'}
+          </button>
+        )}
+      </div>
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+          gap: 10
+        }}
+      >
+        <form
+          onSubmit={handleSaveMerchantProductDraft}
+          style={{ display: 'grid', gap: 6 }}
+        >
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: 6
+            }}
+          >
+            <select
+              className="tavila-input"
+              value={newProdCategory}
+              onChange={(e) => {
+                const nextCat = normalizeMergedCategory(e.target.value);
+                setNewProdCategory(nextCat);
+                const firstSub =
+                  activeCategories.find((c) => c.name === nextCat)
+                    ?.subcategories[0]?.name || 'عام';
+                setNewProdSubcategory(firstSub);
+              }}
+            >
+              {activeCategories.map((cat) => (
+                <option key={cat.name} value={cat.name}>
+                  {getDisplayCategoryName(cat.name)}
+                </option>
+              ))}
+            </select>
+            <select
+              className="tavila-input"
+              value={newProdSubcategory}
+              onChange={(e) => setNewProdSubcategory(e.target.value)}
+            >
+              {merchantSubcategories.length > 0 ? (
+                merchantSubcategories.map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
+                  </option>
+                ))
+              ) : (
+                <option value="عام">{isArabic ? 'عام' : 'General'}</option>
+              )}
+            </select>
+          </div>
+
+          <input
+            type="text"
+            required
+            className="tavila-input"
+            value={newProdName}
+            onChange={(e) => setNewProdName(e.target.value)}
+            placeholder={isArabic ? 'اسم المنتج' : 'Product name'}
+          />
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr 1fr',
+              gap: 6
+            }}
+          >
+            <input
+              type="number"
+              required
+              className="tavila-input"
+              value={newProdPrice}
+              onChange={(e) => setNewProdPrice(e.target.value)}
+              placeholder={isArabic ? 'السعر' : 'Price'}
+            />
+            <input
+              type="text"
+              className="tavila-input"
+              value={newProdWeightOrVolume}
+              onChange={(e) => setNewProdWeightOrVolume(e.target.value)}
+              placeholder={isArabic ? 'الوزن أو الحجم' : 'Weight / Volume'}
+            />
+            <input
+              type="number"
+              required
+              className="tavila-input"
+              value={newProdStock}
+              onChange={(e) => setNewProdStock(e.target.value)}
+              placeholder={isArabic ? 'العدد في المخزن' : 'Stock count'}
+            />
+          </div>
+
+          <input
+            type="text"
+            required
+            className="tavila-input"
+            value={newProdDetails}
+            onChange={(e) => setNewProdDetails(e.target.value)}
+            placeholder={isArabic ? 'تفاصيل المنتج' : 'Product details'}
+          />
+
+          <MobileCameraUploader
+            language={language}
+            label={isArabic ? 'صورة المنتج' : 'Product image'}
+            folder="products"
+            value={newProdImage}
+            onChange={setNewProdImage}
+          />
+
+          <button type="submit" className="tavila-primary">
+            {editingDraftId
+              ? isArabic
+                ? 'حفظ تعديل المنتج'
+                : 'Save Product Edit'
+              : isArabic
+              ? 'إضافة المنتج وحفظه'
+              : 'Add & Save Product'}
+          </button>
+        </form>
+
         <div
-          aria-hidden="true"
           style={{
-            position: 'fixed',
-            left: Math.min(
-              typeof window !== 'undefined' ? window.innerWidth - 168 : 200,
-              Math.max(12, magnifierPos.x + 18)
-            ),
-            top: Math.min(
-              typeof window !== 'undefined' ? window.innerHeight - 230 : 200,
-              Math.max(12, magnifierPos.y + 18)
-            ),
-            width: 152,
-            height: 152,
-            borderRadius: '50%',
-            border: '3px solid #ea580c',
-            background: '#ffffff',
-            boxShadow: '0 14px 32px rgba(0, 0, 0, 0.25)',
-            zIndex: 10050,
-            pointerEvents: 'none',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            textAlign: 'center',
-            padding: 10
+            border: '1px solid #f1e5dc',
+            borderRadius: 10,
+            padding: 8,
+            background: '#fffaf5'
           }}
         >
-          <span
+          <div
             style={{
-              background: '#14532d',
-              color: '#ffffff',
-              fontSize: 10.5,
-              fontWeight: 900,
-              padding: '2px 8px',
-              borderRadius: 999,
+              fontSize: 11,
+              fontWeight: 800,
+              color: '#14532d',
               marginBottom: 4
             }}
           >
-            {isArabic ? `عدسة التكبير ${magnifierScale}×` : `Lens ${magnifierScale}×`}
-          </span>
-          <span style={{ color: '#ea580c', fontSize: 10.5, fontWeight: 800, lineHeight: 1.3 }}>
-            {isArabic
-              ? 'مرّر المؤشر أو الإصبع فوق أي عنصر للتوضيح'
-              : 'Move cursor or finger over items for clarity'}
-          </span>
-          <span style={{ color: '#374151', fontSize: 10, fontWeight: 700, marginTop: 4 }}>
-            {isArabic ? `تكبير الصفحة: ${pageZoom}%` : `Page Zoom: ${pageZoom}%`}
-          </span>
-        </div>
-      )}
-
-      {/* الهيدر العلوي */}
-      <header className="tavila-header">
-        <div className="tavila-header-inner">
-          <button
-            type="button"
-            className="tavila-brand-box"
-            onClick={() => {
-              setSelectedCategory('ALL');
-              setSelectedSubcategory('ALL');
-              setSearchQuery('');
-              setOfferBoxFilter('all');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+            <Eye
+              size={13}
+              style={{ verticalAlign: 'middle', color: '#f97316' }}
+            />{' '}
+            {isArabic ? 'معاينة المنتج والتفاصيل' : 'Product Preview'}
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              gap: 8,
+              alignItems: 'center',
+              background: '#fff',
+              padding: 6,
+              borderRadius: 8,
+              border: '1px solid #f1e5dc'
             }}
           >
             <img
-              src={resolveSafeImage(LOGO_IMAGE, SAFE_FALLBACK_IMAGE)}
-              alt="TAVILA Logo"
+              src={resolveSafeImage(
+                newProdImage || categoryImages[newProdCategory],
+                LOGO_IMAGE
+              )}
+              alt={newProdName || 'Preview'}
+              loading="lazy"
               onError={(e) => {
-                e.currentTarget.src = SAFE_FALLBACK_IMAGE;
+                e.currentTarget.src = LOGO_IMAGE;
               }}
-            />
-            <div>
-              <span className="tavila-brand-title">TAVILA</span>
-              <span className="tavila-brand-slogan">
-                {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
-              </span>
-            </div>
-          </button>
-
-          <div className="tavila-search-wrap">
-            <Search size={16} color="#14532d" />
-            <input
-              ref={searchInputRef}
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={
-                isArabic
-                  ? 'ابحث عن منتج، أوكازيون، عرض خاص، أو قسم...'
-                  : 'Search products, okazion, special offers, or categories...'
-              }
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  cursor: 'pointer',
-                  padding: 2,
-                  display: 'inline-flex'
-                }}
-                aria-label="Clear search"
-              >
-                <X size={14} color="#6b7280" />
-              </button>
-            )}
-          </div>
-
-          <button
-            type="button"
-            className="tavila-icon-btn"
-            onClick={() =>
-              setBottomPanel((prev) => (prev === 'partner' ? null : 'partner'))
-            }
-          >
-            <Handshake size={15} color="#ea580c" />
-            <span>{isArabic ? 'انضمام الشركاء' : 'Partners'}</span>
-          </button>
-
-          <button
-            type="button"
-            className="tavila-icon-btn"
-            onClick={() =>
-              setBottomPanel((prev) => (prev === 'account' ? null : 'account'))
-            }
-          >
-            <User size={15} color="#14532d" />
-            <span>
-              {isArabic ? `طلباتي (${orders.length})` : `Orders (${orders.length})`}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className="tavila-icon-btn tavila-cart-btn"
-            onClick={() => setIsCartOpen(true)}
-          >
-            <ShoppingCart size={15} />
-            <span>
-              {isArabic
-                ? `السلة (${cartCount}) • ${formatMoney(cartSubtotal, lang)}`
-                : `Cart (${cartCount}) • ${formatMoney(cartSubtotal, lang)}`}
-            </span>
-          </button>
-        </div>
-      </header>
-
-      <main className="tavila-container">
-        {statusMessage && (
-          <div className="tavila-toast" role="status">
-            <span>{statusMessage}</span>
-            <button
-              type="button"
-              onClick={() => setStatusMessage('')}
               style={{
-                border: 'none',
-                background: 'rgba(255,255,255,0.18)',
-                color: '#ffffff',
+                width: 64,
+                height: 64,
+                objectFit: 'cover',
                 borderRadius: 8,
-                padding: '3px 8px',
-                cursor: 'pointer',
-                fontWeight: 800
+                background: '#fafafa'
               }}
-            >
-              {isArabic ? 'إغلاق' : 'Dismiss'}
-            </button>
-          </div>
-        )}
-
-        {/* 1) البانر الرئيسي مرفوع فوق مربعات الأوكازيون والعرض الخاص */}
-        <div ref={bannerSectionRef} className="tavila-banner-box">
-          <div className="tavila-banner-grid">
-            <div>
-              <span
+            />
+            <div style={{ textAlign: 'start' }}>
+              <strong style={{ fontSize: 12 }}>
+                {newProdName || (isArabic ? 'اسم المنتج' : 'Product name')}
+              </strong>
+              <div style={{ fontSize: 10.5, color: '#666', marginTop: 1 }}>
+                {getDisplayCategoryName(newProdCategory)} • {newProdSubcategory}
+              </div>
+              <div
                 style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  background: 'rgba(255,255,255,0.16)',
-                  padding: '4px 10px',
-                  borderRadius: 999,
-                  fontSize: 11.5,
+                  fontSize: 12.5,
+                  fontWeight: 900,
+                  color: '#14532d',
+                  marginTop: 2
+                }}
+              >
+                {Number(newProdPrice) > 0
+                  ? formatMoney(language, Number(newProdPrice))
+                  : isArabic
+                  ? 'السعر'
+                  : 'Price'}
+              </div>
+              <div
+                style={{
+                  fontSize: 10.5,
+                  color: '#111827',
                   fontWeight: 800,
-                  marginBottom: 8
+                  marginTop: 1
                 }}
               >
-                <Sparkles size={13} />
-                {isArabic ? PARTNER_SLOGAN_AR : PARTNER_SLOGAN_EN}
-              </span>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 900, lineHeight: 1.3 }}>
-                {isArabic
-                  ? 'أهلاً بك في TAVILA — تسوق مباشر وعروض أوكازيون متجددة'
-                  : 'Welcome to TAVILA — Direct Shopping & Fresh Okazion Deals'}
-              </h1>
-              <p
+                {isArabic ? 'الوزن/الحجم:' : 'Weight/Vol:'}{' '}
+                {newProdWeightOrVolume || '-'}
+              </div>
+              <div
                 style={{
-                  margin: '8px 0 14px',
-                  fontSize: 13,
-                  opacity: 0.94,
-                  lineHeight: 1.5
+                  fontSize: 10.5,
+                  color: '#ea580c',
+                  fontWeight: 700,
+                  marginTop: 1
                 }}
               >
+                <Package size={12} style={{ verticalAlign: 'middle' }} />{' '}
                 {isArabic
-                  ? 'تم رفع البانر الرئيسي أعلى مربعات الأوكازيون والعرض الخاص لسهولة الوصول الفوري للتخفيضات والمنتجات.'
-                  : 'Main banner positioned right above Okazion and Special Offers boxes for instant discovery.'}
-              </p>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className="tavila-btn-primary"
-                  style={{ background: '#ea580c' }}
-                  onClick={() =>
-                    offersSectionRef.current?.scrollIntoView({
-                      behavior: 'smooth',
-                      block: 'start'
-                    })
-                  }
-                >
-                  <Tag size={14} />
-                  {isArabic ? 'تصفح الأوكازيون والعرض الخاص' : 'Explore Okazion & Offers'}
-                </button>
-                <button
-                  type="button"
-                  className="tavila-btn-secondary"
-                  onClick={() =>
-                    productsSectionRef.current?.scrollIntoView({
-                      behavior: 'smooth',
-                      block: 'start'
-                    })
-                  }
-                >
-                  <Package size={14} />
-                  {isArabic ? 'جميع المنتجات' : 'All Products'}
-                </button>
+                  ? `العدد المتوفر في المخزن: ${newProdStock || 0}`
+                  : `Available in stock: ${newProdStock || 0}`}
               </div>
             </div>
-
-            <img
-              className="tavila-banner-img"
-              src={resolveSafeImage(HERO_IMAGE, ATTACHED_BRAND_BANNER)}
-              alt="TAVILA Banner"
-              onError={(e) => {
-                e.currentTarget.src = ATTACHED_BRAND_BANNER;
-              }}
-            />
           </div>
         </div>
+      </div>
 
-        {/* 2) مربعات الأوكازيون والعرض الخاص أسفل البانر مباشرة */}
-        <section
-          ref={offersSectionRef}
-          className="tavila-section"
-          aria-label="Okazion and Special Offers"
+      {merchantDrafts.map((draft) => (
+        <div className="tavila-order-card" key={draft.id}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 6,
+              flexWrap: 'wrap'
+            }}
+          >
+            <div>
+              <strong>{draft.name}</strong> —{' '}
+              {getDisplayCategoryName(draft.category)} / {draft.subcategory}
+            </div>
+            <div style={{ display: 'flex', gap: 5 }}>
+              <button
+                type="button"
+                className="tavila-role-chip"
+                onClick={() => handleStartEditDraft(draft)}
+              >
+                <Edit3 size={12} style={{ verticalAlign: 'middle' }} />{' '}
+                {isArabic ? 'تعديل' : 'Edit'}
+              </button>
+              <button
+                type="button"
+                className="tavila-role-chip"
+                onClick={() => handleDeleteMerchantDraft(draft.id)}
+              >
+                {isArabic ? 'حذف' : 'Delete'}
+              </button>
+            </div>
+          </div>
+          <div style={{ marginTop: 3 }}>
+            {isArabic ? 'السعر:' : 'Price:'} <strong>{draft.price}</strong> |{' '}
+            {isArabic ? 'الوزن/الحجم:' : 'Weight/Vol:'}{' '}
+            <strong>{draft.weightOrVolume || '-'}</strong> |{' '}
+            {isArabic ? 'العدد في المخزن:' : 'Stock:'}{' '}
+            <strong>{draft.stockCount}</strong>
+          </div>
+          <div style={{ marginTop: 2 }}>
+            {isArabic ? 'التفاصيل:' : 'Details:'} {draft.details}
+          </div>
+          <div style={{ marginTop: 2 }}>
+            {isArabic ? 'حالة النشر:' : 'Status:'}{' '}
+            {draft.approvalStatus === 'approved_by_management_and_admin'
+              ? isArabic
+                ? 'معتمد للنشر بعد موافقة الإدارة والمدير'
+                : 'Approved'
+              : isArabic
+              ? 'قيد المراجعة — لا يُنشر إلا بموافقة الإدارة والمدير'
+              : 'Pending approval'}
+          </div>
+          {draft.approvalStatus !== 'approved_by_management_and_admin' && (
+            <button
+              type="button"
+              className="tavila-role-chip"
+              style={{ marginTop: 5 }}
+              onClick={() => handleApproveMerchantProduct(draft.id)}
+            >
+              {isArabic ? 'اعتماد موافقة الإدارة والمدير' : 'Approve'}
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+
+  const handleCompleteOrderSubmission = (checkoutPayload?: {
+    customerName?: string;
+    customerPhone?: string;
+    customerAddress?: string;
+    paymentMethod?: string;
+    deliveryFee?: number;
+    simulateFailure?: boolean;
+    failureReason?: string;
+  }) => {
+    const orderId = `TVL-${Date.now().toString().slice(-6)}`;
+    const nowFormatted = new Date().toLocaleString(isArabic ? 'ar-EG' : 'en-US');
+
+    const orderItems = cartItems.map((item) => ({
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      quantity: cart[item.id] || 1,
+      category: item.category
+    }));
+
+    const subtotal = orderItems.reduce(
+      (sum, it) => sum + (typeof it.price === 'number' ? it.price * it.quantity : 0),
+      0
+    );
+    const deliveryFee = checkoutPayload?.deliveryFee ?? 20;
+    const total = subtotal + deliveryFee;
+    const isFailed =
+      Boolean(checkoutPayload?.simulateFailure) || orderItems.length === 0;
+
+    const resolvedCustomerName =
+      checkoutPayload?.customerName?.trim() ||
+      customerSub.name ||
+      (isArabic ? 'عميل TAVILA' : 'TAVILA Customer');
+    const resolvedPhone =
+      checkoutPayload?.customerPhone?.trim() || customerSub.phone || '';
+    const resolvedAddress =
+      checkoutPayload?.customerAddress?.trim() ||
+      customerSub.address ||
+      (isArabic ? liveGeoLocation.fullLabelAr : liveGeoLocation.fullLabelEn);
+
+    const createdAtMs = Date.now();
+    const newOrder: CustomerOrderRecord = {
+      orderId,
+      createdAt: nowFormatted,
+      createdAtMs,
+      items: orderItems,
+      subtotal,
+      deliveryFee,
+      total,
+      paymentMethod:
+        checkoutPayload?.paymentMethod ||
+        (isArabic ? 'الدفع عند الاستلام / إلكتروني' : 'Cash / Electronic'),
+      customerName: resolvedCustomerName,
+      customerPhone: resolvedPhone,
+      deliveryAddress: resolvedAddress,
+      geoLocationText: isArabic
+        ? liveGeoLocation.fullLabelAr
+        : liveGeoLocation.fullLabelEn,
+      status: isFailed ? 'failed' : 'confirmed',
+      failureReason: isFailed
+        ? checkoutPayload?.failureReason ||
+          (isArabic
+            ? 'تعذر إتمام عملية الدفع أو التحقق من المخزون'
+            : 'Payment or stock verification failed')
+        : undefined,
+      lastSectionBeforeOrder: lastActiveSectionBeforeCheckout,
+      steps: [
+        {
+          key: 'received',
+          labelAr: 'تم استلام الطلب',
+          labelEn: 'Order Received',
+          completed: true,
+          timestamp: nowFormatted
+        },
+        {
+          key: 'confirmed',
+          labelAr: 'تأكيد الفاتورة والبيانات',
+          labelEn: 'Invoice & Details Confirmed',
+          completed: !isFailed,
+          timestamp: !isFailed ? nowFormatted : undefined
+        },
+        {
+          key: 'merchant_prep',
+          labelAr: 'جاري تجهيز الطلب لدى التاجر',
+          labelEn: 'Merchant Preparing Order',
+          completed: false
+        },
+        {
+          key: 'courier_pickup',
+          labelAr: 'خروج المندوب للتوصيل',
+          labelEn: 'Out for Delivery',
+          completed: false
+        },
+        {
+          key: 'delivered',
+          labelAr: 'تم التسليم بنجاح',
+          labelEn: 'Delivered Successfully',
+          completed: false
+        }
+      ]
+    };
+
+    // حفظ العملية في سجل صفحة العميل كعملية ناجحة أو فاشلة
+    setCustomerOrders((prev) => [newOrder, ...prev]);
+
+    if (!isFailed) {
+      const deliveryRecord: DeliveryOrderRecord = {
+        id: orderId,
+        customerName: resolvedCustomerName,
+        customerPhone: resolvedPhone,
+        customerAddress: resolvedAddress,
+        merchantName: 'شركاء TAVILA',
+        merchantLocation: liveGeoLocation.city || 'بورسعيد',
+        courierName: 'قيد التعيين التلقائي',
+        deliveryCompanyName: 'TAVILA Express',
+        itemSummary: orderItems.map((i) => `${i.name} × ${i.quantity}`).join(' | '),
+        dateTime: nowFormatted,
+        amount: total,
+        deliveryFee,
+        cashCollected: false,
+        settledToManagement: false,
+        returned: false,
+        stage: 'approved_with_merchant'
+      };
+      setDeliveryOrders((prev) => [deliveryRecord, ...prev]);
+
+      appendCallCenterLog({
+        actorName: resolvedCustomerName,
+        actorRole: 'customer_order',
+        orderId,
+        actionType: isArabic ? 'تأكيد طلب جديد من العميل' : 'New Customer Order Confirmed',
+        actionResult: isArabic
+          ? 'عملية ناجحة — في انتظار التجهيز'
+          : 'Successful — Awaiting Preparation',
+        notes: `${orderItems.length} items — Total ${total}`
+      });
+
+      // تفريغ السلة فور تأكيد الطلب
+      setCart({});
+      safeStorageRemove('tavila-cart');
+    }
+
+    setActiveOrderInvoice(newOrder);
+    setShowOrderSuccessModal(Boolean(customerSub.isVerified));
+    navigateToPath('/');
+  };
+
+  if (currentPath === '/checkout') {
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        <Checkout
+          items={cartItems.map((item) => ({
+            id: item.id,
+            name: item.name,
+            price: item.price,
+            quantity: cart[item.id]
+          }))}
+          onBackToCart={() => {
+            navigateToPath('/');
+            setShowCart(true);
+          }}
+          onSubmitOrder={(details?: any) => handleCompleteOrderSubmission(details)}
+        />
+      </div>
+    );
+  }
+
+  const showStorefrontHomeBlocks =
+    !activeRoleWorkspace &&
+    !showOwnerRoleConfirmation &&
+    currentPath !== '/products' &&
+    !selectedCategory;
+
+  const showStorefrontCatalogSection =
+    !activeRoleWorkspace && !showOwnerRoleConfirmation;
+
+  const activeCampaigns = campaigns.filter((c) => c.active);
+
+  const renderShowcaseSectionByKey = (
+    key: ShowcaseValueItem['sectionKey']
+  ): React.ReactNode => {
+    if (!isShowcaseSectionVisible(key)) return null;
+
+    if (key === 'banner') {
+      return (
+        <div key="sec-banner" className="tavila-attached-banner-card">
+          <img
+            src={resolveSafeImage(ATTACHED_BRAND_BANNER, HERO_IMAGE)}
+            alt="TAVILA"
+            loading="lazy"
+            onError={(e) => {
+              e.currentTarget.src = HERO_IMAGE;
+            }}
+          />
+          <span className="tavila-banner-slogan-pill">
+            <Sparkles size={13} />
+            <span>{isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}</span>
+          </span>
+        </div>
+      );
+    }
+
+    if (key === 'partner_cta') {
+      return (
+        <button
+          key="sec-partner-cta"
+          type="button"
+          className="tavila-partner-ad-banner"
+          onClick={openPartnerSubscription}
+          aria-label={
+            isArabic
+              ? 'انضم كشريك نجاح في TAVILA'
+              : 'Join TAVILA as a Partner'
+          }
         >
+          <div>
+            <span className="tavila-partner-ad-badge">
+              <Handshake size={12} />{' '}
+              {isArabic ? PARTNER_SLOGAN_AR : PARTNER_SLOGAN_EN}
+            </span>
+            <h2 className="tavila-partner-ad-title">
+              {isArabic
+                ? 'انضم كشريك نجاح في TAVILA (تاجر • مندوب • شركة توصيل • كول سنتر)'
+                : 'Join TAVILA as a Partner (Merchant • Courier • Delivery • Call Center)'}
+            </h2>
+            <p className="tavila-partner-ad-sub">
+              {isArabic
+                ? 'سجّل بياناتك الآن وابدأ استقبال الطلبات والتشغيل مباشرة عبر TAVILA'
+                : 'Register your business, delivery service, or call center and start via TAVILA'}
+            </p>
+          </div>
+          <span className="tavila-partner-ad-cta">
+            {isArabic ? 'سجّل كشريك الآن ←' : 'Join Now →'}
+          </span>
+        </button>
+      );
+    }
+
+    if (key === 'main_cats') {
+      return (
+        <section key="sec-main-cats" className="tavila-section">
           <div className="tavila-section-head">
             <div>
-              <h2>
-                <Tag size={17} color="#ea580c" />
-                {isArabic
-                  ? 'مربعات الأوكازيون والعرض الخاص'
-                  : 'Okazion & Special Offer Boxes'}
-              </h2>
+              <h2>{translate(language, 'mainCategories')}</h2>
               <p>
                 {isArabic
-                  ? 'اختر بطاقة الأوكازيون أو العرض الخاص للانتقال المباشر إلى القسم والمنتجات المخفضة'
-                  : 'Tap an Okazion or Special Offer box to jump to the matching category'}
+                  ? 'الماركت في الصدارة ويجمع الألبان والجبن والحلويات، يليه الأغذية وباقي الأقسام'
+                  : 'Market leads with Dairy, Cheese & Sweets, followed by Food and all categories'}
               </p>
             </div>
-          </div>
-
-          <div className="tavila-filter-row">
             <button
               type="button"
-              className={`tavila-chip ${offerBoxFilter === 'all' ? 'active' : ''}`}
-              onClick={() => setOfferBoxFilter('all')}
+              className="tavila-view-all"
+              onClick={goToProducts}
             >
-              {isArabic ? 'الكل (أوكازيون + عرض خاص)' : 'All (Okazion + Special)'}
-            </button>
-            <button
-              type="button"
-              className={`tavila-chip ${offerBoxFilter === 'okazion' ? 'active' : ''}`}
-              onClick={() => setOfferBoxFilter('okazion')}
-            >
-              <TrendingUp size={13} />
-              {isArabic ? 'مربعات الأوكازيون' : 'Okazion Boxes'}
-            </button>
-            <button
-              type="button"
-              className={`tavila-chip ${offerBoxFilter === 'special_offer' ? 'active' : ''}`}
-              onClick={() => setOfferBoxFilter('special_offer')}
-            >
-              <Sparkles size={13} />
-              {isArabic ? 'مربعات العرض الخاص' : 'Special Offer Boxes'}
+              {translate(language, 'browseProducts')}
             </button>
           </div>
-
-          <div className="tavila-offers-grid">
-            {visibleOffers.map((offer) => (
-              <button
-                key={offer.id}
-                type="button"
-                className="tavila-offer-card"
-                onClick={() => selectCategoryAndJump(offer.targetCategory)}
-              >
-                <img
-                  src={resolveSafeImage(offer.imageUrl, LOGO_IMAGE)}
-                  alt={isArabic ? offer.title : offer.titleEn}
-                  onError={(e) => {
-                    e.currentTarget.src = LOGO_IMAGE;
-                  }}
-                />
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <span
-                      className={
-                        offer.type === 'okazion' ? 'tavila-badge-okazion' : 'tavila-badge-special'
-                      }
-                    >
-                      {isArabic ? offer.badgeText : offer.badgeTextEn}
-                    </span>
-                    {offer.discountLabel && (
-                      <span
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 900,
-                          color: '#9a3412',
-                          background: '#ffedd5',
-                          padding: '2px 7px',
-                          borderRadius: 999
-                        }}
-                      >
-                        {offer.discountLabel}
-                      </span>
-                    )}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: 13.5,
-                      fontWeight: 900,
-                      color: '#111827',
-                      marginTop: 5,
-                      lineHeight: 1.3
-                    }}
-                  >
-                    {isArabic ? offer.title : offer.titleEn}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: 11.5,
-                      color: '#4b5563',
-                      marginTop: 3,
-                      lineHeight: 1.35
-                    }}
-                  >
-                    {isArabic ? offer.subtitle : offer.subtitleEn}
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* الأقسام الرئيسية */}
-        <section className="tavila-section" aria-label="Categories">
-          <div className="tavila-section-head">
-            <div>
-              <h2>
-                <Layers size={17} color="#14532d" />
-                {isArabic ? 'الأقسام الرئيسية' : 'Main Categories'}
-              </h2>
-            </div>
-            {selectedCategory !== 'ALL' && (
-              <button
-                type="button"
-                className="tavila-btn-secondary"
-                onClick={() => {
-                  setSelectedCategory('ALL');
-                  setSelectedSubcategory('ALL');
-                }}
-              >
-                {isArabic ? 'عرض كل الأقسام' : 'Show All Categories'}
-              </button>
-            )}
-          </div>
-
-          <div className="tavila-cats-grid">
-            {MAIN_CATEGORIES.map((cat) => (
-              <button
-                key={cat.key}
-                type="button"
-                className={`tavila-cat-btn ${selectedCategory === cat.key ? 'active' : ''}`}
-                onClick={() => selectCategoryAndJump(cat.key)}
-              >
-                <div>{isArabic ? cat.ar : cat.en}</div>
-                <div style={{ fontSize: 11, color: '#6b7280', marginTop: 4, fontWeight: 600 }}>
-                  {cat.subcategories.slice(0, 2).join(' • ')}
-                </div>
-              </button>
-            ))}
-          </div>
-
-          {activeCategoryObj && (
-            <div style={{ marginTop: 10, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className={`tavila-chip ${selectedSubcategory === 'ALL' ? 'active' : ''}`}
-                onClick={() => setSelectedSubcategory('ALL')}
-              >
-                {isArabic ? 'كل الفروع' : 'All Subcategories'}
-              </button>
-              {activeCategoryObj.subcategories.map((sub) => (
+          {filteredCategories.length === 0 ? (
+            <p style={{ color: '#666', fontSize: 11.5 }}>
+              {translate(language, 'noMatchingCategories')}
+            </p>
+          ) : (
+            <div className="tavila-category-grid-3x3">
+              {filteredCategories.map((category) => (
                 <button
-                  key={sub}
                   type="button"
-                  className={`tavila-chip ${selectedSubcategory === sub ? 'active' : ''}`}
-                  onClick={() => setSelectedSubcategory(sub)}
+                  className={`tavila-category-tile ${
+                    category.name === 'الماركت' ? 'market-center-tile' : ''
+                  }`}
+                  key={category.name}
+                  onClick={() => openCategory(category.name)}
                 >
-                  {sub}
+                  <img
+                    src={getDisplayCategoryPhoto(category.name)}
+                    alt={getDisplayCategoryName(category.name)}
+                    loading="lazy"
+                    onError={(event) => {
+                      event.currentTarget.src = SAFE_FALLBACK_IMAGE;
+                    }}
+                  />
+                  <strong>{getDisplayCategoryName(category.name)}</strong>
+                  <small>
+                    {category.subcategories.length}{' '}
+                    {isArabic ? 'قسم فرعي' : 'subcategories'}
+                  </small>
                 </button>
               ))}
             </div>
           )}
         </section>
+      );
+    }
 
-        {/* المنتجات */}
-        <section ref={productsSectionRef} className="tavila-section" aria-label="Products">
+    if (key === 'featured_products') {
+      return (
+        <section key="sec-featured-products" className="tavila-section">
           <div className="tavila-section-head">
             <div>
               <h2>
-                <Package size={17} color="#14532d" />
                 {isArabic
-                  ? `المنتجات المتاحة (${filteredProducts.length})`
-                  : `Available Products (${filteredProducts.length})`}
+                  ? `المنتجات (${BRAND_SLOGAN_AR})`
+                  : `Products (${BRAND_SLOGAN_EN})`}
               </h2>
               <p>
                 {isArabic
-                  ? `الحد الأدنى للطلب ${MIN_ORDER_TOTAL} ج.م • التوصيل إلى باب المنزل`
-                  : `Minimum order ${MIN_ORDER_TOTAL} EGP • Doorstep delivery`}
+                  ? 'اضغط على أي منتج لعرض التفاصيل كاملة مع الصورة'
+                  : 'Tap any product to view full details & image'}
               </p>
+            </div>
+            <button
+              type="button"
+              className="tavila-view-all"
+              onClick={goToProducts}
+            >
+              {translate(language, 'browseProducts')}
+            </button>
+          </div>
+          <div className="tavila-featured-strip">
+            {products.slice(0, 14).map((item) => (
+              <ProductCardDetails
+                key={item.id}
+                item={item}
+                language={language}
+                onAdd={addToCart}
+                onDetails={openProductDetails}
+              />
+            ))}
+          </div>
+        </section>
+      );
+    }
+
+    if (key === 'interesting_cats') {
+      return (
+        <section key="sec-interesting-cats" className="tavila-section">
+          <div className="tavila-interesting-two-row-card">
+            <div className="tavila-section-head">
+              <div>
+                <h2>
+                  {isArabic ? 'تصنيفات تهمك' : 'Categories You May Like'}
+                </h2>
+                <p>
+                  {isArabic
+                    ? 'الأقسام غير الغذائية مرتبة حسب الأعلى مبيعاً في السوق (صفّان 2×3 قابلة للتمرير)'
+                    : 'Non-food categories ranked by market best-sellers (2-row scrollable grid)'}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={goToProducts}
+              >
+                {translate(language, 'allCategories')}
+              </button>
+            </div>
+            <div className="tavila-interesting-two-row-wrap">
+              <button
+                type="button"
+                className="tavila-mini-nav-arrow"
+                onClick={() =>
+                  scrollInterestingTwoRow(isArabic ? 240 : -240)
+                }
+                aria-label={isArabic ? 'تمرير يمين' : 'Scroll previous'}
+              >
+                {isArabic ? (
+                  <ChevronRight size={14} />
+                ) : (
+                  <ChevronLeft size={14} />
+                )}
+              </button>
+              <div
+                className="tavila-interesting-grid-2x"
+                ref={interestingTwoRowRef}
+              >
+                {interestingMarketBestSellerCategories.map((cat) => (
+                  <button
+                    type="button"
+                    className="tavila-category-tile"
+                    key={`interest-2row-${cat.name}`}
+                    onClick={() => openCategory(cat.name)}
+                  >
+                    <img
+                      src={getDisplayCategoryPhoto(cat.name)}
+                      alt={getDisplayCategoryName(cat.name)}
+                      loading="lazy"
+                      onError={(event) => {
+                        event.currentTarget.src = SAFE_FALLBACK_IMAGE;
+                      }}
+                    />
+                    <strong>{getDisplayCategoryName(cat.name)}</strong>
+                    <small>
+                      {isArabic ? 'الأعلى مبيعاً • ' : 'Best Seller • '}
+                      {cat.subcategories.length}
+                    </small>
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="tavila-mini-nav-arrow"
+                onClick={() =>
+                  scrollInterestingTwoRow(isArabic ? -240 : 240)
+                }
+                aria-label={isArabic ? 'تمرير يسار' : 'Scroll next'}
+              >
+                {isArabic ? (
+                  <ChevronLeft size={14} />
+                ) : (
+                  <ChevronRight size={14} />
+                )}
+              </button>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    return (
+      <section
+        key="sec-opening-soon"
+        className="tavila-opening-soon-card"
+        aria-label="Opening Soon Announcement"
+      >
+        <div>
+          <span className="tavila-opening-tag">
+            <Sparkles size={11} />{' '}
+            {isArabic ? 'إطلاق منصة TAVILA' : 'TAVILA Launch'}
+          </span>
+          <h2 className="tavila-opening-heading">
+            {isArabic ? 'ترقبوا افتتاح TAVILA قريباً' : 'Opening Soon — TAVILA'}
+          </h2>
+          <p className="tavila-opening-line">
+            {isArabic
+              ? 'التوصيل السريع لكل احتياجاتك اليومية والأسرية والشخصية بكل سهولة وأمان.'
+              : 'Fast delivery for all your daily, family, and personal needs with ease and security.'}
+          </p>
+          <p className="tavila-opening-subline">
+            {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="tavila-opening-btn"
+          onClick={openPartnerSubscription}
+        >
+          {isArabic ? 'سجّل كشريك أو عميل الآن' : 'Register Now'}
+        </button>
+      </section>
+    );
+  };
+
+  return (
+    <div
+      className={`app tavila-app ${selectedCategory ? 'category-open' : ''}`}
+      dir={direction}
+      lang={language}
+      style={{ '--tavila-zoom': pageZoom / 100 } as React.CSSProperties}
+    >
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
+        .tavila-app { --tavila-green: #14532d; --tavila-green-bright: #16a34a; --tavila-orange: #f97316; --tavila-orange-deep: #ea580c; --tavila-pale: #fff7ed; --tavila-border: #fed7aa; --tavila-zoom: 1; background: linear-gradient(180deg, #fffaf5 0%, #ffffff 38%, #fff7ed 100%); color: #252525; padding-bottom: 72px; min-height: 100vh; font-family: 'Cairo', sans-serif; }
+        .tavila-app, .tavila-app input, .tavila-app select, .tavila-app button, .tavila-app textarea { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+        .tavila-header { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 3%; background: linear-gradient(90deg, rgba(255,247,237,.98) 0%, rgba(255,255,255,.99) 52%, rgba(255,250,245,.98) 100%); border-bottom: 2px solid #fed7aa; backdrop-filter: blur(10px); }
+        .tavila-brand { display:flex; align-items:center; gap:6px; min-width:0; }
+        .tavila-brand img { width:34px; height:34px; object-fit:contain; border-radius:8px; flex-shrink:0; border:1px solid #fed7aa; background:#fff; }
+        .tavila-brand h1 { margin:0; color:var(--tavila-green); font-size:17px; font-weight:900; letter-spacing:.4px; line-height:1.1; }
+        .tavila-brand h1 span { color:var(--tavila-orange); }
+        .tavila-header-slogan { display:block; color:var(--tavila-orange-deep); font-size:9px; font-weight:900; line-height:1.2; margin-top:1px; white-space:nowrap; }
+        .tavila-owner-name-btn { margin-top:2px; border:1px solid #fed7aa; background:#fff7ed; color:#14532d; border-radius:7px; padding:1px 6px; font-size:10px; font-weight:800; cursor:pointer; }
+        .tavila-header-actions { display:flex; align-items:center; justify-content:flex-end; gap:5px; flex-wrap:nowrap; flex-shrink:0; }
+        .tavila-live-clock { display:inline-flex; align-items:center; gap:3px; padding:3px 7px; border-radius:8px; background:#fff7ed; border:1px solid var(--tavila-border); color:var(--tavila-green); font-size:10px; font-weight:800; white-space:nowrap; height:32px; }
+        .tavila-icon-btn,.tavila-language-btn { position:relative; width:32px; height:32px; border:1px solid var(--tavila-border); border-radius:9px; background:#fff; color:var(--tavila-green); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
+        .tavila-icon-btn:hover,.tavila-language-btn:hover { background:#fff7ed; border-color:var(--tavila-orange); color:var(--tavila-orange-deep); }
+        .tavila-language-btn { width:auto; min-width:34px; padding:0 7px; font-weight:800; font-size:11px; }
+        .tavila-exit-subbar { padding:4px 3%; background:#fff7ed; border-bottom:1px solid #fed7aa; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+        .tavila-zoom-controls { display:inline-flex; align-items:center; gap:3px; background:#fff; border:1px solid #fed7aa; border-radius:999px; padding:1px 5px; }
+        .tavila-zoom-btn { width:22px; height:22px; border:0; border-radius:999px; background:#fff7ed; color:var(--tavila-orange-deep); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; font-weight:900; }
+        .tavila-zoom-btn:hover { background:var(--tavila-orange); color:#fff; }
+        .tavila-zoom-label { border:0; background:transparent; color:var(--tavila-green); font-size:10px; font-weight:900; padding:0 3px; cursor:pointer; }
+        .tavila-exit-btn { margin-inline-start:auto; height:23px; padding:0 8px; gap:3px; border:1px solid #fed7aa; border-radius:8px; background:#fff; color:var(--tavila-green); display:inline-flex; align-items:center; font-size:9.5px; font-weight:800; cursor:pointer; }
+        .tavila-exit-btn:hover { background:#fffaf5; border-color:var(--tavila-orange); color:var(--tavila-orange); }
+        .tavila-location { padding:4px 3%; background:#fffaf5; display:flex; align-items:center; justify-content:space-between; gap:4px; flex-wrap:wrap; }
+        .tavila-mini-cats-bar { padding:5px 3%; background:#fff; border-bottom:1px solid #fed7aa; display:flex; align-items:center; justify-content:center; gap:4px; }
+        .tavila-mini-cats-scroll { display:flex; justify-content:flex-start; gap:5px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; flex:1; padding:1px 0; scrollbar-width:none; }
+        .tavila-mini-cats-scroll::-webkit-scrollbar { display:none; }
+        .tavila-mini-cat-btn { scroll-snap-align:start; border:1px solid var(--tavila-border); background:#fffaf5; color:var(--tavila-green); border-radius:999px; padding:3px 9px; font-size:10px; font-weight:800; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+        .tavila-mini-cat-btn.market-priority { background:linear-gradient(135deg,#14532d,#ea580c); color:#fff; border-color:#14532d; box-shadow:0 2px 6px #ea580c33; }
+        .tavila-mini-cat-btn:hover { border-color:var(--tavila-orange); color:var(--tavila-orange); }
+        .tavila-mini-cat-btn.market-priority:hover { color:#fff; border-color:#14532d; }
+        .tavila-mini-nav-arrow { width:24px; height:24px; border:1px solid var(--tavila-border); border-radius:7px; background:#fff; color:var(--tavila-green); display:grid; place-items:center; cursor:pointer; flex-shrink:0; }
+        .tavila-attached-banner-card { margin:5px 3%; padding:8px; border-radius:11px; background:linear-gradient(125deg,#fff7ed,#fffaf5); border:1px solid var(--tavila-border); box-shadow:0 2px 8px #f9731612; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; }
+        .tavila-attached-banner-card img { width:100%; max-width:calc(420px * var(--tavila-zoom)); max-height:calc(126px * var(--tavila-zoom)); object-fit:contain; border-radius:9px; background:#fff; padding:4px; }
+        .tavila-banner-slogan-pill { display:inline-flex; align-items:center; gap:5px; padding:3px 12px; border-radius:999px; background:linear-gradient(90deg,#14532d,#ea580c); color:#fff; font-size:11px; font-weight:900; box-shadow:0 2px 6px #ea580c26; }
+        .tavila-campaigns-strip { margin:8px 3%; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:8px; }
+        .tavila-campaign-card { border:1.5px solid var(--tavila-border); border-radius:13px; background:#fff; padding:8px; display:flex; align-items:center; gap:9px; box-shadow:0 3px 10px #f9731614; text-align:start; }
+        .tavila-campaign-card img { width:68px; height:68px; border-radius:9px; object-fit:cover; flex-shrink:0; border:1px solid #fed7aa; }
+        .tavila-campaign-badge { display:inline-flex; align-items:center; gap:3px; padding:1px 8px; border-radius:999px; font-size:9px; font-weight:900; background:#fff7ed; color:#ea580c; border:1px solid #fed7aa; }
+        .tavila-campaign-discount { display:inline-block; margin-inline-start:5px; padding:1px 7px; border-radius:999px; font-size:9px; font-weight:900; background:#14532d; color:#fff; }
+        .tavila-partner-ad-banner { margin:8px 3%; padding:10px 12px; border-radius:14px; background:linear-gradient(120deg,#14532d 0%,#166534 52%,#f97316 100%); color:#fff; border:1px solid #fed7aa; box-shadow:0 4px 14px #ea580c29; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:start; width:calc(100% - 6%); }
+        .tavila-partner-ad-banner:hover { filter:brightness(1.03); }
+        .tavila-partner-ad-badge { display:inline-flex; align-items:center; gap:4px; background:#fff7ed; color:#14532d; font-size:9.5px; font-weight:900; padding:2px 8px; border-radius:999px; }
+        .tavila-partner-ad-title { margin:4px 0 2px; font-size:14px; font-weight:900; color:#fff; line-height:1.25; }
+        .tavila-partner-ad-sub { margin:0; font-size:10.5px; font-weight:700; color:#ffedd5; line-height:1.35; }
+        .tavila-partner-ad-cta { background:#fff; color:#ea580c; border-radius:10px; padding:7px 11px; font-size:11px; font-weight:900; white-space:nowrap; flex-shrink:0; box-shadow:0 2px 6px #0002; }
+        .tavila-opening-soon-card { margin:10px 3%; padding:14px 14px; border-radius:15px; background:linear-gradient(125deg,#14532d 0%,#166534 58%,#ea580c 100%); color:#fff; border:1.5px solid #fed7aa; box-shadow:0 6px 18px #14532d2b; display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:start; }
+        .tavila-opening-tag { display:inline-flex; align-items:center; gap:4px; background:#fff7ed; color:#ea580c; padding:2px 9px; border-radius:999px; font-size:10px; font-weight:900; }
+        .tavila-opening-heading { margin:5px 0 3px; font-size:16px; font-weight:900; color:#fff; line-height:1.25; }
+        .tavila-opening-line { margin:0; font-size:12px; font-weight:800; color:#ffedd5; line-height:1.4; }
+        .tavila-opening-subline { margin:2px 0 0; font-size:10.5px; font-weight:700; color:#dcfce7; }
+        .tavila-opening-btn { border:0; border-radius:11px; padding:8px 13px; background:#fff; color:#14532d; font-size:11px; font-weight:900; cursor:pointer; white-space:nowrap; flex-shrink:0; box-shadow:0 3px 8px #0003; }
+        .tavila-opening-btn:hover { background:#fff7ed; color:#ea580c; }
+        .tavila-workspace-box { margin:7px 3%; padding:10px; border-radius:12px; background:#fff; border:1px solid var(--tavila-border); box-shadow:0 3px 12px #00000007; text-align:center; }
+        .tavila-order-card { border:1px solid var(--tavila-border); border-radius:10px; padding:8px; margin-top:6px; background:#fffaf5; font-size:11px; text-align:start; }
+        .tavila-order-card.highlighted { background:#fef3c7; border-color:#f59e0b; }
+        .tavila-primary { display:inline-flex; align-items:center; justify-content:center; gap:5px; border:0; border-radius:9px; padding:8px 12px; color:#fff; background:linear-gradient(135deg,#f97316,#ea580c); font-weight:800; font-size:12px; cursor:pointer; box-shadow:0 2px 8px #f9731630; }
+        .tavila-primary:hover { filter:brightness(1.04); }
+        .tavila-section { margin:8px 3%; }
+        .tavila-section-head { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px; text-align:center; }
+        .tavila-section-head h2 { color:var(--tavila-green); font-size:14.5px; margin:0; }
+        .tavila-section-head p { color:#888; font-size:9.5px; margin:1px 0 0; }
+        .tavila-view-all { border:0; background:transparent; color:var(--tavila-orange); font-size:10.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
+        .tavila-category-grid-3x3 { display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); grid-auto-flow:column; grid-auto-columns:calc((100% - 10px) / 3); gap:5px; overflow-x:auto; padding:1px 1px 5px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
+        .tavila-interesting-two-row-card { background:#fffaf5; border:1.5px solid var(--tavila-border); border-radius:13px; padding:8px; box-shadow:0 3px 10px #f9731610; }
+        .tavila-interesting-two-row-wrap { display:flex; align-items:center; gap:4px; }
+        .tavila-interesting-grid-2x { display:grid; grid-template-rows:repeat(2,minmax(0,1fr)); grid-auto-flow:column; grid-auto-columns:calc((100% - 10px) / 3); gap:6px; overflow-x:auto; flex:1; padding:1px 1px 5px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+        .tavila-interesting-grid-2x::-webkit-scrollbar { display:none; }
+        .tavila-category-tile { scroll-snap-align:start; border:1px solid var(--tavila-border); border-radius:9px; background:#fff; padding:4px; text-align:center; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+        .tavila-category-tile.market-center-tile { border-color:#14532d; background:linear-gradient(180deg,#f0fdf4,#fff7ed); }
+        .tavila-category-tile:hover { border-color:var(--tavila-orange); }
+        .tavila-category-tile img { width:100%; height:calc(44px * var(--tavila-zoom)); border-radius:6px; object-fit:cover; }
+        .tavila-category-tile strong { display:block; color:#252525; font-size:9.5px; line-height:1.25; margin-top:3px; text-align:center; }
+        .tavila-category-tile small { display:block; color:#ea580c; font-weight:700; font-size:7.5px; margin-top:1px; line-height:1.15; text-align:center; }
+        .tavila-featured-strip { display:flex; gap:7px; overflow-x:auto; padding:2px 1px 6px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
+        .tavila-product-square { position:relative; flex:0 0 calc(204px * var(--tavila-zoom)); width:calc(204px * var(--tavila-zoom)); border:1px solid var(--tavila-border); border-radius:11px; background:#fff; padding:6px; scroll-snap-align:start; display:flex; flex-direction:column; justify-content:space-between; gap:5px; }
+        .tavila-promo-badge { display:inline-flex; align-items:center; justify-content:center; gap:3px; background:#fff7ed; color:#ea580c; border:1px solid #fed7aa; border-radius:999px; padding:1px 7px; font-size:8.5px; font-weight:900; align-self:flex-start; }
+        .tavila-product-square-column { display:flex; flex-direction:column; gap:5px; text-align:start; }
+        .tavila-product-top-img { width:100%; height:calc(94px * var(--tavila-zoom)); border-radius:8px; object-fit:cover; background:#fafafa; border:1px solid #fed7aa; }
+        .tavila-product-horizontal-meta { display:flex; flex-direction:column; gap:2px; padding:2px 2px 0; }
+        .tavila-product-item-title { margin:0; font-size:11.5px; font-weight:900; color:#14532d; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .tavila-product-bold-details { margin:0; font-size:9.5px; font-weight:800; color:#4b5563; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .tavila-product-price { display:block; color:var(--tavila-orange-deep); font-size:11.5px; line-height:1.25; font-weight:900; }
+        .tavila-product-square-actions { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+        .tavila-card-btn { width:100%; border:0; border-radius:7px; padding:5px 4px; background:var(--tavila-green); color:#fff; font-size:10px; font-weight:800; cursor:pointer; }
+        .tavila-card-btn.orange { background:var(--tavila-orange); }
+        .tavila-card-btn:disabled { background:#aaa; cursor:not-allowed; }
+        .tavila-search-box { margin:6px 3%; text-align:center; }
+        .tavila-search-box h2 { color:var(--tavila-green); font-size:13.5px; margin:0 0 4px; }
+        .tavila-product-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+        .tavila-product-grid .tavila-product-square { width:auto; min-width:0; }
+        .tavila-top-cta-wrap { margin:6px 3% 8px; display:flex; justify-content:center; }
+        .tavila-top-cta-btn { width:100%; max-width:420px; padding:8px 14px; border-radius:10px; font-size:12.5px; }
+        .tavila-bottom-nav { position:fixed; bottom:0; inset-inline:0; z-index:10020; display:grid; grid-template-columns:repeat(4,1fr); gap:2px; padding:4px 4px calc(4px + env(safe-area-inset-bottom)); background:linear-gradient(90deg,#fffaf5 0%,#ffffff 50%,#fff7ed 100%); border-top:2px solid #fed7aa; box-shadow:0 -3px 12px #00000008; }
+        .tavila-nav-item { position:relative; border:0; background:transparent; color:#777; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:42px; font-size:9.5px; font-weight:700; cursor:pointer; }
+        .tavila-nav-item.active { color:var(--tavila-green); }
+        .tavila-nav-item.cart-nav svg { color:var(--tavila-orange); }
+        .tavila-floating-search,.tavila-top-btn { position:fixed; right:10px; z-index:10010; width:36px; height:36px; border:1px solid #fed7aa; border-radius:10px; background:#fff; color:var(--tavila-orange); box-shadow:0 3px 12px #0002; display:grid; place-items:center; cursor:pointer; }
+        .tavila-floating-search { top:64px; }
+        .tavila-top-btn { bottom:58px; }
+        .tavila-floating-search-panel { position:fixed; top:106px; right:10px; left:10px; z-index:10011; background:#fff; padding:7px; border-radius:11px; box-shadow:0 4px 16px #0002; }
+        .tavila-panel-backdrop { position:fixed; inset:0; z-index:10030; background:#0006; display:flex; align-items:flex-end; }
+        .tavila-panel { width:100%; max-height:88vh; overflow:auto; background:#fff; border-radius:18px 18px 0 0; padding:14px 14px 22px; text-align:center; }
+        .tavila-panel h2 { color:var(--tavila-green); font-size:16px; margin:0 0 10px; }
+        .tavila-panel-row { display:flex; align-items:center; gap:8px; padding:8px 4px; border-bottom:1px solid #eee; color:#333; font-size:12.5px; }
+        .tavila-panel-row button { border:0; background:transparent; color:inherit; font:inherit; width:100%; text-align:start; cursor:pointer; }
+        .tavila-input { width:100%; padding:7px 9px; border:1px solid var(--tavila-border); border-radius:9px; font-size:11.5px; margin-top:2px; background:#fff; text-align:center; }
+        .tavila-code-banner { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:6px 8px; border-radius:9px; background:#f2f9f0; border:1px solid #bbf7d0; font-size:10.5px; font-weight:700; color:#14532d; }
+        .tavila-role-row { display:flex; gap:5px; flex-wrap:wrap; margin:4px 0; justify-content:center; }
+        .tavila-role-chip { padding:5px 8px; border-radius:8px; font-size:10.5px; font-weight:700; background:#fff7ed; color:#ea580c; border:1px solid #fed7aa; cursor:pointer; }
+        .tavila-role-chip.active { background:#14532d; color:#fff; border-color:#14532d; }
+        .tavila-payment-choice { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:7px 9px; border-radius:9px; border:1px solid var(--tavila-border); background:#fffaf5; font-size:11.5px; font-weight:700; cursor:pointer; }
+        .tavila-payment-choice.selected { border-color:#14532d; background:#f2f9f0; color:#14532d; }
+        .tavila-welcome-card { text-align:center; padding:10px; border-radius:12px; background:#fffaf5; border:1px solid var(--tavila-border); display:grid; gap:8px; }
+        .tavila-cart-section,.tavila-category-panel { margin:10px 3%; padding:10px; border:1px solid var(--tavila-border); border-radius:12px; background:#fff; box-shadow:0 3px 12px #00000007; }
+        .tavila-cart-line { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:7px 0; border-bottom:1px solid #eee; }
+        .tavila-quantity { display:flex; align-items:center; gap:6px; }
+        .tavila-quantity button { width:26px; height:26px; border:1px solid #eee; border-radius:7px; background:#fff; color:var(--tavila-green); }
+        .tavila-benefits { display:grid; grid-template-columns:repeat(auto-fit,minmax(105px,1fr)); gap:6px; margin:10px 3%; align-items:stretch; }
+        .tavila-benefits > div, .tavila-benefits > a { text-align:center; color:var(--tavila-green); font-size:9.5px; background:#fff; border:1px solid var(--tavila-border); border-radius:11px; padding:7px 5px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-decoration:none; }
+        .tavila-benefits p { color:#888; margin:2px 0 0; }
+        .tavila-whatsapp-tile { background:linear-gradient(180deg,#f0fdf4,#dcfce7) !important; border-color:#86efac !important; color:#14532d !important; font-weight:800; }
+        .tavila-footer { text-align:center; padding:10px 8px; color:#888; font-size:10.5px; background:linear-gradient(90deg,#fff7ed 0%,#fffaf5 100%); border-top:1px solid #fed7aa; }
+        @media(max-width:650px) { .tavila-live-clock { display:none; } .tavila-opening-soon-card { flex-direction:column; align-items:flex-start; } }
+        @media(min-width:700px) { .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-attached-banner-card,.tavila-workspace-box,.tavila-partner-ad-banner,.tavila-opening-soon-card,.tavila-campaigns-strip { max-width:1040px; margin:7px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:10px auto; } }
+      `}</style>
+
+      {showSessionSplash && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 10060,
+            background: '#0008',
+            display: 'grid',
+            placeItems: 'center',
+            padding: 14
+          }}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: 360,
+              background: '#fff',
+              borderRadius: 16,
+              padding: 14,
+              textAlign: 'center',
+              display: 'grid',
+              gap: 8
+            }}
+          >
+            <img
+              src={resolveSafeImage(SPLASH_IMAGE, LOGO_IMAGE)}
+              alt="TAVILA"
+              loading="lazy"
+              onError={(e) => {
+                e.currentTarget.src = LOGO_IMAGE;
+              }}
+              style={{
+                width: '100%',
+                maxHeight: 200,
+                objectFit: 'contain',
+                borderRadius: 10
+              }}
+            />
+            <strong style={{ color: '#14532d', fontSize: 15 }}>TAVILA</strong>
+            <span style={{ color: '#ea580c', fontSize: 12, fontWeight: 900 }}>
+              {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
+            </span>
+            <button
+              type="button"
+              className="tavila-primary"
+              onClick={dismissSessionSplash}
+            >
+              {isArabic ? 'ابدأ التصفح' : 'Start Browsing'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <header className="tavila-header">
+        <div className="tavila-brand">
+          <img
+            src={resolveSafeImage(LOGO_IMAGE, SAFE_FALLBACK_IMAGE)}
+            alt="TAVILA"
+            loading="lazy"
+            onError={(e) => {
+              e.currentTarget.src = SAFE_FALLBACK_IMAGE;
+            }}
+          />
+          <div>
+            <h1>
+              TA<span>VILA</span>
+            </h1>
+            <span className="tavila-header-slogan">
+              {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
+            </span>
+            {headerFirstNameOnly && (
+              <div>
+                <button
+                  type="button"
+                  className="tavila-owner-name-btn"
+                  onClick={() => {
+                    if (isAuthorizedOwner) {
+                      setPendingOwnerRoleChoice('super_admin');
+                      setShowOwnerRoleConfirmation(true);
+                    } else {
+                      setBottomPanel('account');
+                    }
+                  }}
+                >
+                  {headerFirstNameOnly}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="tavila-header-actions">
+          <span className="tavila-live-clock" aria-label="Current Time">
+            <Clock size={11} style={{ color: '#ea580c' }} />
+            <span>{liveClock}</span>
+          </span>
+
+          <button
+            type="button"
+            className="tavila-language-btn"
+            onClick={() => setLanguage(isArabic ? 'en' : 'ar')}
+            aria-label={isArabic ? 'Switch to English' : 'التبديل إلى العربية'}
+            title={isArabic ? 'Switch to English' : 'التبديل إلى العربية'}
+          >
+            {isArabic ? 'EN' : 'AR'}
+          </button>
+
+          <button
+            type="button"
+            className="tavila-icon-btn"
+            onClick={handleCustomerCallButtonClick}
+            aria-label={
+              isArabic ? 'الاتصال بخدمة العملاء' : 'Call Customer Service'
+            }
+            title={
+              parsedCustomerServicePhone.isValid
+                ? `${
+                    isArabic
+                      ? 'اتصال بخدمة العملاء:'
+                      : 'Call Customer Service:'
+                  } ${customerServicePhone}`
+                : isArabic
+                ? 'خدمة العملاء (الرقم يحدده المدير والإدارة)'
+                : 'Customer Service (Number set by Admin)'
+            }
+          >
+            <Headset size={17} />
+          </button>
+
+          <button
+            type="button"
+            className="tavila-icon-btn"
+            onClick={() => {
+              if (!customerSub.isVerified) {
+                setPanelFeedback(
+                  isArabic
+                    ? 'يرجى تسجيل الدخول وتأكيد حسابك أولاً لعرض إشعاراتك وفواتيرك.'
+                    : 'Please sign in and confirm your account first to view your notifications and invoices.'
+                );
+                setBottomPanel('account');
+                return;
+              }
+              setShowNotificationsDrawer((prev) => !prev);
+            }}
+            aria-label={isArabic ? 'جرس التنبيهات' : 'Notifications Bell'}
+            title={isArabic ? 'إشعاراتي ومتابعة التنفيذ' : 'My Notifications & Tracking'}
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            {customerSub.isVerified && activeNotificationBadgeCount > 0 && (
+              <span
+                style={{
+                  position: 'absolute',
+                  top: -4,
+                  right: -4,
+                  minWidth: 16,
+                  height: 16,
+                  padding: '0 4px',
+                  borderRadius: 99,
+                  background: '#dc2626',
+                  color: '#fff',
+                  fontSize: 9.5,
+                  fontWeight: 800,
+                  display: 'grid',
+                  placeItems: 'center'
+                }}
+              >
+                {activeNotificationBadgeCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            className="tavila-icon-btn"
+            onClick={() => {
+              if (isAuthorizedOwner && customerSub.isVerified) {
+                setPendingOwnerRoleChoice('super_admin');
+                setShowOwnerRoleConfirmation(true);
+                return;
+              }
+              if (
+                authenticatedMemberRole &&
+                authenticatedMemberRole !== 'customer'
+              ) {
+                setActiveRoleWorkspace(authenticatedMemberRole);
+                return;
+              }
+              setPanelFeedback('');
+              setBottomPanel('account');
+            }}
+            aria-label={translate(language, 'myAccount')}
+            title={translate(language, 'myAccount')}
+          >
+            <User size={17} />
+          </button>
+
+          <button
+            type="button"
+            className="tavila-icon-btn"
+            onClick={() => setShowCart((open) => !open)}
+            aria-label={translate(language, 'shoppingCart')}
+            title={translate(language, 'shoppingCart')}
+          >
+            <ShoppingCart size={17} />
+            {cartCount > 0 && (
+              <span
+                style={{
+                  position: 'absolute',
+                  top: -4,
+                  right: -4,
+                  minWidth: 16,
+                  height: 16,
+                  padding: '0 4px',
+                  borderRadius: 99,
+                  background: '#f97316',
+                  color: '#fff',
+                  fontSize: 9,
+                  fontWeight: 700,
+                  display: 'grid',
+                  placeItems: 'center'
+                }}
+              >
+                {cartCount}
+              </span>
+            )}
+          </button>
+        </div>
+      </header>
+
+      <div className="tavila-exit-subbar">
+        <div
+          className="tavila-zoom-controls"
+          role="group"
+          aria-label={isArabic ? 'تكبير وتصغير الصفحة' : 'Page Zoom Controls'}
+        >
+          <button
+            type="button"
+            className="tavila-zoom-btn"
+            onClick={handleZoomOut}
+            disabled={pageZoom <= MIN_PAGE_ZOOM}
+            title={isArabic ? 'تصغير العرض' : 'Zoom Out'}
+            aria-label={isArabic ? 'تصغير العرض' : 'Zoom Out'}
+          >
+            <ZoomOut size={12} />
+          </button>
+          <button
+            type="button"
+            className="tavila-zoom-label"
+            onClick={handleZoomReset}
+            title={
+              isArabic ? 'إعادة ضبط الحجم إلى 100%' : 'Reset Zoom to 100%'
+            }
+          >
+            {pageZoom}%
+          </button>
+          <button
+            type="button"
+            className="tavila-zoom-btn"
+            onClick={handleZoomIn}
+            disabled={pageZoom >= MAX_PAGE_ZOOM}
+            title={isArabic ? 'تكبير العرض' : 'Zoom In'}
+            aria-label={isArabic ? 'تكبير العرض' : 'Zoom In'}
+          >
+            <ZoomIn size={12} />
+          </button>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            flexWrap: 'wrap'
+          }}
+        >
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              fontSize: 11,
+              fontWeight: 700,
+              color: '#9a3412',
+              background: '#ffedd5',
+              border: '1px solid #fdba74',
+              borderRadius: 99,
+              padding: '2px 9px'
+            }}
+          >
+            <span>📍</span>
+            <span>
+              {liveGeoLocation.loading
+                ? isArabic
+                  ? 'جاري تحديد موقعك...'
+                  : 'Locating...'
+                : isArabic
+                ? `أنت الآن في: ${liveGeoLocation.fullLabelAr}`
+                : `You are now at: ${liveGeoLocation.fullLabelEn}`}
+            </span>
+            <button
+              type="button"
+              onClick={detectCustomerGeoLocation}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#c2410c',
+                textDecoration: 'underline',
+                cursor: 'pointer',
+                fontSize: 10.5,
+                fontWeight: 700,
+                padding: 0
+              }}
+            >
+              {isArabic ? 'تحديث' : 'Refresh'}
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="tavila-exit-btn"
+            onClick={handleExitButtonClick}
+            aria-label={isArabic ? 'خروج وإغلاق الجلسة' : 'Exit and clear session'}
+            title={
+              isArabic
+                ? 'خروج وإلغاء الاشتراك المؤقت والسلة'
+                : 'Exit & Clear Session'
+            }
+          >
+            <LogOut size={11} />
+            <span>{isArabic ? 'خروج' : 'Exit'}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="tavila-mini-cats-bar" aria-label="All Categories Bar">
+        <button
+          type="button"
+          className="tavila-mini-nav-arrow"
+          onClick={() => scrollMiniCategories(isArabic ? 180 : -180)}
+          aria-label="Scroll categories"
+        >
+          {isArabic ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+        </button>
+
+        <div className="tavila-mini-cats-scroll" ref={miniCatsScrollRef}>
+          {activeCategories.map((cat) => (
+            <button
+              type="button"
+              key={cat.name}
+              className={`tavila-mini-cat-btn ${
+                cat.name === 'الماركت' ? 'market-priority' : ''
+              }`}
+              onClick={() => openCategory(cat.name)}
+            >
+              {getDisplayCategoryName(cat.name)}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          className="tavila-mini-nav-arrow"
+          onClick={() => scrollMiniCategories(isArabic ? -180 : 180)}
+          aria-label="Scroll categories next"
+        >
+          {isArabic ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+        </button>
+      </div>
+
+      {showNearbyStoresSection && (
+        <div className="tavila-location">
+          <CustomerLocation />
+        </div>
+      )}
+
+      {showOwnerRoleConfirmation && isAuthorizedOwner && (
+        <section
+          className="tavila-workspace-box"
+          style={{ borderColor: '#14532d' }}
+        >
+          <h2 style={{ color: '#14532d', fontSize: 15, margin: '0 0 6px' }}>
+            {isArabic
+              ? 'تأكيد صفة الدخول المعتمدة'
+              : 'Confirm Authorized Access Role'}
+          </h2>
+          <p style={{ fontSize: 11.5, color: '#444', margin: '0 0 8px' }}>
+            {isArabic
+              ? `مرحباً أستاذ ${SUPER_ADMIN_OWNER_FIRST_NAME}، يرجى اختيار وتأكيد الصفة التي ترغب في فتحها الآن:`
+              : `Welcome ${SUPER_ADMIN_OWNER_FIRST_NAME}, please choose and confirm the role you want to enter:`}
+          </p>
+
+          <div className="tavila-role-row">
+            <button
+              type="button"
+              className={`tavila-role-chip ${
+                pendingOwnerRoleChoice === 'super_admin' ? 'active' : ''
+              }`}
+              onClick={() => setPendingOwnerRoleChoice('super_admin')}
+            >
+              {isArabic
+                ? 'المدير العام (صلاحية كاملة)'
+                : 'General Manager (Full Access)'}
+            </button>
+            <button
+              type="button"
+              className={`tavila-role-chip ${
+                pendingOwnerRoleChoice === 'management' ? 'active' : ''
+              }`}
+              onClick={() => setPendingOwnerRoleChoice('management')}
+            >
+              {isArabic ? 'الإدارة والمتابعة' : 'Management'}
+            </button>
+            <button
+              type="button"
+              className={`tavila-role-chip ${
+                pendingOwnerRoleChoice === 'call_center' ? 'active' : ''
+              }`}
+              onClick={() => setPendingOwnerRoleChoice('call_center')}
+            >
+              {isArabic ? 'لوحة تحكم الكول سنتر' : 'Call Center Dashboard'}
+            </button>
+            <button
+              type="button"
+              className={`tavila-role-chip ${
+                pendingOwnerRoleChoice === 'merchant' ? 'active' : ''
+              }`}
+              onClick={() => setPendingOwnerRoleChoice('merchant')}
+            >
+              {isArabic ? 'التاجر' : 'Merchant'}
+            </button>
+            <button
+              type="button"
+              className={`tavila-role-chip ${
+                pendingOwnerRoleChoice === 'courier' ? 'active' : ''
+              }`}
+              onClick={() => setPendingOwnerRoleChoice('courier')}
+            >
+              {isArabic ? 'المندوب' : 'Courier'}
+            </button>
+            <button
+              type="button"
+              className={`tavila-role-chip ${
+                pendingOwnerRoleChoice === 'delivery_company' ? 'active' : ''
+              }`}
+              onClick={() => setPendingOwnerRoleChoice('delivery_company')}
+            >
+              {isArabic ? 'شركة التوصيل' : 'Delivery Company'}
+            </button>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              gap: 6,
+              justifyContent: 'center',
+              marginTop: 8
+            }}
+          >
+            <button
+              type="button"
+              className="tavila-primary"
+              onClick={handleConfirmOwnerRoleEntry}
+            >
+              {isArabic ? 'تأكيد الدخول' : 'Confirm Entry'}
+            </button>
+            <button
+              type="button"
+              className="tavila-role-chip"
+              onClick={() => setShowOwnerRoleConfirmation(false)}
+            >
+              {isArabic ? 'إلغاء' : 'Cancel'}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {activeRoleWorkspace === 'call_center' && (
+        <CallCenterDashboard
+          language={language}
+          currentAgent={activeCallCenterAgent}
+          isAdminViewer={
+            isAuthorizedOwner ||
+            authenticatedMemberRole === 'super_admin' ||
+            authenticatedMemberRole === 'management'
+          }
+          orders={deliveryOrders}
+          availableMerchants={[
+            {
+              name: 'تافيلا ماركت الرئيسي',
+              phone: '01211112233',
+              storeName: 'تافيلا ماركت الرئيسي'
+            },
+            ...partnerRecords
+              .filter((p) => p.role === 'merchant')
+              .map((m) => ({
+                name: m.name,
+                phone: m.phone,
+                storeName: m.storeName || m.name
+              }))
+          ]}
+          availableCouriers={[
+            { name: 'كابتن كريم حسن', phone: '01111112233', role: 'courier' },
+            { name: 'كابتن يوسف عادل', phone: '01122223344', role: 'courier' },
+            {
+              name: 'شركة السريع للتوصيل',
+              phone: '01133334455',
+              role: 'delivery_company'
+            },
+            ...partnerRecords
+              .filter(
+                (p) => p.role === 'courier' || p.role === 'delivery_company'
+              )
+              .map((c) => ({
+                name: c.storeName || c.name,
+                phone: c.phone,
+                role: c.role
+              }))
+          ]}
+          complaints={callCenterComplaints}
+          activityLogs={callCenterActivityLogs}
+          onAddComplaint={(newCmp) => {
+            const created: CallCenterComplaintRecord = {
+              ...newCmp,
+              id: `CMP-${Date.now().toString().slice(-5)}`,
+              createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+              updatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ')
+            };
+            setCallCenterComplaints((prev) => [created, ...prev]);
+            appendCallCenterLog({
+              actorName: newCmp.handledBy,
+              actorRole: 'call_center',
+              orderId: newCmp.orderId,
+              actionType: `تسجيل شكوى (${newCmp.complaintType})`,
+              actionResult: 'جديدة',
+              notes: newCmp.details
+            });
+          }}
+          onUpdateComplaintStatus={(
+            complaintId: string,
+            status: CallCenterComplaintStatus,
+            notes: string
+          ) => {
+            setCallCenterComplaints((prev) =>
+              prev.map((cmp) =>
+                cmp.id === complaintId
+                  ? {
+                      ...cmp,
+                      status,
+                      notes,
+                      updatedAt: new Date()
+                        .toISOString()
+                        .slice(0, 16)
+                        .replace('T', ' ')
+                    }
+                  : cmp
+              )
+            );
+            appendCallCenterLog({
+              actorName:
+                activeCallCenterAgent?.name || SUPER_ADMIN_OWNER_FIRST_NAME,
+              actorRole: activeCallCenterAgent
+                ? 'call_center'
+                : 'management_admin',
+              orderId: complaintId,
+              actionType: 'تحديث حالة شكوى',
+              actionResult: status,
+              notes
+            });
+          }}
+          onAssignOrderToMerchant={({
+            orderId,
+            merchantName,
+            merchantPhone,
+            channel,
+            result,
+            notes
+          }) => {
+            setDeliveryOrders((prev) =>
+              prev.map((ord) =>
+                ord.id === orderId
+                  ? {
+                      ...ord,
+                      merchantName,
+                      merchantPhone,
+                      stage: 'approved_with_merchant'
+                    }
+                  : ord
+              )
+            );
+            appendCallCenterLog({
+              actorName:
+                activeCallCenterAgent?.name || SUPER_ADMIN_OWNER_FIRST_NAME,
+              actorRole: activeCallCenterAgent
+                ? 'call_center'
+                : 'management_admin',
+              orderId,
+              actionType: `إسناد الطلب للتاجر (${merchantName})`,
+              actionResult: `${channel} - ${result}`,
+              notes
+            });
+          }}
+          onAssignOrderToCourier={({
+            orderId,
+            courierName,
+            courierPhone,
+            channel,
+            result,
+            notes
+          }) => {
+            setDeliveryOrders((prev) =>
+              prev.map((ord) =>
+                ord.id === orderId
+                  ? {
+                      ...ord,
+                      courierName,
+                      courierPhone,
+                      stage: 'heading_to_merchant'
+                    }
+                  : ord
+              )
+            );
+            appendCallCenterLog({
+              actorName:
+                activeCallCenterAgent?.name || SUPER_ADMIN_OWNER_FIRST_NAME,
+              actorRole: activeCallCenterAgent
+                ? 'call_center'
+                : 'management_admin',
+              orderId,
+              actionType: `إسناد والتنسيق مع المندوب (${courierName})`,
+              actionResult: `${channel} - ${result}`,
+              notes
+            });
+          }}
+          onUpdateCustomerOrderPhone={(orderId, newPhone) => {
+            setDeliveryOrders((prev) =>
+              prev.map((ord) =>
+                ord.id === orderId ? { ...ord, customerPhone: newPhone } : ord
+              )
+            );
+          }}
+          onRecordActivity={appendCallCenterLog}
+          onLogout={handleLogoutRole}
+          onClose={() => setActiveRoleWorkspace(null)}
+        />
+      )}
+
+      {activeRoleWorkspace === 'super_admin' && (
+        <section className="tavila-workspace-box">
+          <div className="tavila-section-head">
+            <div>
+              <h2>
+                {isArabic
+                  ? `صفحة المدير العام (${SUPER_ADMIN_FULL_NAME})`
+                  : `General Manager (${SUPER_ADMIN_FULL_NAME})`}
+              </h2>
+              <p>
+                {isArabic
+                  ? 'التحكم الشامل في الكتالوج والأقسام والعروض والتقارير وموظفي خدمة العملاء'
+                  : 'Complete control over storefront, categories, campaigns, call center & accounting'}
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className={`tavila-role-chip ${
+                  livePreviewEnabled ? 'active' : ''
+                }`}
+                onClick={() => setLivePreviewEnabled((v) => !v)}
+              >
+                <Eye size={12} style={{ verticalAlign: 'middle' }} />{' '}
+                {livePreviewEnabled
+                  ? isArabic
+                    ? 'إغلاق شاشة المعاينة'
+                    : 'Close Preview'
+                  : isArabic
+                  ? 'شاشة معاينة للتعديل'
+                  : 'Edit Preview Screen'}
+              </button>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={handleLogoutRole}
+              >
+                {isArabic ? 'تسجيل خروج' : 'Logout'}
+              </button>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={() => setActiveRoleWorkspace(null)}
+              >
+                {translate(language, 'close')} <X size={13} />
+              </button>
             </div>
           </div>
 
-          <div className="tavila-products-grid">
-            {filteredProducts.map((product) => (
-              <article key={product.id} className="tavila-product-card">
+          {!isAuthorizedOwner ? (
+            <p style={{ color: '#b91c1c', fontWeight: 700, fontSize: 12 }}>
+              {isArabic
+                ? 'تم رفض الوصول: هذه الصفحة مخصصة لصاحب الإيميل والتليفون والاسم المعتمد فقط.'
+                : 'Access Denied: Restricted to the authorized owner only.'}
+            </p>
+          ) : !superAdminUnlocked ? (
+            <form
+              onSubmit={handleUnlockSuperAdmin}
+              style={{ display: 'grid', gap: 6, marginTop: 6 }}
+            >
+              <input
+                type="password"
+                required
+                className="tavila-input"
+                value={adminPinInput}
+                onChange={(e) => setAdminPinInput(e.target.value)}
+                placeholder={
+                  isArabic
+                    ? 'الرقم السري الخاص بالمدير العام'
+                    : 'Super Admin PIN'
+                }
+              />
+              <input
+                type="text"
+                required
+                className="tavila-input"
+                value={adminGoogleCodeInput}
+                onChange={(e) => setAdminGoogleCodeInput(e.target.value)}
+                placeholder={
+                  isArabic
+                    ? 'كود جوجل للتحقق (G-774920)'
+                    : 'Google Verification Code (G-774920)'
+                }
+              />
+              <button type="submit" className="tavila-primary">
+                {isArabic
+                  ? 'فتح صفحة المدير العام'
+                  : 'Unlock General Manager'}
+              </button>
+            </form>
+          ) : (
+            <>
+              <div className="tavila-role-row">
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    superAdminTab === 'storefront_studio' ? 'active' : ''
+                  }`}
+                  onClick={() => setSuperAdminTab('storefront_studio')}
+                >
+                  {isArabic
+                    ? 'إدارة الواجهة الرئيسية'
+                    : 'Homepage Management'}
+                </button>
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    superAdminTab === 'call_center_admin' ? 'active' : ''
+                  }`}
+                  onClick={() => setSuperAdminTab('call_center_admin')}
+                >
+                  {isArabic
+                    ? `الكول سنتر (${callCenterPartners.length})`
+                    : `Call Center (${callCenterPartners.length})`}
+                </button>
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    superAdminTab === 'products_manager' ? 'active' : ''
+                  }`}
+                  onClick={() => setSuperAdminTab('products_manager')}
+                >
+                  {isArabic ? 'إضافة/تعديل منتج' : 'Add/Edit Product'}
+                </button>
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    superAdminTab === 'subscribers' ? 'active' : ''
+                  }`}
+                  onClick={() => setSuperAdminTab('subscribers')}
+                >
+                  {isArabic ? 'المشتركين' : 'Subscribers'} (
+                  {partnerRecords.length + (customerSub.name ? 1 : 0)})
+                </button>
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    superAdminTab === 'orders' ? 'active' : ''
+                  }`}
+                  onClick={() => setSuperAdminTab('orders')}
+                >
+                  {isArabic ? 'الطلبات' : 'Orders'} ({deliveryOrders.length})
+                </button>
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    superAdminTab === 'delivered' ? 'active' : ''
+                  }`}
+                  onClick={() => setSuperAdminTab('delivered')}
+                >
+                  {isArabic ? 'تم التسليم' : 'Delivered'} (
+                  {deliveredOrders.length})
+                </button>
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    superAdminTab === 'returned' ? 'active' : ''
+                  }`}
+                  onClick={() => setSuperAdminTab('returned')}
+                >
+                  {isArabic ? 'المرتجع' : 'Returned'} ({returnedOrders.length})
+                </button>
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    superAdminTab === 'accounts' ? 'active' : ''
+                  }`}
+                  onClick={() => setSuperAdminTab('accounts')}
+                >
+                  {isArabic ? 'الحسابات والأمان' : 'Accounts & Security'}
+                </button>
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    superAdminTab === 'ledger' ? 'active' : ''
+                  }`}
+                  onClick={() => setSuperAdminTab('ledger')}
+                >
+                  {isArabic ? 'كشف حساب' : 'Ledger'}
+                </button>
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    superAdminTab === 'pnl' ? 'active' : ''
+                  }`}
+                  onClick={() => setSuperAdminTab('pnl')}
+                >
+                  {isArabic ? 'الأرباح والخسائر' : 'P&L'}
+                </button>
+              </div>
+
+              {livePreviewEnabled && (
+                <div
+                  style={{
+                    marginTop: 8,
+                    padding: 8,
+                    borderRadius: 12,
+                    border: '2px dashed #ea580c',
+                    background: '#fffaf5'
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: 6
+                    }}
+                  >
+                    <strong style={{ color: '#ea580c', fontSize: 12 }}>
+                      <Eye size={13} style={{ verticalAlign: 'middle' }} />{' '}
+                      {isArabic
+                        ? 'شاشة معاينة التعديلات الفورية للواجهة الرئيسية والأقسام'
+                        : 'Live Edit Preview Screen'}
+                    </strong>
+                    <button
+                      type="button"
+                      className="tavila-role-chip"
+                      onClick={() => setLivePreviewEnabled(false)}
+                    >
+                      {isArabic ? 'إخفاء المعاينة' : 'Hide Preview'}
+                    </button>
+                  </div>
+                  {showcaseValues.map((sv) =>
+                    renderShowcaseSectionByKey(sv.sectionKey)
+                  )}
+                </div>
+              )}
+
+              {superAdminTab === 'call_center_admin' &&
+                renderCallCenterManagementPanel()}
+
+              {superAdminTab === 'storefront_studio' && (
+                <div style={{ display: 'grid', gap: 10, marginTop: 8 }}>
+                  <div
+                    className="tavila-order-card"
+                    style={{ background: '#f0fdf4', borderColor: '#86efac' }}
+                  >
+                    <strong style={{ color: '#14532d', fontSize: 12.5 }}>
+                      <MessageCircle
+                        size={13}
+                        style={{ verticalAlign: 'middle', color: '#16a34a' }}
+                      />{' '}
+                      {translate(language, 'contactSettingsTitle')}
+                    </strong>
+                    <form
+                      onSubmit={handleSaveHomepageContactSettings}
+                      style={{ display: 'grid', gap: 6, marginTop: 6 }}
+                    >
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr 1fr',
+                          gap: 6
+                        }}
+                      >
+                        <div>
+                          <label
+                            style={{
+                              fontSize: 10.5,
+                              fontWeight: 800,
+                              color: '#14532d'
+                            }}
+                          >
+                            {translate(language, 'customerServicePhoneLabel')}
+                          </label>
+                          <input
+                            type="tel"
+                            className="tavila-input"
+                            value={csPhoneDraft}
+                            onChange={(e) => setCsPhoneDraft(e.target.value)}
+                            placeholder={
+                              isArabic
+                                ? 'يحدده المدير والإدارة مستقبلاً'
+                                : 'Set by Admin & Management'
+                            }
+                          />
+                        </div>
+                        <div>
+                          <label
+                            style={{
+                              fontSize: 10.5,
+                              fontWeight: 800,
+                              color: '#14532d'
+                            }}
+                          >
+                            {translate(language, 'whatsappNumberLabel')}
+                          </label>
+                          <input
+                            type="tel"
+                            className="tavila-input"
+                            value={waNumberDraft}
+                            onChange={(e) => setWaNumberDraft(e.target.value)}
+                            placeholder="+201000000000"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          style={{
+                            fontSize: 10.5,
+                            fontWeight: 800,
+                            color: '#14532d'
+                          }}
+                        >
+                          {translate(language, 'whatsappMessageLabel')}
+                        </label>
+                        <input
+                          type="text"
+                          className="tavila-input"
+                          value={waGreetingDraft}
+                          onChange={(e) => setWaGreetingDraft(e.target.value)}
+                          placeholder={translate(
+                            language,
+                            'whatsappDefaultGreeting'
+                          )}
+                        />
+                      </div>
+
+                      <div className="tavila-role-row">
+                        <button
+                          type="button"
+                          className={`tavila-role-chip ${
+                            showNearbyStoresSection ? 'active' : ''
+                          }`}
+                          onClick={() => setShowNearbyStoresSection((v) => !v)}
+                        >
+                          {translate(language, 'nearbyStoresLabel')}:{' '}
+                          {showNearbyStoresSection ? 'مفعّل' : 'مخفي'}
+                        </button>
+                      </div>
+
+                      <button type="submit" className="tavila-primary">
+                        {translate(language, 'saveContactSettings')}
+                      </button>
+                    </form>
+                  </div>
+
+                  <div
+                    className="tavila-order-card"
+                    style={{ background: '#fff' }}
+                  >
+                    <strong style={{ color: '#14532d', fontSize: 12.5 }}>
+                      <Layers
+                        size={13}
+                        style={{ verticalAlign: 'middle', color: '#ea580c' }}
+                      />{' '}
+                      {isArabic
+                        ? '1) إدارة قيم الواجهة الرئيسية وترتيب الظهور (قيمة 1 إلى قيمة 6)'
+                        : '1) Storefront Showcase Values & Section Ordering'}
+                    </strong>
+                    <div style={{ display: 'grid', gap: 5, marginTop: 6 }}>
+                      {showcaseValues.map((sv, idx) => (
+                        <div
+                          key={sv.id}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: 6,
+                            padding: '5px 8px',
+                            borderRadius: 8,
+                            border: '1px solid #fed7aa',
+                            background: sv.visible ? '#fffaf5' : '#f3f4f6'
+                          }}
+                        >
+                          <div>
+                            <strong style={{ color: '#ea580c' }}>
+                              {isArabic
+                                ? `قيمة ${idx + 1}: `
+                                : `Value ${idx + 1}: `}
+                            </strong>
+                            <span>{isArabic ? sv.labelAr : sv.labelEn}</span>
+                          </div>
+                          <div style={{ display: 'flex', gap: 4 }}>
+                            <button
+                              type="button"
+                              className="tavila-role-chip"
+                              onClick={() => moveShowcaseValue(idx, -1)}
+                              disabled={idx === 0}
+                            >
+                              ↑
+                            </button>
+                            <button
+                              type="button"
+                              className="tavila-role-chip"
+                              onClick={() => moveShowcaseValue(idx, 1)}
+                              disabled={idx === showcaseValues.length - 1}
+                            >
+                              ↓
+                            </button>
+                            <button
+                              type="button"
+                              className={`tavila-role-chip ${
+                                sv.visible ? 'active' : ''
+                              }`}
+                              onClick={() =>
+                                toggleShowcaseValueVisibility(sv.id)
+                              }
+                            >
+                              {sv.visible
+                                ? isArabic
+                                  ? 'ظاهر'
+                                  : 'Visible'
+                                : isArabic
+                                ? 'مخفي'
+                                : 'Hidden'}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div
+                    className="tavila-order-card"
+                    style={{ background: '#fff', border: '1px solid #fdba74' }}
+                  >
+                    <strong style={{ color: '#14532d', fontSize: 12.5 }}>
+                      {isArabic
+                        ? 'لوحة التحكم الإدارية الكاملة وشاشة عرض التعديلات (إضافة • تعديل • حذف • إخفاء • ترحيل)'
+                        : 'Master Admin Control & Live Changes Preview (Add • Edit • Delete • Hide • Relocate)'}
+                    </strong>
+
+                    <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                      <input
+                        type="text"
+                        className="tavila-input"
+                        value={newQuickItemTitle}
+                        onChange={(e) => setNewQuickItemTitle(e.target.value)}
+                        placeholder={
+                          isArabic
+                            ? 'أضف عنصراً أو قسماً أو قيمة جديدة للواجهة...'
+                            : 'Add new storefront item, section, or value...'
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="tavila-primary"
+                        style={{ padding: '6px 12px', whiteSpace: 'nowrap' }}
+                        onClick={addShowcaseValueItem}
+                      >
+                        {isArabic ? '+ إضافة' : '+ Add'}
+                      </button>
+                    </div>
+
+                    <input
+                      type="text"
+                      className="tavila-input"
+                      style={{ marginTop: 6 }}
+                      value={cmsSearchFilter}
+                      onChange={(e) => setCmsSearchFilter(e.target.value)}
+                      placeholder={
+                        isArabic
+                          ? 'بحث داخل عناصر الواجهة والترحيل...'
+                          : 'Search storefront items & positions...'
+                      }
+                    />
+
+                    <div style={{ display: 'grid', gap: 6, marginTop: 8 }}>
+                      {showcaseValues
+                        .map((sv, idx) => ({ sv, idx }))
+                        .filter(({ sv }) =>
+                          !cmsSearchFilter.trim()
+                            ? true
+                            : (sv.labelAr + ' ' + sv.labelEn)
+                                .toLowerCase()
+                                .includes(cmsSearchFilter.trim().toLowerCase())
+                        )
+                        .map(({ sv, idx }) => (
+                          <div
+                            key={sv.id}
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              gap: 6,
+                              padding: '6px 8px',
+                              borderRadius: 8,
+                              border: '1px solid #fed7aa',
+                              background: sv.visible ? '#fffaf5' : '#f3f4f6',
+                              flexWrap: 'wrap'
+                            }}
+                          >
+                            {editingItemId === sv.id ? (
+                              <div style={{ display: 'flex', gap: 4, flex: 1, minWidth: 170 }}>
+                                <input
+                                  type="text"
+                                  className="tavila-input"
+                                  value={editingItemTitle}
+                                  onChange={(e) => setEditingItemTitle(e.target.value)}
+                                />
+                                <button
+                                  type="button"
+                                  className="tavila-role-chip active"
+                                  onClick={() => saveShowcaseValueEdit(sv.id)}
+                                >
+                                  {isArabic ? 'حفظ' : 'Save'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="tavila-role-chip"
+                                  onClick={() => {
+                                    setEditingItemId(null);
+                                    setEditingItemTitle('');
+                                  }}
+                                >
+                                  {isArabic ? 'إلغاء' : 'Cancel'}
+                                </button>
+                              </div>
+                            ) : (
+                              <div style={{ flex: 1, minWidth: 140 }}>
+                                <strong style={{ color: '#ea580c' }}>#{idx + 1} </strong>
+                                <span>{isArabic ? sv.labelAr : sv.labelEn}</span>
+                              </div>
+                            )}
+
+                            <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                className="tavila-role-chip"
+                                onClick={() => moveShowcaseValue(idx, -1)}
+                                disabled={idx === 0}
+                                title={isArabic ? 'ترحيل لأعلى' : 'Move Up'}
+                              >
+                                ↑
+                              </button>
+                              <button
+                                type="button"
+                                className="tavila-role-chip"
+                                onClick={() => moveShowcaseValue(idx, 1)}
+                                disabled={idx === showcaseValues.length - 1}
+                                title={isArabic ? 'ترحيل لأسفل' : 'Move Down'}
+                              >
+                                ↓
+                              </button>
+                              <select
+                                className="tavila-input"
+                                style={{ width: 'auto', padding: '2px 6px', fontSize: 11 }}
+                                value={idx}
+                                onChange={(e) =>
+                                  relocateItemToIndex(idx, Number(e.target.value))
+                                }
+                                title={isArabic ? 'ترحيل إلى موضع' : 'Relocate to slot'}
+                              >
+                                {showcaseValues.map((_, targetIdx) => (
+                                  <option key={targetIdx} value={targetIdx}>
+                                    {isArabic
+                                      ? `ترحيل إلى #${targetIdx + 1}`
+                                      : `Move to #${targetIdx + 1}`}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                className="tavila-role-chip"
+                                onClick={() => {
+                                  setEditingItemId(sv.id);
+                                  setEditingItemTitle(isArabic ? sv.labelAr : sv.labelEn);
+                                }}
+                              >
+                                {isArabic ? 'تعديل' : 'Edit'}
+                              </button>
+                              <button
+                                type="button"
+                                className={`tavila-role-chip ${sv.visible ? 'active' : ''}`}
+                                onClick={() => toggleShowcaseValueVisibility(sv.id)}
+                              >
+                                {sv.visible
+                                  ? isArabic
+                                    ? 'إخفاء'
+                                    : 'Hide'
+                                  : isArabic
+                                  ? 'إظهار'
+                                  : 'Show'}
+                              </button>
+                              <button
+                                type="button"
+                                className="tavila-role-chip"
+                                style={{ borderColor: '#fca5a5', color: '#b91c1c' }}
+                                onClick={() => deleteShowcaseValueItem(sv.id)}
+                              >
+                                {isArabic ? 'حذف' : 'Delete'}
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+
+                    <div
+                      style={{
+                        marginTop: 10,
+                        padding: 8,
+                        borderRadius: 10,
+                        border: '1px dashed #16a34a',
+                        background: '#f0fdf4'
+                      }}
+                    >
+                      <strong style={{ color: '#14532d', fontSize: 12 }}>
+                        {isArabic
+                          ? 'شاشة عرض التعديلات الحية للواجهة:'
+                          : 'Live Storefront Changes Preview:'}
+                      </strong>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+                        {showcaseValues
+                          .filter((sv) => sv.visible)
+                          .map((sv, i) => (
+                            <span
+                              key={sv.id}
+                              style={{
+                                background: '#fff',
+                                border: '1px solid #86efac',
+                                color: '#14532d',
+                                borderRadius: 999,
+                                padding: '3px 10px',
+                                fontSize: 11,
+                                fontWeight: 700
+                              }}
+                            >
+                              {i + 1}. {isArabic ? sv.labelAr : sv.labelEn}
+                            </span>
+                          ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className="tavila-order-card"
+                    style={{ background: '#fff' }}
+                  >
+                    <strong style={{ color: '#14532d', fontSize: 12.5 }}>
+                      <Megaphone
+                        size={13}
+                        style={{ verticalAlign: 'middle', color: '#ea580c' }}
+                      />{' '}
+                      {isArabic
+                        ? '2) استوديو الإعلانات والبوسترات والعروض الخاصة والأوكازيون'
+                        : '2) Ads, Posters, Special Offers & Okazion Studio'}
+                    </strong>
+
+                    <form
+                      onSubmit={handleAddCampaign}
+                      style={{ display: 'grid', gap: 6, marginTop: 6 }}
+                    >
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr 1fr',
+                          gap: 6
+                        }}
+                      >
+                        <select
+                          className="tavila-input"
+                          value={cmpType}
+                          onChange={(e) =>
+                            setCmpType(e.target.value as StorefrontCampaignType)
+                          }
+                        >
+                          <option value="ad">
+                            {isArabic ? 'إعلان (Ad)' : 'Advertisement'}
+                          </option>
+                          <option value="poster">
+                            {isArabic ? 'بوستر (Poster)' : 'Poster'}
+                          </option>
+                          <option value="special_offer">
+                            {isArabic
+                              ? 'عرض خاص (Special Offer)'
+                              : 'Special Offer'}
+                          </option>
+                          <option value="okazion">
+                            {isArabic ? 'أوكازيون (Okazion)' : 'Okazion Sale'}
+                          </option>
+                        </select>
+
+                        <select
+                          className="tavila-input"
+                          value={cmpTargetCategory}
+                          onChange={(e) => setCmpTargetCategory(e.target.value)}
+                        >
+                          {activeCategories.map((cat) => (
+                            <option key={cat.name} value={cat.name}>
+                              {getDisplayCategoryName(cat.name)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr 1fr',
+                          gap: 6
+                        }}
+                      >
+                        <input
+                          type="text"
+                          required
+                          className="tavila-input"
+                          value={cmpTitle}
+                          onChange={(e) => setCmpTitle(e.target.value)}
+                          placeholder={
+                            isArabic
+                              ? 'عنوان الإعلان أو العرض أو الأوكازيون'
+                              : 'Campaign Title'
+                          }
+                        />
+                        <input
+                          type="text"
+                          className="tavila-input"
+                          value={cmpDiscountLabel}
+                          onChange={(e) => setCmpDiscountLabel(e.target.value)}
+                          placeholder={
+                            isArabic
+                              ? 'نسبة الخصم (مثال: خصم 25%)'
+                              : 'Discount label (e.g. 25% OFF)'
+                          }
+                        />
+                      </div>
+
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr 1fr',
+                          gap: 6
+                        }}
+                      >
+                        <input
+                          type="text"
+                          className="tavila-input"
+                          value={cmpSubtitle}
+                          onChange={(e) => setCmpSubtitle(e.target.value)}
+                          placeholder={
+                            isArabic
+                              ? 'وصف مختصر للبوستر أو العرض'
+                              : 'Short description'
+                          }
+                        />
+                        <input
+                          type="text"
+                          className="tavila-input"
+                          value={cmpBadgeText}
+                          onChange={(e) => setCmpBadgeText(e.target.value)}
+                          placeholder={
+                            isArabic
+                              ? 'نص الشارة (مثال: عرض خاص / أوكازيون)'
+                              : 'Badge text'
+                          }
+                        />
+                      </div>
+
+                      <MobileCameraUploader
+                        language={language}
+                        label={
+                          isArabic
+                            ? 'رفع أو تصوير بوستر / إعلان'
+                            : 'Upload or Capture Banner Image'
+                        }
+                        folder="campaigns"
+                        value={cmpImageUrl}
+                        onChange={setCmpImageUrl}
+                      />
+
+                      <button type="submit" className="tavila-primary">
+                        {isArabic
+                          ? 'نشر الإعلان / العرض في الواجهة'
+                          : 'Publish Campaign to Storefront'}
+                      </button>
+                    </form>
+
+                    {campaigns.map((cmp, idx) => (
+                      <div className="tavila-order-card" key={cmp.id}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: 6,
+                            flexWrap: 'wrap'
+                          }}
+                        >
+                          <div>
+                            <span className="tavila-campaign-badge">
+                              {cmp.badgeText}
+                            </span>{' '}
+                            <strong>{cmp.title}</strong>
+                            {cmp.discountLabel ? ` (${cmp.discountLabel})` : ''}
+                          </div>
+                          <div style={{ display: 'flex', gap: 4 }}>
+                            <button
+                              type="button"
+                              className="tavila-role-chip"
+                              onClick={() => moveCampaignOrder(idx, -1)}
+                              disabled={idx === 0}
+                            >
+                              ↑
+                            </button>
+                            <button
+                              type="button"
+                              className="tavila-role-chip"
+                              onClick={() => moveCampaignOrder(idx, 1)}
+                              disabled={idx === campaigns.length - 1}
+                            >
+                              ↓
+                            </button>
+                            <button
+                              type="button"
+                              className={`tavila-role-chip ${
+                                cmp.active ? 'active' : ''
+                              }`}
+                              onClick={() =>
+                                setCampaigns((prev) =>
+                                  prev.map((item) =>
+                                    item.id === cmp.id
+                                      ? { ...item, active: !item.active }
+                                      : item
+                                  )
+                                )
+                              }
+                            >
+                              {cmp.active
+                                ? isArabic
+                                  ? 'نشط'
+                                  : 'Active'
+                                : isArabic
+                                ? 'موقوف'
+                                : 'Paused'}
+                            </button>
+                            <button
+                              type="button"
+                              className="tavila-role-chip"
+                              onClick={() =>
+                                setCampaigns((prev) =>
+                                  prev.filter((item) => item.id !== cmp.id)
+                                )
+                              }
+                            >
+                              {isArabic ? 'حذف' : 'Delete'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div
+                    className="tavila-order-card"
+                    style={{ background: '#fff' }}
+                  >
+                    <strong style={{ color: '#14532d', fontSize: 12.5 }}>
+                      <TrendingUp
+                        size={13}
+                        style={{ verticalAlign: 'middle', color: '#ea580c' }}
+                      />{' '}
+                      {isArabic
+                        ? '3) إدارة الأقسام والأقسام الفرعية وترتيب العرض والأعلى مبيعاً'
+                        : '3) Categories, Subcategories & Best-Selling Order'}
+                    </strong>
+
+                    <div className="tavila-role-row" style={{ marginTop: 6 }}>
+                      <button
+                        type="button"
+                        className={`tavila-role-chip ${
+                          displayLayoutMode === 'priority' ? 'active' : ''
+                        }`}
+                        onClick={() => setDisplayLayoutMode('priority')}
+                      >
+                        {isArabic
+                          ? 'الترتيب المخصص والصدارة'
+                          : 'Custom Priority Order'}
+                      </button>
+                      <button
+                        type="button"
+                        className={`tavila-role-chip ${
+                          displayLayoutMode === 'best_selling' ? 'active' : ''
+                        }`}
+                        onClick={() => setDisplayLayoutMode('best_selling')}
+                      >
+                        {isArabic
+                          ? 'الأعلى مبيعاً في السوق'
+                          : 'Market Best-Selling'}
+                      </button>
+                      <button
+                        type="button"
+                        className={`tavila-role-chip ${
+                          displayLayoutMode === 'alphabetical' ? 'active' : ''
+                        }`}
+                        onClick={() => setDisplayLayoutMode('alphabetical')}
+                      >
+                        {isArabic ? 'ترتيب أبجدي' : 'Alphabetical'}
+                      </button>
+                    </div>
+
+                    <form
+                      onSubmit={handleCreateCategoryByGM}
+                      style={{ display: 'grid', gap: 6, marginTop: 6 }}
+                    >
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr 110px',
+                          gap: 6
+                        }}
+                      >
+                        <input
+                          type="text"
+                          required
+                          className="tavila-input"
+                          value={gmNewCatName}
+                          onChange={(e) => setGmNewCatName(e.target.value)}
+                          placeholder={
+                            isArabic
+                              ? 'اسم القسم الرئيسي الجديد'
+                              : 'New Main Category Name'
+                          }
+                        />
+                        <input
+                          type="number"
+                          className="tavila-input"
+                          value={gmNewCatSalesScore}
+                          onChange={(e) =>
+                            setGmNewCatSalesScore(e.target.value)
+                          }
+                          placeholder={
+                            isArabic ? 'مؤشر المبيعات' : 'Sales Score'
+                          }
+                        />
+                      </div>
+                      <MobileCameraUploader
+                        language={language}
+                        label={
+                          isArabic ? 'صورة القسم الجديد' : 'New Category Image'
+                        }
+                        folder="categories"
+                        value={gmNewCatImage}
+                        onChange={setGmNewCatImage}
+                      />
+                      <button type="submit" className="tavila-primary">
+                        {isArabic
+                          ? 'إنشاء القسم الرئيسي'
+                          : 'Create Main Category'}
+                      </button>
+                    </form>
+
+                    <form
+                      onSubmit={handleAddSubcategoryByGM}
+                      style={{ display: 'grid', gap: 6, marginTop: 8 }}
+                    >
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr 1fr',
+                          gap: 6
+                        }}
+                      >
+                        <select
+                          className="tavila-input"
+                          value={gmSubParentCat}
+                          onChange={(e) => setGmSubParentCat(e.target.value)}
+                        >
+                          {activeCategories.map((cat) => (
+                            <option key={cat.name} value={cat.name}>
+                              {getDisplayCategoryName(cat.name)}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="text"
+                          required
+                          className="tavila-input"
+                          value={gmNewSubName}
+                          onChange={(e) => setGmNewSubName(e.target.value)}
+                          placeholder={
+                            isArabic
+                              ? 'اسم القسم الفرعي الجديد'
+                              : 'New Subcategory Name'
+                          }
+                        />
+                      </div>
+                      <button type="submit" className="tavila-role-chip active">
+                        {isArabic ? 'إضافة قسم فرعي' : 'Add Subcategory'}
+                      </button>
+                    </form>
+
+                    <form
+                      onSubmit={handleRenameCategoryByGM}
+                      style={{ display: 'grid', gap: 6, marginTop: 8 }}
+                    >
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr 1fr',
+                          gap: 6
+                        }}
+                      >
+                        <select
+                          className="tavila-input"
+                          value={gmRenameTargetCat}
+                          onChange={(e) => setGmRenameTargetCat(e.target.value)}
+                        >
+                          {activeCategories.map((cat) => (
+                            <option key={cat.name} value={cat.name}>
+                              {getDisplayCategoryName(cat.name)}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="text"
+                          required
+                          className="tavila-input"
+                          value={gmRenameNewLabel}
+                          onChange={(e) => setGmRenameNewLabel(e.target.value)}
+                          placeholder={
+                            isArabic
+                              ? 'الاسم المعدل للقسم'
+                              : 'Renamed Category Title'
+                          }
+                        />
+                      </div>
+                      <button type="submit" className="tavila-role-chip">
+                        {isArabic ? 'تعديل اسم القسم' : 'Rename Category'}
+                      </button>
+                    </form>
+
+                    <div style={{ marginTop: 8, display: 'grid', gap: 4 }}>
+                      {activeCategories.map((cat, idx) => (
+                        <div
+                          key={cat.name}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: 6,
+                            padding: '4px 7px',
+                            borderRadius: 7,
+                            border: '1px solid #fed7aa',
+                            background: '#fffaf5'
+                          }}
+                        >
+                          <span>
+                            <strong>#{idx + 1}</strong>{' '}
+                            {getDisplayCategoryName(cat.name)} (
+                            {cat.subcategories.length}{' '}
+                            {isArabic ? 'فرعي' : 'sub'})
+                          </span>
+                          <div style={{ display: 'flex', gap: 4 }}>
+                            <button
+                              type="button"
+                              className="tavila-role-chip"
+                              onClick={() => moveCategoryInOrder(cat.name, -1)}
+                              disabled={idx === 0}
+                            >
+                              ↑
+                            </button>
+                            <button
+                              type="button"
+                              className="tavila-role-chip"
+                              onClick={() => moveCategoryInOrder(cat.name, 1)}
+                              disabled={idx === activeCategories.length - 1}
+                            >
+                              ↓
+                            </button>
+                            {cat.name !== 'الماركت' && (
+                              <button
+                                type="button"
+                                className="tavila-role-chip"
+                                onClick={() =>
+                                  setRemovedCategories((prev) =>
+                                    prev.includes(cat.name)
+                                      ? prev
+                                      : [...prev, cat.name]
+                                  )
+                                }
+                              >
+                                {isArabic ? 'إخفاء' : 'Hide'}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {superAdminTab === 'products_manager' &&
+                renderProductAddEditSection(
+                  isArabic
+                    ? 'إضافة وتعديل المنتجات والصور والأسعار والأوزان والمخزون بواسطة المدير العام'
+                    : 'Add & Edit Products by General Manager'
+                )}
+
+              {superAdminTab === 'subscribers' && (
                 <div>
+                  {customerSub.name && (
+                    <div className="tavila-order-card">
+                      <strong>{isArabic ? 'عميل:' : 'Customer:'}</strong>{' '}
+                      {customerSub.name} | {customerSub.phone} |{' '}
+                      {customerSub.email} | {customerSub.address}
+                    </div>
+                  )}
+                  {partnerRecords.map((p) => (
+                    <div className="tavila-order-card" key={p.id}>
+                      <strong>{p.role}:</strong> {p.name} ({p.storeName || '-'})
+                      | {p.phone} | {p.address}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {superAdminTab === 'orders' &&
+                deliveryOrders.map((ord) => {
+                  const adj = orderFinancialAdj[ord.id] || {
+                    discount: 0,
+                    bonus: 0,
+                    settledToTavila: ord.settledToManagement
+                  };
+                  const netAfterAdj =
+                    ord.amount - ord.deliveryFee - adj.discount + adj.bonus;
+
+                  return (
+                    <div
+                      key={ord.id}
+                      className={`tavila-order-card ${
+                        highlightedOrderIds[ord.id] ? 'highlighted' : ''
+                      }`}
+                    >
+                      <strong>
+                        {ord.id} — {ord.customerName}
+                      </strong>{' '}
+                      ({ord.dateTime})
+                      <div>
+                        {ord.merchantName} → {ord.courierName} (
+                        {ord.deliveryCompanyName})
+                      </div>
+                      <div>
+                        {isArabic ? 'المبلغ:' : 'Amount:'}{' '}
+                        <strong>{ord.amount}</strong> |{' '}
+                        {isArabic ? 'الشحن:' : 'Fee:'}{' '}
+                        <strong>{ord.deliveryFee}</strong> |{' '}
+                        {isArabic
+                          ? 'الصافي بعد الخصم والمكافأة:'
+                          : 'Net:'}{' '}
+                        <strong>{netAfterAdj}</strong>
+                      </div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          gap: 5,
+                          marginTop: 5,
+                          flexWrap: 'wrap'
+                        }}
+                      >
+                        <input
+                          type="number"
+                          className="tavila-input"
+                          style={{ maxWidth: 110 }}
+                          value={adj.discount}
+                          onChange={(e) =>
+                            setOrderFinancialAdj((prev) => ({
+                              ...prev,
+                              [ord.id]: {
+                                ...adj,
+                                discount: Number(e.target.value) || 0
+                              }
+                            }))
+                          }
+                          placeholder={isArabic ? 'خصم' : 'Discount'}
+                        />
+                        <input
+                          type="number"
+                          className="tavila-input"
+                          style={{ maxWidth: 110 }}
+                          value={adj.bonus}
+                          onChange={(e) =>
+                            setOrderFinancialAdj((prev) => ({
+                              ...prev,
+                              [ord.id]: {
+                                ...adj,
+                                bonus: Number(e.target.value) || 0
+                              }
+                            }))
+                          }
+                          placeholder={isArabic ? 'مكافأة' : 'Bonus'}
+                        />
+                        <button
+                          type="button"
+                          className="tavila-role-chip"
+                          onClick={() => toggleHighlightOrder(ord.id)}
+                        >
+                          {isArabic ? 'تظليل' : 'Highlight'}
+                        </button>
+                        <button
+                          type="button"
+                          className={`tavila-role-chip ${
+                            adj.settledToTavila ? 'active' : ''
+                          }`}
+                          onClick={() =>
+                            setOrderFinancialAdj((prev) => ({
+                              ...prev,
+                              [ord.id]: {
+                                ...adj,
+                                settledToTavila: !adj.settledToTavila
+                              }
+                            }))
+                          }
+                        >
+                          {adj.settledToTavila
+                            ? isArabic
+                              ? 'تم توريد المبلغ لـ TAVILA'
+                              : 'Settled to TAVILA'
+                            : isArabic
+                            ? 'تأكيد توريد المبلغ لـ TAVILA'
+                            : 'Confirm Settlement'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+
+              {superAdminTab === 'delivered' &&
+                deliveredOrders.map((ord) => (
+                  <div className="tavila-order-card" key={ord.id}>
+                    <strong>{ord.id}</strong> — {ord.customerName} |{' '}
+                    {ord.amount} | {ord.dateTime}
+                  </div>
+                ))}
+
+              {superAdminTab === 'returned' &&
+                returnedOrders.map((ord) => (
+                  <div className="tavila-order-card" key={ord.id}>
+                    <strong>{ord.id}</strong> — {ord.customerName} |{' '}
+                    {ord.itemSummary} | {ord.dateTime}
+                  </div>
+                ))}
+
+              {superAdminTab === 'accounts' && (
+                <div className="tavila-order-card">
+                  <strong>
+                    {isArabic
+                      ? 'البيانات المالية السرية (خاصة بالمدير العام فقط)'
+                      : 'Confidential Financial Channels (General Manager Only)'}
+                  </strong>
+
+                  <div style={{ marginTop: 6 }}>
+                    <button
+                      type="button"
+                      className="tavila-role-chip"
+                      onClick={() => setShowHiddenChannelsForGM((v) => !v)}
+                    >
+                      {showHiddenChannelsForGM
+                        ? isArabic
+                          ? 'إخفاء الأرقام السرية'
+                          : 'Hide Numbers'
+                        : isArabic
+                        ? 'إظهار الأرقام السرية للمدير العام'
+                        : 'Show Numbers to GM'}
+                    </button>
+                  </div>
+
+                  {showHiddenChannelsForGM && (
+                    <div
+                      style={{
+                        marginTop: 6,
+                        color: '#14532d',
+                        fontWeight: 700
+                      }}
+                    >
+                      InstaPay: {hiddenInstaPayNumber} | E-Wallet:{' '}
+                      {hiddenWalletNumber}
+                    </div>
+                  )}
+
+                  <div style={{ display: 'grid', gap: 5, marginTop: 8 }}>
+                    <input
+                      type="text"
+                      className="tavila-input"
+                      value={newInstaPayDraft}
+                      onChange={(e) => setNewInstaPayDraft(e.target.value)}
+                      placeholder="تعديل رقم إنستا باي السري"
+                    />
+                    <input
+                      type="text"
+                      className="tavila-input"
+                      value={newWalletDraft}
+                      onChange={(e) => setNewWalletDraft(e.target.value)}
+                      placeholder="تعديل رقم المحفظة الإلكترونية السري"
+                    />
+                    <button
+                      type="button"
+                      className="tavila-role-chip"
+                      onClick={() => {
+                        setHiddenInstaPayNumber(
+                          sanitizeInput(newInstaPayDraft.trim())
+                        );
+                        setHiddenWalletNumber(
+                          sanitizeInput(newWalletDraft.trim())
+                        );
+                        recordAuditEntry(
+                          'تحديث الأرقام المالية السرية بواسطة المدير العام'
+                        );
+                      }}
+                    >
+                      {isArabic ? 'حفظ الأرقام السرية' : 'Save Hidden Numbers'}
+                    </button>
+                  </div>
+
+                  <div style={{ display: 'grid', gap: 5, marginTop: 10 }}>
+                    <input
+                      type="password"
+                      className="tavila-input"
+                      value={newAdminPinDraft}
+                      onChange={(e) => setNewAdminPinDraft(e.target.value)}
+                      placeholder={
+                        isArabic
+                          ? 'الرقم السري الجديد للمدير العام'
+                          : 'New GM PIN'
+                      }
+                    />
+                    <label style={{ fontSize: 11 }}>
+                      <input
+                        type="checkbox"
+                        checked={gmailApprovalChecked}
+                        onChange={(e) =>
+                          setGmailApprovalChecked(e.target.checked)
+                        }
+                      />{' '}
+                      {isArabic
+                        ? 'موافقة رسالة جيميل الموثقة لتغيير الرقم السري'
+                        : 'Verified Gmail confirmation for PIN change'}
+                    </label>
+                    <button
+                      type="button"
+                      className="tavila-role-chip"
+                      onClick={() => {
+                        if (!gmailApprovalChecked || !newAdminPinDraft.trim()) {
+                          return;
+                        }
+                        setActiveAdminPin(newAdminPinDraft.trim());
+                        setNewAdminPinDraft('');
+                        setGmailApprovalChecked(false);
+                        recordAuditEntry(
+                          'تم تغيير الرقم السري للمدير العام بعد موافقة Gmail'
+                        );
+                      }}
+                    >
+                      {isArabic ? 'تغيير الرقم السري' : 'Change GM PIN'}
+                    </button>
+                  </div>
+
+                  <div style={{ display: 'grid', gap: 5, marginTop: 10 }}>
+                    <strong>
+                      {isArabic
+                        ? 'كود الاشتراك المجاني وإرساله:'
+                        : 'Free Activation Code:'}
+                    </strong>
+                    <div className="tavila-code-banner">
+                      <span>{freeActivationCode}</span>
+                      <button
+                        type="button"
+                        className="tavila-role-chip"
+                        onClick={() =>
+                          setFreeActivationCode(generateActivationCode())
+                        }
+                      >
+                        {isArabic ? 'توليد كود جديد' : 'New Code'}
+                      </button>
+                    </div>
+                    <div className="tavila-role-row">
+                      {(['phone', 'whatsapp', 'gmail'] as const).map((ch) => (
+                        <button
+                          key={ch}
+                          type="button"
+                          className={`tavila-role-chip ${
+                            codeDeliveryChannel === ch ? 'active' : ''
+                          }`}
+                          onClick={() => setCodeDeliveryChannel(ch)}
+                        >
+                          {ch}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="text"
+                      className="tavila-input"
+                      value={codeDeliveryTarget}
+                      onChange={(e) => setCodeDeliveryTarget(e.target.value)}
+                      placeholder={
+                        isArabic
+                          ? 'رقم التليفون أو الواتساب أو الجيميل'
+                          : 'Phone, WhatsApp, or Gmail'
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="tavila-role-chip"
+                      onClick={() => {
+                        if (!codeDeliveryTarget.trim()) return;
+                        recordAuditEntry(
+                          `إرسال كود التفعيل المجاني (${freeActivationCode}) عبر ${codeDeliveryChannel} إلى ${codeDeliveryTarget}`
+                        );
+                      }}
+                    >
+                      {isArabic ? 'إرسال الكود' : 'Send Code'}
+                    </button>
+                  </div>
+
+                  <div style={{ marginTop: 10 }}>
+                    <strong>
+                      {isArabic
+                        ? 'سجل الأمان والإجراءات:'
+                        : 'Security Audit Log:'}
+                    </strong>
+                    {securityAlertsLog.map((item, idx) => (
+                      <div
+                        key={idx}
+                        style={{ fontSize: 10.5, color: '#333', marginTop: 2 }}
+                      >
+                        • {item}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {superAdminTab === 'ledger' && (
+                <div className="tavila-order-card">
+                  <div>
+                    {isArabic ? 'إجمالي المبيعات:' : 'Total Sales:'}{' '}
+                    <strong>{formatMoney(language, totalSalesAmount)}</strong>
+                  </div>
+                  <div>
+                    {isArabic ? 'إجمالي رسوم التوصيل:' : 'Total Delivery Fees:'}{' '}
+                    <strong>{formatMoney(language, totalDeliveryFees)}</strong>
+                  </div>
+                  <div>
+                    {isArabic
+                      ? 'صافي المستحق لـ TAVILA:'
+                      : 'Net Payable to TAVILA:'}{' '}
+                    <strong>
+                      {formatMoney(
+                        language,
+                        totalSalesAmount - totalDeliveryFees
+                      )}
+                    </strong>
+                  </div>
+                </div>
+              )}
+
+              {superAdminTab === 'pnl' && (
+                <div className="tavila-order-card">
+                  <input
+                    type="text"
+                    className="tavila-input"
+                    value={pnlPeriodLabel}
+                    onChange={(e) => setPnlPeriodLabel(e.target.value)}
+                  />
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: 6,
+                      marginTop: 6
+                    }}
+                  >
+                    <input
+                      type="number"
+                      className="tavila-input"
+                      value={pnlRevenues}
+                      onChange={(e) =>
+                        setPnlRevenues(Number(e.target.value) || 0)
+                      }
+                    />
+                    <input
+                      type="number"
+                      className="tavila-input"
+                      value={pnlExpenses}
+                      onChange={(e) =>
+                        setPnlExpenses(Number(e.target.value) || 0)
+                      }
+                    />
+                  </div>
+                  <div style={{ marginTop: 6 }}>
+                    {pnlPeriodLabel} —{' '}
+                    <strong>
+                      {pnlRevenues - pnlExpenses >= 0
+                        ? `${
+                            isArabic ? 'صافي ربح:' : 'Net Profit:'
+                          } ${formatMoney(language, pnlRevenues - pnlExpenses)}`
+                        : `${
+                            isArabic ? 'صافي خسارة:' : 'Net Loss:'
+                          } ${formatMoney(
+                            language,
+                            Math.abs(pnlRevenues - pnlExpenses)
+                          )}`}
+                    </strong>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      {activeRoleWorkspace === 'management' && (
+        <section className="tavila-workspace-box">
+          <div className="tavila-section-head">
+            <div>
+              <h2>
+                {isArabic
+                  ? 'صفحة الإدارة والمتابعة اليومية'
+                  : 'Management & Daily Tracking'}
+              </h2>
+              <p>
+                {isArabic
+                  ? `متابعة اليوم: ${todayDateString} | السكرتارية والحسابات والتنبيهات`
+                  : `Today: ${todayDateString}`}
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 5 }}>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={handleLogoutRole}
+              >
+                {isArabic ? 'تسجيل خروج' : 'Logout'}
+              </button>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={() => setActiveRoleWorkspace(null)}
+              >
+                {translate(language, 'close')} <X size={13} />
+              </button>
+            </div>
+          </div>
+
+          <div className="tavila-role-row">
+            <button
+              type="button"
+              className={`tavila-role-chip ${
+                merchantOrderNotificationsActive ? 'active' : ''
+              }`}
+              onClick={() => setMerchantOrderNotificationsActive((v) => !v)}
+            >
+              {isArabic ? 'تنبيه التاجر بالطلب:' : 'Merchant Alert:'}{' '}
+              {merchantOrderNotificationsActive ? 'ON' : 'OFF'}
+            </button>
+            <button
+              type="button"
+              className={`tavila-role-chip ${
+                courierOrderNotificationsActive ? 'active' : ''
+              }`}
+              onClick={() => setCourierOrderNotificationsActive((v) => !v)}
+            >
+              {isArabic ? 'تنبيه المندوب بالطلب:' : 'Courier Alert:'}{' '}
+              {courierOrderNotificationsActive ? 'ON' : 'OFF'}
+            </button>
+          </div>
+
+          <div className="tavila-order-card">
+            <strong>
+              {isArabic
+                ? 'متابعة المناديب والتجار والعملاء:'
+                : 'Tracking:'}
+            </strong>
+            {deliveryOrders.map((ord) => (
+              <div key={ord.id} style={{ marginTop: 4 }}>
+                {ord.id} | {ord.customerName} | {ord.merchantName} |{' '}
+                {ord.courierName} | <strong>{ord.stage}</strong>
+              </div>
+            ))}
+          </div>
+
+          {renderCallCenterManagementPanel()}
+
+          {renderProductAddEditSection(
+            isArabic
+              ? 'إضافة وتعديل المنتجات والأسعار والأوزان والمخزون بواسطة الإدارة'
+              : 'Add & Edit Products by Management'
+          )}
+        </section>
+      )}
+
+      {activeRoleWorkspace === 'merchant' && (
+        <section className="tavila-workspace-box">
+          <div className="tavila-section-head">
+            <div>
+              <h2>{isArabic ? 'صفحة التاجر' : 'Merchant Workspace'}</h2>
+              <p>
+                {isArabic
+                  ? 'بيانات التاجر، المخزون، المنتجات، والمبيعات اليومية'
+                  : 'Merchant profile, stock & sales'}
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 5 }}>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={handleLogoutRole}
+              >
+                {isArabic ? 'تسجيل خروج' : 'Logout'}
+              </button>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={() => setActiveRoleWorkspace(null)}
+              >
+                {translate(language, 'close')} <X size={13} />
+              </button>
+            </div>
+          </div>
+
+          <div className="tavila-order-card">
+            <strong>
+              {isArabic ? 'تنبيهات الطلبات للتاجر:' : 'Merchant Order Alerts:'}
+            </strong>{' '}
+            {deliveryOrders
+              .map((o) => `${o.id} (${o.itemSummary})`)
+              .join(' • ')}
+          </div>
+
+          {renderProductAddEditSection(
+            isArabic
+              ? 'إضافة وتعديل منتجات التاجر (الاسم - السعر - الوزن/الحجم - التفاصيل - العدد في المخزن)'
+              : 'Add & Edit Merchant Products'
+          )}
+
+          {merchantDrafts.map((draft) => (
+            <div className="tavila-order-card" key={`sale-${draft.id}`}>
+              <div>
+                <strong>
+                  {isArabic ? 'سجل مبيعات المنتج:' : 'Product Sales Log:'}
+                </strong>{' '}
+                {draft.name} ({draft.weightOrVolume || '-'}) |{' '}
+                {isArabic ? 'رقم البيع:' : 'Sale ID:'} {draft.soldLog.saleId} |{' '}
+                {isArabic ? 'المندوب:' : 'Courier:'} {draft.soldLog.courierName}{' '}
+                | {isArabic ? 'الوقت:' : 'Time:'} {draft.soldLog.dateTime} |{' '}
+                {isArabic ? 'القيمة:' : 'Value:'} {draft.soldLog.value}
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {activeRoleWorkspace === 'courier' && (
+        <section className="tavila-workspace-box">
+          <div className="tavila-section-head">
+            <div>
+              <h2>{isArabic ? 'صفحة المندوب' : 'Courier Workspace'}</h2>
+              <p>
+                {isArabic
+                  ? 'مراحل التوصيل، عنوان العميل ومكان التاجر، وحساب اليومية'
+                  : 'Delivery stages & daily earnings'}
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 5 }}>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={handleLogoutRole}
+              >
+                {isArabic ? 'تسجيل خروج' : 'Logout'}
+              </button>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={() => setActiveRoleWorkspace(null)}
+              >
+                {translate(language, 'close')} <X size={13} />
+              </button>
+            </div>
+          </div>
+
+          <div className="tavila-order-card">
+            <strong>
+              {isArabic
+                ? `يومية المندوب (${todayDateString}): `
+                : `Courier Daily Summary (${todayDateString}): `}
+            </strong>
+            {formatMoney(
+              language,
+              deliveryOrders
+                .filter(
+                  (o) => o.courierName === selectedCourierName && !o.returned
+                )
+                .reduce((s, o) => s + o.deliveryFee, 0)
+            )}
+          </div>
+
+          {deliveryOrders.map((ord) => (
+            <div className="tavila-order-card" key={ord.id}>
+              <strong>
+                {ord.id} — {ord.customerName}
+              </strong>
+              <div>
+                {isArabic ? 'عنوان التاجر:' : 'Merchant Location:'}{' '}
+                {ord.merchantName} ({ord.merchantLocation})
+              </div>
+              <div>
+                {isArabic ? 'قيمة الأوردر:' : 'Order Amount:'} {ord.amount} |{' '}
+                {isArabic ? 'رسوم التوصيل:' : 'Fee:'} {ord.deliveryFee} |{' '}
+                {isArabic ? 'صافي التوريد:' : 'Net to Management:'}{' '}
+                <strong>{ord.amount - ord.deliveryFee}</strong>
+              </div>
+              <div className="tavila-role-row" style={{ marginTop: 5 }}>
+                {(
+                  [
+                    ['approved_with_merchant', 'تمت الموافقة مع التاجر'],
+                    ['heading_to_merchant', 'متوجه للتاجر'],
+                    ['picked_up_from_merchant', 'تم الاستلام من التاجر'],
+                    ['on_the_way', 'في الطريق للعميل'],
+                    ['delivered_to_customer', 'تم التسليم للعميل'],
+                    ['cash_collected', 'تحصيل قيمة الأوردر'],
+                    [
+                      'settled_to_management_net_fee',
+                      'تسليم للإدارة مخصوم التوصيل'
+                    ]
+                  ] as Array<[OrderStage, string]>
+                ).map(([st, label]) => (
+                  <button
+                    key={st}
+                    type="button"
+                    className={`tavila-role-chip ${
+                      ord.stage === st ? 'active' : ''
+                    }`}
+                    onClick={() => updateOrderStage(ord.id, st)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {activeRoleWorkspace === 'delivery_company' && (
+        <section className="tavila-workspace-box">
+          <div className="tavila-section-head">
+            <div>
+              <h2>
+                {isArabic
+                  ? 'صفحة شركة التوصيل'
+                  : 'Delivery Company Workspace'}
+              </h2>
+              <p>
+                {isArabic
+                  ? 'بيانات الشركة والمناديب، حالة الشحن، والحساب الختامي'
+                  : 'Company couriers, shipping & settlement'}
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 5 }}>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={handleLogoutRole}
+              >
+                {isArabic ? 'تسجيل خروج' : 'Logout'}
+              </button>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={() => setActiveRoleWorkspace(null)}
+              >
+                {translate(language, 'close')} <X size={13} />
+              </button>
+            </div>
+          </div>
+
+          <div className="tavila-order-card">
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: 6
+              }}
+            >
+              <input
+                type="text"
+                className="tavila-input"
+                value={selectedDeliveryCompanyName}
+                onChange={(e) => setSelectedDeliveryCompanyName(e.target.value)}
+                placeholder={isArabic ? 'اسم شركة التوصيل' : 'Company name'}
+              />
+              <input
+                type="text"
+                className="tavila-input"
+                value={selectedCourierName}
+                onChange={(e) => setSelectedCourierName(e.target.value)}
+                placeholder={
+                  isArabic ? 'المندوب التابع للشركة' : 'Assigned courier'
+                }
+              />
+            </div>
+            <div style={{ marginTop: 6 }}>
+              {isArabic
+                ? 'حساب الشركة الختامي (رسوم التوصيل):'
+                : 'Company Delivery Fees:'}{' '}
+              <strong>
+                {formatMoney(
+                  language,
+                  deliveryOrders
+                    .filter(
+                      (o) =>
+                        o.deliveryCompanyName === selectedDeliveryCompanyName
+                    )
+                    .reduce((s, o) => s + o.deliveryFee, 0)
+                )}
+              </strong>
+            </div>
+          </div>
+
+          {deliveryOrders.map((ord) => (
+            <div className="tavila-order-card" key={ord.id}>
+              <strong>
+                {ord.id} — {ord.courierName}
+              </strong>{' '}
+              | {ord.stage} | {isArabic ? 'المبلغ:' : 'Amount:'} {ord.amount}{' '}
+              | {isArabic ? 'الشحن:' : 'Fee:'} {ord.deliveryFee}
+            </div>
+          ))}
+        </section>
+      )}
+
+      {showStorefrontHomeBlocks && (
+        <>
+          {activeCampaigns.length > 0 && (
+            <div
+              className="tavila-campaigns-strip"
+              aria-label="Special Offers and Campaigns"
+            >
+              {activeCampaigns.map((cmp) => (
+                <button
+                  key={cmp.id}
+                  type="button"
+                  className="tavila-campaign-card"
+                  onClick={() => openCategory(cmp.targetCategory)}
+                  style={{ cursor: 'pointer' }}
+                >
                   <img
-                    src={resolveSafeImage(product.image, LOGO_IMAGE)}
-                    alt={isArabic ? product.name : product.nameEn}
-                    onClick={() => setActiveProductModal(product)}
+                    src={resolveSafeImage(cmp.imageUrl, LOGO_IMAGE)}
+                    alt={cmp.title}
+                    loading="lazy"
                     onError={(e) => {
                       e.currentTarget.src = LOGO_IMAGE;
                     }}
                   />
-                  <div className="tavila-product-body">
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>
-                      {product.isOkazion && (
-                        <span className="tavila-badge-okazion">
-                          {isArabic ? 'أوكازيون' : 'OKAZION'}
-                        </span>
-                      )}
-                      {product.isSpecialOffer && (
-                        <span className="tavila-badge-special">
-                          {isArabic ? 'عرض خاص' : 'SPECIAL OFFER'}
-                        </span>
-                      )}
-                      {product.discountLabel && (
-                        <span
-                          style={{
-                            fontSize: 10.5,
-                            fontWeight: 800,
-                            color: '#9a3412',
-                            background: '#ffedd5',
-                            padding: '2px 7px',
-                            borderRadius: 999
-                          }}
-                        >
-                          {product.discountLabel}
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div>
+                      <span className="tavila-campaign-badge">
+                        <Tag size={10} /> {cmp.badgeText}
+                      </span>
+                      {cmp.discountLabel && (
+                        <span className="tavila-campaign-discount">
+                          {cmp.discountLabel}
                         </span>
                       )}
                     </div>
-
-                    <div style={{ fontSize: 14, fontWeight: 900, color: '#111827' }}>
-                      {isArabic ? product.name : product.nameEn}
-                    </div>
-                    <div
+                    <strong
                       style={{
-                        fontSize: 11.5,
-                        color: '#4b5563',
+                        display: 'block',
+                        color: '#14532d',
+                        fontSize: 12.5,
                         marginTop: 4,
-                        lineHeight: 1.4
+                        lineHeight: 1.25
                       }}
                     >
-                      {product.description}
-                    </div>
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    padding: '0 12px 12px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 8
-                  }}
-                >
-                  <span className="tavila-price">{formatMoney(product.price, lang)}</span>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button
-                      type="button"
-                      className="tavila-btn-secondary"
-                      onClick={() => setActiveProductModal(product)}
+                      {cmp.title}
+                    </strong>
+                    <span
+                      style={{
+                        display: 'block',
+                        color: '#666',
+                        fontSize: 10.5,
+                        marginTop: 2,
+                        lineHeight: 1.3
+                      }}
                     >
-                      <Eye size={13} />
-                      <span>{isArabic ? 'تفاصيل' : 'Details'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="tavila-btn-primary"
-                      onClick={() => addToCart(product)}
-                    >
-                      <Plus size={13} />
-                      <span>{isArabic ? 'أضف' : 'Add'}</span>
-                    </button>
+                      {cmp.subtitle}
+                    </span>
                   </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      </main>
-
-      {/* لوحة منبثقة سفلية للترجمة أو خدمة العملاء أو الطلبات أو الشركاء */}
-      {bottomPanel && (
-        <div className="tavila-panel-sheet" role="dialog">
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: 12
-            }}
-          >
-            <strong style={{ fontSize: 15, color: '#14532d' }}>
-              {bottomPanel === 'support' &&
-                (isArabic ? 'خدمة العملاء والترجمة — TAVILA' : 'Customer Support & Language')}
-              {bottomPanel === 'account' &&
-                (isArabic ? 'طلباتي ومتابعة التوصيل' : 'My Orders & Tracking')}
-              {bottomPanel === 'partner' &&
-                (isArabic ? 'بوابة انضمام الشركاء' : 'Partner Onboarding')}
-            </strong>
-            <button
-              type="button"
-              className="tavila-btn-secondary"
-              onClick={() => setBottomPanel(null)}
-            >
-              <X size={14} />
-              <span>{isArabic ? 'إغلاق' : 'Close'}</span>
-            </button>
-          </div>
-
-          {bottomPanel === 'support' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <p style={{ margin: 0, fontSize: 12.5, color: '#374151', lineHeight: 1.5 }}>
-                {isArabic
-                  ? 'تواصل مع فريق خدمة العملاء في TAVILA أو بدّل لغة الواجهة فوراً بين العربية والإنجليزية.'
-                  : 'Contact TAVILA customer support or switch interface language between Arabic and English.'}
-              </p>
-
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className="tavila-btn-primary"
-                  onClick={toggleLanguage}
-                >
-                  <Globe size={14} />
-                  <span>
-                    {isArabic
-                      ? 'تبديل اللغة إلى English'
-                      : 'Switch Language to العربية'}
-                  </span>
                 </button>
-
-                <a
-                  href={`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="tavila-btn-primary"
-                  style={{ background: '#ea580c', textDecoration: 'none' }}
-                >
-                  <MessageCircle size={14} />
-                  <span>
-                    {isArabic
-                      ? `واتساب خدمة العملاء (${SUPPORT_PHONE_DISPLAY})`
-                      : `WhatsApp Support (${SUPPORT_PHONE_DISPLAY})`}
-                  </span>
-                </a>
-
-                <a
-                  href={`tel:${SUPPORT_PHONE_DISPLAY}`}
-                  className="tavila-btn-secondary"
-                  style={{ textDecoration: 'none' }}
-                >
-                  <PhoneCall size={14} />
-                  <span>{isArabic ? 'اتصال مباشر' : 'Direct Call'}</span>
-                </a>
-              </div>
+              ))}
             </div>
           )}
 
-          {bottomPanel === 'account' && (
-            <div>
-              {orders.length === 0 ? (
-                <p style={{ fontSize: 12.5, color: '#4b5563' }}>
-                  {isArabic
-                    ? 'لا توجد طلبات مسجلة حتى الآن. أضف منتجات إلى السلة وأتمم طلبك.'
-                    : 'No orders placed yet. Add products to your cart and complete checkout.'}
-                </p>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {orders.map((ord) => (
-                    <div
-                      key={ord.orderId}
+          {showcaseValues.map((sv) => renderShowcaseSectionByKey(sv.sectionKey))}
+        </>
+      )}
+
+      {showCart && (
+        <section
+          ref={cartSectionRef}
+          className="tavila-cart-section"
+          aria-live="polite"
+        >
+          <div className="tavila-section-head">
+            <h2>{translate(language, 'cartTitle')}</h2>
+            <button
+              type="button"
+              className="tavila-view-all"
+              onClick={() => setShowCart(false)}
+            >
+              {translate(language, 'close')} <X size={13} />
+            </button>
+          </div>
+          {cartItems.length === 0 ? (
+            <p style={{ color: '#666', fontSize: 11.5 }}>
+              {translate(language, 'emptyCart')}
+            </p>
+          ) : (
+            <>
+              {cartItems.map((item) => (
+                <div className="tavila-cart-line" key={item.id}>
+                  <div>
+                    <strong style={{ fontSize: 12 }}>{item.name}</strong>
+                    <span
                       style={{
-                        border: '1px solid #e5e7eb',
-                        borderRadius: 12,
-                        padding: 10,
-                        background: '#f9fafb'
+                        display: 'block',
+                        fontSize: 10.5,
+                        color: '#666'
                       }}
                     >
-                      <div style={{ fontWeight: 900, fontSize: 13, color: '#14532d' }}>
-                        {ord.orderId} — {formatMoney(ord.total, lang)}
-                      </div>
-                      <div style={{ fontSize: 11.5, color: '#4b5563', marginTop: 2 }}>
-                        {ord.createdAt} • {ord.paymentMethod}
-                      </div>
-                      <div style={{ fontSize: 11.5, color: '#111827', marginTop: 4 }}>
-                        {ord.deliveryAddress}
-                      </div>
-                    </div>
+                      {item.price === null
+                        ? translate(language, 'priceOnRequest')
+                        : formatMoney(language, item.price)}
+                    </span>
+                  </div>
+                  <div className="tavila-quantity">
+                    <button
+                      type="button"
+                      onClick={() => changeQuantity(item.id, -1)}
+                      aria-label={translate(language, 'decreaseQuantity')}
+                    >
+                      <Minus size={12} />
+                    </button>
+                    <strong>{cart[item.id]}</strong>
+                    <button
+                      type="button"
+                      onClick={() => changeQuantity(item.id, 1)}
+                      aria-label={translate(language, 'increaseQuantity')}
+                    >
+                      <Plus size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeFromCart(item.id)}
+                      aria-label={translate(language, 'removeProduct')}
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+              <p style={{ color: '#14532d', fontSize: 12.5 }}>
+                {translate(language, 'knownPriceTotal')}{' '}
+                <strong>{formatMoney(language, knownTotal)}</strong>
+              </p>
+              {!isCartMinimumMet && (
+                <p style={{ color: '#b91c1c', fontSize: 11, fontWeight: 700 }}>
+                  {isArabic
+                    ? `الحد الأدنى لقيمة السلة وتفعيل الأوردر ${MIN_ORDER_TOTAL} جنيه.`
+                    : `Minimum order total required is ${MIN_ORDER_TOTAL}.`}
+                </p>
+              )}
+              {cartWarning && (
+                <p style={{ color: '#b91c1c', fontSize: 11, fontWeight: 700 }}>
+                  {cartWarning}
+                </p>
+              )}
+              {pendingPriceCount > 0 && (
+                <p style={{ color: '#f97316', fontSize: 11 }}>
+                  {translate(language, 'pendingPriceNotice').replace(
+                    '{count}',
+                    String(pendingPriceCount)
+                  )}
+                </p>
+              )}
+              <button
+                type="button"
+                className="tavila-primary"
+                disabled={!isCartMinimumMet}
+                onClick={goToCheckout}
+              >
+                {translate(language, 'proceedToCheckout')}
+              </button>
+            </>
+          )}
+        </section>
+      )}
+
+      {showStorefrontCatalogSection && (
+        <>
+          {currentPath === '/products' ? (
+            <section className="tavila-section">
+              <div className="tavila-section-head">
+                <div>
+                  <h2>
+                    {isArabic
+                      ? `كل منتجات TAVILA (${BRAND_SLOGAN_AR})`
+                      : `All TAVILA Products (${BRAND_SLOGAN_EN})`}
+                  </h2>
+                  <p>
+                    {isArabic
+                      ? 'ابحث وتصفح جميع المنتجات المتاحة عبر TAVILA إليك مباشرة'
+                      : 'Search and browse all products directly via TAVILA'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="tavila-view-all"
+                  onClick={goToHome}
+                >
+                  {translate(language, 'home')}
+                </button>
+              </div>
+              <input
+                type="search"
+                className="tavila-input"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={translate(language, 'searchAllProducts')}
+                style={{ marginBottom: 8 }}
+              />
+              {filteredProducts.length === 0 ? (
+                <p style={{ color: '#666', fontSize: 11.5 }}>
+                  {translate(language, 'noMatchingProducts')}
+                </p>
+              ) : (
+                <div className="tavila-product-grid">
+                  {filteredProducts.map((item) => (
+                    <ProductCardDetails
+                      key={item.id}
+                      item={item}
+                      language={language}
+                      onAdd={addToCart}
+                      onDetails={openProductDetails}
+                    />
                   ))}
                 </div>
               )}
-            </div>
-          )}
-
-          {bottomPanel === 'partner' && (
-            <form onSubmit={handlePartnerSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <label style={{ fontSize: 12, fontWeight: 800 }}>
-                {isArabic ? 'نوع الشريك' : 'Partner Role'}
-                <select
-                  className="tavila-input"
-                  value={partnerRole}
-                  onChange={(e) => setPartnerRole(e.target.value as PartnerRole)}
+            </section>
+          ) : selectedCategory ? (
+            <section className="tavila-category-panel">
+              <div className="tavila-section-head">
+                <div>
+                  <h2>{getDisplayCategoryName(selectedCategory)}</h2>
+                  <p>{translate(language, 'chooseSubcategory')}</p>
+                </div>
+                <button
+                  type="button"
+                  className="tavila-view-all"
+                  onClick={closeCategory}
                 >
-                  <option value="merchant">
-                    {isArabic ? 'تاجر / مورد منتجات' : 'Merchant / Supplier'}
-                  </option>
-                  <option value="courier">
-                    {isArabic ? 'مندوب توصيل' : 'Courier'}
-                  </option>
-                  <option value="delivery_company">
-                    {isArabic ? 'شركة توصيل ولوجستيات' : 'Delivery Company'}
-                  </option>
-                  <option value="call_center_partner">
-                    {isArabic ? 'شريك خدمة عملاء / كول سنتر' : 'Call Center Partner'}
-                  </option>
-                </select>
-              </label>
+                  <ArrowLeft size={13} /> {translate(language, 'back')}
+                </button>
+              </div>
+
+              <div className="tavila-role-row">
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    selectedSubcategory === null ? 'active' : ''
+                  }`}
+                  onClick={() => setSelectedSubcategory(null)}
+                >
+                  {translate(language, 'allCategoryProducts')}
+                </button>
+                {availableSubcategories.map((subcategoryName) => (
+                  <button
+                    type="button"
+                    key={subcategoryName}
+                    className={`tavila-role-chip ${
+                      selectedSubcategory === subcategoryName ? 'active' : ''
+                    }`}
+                    onClick={() => setSelectedSubcategory(subcategoryName)}
+                  >
+                    {subcategoryName}
+                  </button>
+                ))}
+              </div>
 
               <input
+                type="search"
                 className="tavila-input"
-                type="text"
-                value={partnerName}
-                onChange={(e) => setPartnerName(e.target.value)}
-                placeholder={isArabic ? 'الاسم الكامل' : 'Full Name'}
-              />
-              <input
-                className="tavila-input"
-                type="tel"
-                value={partnerPhone}
-                onChange={(e) => setPartnerPhone(e.target.value)}
-                placeholder={isArabic ? 'رقم الهاتف / واتساب' : 'Phone / WhatsApp'}
-              />
-              <input
-                className="tavila-input"
-                type="text"
-                value={partnerCompany}
-                onChange={(e) => setPartnerCompany(e.target.value)}
-                placeholder={isArabic ? 'اسم المتجر أو الشركة' : 'Store or Company Name'}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={`${
+                  isArabic ? 'ابحث داخل' : 'Search inside'
+                } ${getDisplayCategoryName(selectedCategory)}`}
+                style={{ marginTop: 6 }}
               />
 
-              <button type="submit" className="tavila-btn-primary" style={{ marginTop: 4 }}>
-                {isArabic ? 'إرسال طلب الانضمام' : 'Submit Partner Request'}
-              </button>
-            </form>
+              {filteredProducts.length === 0 ? (
+                <p style={{ color: '#666', fontSize: 11.5, marginTop: 8 }}>
+                  {translate(language, 'noMatchingProducts')}
+                </p>
+              ) : (
+                <div className="tavila-product-grid" style={{ marginTop: 8 }}>
+                  {filteredProducts.map((item) => (
+                    <ProductCardDetails
+                      key={item.id}
+                      item={item}
+                      language={language}
+                      onAdd={addToCart}
+                      onDetails={openProductDetails}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          ) : (
+            <>
+              <section className="tavila-search-box">
+                <h2>{translate(language, 'searchTitle')}</h2>
+                <GlobalProductSearch
+                  products={products}
+                  language={language}
+                  onSelectProduct={selectProductFromSearch}
+                />
+              </section>
+
+              <div className="tavila-top-cta-wrap">
+                <button
+                  type="button"
+                  className="tavila-primary tavila-top-cta-btn"
+                  onClick={goToProducts}
+                >
+                  {translate(language, 'startShopping')} —{' '}
+                  {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
+                </button>
+              </div>
+
+              <section className="tavila-benefits">
+                <div>
+                  <Truck size={15} style={{ color: '#f97316' }} />
+                  <strong>{translate(language, 'easyDelivery')}</strong>
+                  <p>{translate(language, 'toYourAddress')}</p>
+                </div>
+                <div>
+                  <ShieldCheck size={15} style={{ color: '#f97316' }} />
+                  <strong>{translate(language, 'shopWithConfidence')}</strong>
+                  <p>{translate(language, 'safeExperience')}</p>
+                </div>
+
+                {parsedCustomerServicePhone.isValid ? (
+                  <a href={parsedCustomerServicePhone.telHref}>
+                    <PhoneCall size={15} style={{ color: '#f97316' }} />
+                    <strong>{translate(language, 'customerService')}</strong>
+                    <p>{customerServicePhone}</p>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleCustomerCallButtonClick}
+                    style={{
+                      border: '1px solid var(--tavila-border)',
+                      borderRadius: 11,
+                      background: '#fff',
+                      color: 'var(--tavila-green)',
+                      padding: '7px 5px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      fontSize: 9.5
+                    }}
+                  >
+                    <Headset size={15} style={{ color: '#f97316' }} />
+                    <strong>{translate(language, 'customerService')}</strong>
+                    <p style={{ color: '#888', margin: '2px 0 0' }}>
+                      {isArabic ? 'يحدده المدير والإدارة' : 'Set by Admin'}
+                    </p>
+                  </button>
+                )}
+
+                {parsedWhatsappSupport.isValid ? (
+                  <a
+                    href={parsedWhatsappSupport.buildWhatsAppHref(
+                      whatsappWelcomeMessage
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tavila-whatsapp-tile"
+                    onClick={() =>
+                      appendCallCenterLog({
+                        actorName: customerSub.name || 'عميل / زائر',
+                        actorRole: 'customer_whatsapp',
+                        orderId: '-',
+                        actionType: 'تواصل عبر واتساب خدمة العملاء',
+                        actionResult: 'فتح محادثة واتساب',
+                        notes: whatsappSupportNumber
+                      })
+                    }
+                  >
+                    <MessageCircle size={15} style={{ color: '#16a34a' }} />
+                    <strong>{translate(language, 'whatsappService')}</strong>
+                    <p style={{ color: '#15803d', margin: '2px 0 0' }}>
+                      {whatsappSupportNumber}
+                    </p>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    className="tavila-whatsapp-tile"
+                    onClick={handleCustomerCallButtonClick}
+                    style={{
+                      border: '1px solid #86efac',
+                      borderRadius: 11,
+                      padding: '7px 5px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      fontSize: 9.5,
+                      background: '#fff'
+                    }}
+                  >
+                    <MessageCircle size={15} style={{ color: '#16a34a' }} />
+                    <strong>{translate(language, 'whatsappService')}</strong>
+                    <p style={{ color: '#15803d', margin: '2px 0 0' }}>
+                      {isArabic ? 'يحدده المدير والإدارة' : 'Set by Admin'}
+                    </p>
+                  </button>
+                )}
+              </section>
+            </>
           )}
+        </>
+      )}
+
+      {selectedProduct && (
+        <div
+          className="tavila-panel-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={closeProductDetails}
+        >
+          <div className="tavila-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="tavila-section-head">
+              <h2>{selectedProduct.name}</h2>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={closeProductDetails}
+              >
+                {translate(language, 'close')} <X size={13} />
+              </button>
+            </div>
+            <img
+              src={resolveSafeImage(
+                selectedProduct.image || categoryImages[selectedProduct.category],
+                LOGO_IMAGE
+              )}
+              alt={selectedProduct.name}
+              loading="lazy"
+              onError={(e) => {
+                e.currentTarget.src = resolveSafeImage(
+                  categoryImages[selectedProduct.category],
+                  LOGO_IMAGE
+                );
+              }}
+              style={{
+                width: '100%',
+                maxHeight: 220,
+                objectFit: 'contain',
+                borderRadius: 12,
+                border: '1px solid #fed7aa',
+                background: '#fafafa',
+                marginBottom: 8
+              }}
+            />
+            <div style={{ textAlign: 'start', fontSize: 12, display: 'grid', gap: 4 }}>
+              <div>
+                <strong>{isArabic ? 'القسم:' : 'Category:'}</strong>{' '}
+                {getDisplayCategoryName(selectedProduct.category)} /{' '}
+                {selectedProduct.subcategory}
+              </div>
+              {selectedProduct.brand && (
+                <div>
+                  <strong>{isArabic ? 'العلامة:' : 'Brand:'}</strong>{' '}
+                  {selectedProduct.brand}
+                </div>
+              )}
+              {selectedProduct.packSize && (
+                <div>
+                  <strong>{isArabic ? 'العبوة / الحجم:' : 'Pack / Size:'}</strong>{' '}
+                  {selectedProduct.packSize}
+                </div>
+              )}
+              {selectedProduct.description && (
+                <div>
+                  <strong>{isArabic ? 'التفاصيل:' : 'Details:'}</strong>{' '}
+                  {selectedProduct.description}
+                </div>
+              )}
+              <div
+                style={{
+                  fontSize: 14,
+                  fontWeight: 900,
+                  color: '#ea580c',
+                  marginTop: 4
+                }}
+              >
+                {selectedProduct.price === null
+                  ? translate(language, 'priceOnRequest')
+                  : formatMoney(language, selectedProduct.price)}
+              </div>
+            </div>
+            <div style={{ marginTop: 10, display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                className="tavila-primary"
+                style={{ flex: 1 }}
+                disabled={!canAddToCart(selectedProduct)}
+                onClick={() => {
+                  addToCart(selectedProduct.id);
+                  closeProductDetails();
+                }}
+              >
+                <Plus size={13} />{' '}
+                {isArabic ? 'أضف إلى السلة' : 'Add to Cart'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
-      {/* نافذة تفاصيل المنتج */}
-      {activeProductModal && (
+      {bottomPanel && (
+        <div
+          className="tavila-panel-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setBottomPanel(null)}
+        >
+          <div className="tavila-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="tavila-section-head">
+              <h2>
+                {bottomPanel === 'account'
+                  ? translate(language, 'myAccount')
+                  : bottomPanel === 'payment'
+                  ? translate(language, 'paymentMethods')
+                  : bottomPanel === 'call_center_login'
+                  ? isArabic
+                    ? 'دخول موظفي خدمة العملاء / الكول سنتر'
+                    : 'Call Center Staff Login'
+                  : isArabic
+                  ? 'انضم كشريك في TAVILA'
+                  : 'Join TAVILA as a Partner'}
+              </h2>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={() => setBottomPanel(null)}
+              >
+                {translate(language, 'close')} <X size={13} />
+              </button>
+            </div>
+
+            {panelFeedback && (
+              <div
+                className="tavila-order-card"
+                style={{ background: '#fff7ed', marginBottom: 8 }}
+              >
+                {panelFeedback}
+              </div>
+            )}
+
+            {bottomPanel === 'account' && (
+              <>
+                {customerConfirmedWelcome && !isAuthorizedOwner ? (
+                  <div className="tavila-welcome-card">
+                    <strong style={{ color: '#14532d', fontSize: 13.5 }}>
+                      {isArabic
+                        ? `أهلاً بك يا ${customerSub.name || 'عميلنا العزيز'}`
+                        : `Welcome, ${customerSub.name || 'Valued Customer'}`}
+                    </strong>
+                    <input
+                      type="search"
+                      className="tavila-input"
+                      value={welcomeSearchQuery}
+                      onChange={(e) => setWelcomeSearchQuery(e.target.value)}
+                      placeholder={translate(language, 'searchAllProducts')}
+                    />
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: 6,
+                        justifyContent: 'center',
+                        flexWrap: 'wrap'
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className="tavila-primary"
+                        onClick={() => {
+                          setSearch(welcomeSearchQuery);
+                          setBottomPanel(null);
+                          setCustomerConfirmedWelcome(false);
+                          goToProducts();
+                        }}
+                      >
+                        {isArabic ? 'ابدأ التسوق' : 'Start Shopping'}
+                      </button>
+                      <button
+                        type="button"
+                        className="tavila-role-chip"
+                        onClick={() => setCustomerConfirmedWelcome(false)}
+                      >
+                        {isArabic ? 'تعديل البيانات' : 'Edit Profile'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <form
+                    onSubmit={handleCustomerSubscribe}
+                    style={{ display: 'grid', gap: 6 }}
+                  >
+                    <input
+                      type="text"
+                      required
+                      className="tavila-input"
+                      value={customerSub.name}
+                      onChange={(e) =>
+                        setCustomerSub((prev) => ({
+                          ...prev,
+                          name: e.target.value
+                        }))
+                      }
+                      placeholder={isArabic ? 'الاسم الكامل' : 'Full Name'}
+                    />
+                    <input
+                      type="email"
+                      required
+                      className="tavila-input"
+                      value={customerSub.email}
+                      onChange={(e) =>
+                        setCustomerSub((prev) => ({
+                          ...prev,
+                          email: e.target.value
+                        }))
+                      }
+                      placeholder={
+                        isArabic ? 'البريد الإلكتروني' : 'Email Address'
+                      }
+                    />
+                    <input
+                      type="password"
+                      className="tavila-input"
+                      value={customerSub.password}
+                      onChange={(e) =>
+                        setCustomerSub((prev) => ({
+                          ...prev,
+                          password: e.target.value
+                        }))
+                      }
+                      placeholder={isArabic ? 'كلمة المرور' : 'Password'}
+                    />
+                    <input
+                      type="tel"
+                      required
+                      className="tavila-input"
+                      value={customerSub.phone}
+                      onChange={(e) =>
+                        setCustomerSub((prev) => ({
+                          ...prev,
+                          phone: e.target.value
+                        }))
+                      }
+                      placeholder={isArabic ? 'رقم الهاتف' : 'Phone Number'}
+                    />
+                    <input
+                      type="text"
+                      required
+                      className="tavila-input"
+                      value={customerSub.address}
+                      onChange={(e) =>
+                        setCustomerSub((prev) => ({
+                          ...prev,
+                          address: e.target.value
+                        }))
+                      }
+                      placeholder={
+                        isArabic
+                          ? 'العنوان بالتفصيل'
+                          : 'Detailed Delivery Address'
+                      }
+                    />
+
+                    <div className="tavila-code-banner">
+                      <span>
+                        {isArabic ? 'كود التفعيل:' : 'Activation Code:'}{' '}
+                        <strong>{customerSub.activationCode}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        className="tavila-role-chip"
+                        onClick={() =>
+                          setCustomerSub((prev) => ({
+                            ...prev,
+                            activationCode: generateActivationCode()
+                          }))
+                        }
+                      >
+                        {isArabic ? 'توليد كود' : 'Generate'}
+                      </button>
+                    </div>
+
+                    <input
+                      type="text"
+                      className="tavila-input"
+                      value={customerCodeInput}
+                      onChange={(e) => setCustomerCodeInput(e.target.value)}
+                      placeholder={
+                        isArabic
+                          ? 'أدخل كود التفعيل (اختياري أو مطابق)'
+                          : 'Enter activation code'
+                      }
+                    />
+
+                    <button type="submit" className="tavila-primary">
+                      {isArabic ? 'تسجيل الدخول' : 'Sign In'}
+                    </button>
+                  </form>
+                )}
+
+                {/* إشعار متابعة حالة الطلب وسجل العمليات: يظهر فقط بعد تسجيل دخول العميل وتأكيد حسابه */}
+                {customerSub.isVerified && (
+                  <div
+                    style={{
+                      marginTop: 12,
+                      padding: 12,
+                      background: '#f8fafc',
+                      borderRadius: 12,
+                      border: '1px solid #e2e8f0'
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        marginBottom: 8
+                      }}
+                    >
+                      <strong style={{ fontSize: 13.5, color: '#0f172a' }}>
+                        {isArabic
+                          ? '📦 طلباتي وإشعارات متابعة التنفيذ'
+                          : '📦 My Orders & Live Status Tracking'}
+                      </strong>
+                      {customerOrders.length > 0 && (
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            background: '#dbeafe',
+                            color: '#1e40af',
+                            padding: '2px 8px',
+                            borderRadius: 99
+                          }}
+                        >
+                          {customerOrders.length}
+                        </span>
+                      )}
+                    </div>
+
+                    {customerOrders.length === 0 ? (
+                      <p style={{ margin: 0, fontSize: 12, color: '#64748b' }}>
+                        {isArabic
+                          ? 'لا توجد عمليات طلب مسجلة في صفحتك حتى الآن.'
+                          : 'No order operations recorded on your page yet.'}
+                      </p>
+                    ) : (
+                      <div style={{ display: 'grid', gap: 10 }}>
+                        {customerOrders.map((ord) => {
+                          const canCancel = canCancelOrderWithin5Mins(ord);
+                          const remSecs = getRemainingCancelSeconds(ord);
+                          return (
+                            <div
+                              key={ord.orderId}
+                              style={{
+                                background: '#ffffff',
+                                borderRadius: 10,
+                                padding: 10,
+                                border: `1px solid ${
+                                  ord.status === 'failed' || ord.status === 'cancelled'
+                                    ? '#fca5a5'
+                                    : '#cbd5e1'
+                                }`
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  gap: 6,
+                                  flexWrap: 'wrap',
+                                  marginBottom: 4
+                                }}
+                              >
+                                <strong style={{ fontSize: 12.5 }}>
+                                  #{ord.orderId}
+                                </strong>
+                                <span
+                                  style={{
+                                    fontSize: 10.5,
+                                    fontWeight: 700,
+                                    padding: '2px 8px',
+                                    borderRadius: 99,
+                                    background:
+                                      ord.status === 'cancelled'
+                                        ? '#fef3c7'
+                                        : ord.status === 'failed'
+                                        ? '#fee2e2'
+                                        : '#dcfce7',
+                                    color:
+                                      ord.status === 'cancelled'
+                                        ? '#92400e'
+                                        : ord.status === 'failed'
+                                        ? '#991b1b'
+                                        : '#166534'
+                                  }}
+                                >
+                                  {ord.status === 'cancelled'
+                                    ? isArabic
+                                      ? '🚫 تم إلغاء الطلب'
+                                      : '🚫 Order Cancelled'
+                                    : ord.status === 'failed'
+                                    ? isArabic
+                                      ? '❌ عملية فاشلة'
+                                      : '❌ Failed Operation'
+                                    : isArabic
+                                    ? '✅ عملية ناجحة — قيد المتابعة'
+                                    : '✅ Successful — Tracking Active'}
+                                </span>
+                              </div>
+
+                              <div
+                                style={{
+                                  fontSize: 11.5,
+                                  color: '#475569',
+                                  marginBottom: 6
+                                }}
+                              >
+                                {ord.items
+                                  .map((i) => `${i.name} × ${i.quantity}`)
+                                  .join(' • ')}{' '}
+                                —{' '}
+                                <strong>
+                                  {ord.total} {isArabic ? 'ج.م' : 'EGP'}
+                                </strong>
+                              </div>
+
+                              {ord.failureReason && (
+                                <div
+                                  style={{
+                                    fontSize: 11,
+                                    color: '#b91c1c',
+                                    marginBottom: 6
+                                  }}
+                                >
+                                  {ord.failureReason}
+                                </div>
+                              )}
+
+                              {ord.status === 'cancelled' && (
+                                <div style={{ marginBottom: 6 }}>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleReactivateCancelledOrder(ord.orderId)
+                                    }
+                                    style={{
+                                      width: '100%',
+                                      padding: '7px 10px',
+                                      borderRadius: 8,
+                                      border: '1px solid #059669',
+                                      background: '#ecfdf5',
+                                      color: '#065f46',
+                                      fontWeight: 800,
+                                      fontSize: 11.5,
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    {isArabic
+                                      ? '🔄 إعادة تنشيط العملية وإعادة الشراء'
+                                      : '🔄 Reactivate & Repurchase Order'}
+                                  </button>
+                                </div>
+                              )}
+
+                              {canCancel && (
+                                <div style={{ marginBottom: 6 }}>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleCancelOrderWithinWindow(ord.orderId)
+                                    }
+                                    style={{
+                                      width: '100%',
+                                      padding: '7px 10px',
+                                      borderRadius: 8,
+                                      border: '1px solid #dc2626',
+                                      background: '#fef2f2',
+                                      color: '#b91c1c',
+                                      fontWeight: 800,
+                                      fontSize: 11.5,
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    {isArabic
+                                      ? `🛑 إلغاء الطلب (متاح لأول 5 دقائق • متبقي ${formatCountdownMMSS(remSecs)})`
+                                      : `🛑 Cancel Order (First 5 mins • ${formatCountdownMMSS(remSecs)} left)`}
+                                  </button>
+                                </div>
+                              )}
+
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  flexWrap: 'wrap',
+                                  gap: 4
+                                }}
+                              >
+                                {ord.steps.map((st) => (
+                                  <span
+                                    key={st.key}
+                                    style={{
+                                      fontSize: 10.5,
+                                      padding: '2px 7px',
+                                      borderRadius: 6,
+                                      background: st.completed ? '#dbeafe' : '#f1f5f9',
+                                      color: st.completed ? '#1e40af' : '#64748b',
+                                      fontWeight: st.completed ? 700 : 500
+                                    }}
+                                  >
+                                    {st.completed ? '✓ ' : '○ '}
+                                    {isArabic ? st.labelAr : st.labelEn}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="tavila-panel-row" style={{ marginTop: 10 }}>
+                  <button type="button" onClick={openPartnerSubscription}>
+                    <Handshake size={14} style={{ verticalAlign: 'middle' }} />{' '}
+                    {isArabic
+                      ? 'اشتراك مجاني — الانضمام كشريك ضمن شركاء تافيلا (تاجر • مندوب • شركة توصيل)'
+                      : 'Free Subscription — Join Tavila Partners (Merchant • Courier • Delivery)'}
+                  </button>
+                </div>
+                <div className="tavila-panel-row">
+                  <button type="button" onClick={openCallCenterStaffEntryMenu}>
+                    <Headset size={14} style={{ verticalAlign: 'middle' }} />{' '}
+                    {isArabic
+                      ? 'دخول موظفي خدمة العملاء / الكول سنتر'
+                      : 'Call Center Staff Login'}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {bottomPanel === 'call_center_login' && (
+              <form
+                onSubmit={handleCallCenterAgentLogin}
+                style={{ display: 'grid', gap: 6 }}
+              >
+                <input
+                  type="text"
+                  required
+                  className="tavila-input"
+                  value={ccLoginIdentifier}
+                  onChange={(e) => setCcLoginIdentifier(e.target.value)}
+                  placeholder={
+                    isArabic
+                      ? 'رقم الهاتف أو البريد الإلكتروني لموظف الكول سنتر'
+                      : 'Call Center agent phone or email'
+                  }
+                />
+                <input
+                  type="password"
+                  required
+                  className="tavila-input"
+                  value={ccLoginPassword}
+                  onChange={(e) => setCcLoginPassword(e.target.value)}
+                  placeholder={isArabic ? 'كلمة المرور' : 'Password'}
+                />
+                <button type="submit" className="tavila-primary">
+                  {isArabic
+                    ? 'دخول لوحة تحكم الكول سنتر'
+                    : 'Enter Call Center Dashboard'}
+                </button>
+                <button
+                  type="button"
+                  className="tavila-role-chip"
+                  onClick={() => {
+                    setPartnerRole('call_center_partner');
+                    setBottomPanel('partner');
+                  }}
+                >
+                  {isArabic
+                    ? 'طلب انضمام جديد كموظف خدمة عملاء / كول سنتر'
+                    : 'Apply as a New Call Center Agent'}
+                </button>
+              </form>
+            )}
+
+            {bottomPanel === 'partner' && (
+              <form
+                onSubmit={handlePartnerSubmit}
+                style={{ display: 'grid', gap: 6 }}
+              >
+                <div className="tavila-role-row">
+                  {(
+                    [
+                      ['merchant', isArabic ? 'تاجر' : 'Merchant'],
+                      ['courier', isArabic ? 'مندوب' : 'Courier'],
+                      [
+                        'delivery_company',
+                        isArabic ? 'شركة توصيل' : 'Delivery Company'
+                      ],
+                      [
+                        'call_center_partner',
+                        isArabic ? 'خدمة عملاء / كول سنتر' : 'Call Center'
+                      ]
+                    ] as Array<[PartnerRole, string]>
+                  ).map(([rKey, rLabel]) => (
+                    <button
+                      key={rKey}
+                      type="button"
+                      className={`tavila-role-chip ${
+                        partnerRole === rKey ? 'active' : ''
+                      }`}
+                      onClick={() => setPartnerRole(rKey)}
+                    >
+                      {rLabel}
+                    </button>
+                  ))}
+                </div>
+
+                <input
+                  type="text"
+                  required
+                  className="tavila-input"
+                  value={partnerName}
+                  onChange={(e) => setPartnerName(e.target.value)}
+                  placeholder={isArabic ? 'الاسم الكامل' : 'Full Name'}
+                />
+                <input
+                  type="email"
+                  className="tavila-input"
+                  value={partnerEmail}
+                  onChange={(e) => setPartnerEmail(e.target.value)}
+                  placeholder={
+                    isArabic ? 'البريد الإلكتروني' : 'Email Address'
+                  }
+                />
+                <input
+                  type="password"
+                  className="tavila-input"
+                  value={partnerPassword}
+                  onChange={(e) => setPartnerPassword(e.target.value)}
+                  placeholder={isArabic ? 'كلمة المرور' : 'Password'}
+                />
+                <input
+                  type="tel"
+                  required
+                  className="tavila-input"
+                  value={partnerPhone}
+                  onChange={(e) => setPartnerPhone(e.target.value)}
+                  placeholder={isArabic ? 'رقم الهاتف' : 'Phone Number'}
+                />
+                <input
+                  type="tel"
+                  className="tavila-input"
+                  value={partnerWhatsapp}
+                  onChange={(e) => setPartnerWhatsapp(e.target.value)}
+                  placeholder={
+                    isArabic ? 'رقم الواتساب' : 'WhatsApp Number'
+                  }
+                />
+
+                {(partnerRole === 'merchant' ||
+                  partnerRole === 'delivery_company') && (
+                  <input
+                    type="text"
+                    className="tavila-input"
+                    value={partnerStoreName}
+                    onChange={(e) => setPartnerStoreName(e.target.value)}
+                    placeholder={
+                      partnerRole === 'merchant'
+                        ? isArabic
+                          ? 'اسم المتجر أو النشاط'
+                          : 'Store / Business Name'
+                        : isArabic
+                        ? 'اسم شركة التوصيل'
+                        : 'Delivery Company Name'
+                    }
+                  />
+                )}
+
+                <input
+                  type="text"
+                  required
+                  className="tavila-input"
+                  value={partnerAddress}
+                  onChange={(e) => setPartnerAddress(e.target.value)}
+                  placeholder={
+                    isArabic ? 'العنوان أو المنطقة' : 'Address / Area'
+                  }
+                />
+
+                {partnerRole === 'courier' && (
+                  <input
+                    type="text"
+                    className="tavila-input"
+                    value={vehicleType}
+                    onChange={(e) => setVehicleType(e.target.value)}
+                    placeholder={
+                      isArabic
+                        ? 'نوع المركبة (موتوسيكل / سيارة / تروسيكل)'
+                        : 'Vehicle Type'
+                    }
+                  />
+                )}
+
+                <MobileCameraUploader
+                  language={language}
+                  label={
+                    isArabic
+                      ? 'صورة بطاقة الهوية (مطلوبة)'
+                      : 'ID Card Photo (Required)'
+                  }
+                  folder="ids"
+                  value={idCardImage}
+                  onChange={setIdCardImage}
+                />
+
+                {partnerRole === 'merchant' && (
+                  <MobileCameraUploader
+                    language={language}
+                    label={
+                      isArabic
+                        ? 'صورة السجل التجاري / البطاقة الضريبية'
+                        : 'Commercial Register Image'
+                    }
+                    folder="registers"
+                    value={commercialRegisterImage}
+                    onChange={setCommercialRegisterImage}
+                  />
+                )}
+
+                {partnerRole === 'courier' && (
+                  <>
+                    <MobileCameraUploader
+                      language={language}
+                      label={
+                        isArabic ? 'صورة رخصة القيادة' : 'Driver License Image'
+                      }
+                      folder="licenses"
+                      value={driverLicenseImage}
+                      onChange={setDriverLicenseImage}
+                    />
+                    <MobileCameraUploader
+                      language={language}
+                      label={
+                        isArabic ? 'صورة رخصة المركبة' : 'Vehicle License Image'
+                      }
+                      folder="licenses"
+                      value={vehicleLicenseImage}
+                      onChange={setVehicleLicenseImage}
+                    />
+                  </>
+                )}
+
+                {partnerRole === 'call_center_partner' && (
+                  <MobileCameraUploader
+                    language={language}
+                    label={
+                      isArabic
+                        ? 'مستند إضافي / مؤهل (اختياري)'
+                        : 'Additional Document (Optional)'
+                    }
+                    folder="call-center"
+                    value={callCenterExtraDocImage}
+                    onChange={setCallCenterExtraDocImage}
+                  />
+                )}
+
+                <div className="tavila-code-banner">
+                  <span>
+                    {isArabic ? 'كود التفعيل:' : 'Activation Code:'}{' '}
+                    <strong>{partnerActivationCode}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    className="tavila-role-chip"
+                    onClick={() =>
+                      setPartnerActivationCode(generateActivationCode())
+                    }
+                  >
+                    {isArabic ? 'توليد كود' : 'Generate'}
+                  </button>
+                </div>
+
+                <input
+                  type="text"
+                  className="tavila-input"
+                  value={partnerCodeInput}
+                  onChange={(e) => setPartnerCodeInput(e.target.value)}
+                  placeholder={
+                    isArabic ? 'إدخال كود التفعيل' : 'Enter activation code'
+                  }
+                />
+
+                <button type="submit" className="tavila-primary">
+                  {isArabic ? 'إرسال طلب الشراكة' : 'Submit Partner Request'}
+                </button>
+              </form>
+            )}
+
+            {bottomPanel === 'payment' && (
+              <div style={{ display: 'grid', gap: 8 }}>
+                <div style={{ display: 'grid', gap: 6 }}>
+                  {paymentMethodChoices.map((choice) => (
+                    <button
+                      key={choice.id}
+                      type="button"
+                      className={`tavila-payment-choice ${
+                        selectedPaymentMethod === choice.id ? 'selected' : ''
+                      }`}
+                      onClick={() => setSelectedPaymentMethod(choice.id)}
+                    >
+                      <span>{isArabic ? choice.ar : choice.en}</span>
+                      <span>
+                        {selectedPaymentMethod === choice.id ? '✓' : ''}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                {(selectedPaymentMethod === 'visa' ||
+                  selectedPaymentMethod === 'mastercard' ||
+                  selectedPaymentMethod === 'meeza') && (
+                  <div style={{ display: 'grid', gap: 6 }}>
+                    <input
+                      type="text"
+                      className="tavila-input"
+                      value={paymentCardNumber}
+                      onChange={(e) => setPaymentCardNumber(e.target.value)}
+                      placeholder={
+                        isArabic ? 'رقم البطاقة' : 'Card Number'
+                      }
+                    />
+                    <input
+                      type="text"
+                      className="tavila-input"
+                      value={paymentCardExpiry}
+                      onChange={(e) => setPaymentCardExpiry(e.target.value)}
+                      placeholder={
+                        isArabic ? 'تاريخ الانتهاء (MM/YY)' : 'Expiry (MM/YY)'
+                      }
+                    />
+                    <label style={{ fontSize: 11, color: '#14532d' }}>
+                      <input
+                        type="checkbox"
+                        checked={cardEnabledForLater}
+                        onChange={(e) =>
+                          setCardEnabledForLater(e.target.checked)
+                        }
+                      />{' '}
+                      {isArabic
+                        ? 'حفظ وتفعيل البطاقة للاستخدام اللاحق'
+                        : 'Save & enable card for later'}
+                    </label>
+                  </div>
+                )}
+
+                {(selectedPaymentMethod === 'ewallet' ||
+                  selectedPaymentMethod === 'instapay') && (
+                  <input
+                    type="tel"
+                    className="tavila-input"
+                    value={walletOrInstapayPhone}
+                    onChange={(e) => setWalletOrInstapayPhone(e.target.value)}
+                    placeholder={
+                      isArabic
+                        ? 'رقم المحفظة أو إنستا باي'
+                        : 'E-Wallet or InstaPay Phone'
+                    }
+                  />
+                )}
+
+                {selectedPaymentMethod === 'other' && (
+                  <input
+                    type="text"
+                    className="tavila-input"
+                    value={otherPaymentOptionText}
+                    onChange={(e) => setOtherPaymentOptionText(e.target.value)}
+                    placeholder={
+                      isArabic ? 'حدد وسيلة الدفع الأخرى' : 'Specify payment option'
+                    }
+                  />
+                )}
+
+                <button
+                  type="button"
+                  className="tavila-primary"
+                  onClick={() => {
+                    setPanelFeedback(
+                      isArabic
+                        ? 'تم حفظ تفضيلات وسيلة الدفع بنجاح.'
+                        : 'Payment method preferences saved.'
+                    );
+                    setBottomPanel(null);
+                  }}
+                >
+                  {isArabic ? 'حفظ وسيلة الدفع' : 'Save Payment Method'}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {showSearchIcon && (
+        <button
+          type="button"
+          className="tavila-floating-search"
+          onClick={() => setShowSearch((open) => !open)}
+          aria-label={translate(language, 'quickSearch')}
+        >
+          {showSearch ? <X size={16} /> : <Search size={16} />}
+        </button>
+      )}
+
+      {showSearch && showSearchIcon && (
+        <div className="tavila-floating-search-panel">
+          <GlobalProductSearch
+            products={products}
+            language={language}
+            autoFocus
+            onSelectProduct={selectProductFromSearch}
+          />
+        </div>
+      )}
+
+      <button
+        type="button"
+        className="tavila-top-btn"
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        aria-label={translate(language, 'scrollToTop')}
+      >
+        <ChevronUp size={17} />
+      </button>
+
+      <footer className="tavila-footer">
+        {isArabic
+          ? `TAVILA • ${BRAND_SLOGAN_AR} • © 2026`
+          : `TAVILA • ${BRAND_SLOGAN_EN} • © 2026`}
+      </footer>
+
+      <nav className="tavila-bottom-nav" aria-label="Bottom Navigation">
+        <button
+          type="button"
+          className={`tavila-nav-item ${
+            !bottomPanel && !showCart && currentPath === '/' ? 'active' : ''
+          }`}
+          onClick={goToHome}
+        >
+          <Home size={18} />
+          <span>{translate(language, 'home')}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`tavila-nav-item ${
+            bottomPanel === 'account' ? 'active' : ''
+          }`}
+          onClick={() => {
+            if (isAuthorizedOwner && customerSub.isVerified) {
+              setPendingOwnerRoleChoice('super_admin');
+              setShowOwnerRoleConfirmation(true);
+              return;
+            }
+            if (
+              authenticatedMemberRole &&
+              authenticatedMemberRole !== 'customer'
+            ) {
+              setActiveRoleWorkspace(authenticatedMemberRole);
+              return;
+            }
+            setPanelFeedback('');
+            setBottomPanel('account');
+          }}
+        >
+          <User size={18} />
+          <span>{translate(language, 'myAccount')}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`tavila-nav-item ${
+            bottomPanel === 'payment' ? 'active' : ''
+          }`}
+          onClick={() => {
+            setPanelFeedback('');
+            setBottomPanel('payment');
+          }}
+        >
+          <CreditCard size={18} />
+          <span>{translate(language, 'payment')}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`tavila-nav-item cart-nav ${showCart ? 'active' : ''}`}
+          onClick={() => setShowCart((open) => !open)}
+        >
+          <ShoppingCart size={18} />
+          <span>{translate(language, 'cart')}</span>
+          {cartCount > 0 && (
+            <span
+              style={{
+                position: 'absolute',
+                top: 2,
+                right: '24%',
+                minWidth: 15,
+                height: 15,
+                borderRadius: 99,
+                background: '#f97316',
+                color: '#fff',
+                fontSize: 8.5,
+                fontWeight: 700,
+                display: 'grid',
+                placeItems: 'center'
+              }}
+            >
+              {cartCount}
+            </span>
+          )}
+        </button>
+      </nav>
+
+      {/* إشعار عائم لمتابعة حالة آخر طلب نشط على الصفحة */}
+      {activeFloatingOrder && !showOrderSuccessModal && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: 66,
+            left: 14,
+            right: 14,
+            maxWidth: 480,
+            margin: '0 auto',
+            background:
+              activeFloatingOrder.status === 'failed' ? '#991b1b' : '#065f46',
+            color: '#ffffff',
+            borderRadius: 12,
+            padding: '9px 12px',
+            boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
+            zIndex: 900,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 8,
+            fontSize: 12
+          }}
+        >
+          <div
+            onClick={() => setBottomPanel('account')}
+            role="button"
+            tabIndex={0}
+            style={{
+              flex: 1,
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 6,
+              cursor: 'pointer'
+            }}
+          >
+            <span>
+              {activeFloatingOrder.status === 'failed'
+                ? isArabic
+                  ? `⚠️ فشل الطلب #${activeFloatingOrder.orderId} — اضغط للتفاصيل في صفحتك`
+                  : `⚠️ Order #${activeFloatingOrder.orderId} failed — Tap to view`
+                : isArabic
+                ? `🚚 متابعة طلبك #${activeFloatingOrder.orderId} (${
+                    activeFloatingOrder.steps.filter((s) => s.completed).slice(-1)[0]
+                      ?.labelAr || 'قيد التنفيذ'
+                  })`
+                : `🚚 Tracking Order #${activeFloatingOrder.orderId} (${
+                    activeFloatingOrder.steps.filter((s) => s.completed).slice(-1)[0]
+                      ?.labelEn || 'In Progress'
+                  })`}
+            </span>
+            <strong style={{ textDecoration: 'underline', whiteSpace: 'nowrap' }}>
+              {isArabic ? 'التفاصيل' : 'Details'}
+            </strong>
+          </div>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDismissedFloatingOrderIds((prev) =>
+                prev.includes(activeFloatingOrder.orderId)
+                  ? prev
+                  : [...prev, activeFloatingOrder.orderId]
+              );
+            }}
+            aria-label={isArabic ? 'إغلاق متابعة الطلب' : 'Close Order Tracker'}
+            title={isArabic ? 'إغلاق' : 'Close'}
+            style={{
+              width: 24,
+              height: 24,
+              borderRadius: 99,
+              border: '1px solid rgba(255,255,255,0.45)',
+              background: 'rgba(0,0,0,0.2)',
+              color: '#ffffff',
+              display: 'grid',
+              placeItems: 'center',
+              cursor: 'pointer',
+              flexShrink: 0
+            }}
+          >
+            <X size={13} />
+          </button>
+        </div>
+      )}
+
+      {/* قائمة التنبيهات والإشعارات عند الضغط على جرس التنبيهات أعلى الموقع */}
+      {showNotificationsDrawer && customerSub.isVerified && (
+        <div
+          className="tavila-panel-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setShowNotificationsDrawer(false)}
+        >
+          <div
+            className="tavila-panel"
+            style={{ maxWidth: 520, margin: '0 auto', borderRadius: '18px 18px 0 0' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="tavila-section-head">
+              <h2>
+                {isArabic
+                  ? `🔔 إشعاراتي ومتابعة التنفيذ (${customerOrders.length})`
+                  : `🔔 My Notifications & Tracking (${customerOrders.length})`}
+              </h2>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={() => setShowNotificationsDrawer(false)}
+              >
+                {translate(language, 'close')} <X size={13} />
+              </button>
+            </div>
+
+            {cancelNoticeMsg && (
+              <div
+                style={{
+                  background: '#fef2f2',
+                  border: '1px solid #fecaca',
+                  color: '#991b1b',
+                  borderRadius: 10,
+                  padding: '8px 10px',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  marginBottom: 8
+                }}
+              >
+                {cancelNoticeMsg}
+              </div>
+            )}
+
+            {customerOrders.length === 0 ? (
+              <p style={{ color: '#64748b', fontSize: 12.5 }}>
+                {isArabic
+                  ? 'لا توجد إشعارات أو طلبات نشطة حالياً.'
+                  : 'No active notifications or orders at the moment.'}
+              </p>
+            ) : (
+              <div style={{ display: 'grid', gap: 10, textAlign: 'start' }}>
+                {customerOrders.map((ord) => {
+                  const canCancel = canCancelOrderWithin5Mins(ord);
+                  const remSecs = getRemainingCancelSeconds(ord);
+                  return (
+                    <div
+                      key={`notif-${ord.orderId}`}
+                      style={{
+                        background: '#f8fafc',
+                        border: '1px solid #cbd5e1',
+                        borderRadius: 12,
+                        padding: 10
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: 6,
+                          flexWrap: 'wrap',
+                          marginBottom: 4
+                        }}
+                      >
+                        <strong style={{ fontSize: 13, color: '#0f172a' }}>
+                          #{ord.orderId} • {ord.createdAt}
+                        </strong>
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 800,
+                            padding: '2px 8px',
+                            borderRadius: 99,
+                            background:
+                              ord.status === 'cancelled'
+                                ? '#fef3c7'
+                                : ord.status === 'failed'
+                                ? '#fee2e2'
+                                : '#dcfce7',
+                            color:
+                              ord.status === 'cancelled'
+                                ? '#92400e'
+                                : ord.status === 'failed'
+                                ? '#991b1b'
+                                : '#166534'
+                          }}
+                        >
+                          {ord.status === 'cancelled'
+                            ? isArabic
+                              ? '🚫 ملغي'
+                              : '🚫 Cancelled'
+                            : ord.status === 'failed'
+                            ? isArabic
+                              ? '❌ فشل التنفيذ'
+                              : '❌ Failed'
+                            : isArabic
+                            ? '✅ قيد المتابعة والتنفيذ'
+                            : '✅ In Progress'}
+                        </span>
+                      </div>
+
+                      <div style={{ fontSize: 12, color: '#334155', marginBottom: 6 }}>
+                        {ord.items.map((i) => `${i.name} × ${i.quantity}`).join(' • ')}{' '}
+                        — <strong>{ord.total} {isArabic ? 'ج.م' : 'EGP'}</strong>
+                      </div>
+
+                      {ord.failureReason && (
+                        <div style={{ fontSize: 11.5, color: '#b91c1c', marginBottom: 6 }}>
+                          {ord.failureReason}
+                        </div>
+                      )}
+
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 8 }}>
+                        {ord.steps.map((st) => (
+                          <span
+                            key={st.key}
+                            style={{
+                              fontSize: 10.5,
+                              padding: '2px 7px',
+                              borderRadius: 6,
+                              background: st.completed ? '#dbeafe' : '#e2e8f0',
+                              color: st.completed ? '#1e40af' : '#475569',
+                              fontWeight: st.completed ? 700 : 500
+                            }}
+                          >
+                            {st.completed ? '✓ ' : '○ '}
+                            {isArabic ? st.labelAr : st.labelEn}
+                          </span>
+                        ))}
+                      </div>
+
+                      {ord.status === 'cancelled' && (
+                        <div style={{ marginBottom: 6 }}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleReactivateCancelledOrder(ord.orderId)
+                            }
+                            style={{
+                              width: '100%',
+                              padding: '7px 10px',
+                              borderRadius: 8,
+                              border: '1px solid #059669',
+                              background: '#ecfdf5',
+                              color: '#065f46',
+                              fontWeight: 800,
+                              fontSize: 11.5,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {isArabic
+                              ? '🔄 إعادة تنشيط العملية وإعادة الشراء'
+                              : '🔄 Reactivate & Repurchase Order'}
+                          </button>
+                        </div>
+                      )}
+
+                      {canCancel && (
+                        <button
+                          type="button"
+                          onClick={() => handleCancelOrderWithinWindow(ord.orderId)}
+                          style={{
+                            width: '100%',
+                            padding: '8px 12px',
+                            borderRadius: 10,
+                            border: '1px solid #dc2626',
+                            background: '#fef2f2',
+                            color: '#b91c1c',
+                            fontWeight: 800,
+                            fontSize: 12,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {isArabic
+                            ? `🛑 إلغاء الطلب (متاح لأول 5 دقائق • متبقي ${formatCountdownMMSS(remSecs)})`
+                            : `🛑 Cancel Order (First 5 mins • ${formatCountdownMMSS(remSecs)} left)`}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* نافذة تأكيد تنفيذ الطلب والفاتورة وخيارات الرجوع */}
+      {customerSub.isVerified && showOrderSuccessModal && activeOrderInvoice && (
         <div
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0, 0, 0, 0.52)',
-            zIndex: 1020,
+            background: 'rgba(15, 23, 42, 0.72)',
+            zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: 14
+            padding: '10px',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            boxSizing: 'border-box'
           }}
-          onClick={() => setActiveProductModal(null)}
         >
           <div
             style={{
               background: '#ffffff',
-              borderRadius: 18,
-              maxWidth: 460,
+              borderRadius: 16,
+              maxWidth: 'min(520px, 100%)',
               width: '100%',
-              padding: 16,
-              boxShadow: '0 20px 44px rgba(0, 0, 0, 0.25)'
+              padding: '14px',
+              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.35)',
+              maxHeight: '92vh',
+              overflowY: 'auto',
+              overflowX: 'hidden',
+              boxSizing: 'border-box'
             }}
-            onClick={(e) => e.stopPropagation()}
           >
-            <img
-              src={resolveSafeImage(activeProductModal.image, LOGO_IMAGE)}
-              alt={isArabic ? activeProductModal.name : activeProductModal.nameEn}
+            <div
               style={{
-                width: '100%',
-                height: 200,
-                objectFit: 'cover',
+                background:
+                  activeOrderInvoice.status === 'failed' ? '#fef2f2' : '#ecfdf5',
+                border: `1px solid ${
+                  activeOrderInvoice.status === 'failed' ? '#fecaca' : '#a7f3d0'
+                }`,
+                color:
+                  activeOrderInvoice.status === 'failed' ? '#991b1b' : '#065f46',
+                padding: '10px 12px',
                 borderRadius: 12,
+                textAlign: 'center',
                 marginBottom: 10
               }}
-            />
-            <h3 style={{ margin: 0, fontSize: 17, fontWeight: 900, color: '#14532d' }}>
-              {isArabic ? activeProductModal.name : activeProductModal.nameEn}
-            </h3>
-            <p style={{ fontSize: 12.5, color: '#374151', margin: '6px 0 10px' }}>
-              {activeProductModal.description}
-            </p>
-            <div style={{ fontSize: 12, color: '#4b5563', marginBottom: 12 }}>
-              <div>
-                <strong>{isArabic ? 'العلامة:' : 'Brand:'}</strong> {activeProductModal.brand}
-              </div>
-              <div>
-                <strong>{isArabic ? 'العبوة:' : 'Pack:'}</strong> {activeProductModal.packSize}
-              </div>
+            >
+              <h3
+                style={{
+                  margin: '0 0 3px',
+                  fontSize: 15.5,
+                  wordBreak: 'break-word',
+                  overflowWrap: 'anywhere'
+                }}
+              >
+                {activeOrderInvoice.status === 'failed'
+                  ? isArabic
+                    ? '⚠️ تعذر إتمام الطلب — تم حفظ العملية في صفحتك'
+                    : '⚠️ Order Failed — Saved to Your Account'
+                  : isArabic
+                  ? '✅ تم تنفيذ طلبك بنجاح!'
+                  : '✅ Your Order Has Been Executed!'}
+              </h3>
+              <p style={{ margin: 0, fontSize: 11.5, wordBreak: 'break-word' }}>
+                {isArabic
+                  ? `رقم الفاتورة: #${activeOrderInvoice.orderId} • ${activeOrderInvoice.createdAt}`
+                  : `Invoice #${activeOrderInvoice.orderId} • ${activeOrderInvoice.createdAt}`}
+              </p>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span className="tavila-price">
-                {formatMoney(activeProductModal.price, lang)}
-              </span>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  type="button"
-                  className="tavila-btn-secondary"
-                  onClick={() => setActiveProductModal(null)}
-                >
-                  {isArabic ? 'إغلاق' : 'Close'}
-                </button>
-                <button
-                  type="button"
-                  className="tavila-btn-primary"
-                  onClick={() => {
-                    addToCart(activeProductModal);
-                    setActiveProductModal(null);
+
+            <div
+              style={{
+                border: '1px solid #e2e8f0',
+                borderRadius: 12,
+                padding: '10px 12px',
+                marginBottom: 10,
+                boxSizing: 'border-box'
+              }}
+            >
+              <h4
+                style={{
+                  margin: '0 0 8px',
+                  fontSize: 13.5,
+                  color: '#0f172a',
+                  wordBreak: 'break-word'
+                }}
+              >
+                {isArabic
+                  ? '🧾 فاتورة الطلب لإعادة التأكيد على تفاصيل العملية'
+                  : '🧾 Order Invoice for Final Confirmation'}
+              </h4>
+
+              <div
+                style={{
+                  fontSize: 12.5,
+                  color: '#0f172a',
+                  fontWeight: 700,
+                  marginBottom: 8,
+                  wordBreak: 'break-word',
+                  overflowWrap: 'anywhere'
+                }}
+              >
+                <strong>{isArabic ? 'العميل:' : 'Customer:'}</strong>{' '}
+                {activeOrderInvoice.customerName}
+              </div>
+
+              {/* خانات بيانات العنوان والتواصل والملاحظات أسفل اسم العميل */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+                  gap: 7,
+                  marginBottom: 8,
+                  background: '#f8fafc',
+                  padding: 8,
+                  borderRadius: 10,
+                  border: '1px solid #e2e8f0',
+                  boxSizing: 'border-box'
+                }}
+              >
+                <label style={{ display: 'grid', gap: 3, fontSize: 11.5, fontWeight: 700, color: '#334155' }}>
+                  <span>{isArabic ? 'المحافظة' : 'Governorate'}</span>
+                  <input
+                    type="text"
+                    value={confirmForm.governorate}
+                    onChange={(e) =>
+                      setConfirmForm((p) => ({ ...p, governorate: e.target.value }))
+                    }
+                    placeholder={isArabic ? 'المحافظة' : 'Governorate'}
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      borderRadius: 8,
+                      border: '1px solid #cbd5e1',
+                      fontSize: 12,
+                      background: '#fff',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </label>
+
+                <label style={{ display: 'grid', gap: 3, fontSize: 11.5, fontWeight: 700, color: '#334155' }}>
+                  <span>{isArabic ? 'المدينة' : 'City'}</span>
+                  <input
+                    type="text"
+                    value={confirmForm.city}
+                    onChange={(e) =>
+                      setConfirmForm((p) => ({ ...p, city: e.target.value }))
+                    }
+                    placeholder={isArabic ? 'المدينة' : 'City'}
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      borderRadius: 8,
+                      border: '1px solid #cbd5e1',
+                      fontSize: 12,
+                      background: '#fff',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </label>
+
+                <label style={{ display: 'grid', gap: 3, fontSize: 11.5, fontWeight: 700, color: '#334155' }}>
+                  <span>{isArabic ? 'الحي' : 'District'}</span>
+                  <input
+                    type="text"
+                    value={confirmForm.district}
+                    onChange={(e) =>
+                      setConfirmForm((p) => ({ ...p, district: e.target.value }))
+                    }
+                    placeholder={isArabic ? 'الحي' : 'District'}
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      borderRadius: 8,
+                      border: '1px solid #cbd5e1',
+                      fontSize: 12,
+                      background: '#fff',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </label>
+
+                <label style={{ display: 'grid', gap: 3, fontSize: 11.5, fontWeight: 700, color: '#334155' }}>
+                  <span>{isArabic ? 'اسم الشارع / المنطقة' : 'Street / Area'}</span>
+                  <input
+                    type="text"
+                    value={confirmForm.streetOrArea}
+                    onChange={(e) =>
+                      setConfirmForm((p) => ({ ...p, streetOrArea: e.target.value }))
+                    }
+                    placeholder={isArabic ? 'اسم الشارع / المنطقة' : 'Street / Area'}
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      borderRadius: 8,
+                      border: '1px solid #cbd5e1',
+                      fontSize: 12,
+                      background: '#fff',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </label>
+
+                <label style={{ gridColumn: '1 / -1', display: 'grid', gap: 3, fontSize: 11.5, fontWeight: 700, color: '#334155' }}>
+                  <span>{isArabic ? 'العنوان' : 'Address'}</span>
+                  <input
+                    type="text"
+                    value={confirmForm.detailedAddress}
+                    onChange={(e) =>
+                      setConfirmForm((p) => ({
+                        ...p,
+                        detailedAddress: e.target.value
+                      }))
+                    }
+                    placeholder={isArabic ? 'العنوان بالتفصيل' : 'Detailed Address'}
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      borderRadius: 8,
+                      border: '1px solid #cbd5e1',
+                      fontSize: 12,
+                      background: '#fff',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </label>
+
+                <label style={{ gridColumn: '1 / -1', display: 'grid', gap: 3, fontSize: 11.5, fontWeight: 700, color: '#334155' }}>
+                  <span>{isArabic ? 'رقم هاتف التواصل' : 'Contact Phone'}</span>
+                  <input
+                    type="tel"
+                    value={confirmForm.phone}
+                    onChange={(e) =>
+                      setConfirmForm((p) => ({ ...p, phone: e.target.value }))
+                    }
+                    placeholder={isArabic ? 'رقم هاتف التواصل' : 'Contact Phone'}
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      borderRadius: 8,
+                      border: '1px solid #cbd5e1',
+                      fontSize: 12,
+                      background: '#fff',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </label>
+
+                <label style={{ gridColumn: '1 / -1', display: 'grid', gap: 3, fontSize: 11.5, fontWeight: 700, color: '#334155' }}>
+                  <span>{isArabic ? 'ملاحظات' : 'Notes'}</span>
+                  <textarea
+                    rows={2}
+                    value={confirmForm.notes}
+                    onChange={(e) =>
+                      setConfirmForm((p) => ({ ...p, notes: e.target.value }))
+                    }
+                    placeholder={isArabic ? 'ملاحظات إضافية للطلب' : 'Additional notes'}
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      borderRadius: 8,
+                      border: '1px solid #cbd5e1',
+                      fontSize: 12,
+                      background: '#fff',
+                      resize: 'vertical',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </label>
+
+                <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="button"
+                    onClick={handleSaveOrderDeliveryDetails}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: 8,
+                      border: '1px solid #0f766e',
+                      background: '#f0fdfa',
+                      color: '#0f766e',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {isArabic ? '💾 حفظ بيانات التوصيل والتواصل' : '💾 Save Delivery Details'}
+                  </button>
+                </div>
+
+                {confirmSavedNotice && (
+                  <div
+                    style={{
+                      gridColumn: '1 / -1',
+                      fontSize: 11.5,
+                      color: '#065f46',
+                      background: '#ecfdf5',
+                      padding: '5px 8px',
+                      borderRadius: 7,
+                      fontWeight: 700
+                    }}
+                  >
+                    {confirmSavedNotice}
+                  </div>
+                )}
+              </div>
+
+              <div style={{ fontSize: 12, color: '#334155', lineHeight: 1.6, wordBreak: 'break-word' }}>
+                <div>
+                  <strong>{isArabic ? 'الموقع الجغرافي:' : 'Location:'}</strong>{' '}
+                  {activeOrderInvoice.geoLocationText}
+                </div>
+              </div>
+
+              <hr
+                style={{
+                  border: 'none',
+                  borderTop: '1px dashed #cbd5e1',
+                  margin: '8px 0'
+                }}
+              />
+
+              {activeOrderInvoice.items.map((it) => (
+                <div
+                  key={it.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-start',
+                    gap: 8,
+                    fontSize: 12,
+                    marginBottom: 5,
+                    wordBreak: 'break-word'
                   }}
                 >
-                  <Plus size={14} />
-                  <span>{isArabic ? 'أضف للسلة' : 'Add to Cart'}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    {it.name} × {it.quantity}
+                  </span>
+                  <strong style={{ whiteSpace: 'nowrap' }}>
+                    {typeof it.price === 'number'
+                      ? `${it.price * it.quantity} ${isArabic ? 'ج.م' : 'EGP'}`
+                      : isArabic
+                      ? 'حسب التسعير'
+                      : 'TBD'}
+                  </strong>
+                </div>
+              ))}
 
-      {/* نافذة السلة وإتمام الطلب */}
-      {isCartOpen && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.52)',
-            zIndex: 1030,
-            display: 'flex',
-            justifyContent: isArabic ? 'flex-start' : 'flex-end'
-          }}
-          onClick={() => setIsCartOpen(false)}
-        >
-          <div
-            style={{
-              background: '#ffffff',
-              width: '100%',
-              maxWidth: 440,
-              height: '100%',
-              overflowY: 'auto',
-              padding: 16,
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between'
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div>
+              <hr
+                style={{
+                  border: 'none',
+                  borderTop: '1px solid #e2e8f0',
+                  margin: '8px 0'
+                }}
+              />
               <div
                 style={{
                   display: 'flex',
-                  alignItems: 'center',
                   justifyContent: 'space-between',
-                  marginBottom: 12
+                  fontSize: 14,
+                  fontWeight: 800,
+                  color: '#0f172a'
                 }}
               >
-                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 900, color: '#14532d' }}>
-                  {isArabic ? `سلة التسوق (${cartCount})` : `Shopping Cart (${cartCount})`}
-                </h3>
+                <span>{isArabic ? 'الإجمالي النهائي:' : 'Grand Total:'}</span>
+                <span>
+                  {activeOrderInvoice.total} {isArabic ? 'ج.م' : 'EGP'}
+                </span>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gap: 8, width: '100%', boxSizing: 'border-box' }}>
+              {canCancelOrderWithin5Mins(activeOrderInvoice) && (
                 <button
                   type="button"
-                  className="tavila-btn-secondary"
-                  onClick={() => setIsCartOpen(false)}
+                  onClick={() =>
+                    handleCancelOrderWithinWindow(activeOrderInvoice.orderId)
+                  }
+                  style={{
+                    width: '100%',
+                    maxWidth: '100%',
+                    padding: '9px 12px',
+                    borderRadius: 10,
+                    border: '1px solid #dc2626',
+                    background: '#fef2f2',
+                    color: '#b91c1c',
+                    fontWeight: 800,
+                    fontSize: 12,
+                    lineHeight: 1.4,
+                    whiteSpace: 'normal',
+                    wordBreak: 'break-word',
+                    cursor: 'pointer',
+                    boxSizing: 'border-box'
+                  }}
                 >
-                  <X size={14} />
+                  {isArabic
+                    ? `🛑 إلغاء الطلب (متاح لأول 5 دقائق • متبقي ${formatCountdownMMSS(getRemainingCancelSeconds(activeOrderInvoice))})`
+                    : `🛑 Cancel Order (First 5 mins • ${formatCountdownMMSS(getRemainingCancelSeconds(activeOrderInvoice))} left)`}
                 </button>
-              </div>
+              )}
 
-              {cart.length === 0 ? (
-                <p style={{ fontSize: 13, color: '#6b7280' }}>
-                  {isArabic ? 'السلة فارغة حالياً.' : 'Your cart is currently empty.'}
-                </p>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {cart.map(({ product, quantity }) => (
-                    <div
-                      key={product.id}
-                      style={{
-                        border: '1px solid #e5e7eb',
-                        borderRadius: 12,
-                        padding: 10,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 8
-                      }}
-                    >
-                      <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ fontSize: 13, fontWeight: 800 }}>
-                          {isArabic ? product.name : product.nameEn}
-                        </div>
-                        <div style={{ fontSize: 12, color: '#14532d', fontWeight: 800 }}>
-                          {formatMoney((product.price ?? 0) * quantity, lang)}
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                        <button
-                          type="button"
-                          className="tavila-btn-secondary"
-                          onClick={() => updateCartQty(product.id, -1)}
-                        >
-                          <Minus size={12} />
-                        </button>
-                        <span style={{ fontWeight: 900, fontSize: 13, minWidth: 18, textAlign: 'center' }}>
-                          {quantity}
-                        </span>
-                        <button
-                          type="button"
-                          className="tavila-btn-secondary"
-                          onClick={() => updateCartQty(product.id, 1)}
-                        >
-                          <Plus size={12} />
-                        </button>
-                        <button
-                          type="button"
-                          className="tavila-btn-secondary"
-                          onClick={() => removeFromCart(product.id)}
-                        >
-                          <Trash2 size={12} color="#dc2626" />
-                        </button>
-                      </div>
-                    </div>
+              <button
+                type="button"
+                onClick={() => {
+                  handleSaveOrderDeliveryDetails();
+                  setShowOrderSuccessModal(false);
+                  setBottomPanel('account');
+                }}
+                style={{
+                  width: '100%',
+                  maxWidth: '100%',
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  border: 'none',
+                  background: '#0f172a',
+                  color: '#fff',
+                  fontWeight: 700,
+                  fontSize: 12.5,
+                  lineHeight: 1.4,
+                  whiteSpace: 'normal',
+                  wordBreak: 'break-word',
+                  cursor: 'pointer',
+                  boxSizing: 'border-box'
+                }}
+              >
+                {isArabic
+                  ? '📦 تأكيد ومتابعة خطوات تنفيذ الطلب في صفحتي'
+                  : '📦 Confirm & Track Order Steps in My Account'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowOrderSuccessModal(false);
+                  if (
+                    activeOrderInvoice.lastSectionBeforeOrder &&
+                    activeOrderInvoice.lastSectionBeforeOrder !== 'الرئيسية' &&
+                    activeOrderInvoice.lastSectionBeforeOrder !== 'Home'
+                  ) {
+                    setSelectedCategory(activeOrderInvoice.lastSectionBeforeOrder);
+                  }
+                }}
+                style={{
+                  width: '100%',
+                  maxWidth: '100%',
+                  padding: '9px 12px',
+                  borderRadius: 10,
+                  border: '1px solid #cbd5e1',
+                  background: '#f8fafc',
+                  color: '#0f172a',
+                  fontWeight: 700,
+                  fontSize: 12,
+                  lineHeight: 1.4,
+                  whiteSpace: 'normal',
+                  wordBreak: 'break-word',
+                  cursor: 'pointer',
+                  boxSizing: 'border-box'
+                }}
+              >
+                {isArabic
+                  ? `↩️ الرجوع من حيث توقفت (${activeOrderInvoice.lastSectionBeforeOrder})`
+                  : `↩️ Back to Where You Left Off (${activeOrderInvoice.lastSectionBeforeOrder})`}
+              </button>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))',
+                  gap: 8,
+                  width: '100%',
+                  boxSizing: 'border-box'
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowOrderSuccessModal(false);
+                    setSelectedCategory(null);
+                    navigateToPath('/');
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '9px 10px',
+                    borderRadius: 10,
+                    border: '1px solid #cbd5e1',
+                    background: '#fff',
+                    fontWeight: 700,
+                    fontSize: 12,
+                    whiteSpace: 'normal',
+                    wordBreak: 'break-word',
+                    cursor: 'pointer',
+                    boxSizing: 'border-box'
+                  }}
+                >
+                  {isArabic ? '🏠 الرئيسية' : '🏠 Home'}
+                </button>
+
+                <select
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      setSelectedCategory(e.target.value);
+                      setShowOrderSuccessModal(false);
+                    }
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '9px 8px',
+                    borderRadius: 10,
+                    border: '1px solid #cbd5e1',
+                    background: '#fff',
+                    fontWeight: 700,
+                    fontSize: 12,
+                    boxSizing: 'border-box'
+                  }}
+                >
+                  <option value="" disabled>
+                    {isArabic ? '📂 انتقل لقسم محدد...' : '📂 Choose Category...'}
+                  </option>
+                  {activeCategories.map((cat) => (
+                    <option key={cat.name} value={cat.name}>
+                      {translateCategory(language, cat.name)}
+                    </option>
                   ))}
-                </div>
-              )}
-
-              {cart.length > 0 && (
-                <form onSubmit={handlePlaceOrder} style={{ marginTop: 14 }}>
-                  <div
-                    style={{
-                      background: '#f9fafb',
-                      borderRadius: 12,
-                      padding: 10,
-                      border: '1px solid #e5e7eb',
-                      marginBottom: 10,
-                      fontSize: 12.5
-                    }}
-                  >
-                    <div>
-                      {isArabic ? 'المجموع الفرعي:' : 'Subtotal:'}{' '}
-                      <strong>{formatMoney(cartSubtotal, lang)}</strong>
-                    </div>
-                    <div>
-                      {isArabic ? 'رسوم التوصيل:' : 'Delivery Fee:'}{' '}
-                      <strong>{formatMoney(deliveryFee, lang)}</strong>
-                    </div>
-                    <div style={{ color: '#14532d', fontSize: 14, marginTop: 4 }}>
-                      {isArabic ? 'الإجمالي:' : 'Total:'}{' '}
-                      <strong>{formatMoney(cartTotal, lang)}</strong>
-                    </div>
-                  </div>
-
-                  <input
-                    className="tavila-input"
-                    type="text"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder={isArabic ? 'الاسم الكامل' : 'Full Name'}
-                  />
-                  <input
-                    className="tavila-input"
-                    type="tel"
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder={isArabic ? 'رقم الهاتف' : 'Phone Number'}
-                  />
-                  <input
-                    className="tavila-input"
-                    type="text"
-                    value={customerAddress}
-                    onChange={(e) => setCustomerAddress(e.target.value)}
-                    placeholder={isArabic ? 'عنوان التوصيل بالتفصيل' : 'Detailed Delivery Address'}
-                  />
-
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 800, marginTop: 8 }}>
-                    {isArabic ? 'وسيلة الدفع' : 'Payment Method'}
-                    <select
-                      className="tavila-input"
-                      value={selectedPayment}
-                      onChange={(e) => setSelectedPayment(e.target.value as PaymentMethodOption)}
-                    >
-                      {paymentMethodChoices.map((pm) => (
-                        <option key={pm.id} value={pm.id}>
-                          {isArabic ? pm.ar : pm.en}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <button
-                    type="submit"
-                    className="tavila-btn-primary"
-                    style={{ width: '100%', marginTop: 12, padding: '10px 14px' }}
-                  >
-                    {isArabic ? 'تأكيد وإرسال الطلب' : 'Confirm & Place Order'}
-                  </button>
-                </form>
-              )}
+                </select>
+              </div>
             </div>
           </div>
         </div>
       )}
-
-      {/* السطر السفلي الموحّد: عدسة التكبير في جهة، وزر الترجمة + زر خدمة العملاء في الجهة المقابلة */}
-      <footer className="tavila-bottom-dock" aria-label="Bottom Dock Controls">
-        <div className="tavila-bottom-dock-inner">
-          {/* الجهة الأولى: عدسة التكبير وأدوات التكبير */}
-          <div className="tavila-lens-group">
-            <button
-              type="button"
-              className={`tavila-dock-btn ${magnifierEnabled ? 'active' : ''}`}
-              onClick={() => setMagnifierEnabled((prev) => !prev)}
-            >
-              <Search size={14} />
-              <span>
-                {isArabic
-                  ? magnifierEnabled
-                    ? `عدسة التكبير (${magnifierScale}×)`
-                    : 'عدسة التكبير'
-                  : magnifierEnabled
-                  ? `Magnifier (${magnifierScale}×)`
-                  : 'Magnifier Lens'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              className="tavila-dock-btn"
-              onClick={handleZoomOut}
-              aria-label="Zoom out"
-            >
-              <ZoomOut size={13} />
-            </button>
-
-            <span style={{ fontSize: 11.5, fontWeight: 900, color: '#14532d' }}>
-              {pageZoom}%
-            </span>
-
-            <button
-              type="button"
-              className="tavila-dock-btn"
-              onClick={handleZoomIn}
-              aria-label="Zoom in"
-            >
-              <ZoomIn size={13} />
-            </button>
-
-            {(pageZoom !== 100 || magnifierEnabled) && (
-              <button
-                type="button"
-                className="tavila-dock-btn"
-                onClick={handleResetZoom}
-              >
-                {isArabic ? 'إعادة ضبط' : 'Reset'}
-              </button>
-            )}
-          </div>
-
-          {/* الجهة المقابلة: زر الترجمة وزر خدمة العملاء */}
-          <div className="tavila-opposite-actions">
-            <button
-              type="button"
-              className="tavila-dock-btn"
-              onClick={toggleLanguage}
-            >
-              <Globe size={14} />
-              <span>{isArabic ? 'English' : 'العربية'}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`tavila-dock-btn support-btn ${bottomPanel === 'support' ? 'active' : ''}`}
-              onClick={openSupportPanel}
-            >
-              <Headset size={14} />
-              <span>{isArabic ? 'خدمة العملاء' : 'Customer Support'}</span>
-            </button>
-          </div>
-        </div>
-      </footer>
     </div>
   );
-    }
+}

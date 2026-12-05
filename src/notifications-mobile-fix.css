@@ -1,0 +1,271 @@
+/* ==========================================================================
+   TAVILA-HYPERMARKET-V2 — كود كامل لضبط صفحة الإشعارات والتنبيهات على الهاتف
+   الإصدار الثالث (v3): منع التمدد الأفقي + ضبط التبويبات + معالجة قص الأزرار والنصوص
+   لإضافته في ملف CSS للتنزيل واللصق داخل المشروع (مثال: src/notifications-mobile-fix-v3.css)
+   ========================================================================== */
+
+/* 1. منع التمرير والتمدد الأفقي على مستوى الصفحة والحاويات الرئيسية */
+html,
+body,
+#root,
+.tavila-app,
+.notifications-page,
+.notifications-container,
+.notifications-wrapper {
+  max-width: 100% !important;
+  width: 100% !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.notifications-page,
+.notifications-container,
+.notifications-wrapper,
+.notifications-page *,
+.notifications-page *::before,
+.notifications-page *::after,
+.notifications-container *,
+.notifications-container *::before,
+.notifications-container *::after,
+.notifications-wrapper *,
+.notifications-wrapper *::before,
+.notifications-wrapper *::after {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+}
+
+/* 2. رأس صفحة الإشعارات وأزرار التحكم العلوية */
+.notifications-header,
+.notifications-toolbar,
+.notifications-top-actions,
+.notifications-actions-bar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  padding-inline: 10px !important;
+}
+
+.notifications-header button,
+.notifications-toolbar button,
+.notifications-top-actions button,
+.notifications-actions-bar button {
+  max-width: 100% !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  text-align: center !important;
+  line-height: 1.35 !important;
+}
+
+/* 3. شريط التبويبات: الكل / غير مقروء / قابلة لإعادة... */
+.notifications-tabs,
+.notifications-filter-bar,
+[role="tablist"] {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  padding: 6px 8px !important;
+}
+
+.notifications-tabs button,
+.notifications-tabs a,
+.notifications-tab,
+.notifications-filter-bar button,
+[role="tablist"] button,
+[role="tab"] {
+  flex: 1 1 auto !important;
+  max-width: 100% !important;
+  white-space: normal !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.3 !important;
+  padding: 7px 8px !important;
+  text-align: center !important;
+}
+
+/* 4. بطاقات الإشعارات وصفوف البيانات والتفاصيل */
+.notification-card,
+.notification-item,
+.tavila-order-card,
+.notification-box {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  padding: 12px !important;
+  margin-inline: 0 !important;
+}
+
+.notification-card-header,
+.notification-card-body,
+.notification-card-meta,
+.notification-meta-row,
+.notification-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: space-between !important;
+  align-items: flex-start !important;
+  gap: 6px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+.notification-card h1,
+.notification-card h2,
+.notification-card h3,
+.notification-card h4,
+.notification-card p,
+.notification-card span,
+.notification-card div,
+.notification-card strong,
+.notification-card small,
+.notification-card label,
+.notification-card a,
+.notification-item h1,
+.notification-item h2,
+.notification-item h3,
+.notification-item h4,
+.notification-item p,
+.notification-item span,
+.notification-item div,
+.notification-item strong,
+.notification-item small,
+.notification-item label,
+.notification-item a,
+.notifications-page p,
+.notifications-page span,
+.notifications-container p,
+.notifications-container span {
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+
+/* 5. صناديق المرجع والأصناف والملاحظات */
+.notification-details,
+.notification-reference-box,
+.notification-items-box,
+.notification-summary-box {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  padding: 10px !important;
+  margin-top: 8px !important;
+}
+
+/* 6. حاويات الأزرار والأزرار نفسها (فتح الإشعار / إعادة تنشيط عملية الشراء / إلغاء خلال 5 دقائق) */
+.notification-actions,
+.notification-card-actions,
+.notification-btns,
+.notification-footer-actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-top: 10px !important;
+}
+
+.notifications-page button,
+.notifications-container button,
+.notifications-wrapper button,
+.notification-card button,
+.notification-item button,
+.notification-actions button,
+.notification-actions a,
+.notification-card-actions button,
+.notification-card-actions a,
+.notification-btns button,
+.notification-btns a,
+.notification-footer-actions button,
+.notification-footer-actions a {
+  flex: 1 1 140px !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 40px !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  text-align: center !important;
+  line-height: 1.35 !important;
+  padding: 9px 10px !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+}
+
+/* 7. ضبط العناصر العائمة والبار السفلي كي لا تسبب تمدداً أفقياً */
+.tavila-floating-search,
+.tavila-top-btn,
+.floating-search-btn,
+.scroll-top-btn {
+  max-width: calc(100vw - 16px) !important;
+}
+
+.tavila-bottom-nav,
+.bottom-nav,
+.mobile-bottom-nav {
+  max-width: 100vw !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* 8. تحسينات شاشات الهاتف القياسية والضيقة */
+@media (max-width: 480px) {
+  .notifications-tabs,
+  .notifications-filter-bar,
+  [role="tablist"] {
+    gap: 5px !important;
+    padding-inline: 8px !important;
+  }
+
+  .notifications-tabs button,
+  .notifications-tabs a,
+  .notifications-tab,
+  .notifications-filter-bar button,
+  [role="tablist"] button,
+  [role="tab"] {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    font-size: 11px !important;
+    padding: 7px 6px !important;
+  }
+
+  .notification-card,
+  .notification-item,
+  .tavila-order-card,
+  .notification-box {
+    padding: 10px !important;
+  }
+
+  .notifications-page button,
+  .notifications-container button,
+  .notifications-wrapper button,
+  .notification-card button,
+  .notification-item button,
+  .notification-actions button,
+  .notification-actions a,
+  .notification-card-actions button,
+  .notification-card-actions a,
+  .notification-btns button,
+  .notification-btns a,
+  .notification-footer-actions button,
+  .notification-footer-actions a {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    font-size: 12px !important;
+    padding: 9px 10px !important;
+  }
+}

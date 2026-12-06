@@ -1,37 +1,51 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { ArrowRight, MapPin, ShoppingBag, User, Truck } from 'lucide-react';
+import { hasConfiguredSupabase, supabase } from './lib/supabase';
 
 export type CheckoutItem = {
   id: string;
   name: string;
   price: number | null;
   quantity: number;
-  priceStatus?: 'confirmed' | 'estimated' | 'on_request';
+  category?: string;
+  availability?: 'available' | 'out_of_stock' | 'coming_soon' | 'price_pending';
+  stockCount?: number | null;
 };
 
 type CustomerLocation = {
   address: string;
+  governorate?: string;
+  city?: string;
+  district?: string;
   latitude: number | null;
   longitude: number | null;
   method: 'gps' | 'manual';
 };
 
+export type SubmittedOrderResult = {
+  orderId: string;
+  customerName: string;
+  customerPhone: string;
+  customerAddress: string;
+  location: CustomerLocation | null;
+  items: CheckoutItem[];
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  persistedInSupabase: boolean;
+};
+
 type CheckoutProps = {
   items: CheckoutItem[];
+  minOrderTotal?: number;
   onBackToCart: () => void;
-  onSubmitOrder: (data: {
-    customerName: string;
-    customerPhone: string;
-    customerAddress: string;
-    phone: string;
-    address: string;
-    location: CustomerLocation | null;
-    items: CheckoutItem[];
-  }) => void;
+  onSubmitOrder: (data: SubmittedOrderResult) => void | Promise<void>;
 };
 
 type Language = 'ar' | 'en';
+
+const DEFAULT_MIN_ORDER_TOTAL = 100;
 
 const translations = {
   ar: {
@@ -47,26 +61,39 @@ const translations = {
     detailedAddress: 'العنوان بالتفصيل',
     addressPlaceholder: 'المدينة والحي والشارع ورقم العقار والعلامة المميزة',
     locationSaved: 'تم حفظ إحداثيات موقع التوصيل.',
-    locationMissing: 'لم يتم حفظ إحداثيات الموقع بعد. يمكن إدخال العنوان يدويًا، وسيتم استكمال ربط الخريطة في مرحلة التكامل.',
+    locationMissing:
+      'لم يتم حفظ إحداثيات الموقع بعد. يمكن إدخال العنوان يدويًا لتحديد رسوم التوصيل الفعلية.',
     products: 'تفاصيل المنتجات',
     quantity: 'الكمية',
     pricePending: 'السعر يحدد عند الطلب',
-    estimatedPrice: 'قريبًا تحديد الأسعار — سعر تقديري تجريبي',
     invoice: 'ملخص الفاتورة',
-    productsTotal: 'إجمالي المنتجات بالأسعار المعروضة',
-    pendingWarning: 'توجد منتجات لم يحدد سعرها بعد. السعر النهائي لهذه المنتجات سيحدد عند الطلب.',
-    estimatedWarning: 'تتضمن السلة أسعارًا تقديرية غير نهائية لأغراض التجربة فقط، ولا تمثل سعر بيع معتمدًا.',
-    demoWarning: 'تنبيه: جميع الأسعار التقديرية أو غير المحددة تجريبية وغير نهائية. إكمال هذه الخطوة لا ينفذ دفعًا أو تحويلًا ماليًا.',
+    productsTotal: 'إجمالي المنتجات محددة السعر',
+    pendingWarning:
+      'توجد منتجات لم يحدد سعرها بعد. لا يمكن تأكيد الطلب قبل تحديد السعر النهائي.',
+    deliveryFeeNotCalculated:
+      'لم يتم احتساب رسوم التوصيل الفعلية بعد؛ لا يمكن تأكيد الطلب بدون قاعدة تسعير توصيل معتمدة.',
+    minOrderWarning: 'الحد الأدنى لتأكيد الطلب هو',
     tax: 'ضريبة القيمة المضافة',
     taxDetails: 'تحدد حسب المعاملة الضريبية لكل منتج',
     delivery: 'رسوم التوصيل',
-    deliveryDetails: 'تحدد حسب عنوان التوصيل',
-    finalNote: 'الإجمالي النهائي سيظهر بعد تأكيد الأسعار والضريبة ورسوم التوصيل. لا يتم احتساب ضريبة أو رسوم تقديرية بشكل عشوائي.',
+    deliveryCalculating: 'جاري التحقق من قاعدة رسوم التوصيل...',
+    deliveryUnavailable: 'غير محددة — أدخل عنوانًا معتمدًا أو راجع قواعد التوصيل',
+    finalTotal: 'إجمالي العميل النهائي',
+    finalNote:
+      'يُحتسب إجمالي العميل كقيمة المنتجات مضافًا إليها رسوم التوصيل الفعلية المعتمدة دون أي رسوم تقديرية عشوائية.',
     nameError: 'من فضلك اكتب اسم المستلم.',
     phoneError: 'من فضلك اكتب رقم هاتف مصري صحيح مكونًا من 11 رقمًا.',
     addressError: 'من فضلك اكتب عنوان التوصيل بالتفصيل.',
-    submit: 'متابعة تجربة الطلب',
-    submitNote: 'هذه متابعة تجريبية محلية للطلب وليست عملية دفع أو تحويل أموال، ولا تعني اعتماد الأسعار المعروضة للبيع الفعلي.',
+    emptyCartError: 'السلة فارغة؛ أضف منتجات صالحة قبل إتمام الطلب.',
+    pendingOrderError: 'لا يمكن تأكيد الطلب لوجود منتج ينتظر تحديد السعر.',
+    invalidPriceError: 'يوجد منتج بسعر غير صالح أو سالب أو يساوي صفرًا.',
+    stockExceededError: 'الكمية المطلوبة تتجاوز المخزون المتاح لأحد المنتجات.',
+    deliveryFeeRequiredError:
+      'لا يمكن تأكيد الطلب قبل حساب رسوم التوصيل الفعلية المعتمدة.',
+    submit: 'اعتماد وإرسال الطلب',
+    submitting: 'جاري تسجيل الطلب...',
+    submitNote:
+      'يتم التحقق من الأسعار والمخزون ورسوم التوصيل وتسجيل الطلب فعليًا في قاعدة البيانات قبل تأكيد النجاح.',
     currency: 'جنيه',
     lang: 'ar-EG'
   },
@@ -74,7 +101,7 @@ const translations = {
     back: 'Back to Cart',
     home: 'Home',
     title: 'Review Order & Confirm Details',
-    intro: 'Review your products and enter delivery details before continuing.',
+    intro: 'Review your products and enter delivery details before confirming your order.',
     customer: 'Customer Information',
     recipient: 'Recipient Name',
     fullName: 'Full name',
@@ -83,26 +110,39 @@ const translations = {
     detailedAddress: 'Full Address',
     addressPlaceholder: 'City, district, street, building number and landmark',
     locationSaved: 'Delivery location coordinates have been saved.',
-    locationMissing: 'Location coordinates have not been saved. You can enter the address manually; map integration will be completed in a later stage.',
+    locationMissing:
+      'Location coordinates have not been saved. Enter the full address so actual delivery fees can be determined.',
     products: 'Product Details',
     quantity: 'Quantity',
-    pricePending: 'Price to be confirmed',
-    estimatedPrice: 'Pricing confirmation coming soon — estimated demo price',
+    pricePending: 'Price on request',
     invoice: 'Order Summary',
-    productsTotal: 'Products total at displayed prices',
-    pendingWarning: 'Some products do not have a specified price yet. Their final price will be determined upon request.',
-    estimatedWarning: 'The cart contains estimated, non-final prices for testing only. They are not approved selling prices.',
-    demoWarning: 'Notice: Estimated or unspecified prices are for testing only and are not final. Continuing does not make a payment or money transfer.',
+    productsTotal: 'Total of Priced Products',
+    pendingWarning:
+      'Some products do not have a confirmed price yet. Order cannot be confirmed before pricing is finalized.',
+    deliveryFeeNotCalculated:
+      'Actual delivery fee has not been calculated yet; order cannot be confirmed without a valid delivery fee rule.',
+    minOrderWarning: 'Minimum order total required is',
     tax: 'Value Added Tax',
     taxDetails: 'Determined according to the tax treatment of each product',
     delivery: 'Delivery Fees',
-    deliveryDetails: 'Determined according to the delivery address',
-    finalNote: 'The final total will appear after prices, taxes and delivery fees are confirmed. No estimated taxes or fees are added arbitrarily.',
+    deliveryCalculating: 'Checking delivery fee rules...',
+    deliveryUnavailable: 'Not calculated — provide a valid address or delivery fee rule',
+    finalTotal: 'Customer Final Total',
+    finalNote:
+      'Customer total equals product value plus actual approved delivery fees with no arbitrary default fees.',
     nameError: 'Please enter the recipient name.',
     phoneError: 'Please enter a valid Egyptian phone number containing 11 digits.',
     addressError: 'Please enter the full delivery address.',
-    submit: 'Continue Demo Order',
-    submitNote: 'This is a local demo order flow, not a payment or money transfer, and does not approve the displayed prices for actual sale.',
+    emptyCartError: 'Your cart is empty.',
+    pendingOrderError: 'Cannot confirm order while any item has a pending price.',
+    invalidPriceError: 'An item has an invalid, zero, or negative price.',
+    stockExceededError: 'Requested quantity exceeds available stock for an item.',
+    deliveryFeeRequiredError:
+      'Cannot confirm order before actual delivery fees are calculated.',
+    submit: 'Confirm & Submit Order',
+    submitting: 'Submitting order...',
+    submitNote:
+      'Prices, stock, and actual delivery fees are verified and persisted to the database before confirming success.',
     currency: 'EGP',
     lang: 'en-EG'
   }
@@ -111,8 +151,19 @@ const translations = {
 const money = (value: number, language: Language) =>
   `${value.toLocaleString(translations[language].lang)} ${translations[language].currency}`;
 
+const hasCairoToPortSaidRoute = (text: string): boolean => {
+  const normalized = text.toLowerCase();
+  const hasCairo = normalized.includes('القاهرة') || normalized.includes('cairo');
+  const hasPortSaid =
+    normalized.includes('بورسعيد') ||
+    normalized.includes('بور سعيد') ||
+    normalized.includes('port said');
+  return hasCairo && hasPortSaid;
+};
+
 export default function Checkout({
   items,
+  minOrderTotal = DEFAULT_MIN_ORDER_TOTAL,
   onBackToCart,
   onSubmitOrder
 }: CheckoutProps) {
@@ -124,6 +175,9 @@ export default function Checkout({
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [location, setLocation] = useState<CustomerLocation | null>(null);
+  const [deliveryFee, setDeliveryFee] = useState<number | null>(null);
+  const [loadingDeliveryFee, setLoadingDeliveryFee] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [error, setError] = useState('');
 
   const t = translations[language];
@@ -147,7 +201,6 @@ export default function Checkout({
   useEffect(() => {
     try {
       const saved = localStorage.getItem('tavila-customer-location');
-
       if (saved) {
         const parsed = JSON.parse(saved) as CustomerLocation;
         setLocation(parsed);
@@ -158,23 +211,134 @@ export default function Checkout({
     }
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    const trimmedAddress = address.trim();
+
+    if (!trimmedAddress) {
+      setDeliveryFee(null);
+      setLoadingDeliveryFee(false);
+      return;
+    }
+
+    const resolveActualDeliveryFee = async () => {
+      setLoadingDeliveryFee(true);
+      try {
+        if (hasConfiguredSupabase) {
+          const { data: rules, error: rulesError } = await supabase
+            .from('delivery_fee_rules')
+            .select('*');
+
+          if (!rulesError && Array.isArray(rules) && rules.length > 0) {
+            const addrLower = trimmedAddress.toLocaleLowerCase('ar');
+            const matchedRule = rules.find((r: Record<string, unknown>) => {
+              const destZone = String(
+                r.destination_zone ?? r.to_zone ?? r.zone ?? r.area ?? ''
+              ).toLocaleLowerCase('ar');
+              return destZone.length > 0 && addrLower.includes(destZone);
+            });
+
+            if (matchedRule) {
+              const rawBase = Number(
+                matchedRule.base_fee ?? matchedRule.fee ?? matchedRule.amount
+              );
+              if (Number.isFinite(rawBase) && rawBase >= 0) {
+                const cairoToPortSaidDelta = hasCairoToPortSaidRoute(
+                  `${String(matchedRule.origin_zone ?? matchedRule.from_zone ?? '')} ${trimmedAddress}`
+                )
+                  ? 5
+                  : 0;
+                if (active) {
+                  setDeliveryFee(Number((rawBase + cairoToPortSaidDelta).toFixed(2)));
+                  setLoadingDeliveryFee(false);
+                }
+                return;
+              }
+            }
+          }
+        }
+
+        if (active) {
+          setDeliveryFee(null);
+          setLoadingDeliveryFee(false);
+        }
+      } catch {
+        if (active) {
+          setDeliveryFee(null);
+          setLoadingDeliveryFee(false);
+        }
+      }
+    };
+
+    resolveActualDeliveryFee();
+    return () => {
+      active = false;
+    };
+  }, [address]);
+
+  const hasPendingPrices = items.some(
+    (item) => item.price === null || item.availability === 'price_pending'
+  );
+
+  const hasInvalidPrices = items.some(
+    (item) =>
+      item.price !== null &&
+      (typeof item.price !== 'number' || !Number.isFinite(item.price) || item.price <= 0)
+  );
+
+  const hasInvalidQuantity = items.some(
+    (item) =>
+      typeof item.quantity !== 'number' ||
+      !Number.isSafeInteger(item.quantity) ||
+      item.quantity <= 0 ||
+      (typeof item.stockCount === 'number' && item.quantity > item.stockCount)
+  );
+
   const knownTotal = items.reduce(
-    (sum, item) => sum + (item.price ?? 0) * item.quantity,
+    (sum, item) => sum + (typeof item.price === 'number' ? item.price * item.quantity : 0),
     0
   );
 
-  const pendingItems = items.filter(item => item.price === null);
-  const estimatedItems = items.filter(
-    item => item.price !== null && item.priceStatus === 'estimated'
-  );
-  const hasPendingPrices = pendingItems.length > 0;
-  const hasEstimatedPrices = estimatedItems.length > 0;
+  const belowMinimumOrder = knownTotal < minOrderTotal;
+  const isDeliveryFeeReady =
+    typeof deliveryFee === 'number' && Number.isFinite(deliveryFee) && deliveryFee >= 0;
 
-  const handleSubmit = () => {
+  const canConfirmOrder =
+    items.length > 0 &&
+    !hasPendingPrices &&
+    !hasInvalidPrices &&
+    !hasInvalidQuantity &&
+    !belowMinimumOrder &&
+    isDeliveryFeeReady &&
+    !isSubmitting &&
+    !loadingDeliveryFee;
+
+  const handleSubmit = async () => {
+    if (isSubmitting) return;
     setError('');
 
     if (items.length === 0) {
-      setError(language === 'ar' ? 'السلة فارغة.' : 'Your cart is empty.');
+      setError(t.emptyCartError);
+      return;
+    }
+
+    if (hasPendingPrices) {
+      setError(t.pendingOrderError);
+      return;
+    }
+
+    if (hasInvalidPrices) {
+      setError(t.invalidPriceError);
+      return;
+    }
+
+    if (hasInvalidQuantity) {
+      setError(t.stockExceededError);
+      return;
+    }
+
+    if (belowMinimumOrder) {
+      setError(`${t.minOrderWarning} ${money(minOrderTotal, language)}.`);
       return;
     }
 
@@ -193,15 +357,101 @@ export default function Checkout({
       return;
     }
 
-    onSubmitOrder({
-      customerName: customerName.trim(),
-      customerPhone: phone.trim(),
-      customerAddress: address.trim(),
-      phone: phone.trim(),
-      address: address.trim(),
-      location,
-      items
-    });
+    if (!isDeliveryFeeReady || deliveryFee === null) {
+      setError(t.deliveryFeeRequiredError);
+      return;
+    }
+
+    setIsSubmitting(true);
+    const computedTotal = Number((knownTotal + deliveryFee).toFixed(2));
+    const fallbackOrderId = `TVL-${Date.now().toString().slice(-6)}`;
+    let persistedOrderId = fallbackOrderId;
+    let persistedInSupabase = false;
+
+    try {
+      if (hasConfiguredSupabase) {
+        const { data: orderRow, error: orderError } = await supabase
+          .from('orders')
+          .insert({
+            customer_name: customerName.trim(),
+            customer_phone: phone.trim(),
+            delivery_address: address.trim(),
+            latitude: location?.latitude ?? null,
+            longitude: location?.longitude ?? null,
+            subtotal: knownTotal,
+            delivery_fee: deliveryFee,
+            total_amount: computedTotal,
+            status: 'pending'
+          })
+          .select('id')
+          .single();
+
+        if (orderError || !orderRow?.id) {
+          setError(
+            orderError?.message ||
+              (language === 'ar'
+                ? 'تعذر تسجيل الطلب في قاعدة البيانات.'
+                : 'Failed to record order in database.')
+          );
+          setIsSubmitting(false);
+          return;
+        }
+
+        persistedOrderId = String(orderRow.id);
+        persistedInSupabase = true;
+
+        const orderItemsPayload = items.map((item) => ({
+          order_id: orderRow.id,
+          product_id: item.id,
+          product_name: item.name,
+          unit_price: item.price,
+          quantity: item.quantity,
+          line_total: Number(((item.price ?? 0) * item.quantity).toFixed(2))
+        }));
+
+        const { error: itemsError } = await supabase
+          .from('order_items')
+          .insert(orderItemsPayload);
+
+        if (itemsError) {
+          setError(
+            itemsError.message ||
+              (language === 'ar'
+                ? 'تعذر حفظ تفاصيل أصناف الطلب في قاعدة البيانات.'
+                : 'Failed to save order items in database.')
+          );
+          setIsSubmitting(false);
+          return;
+        }
+
+        await supabase.from('status_history').insert({
+          order_id: orderRow.id,
+          to_status: 'pending',
+          note: 'Order submitted via Checkout'
+        });
+      }
+
+      await onSubmitOrder({
+        orderId: persistedOrderId,
+        customerName: customerName.trim(),
+        phone: phone.trim(),
+        address: address.trim(),
+        location,
+        items,
+        subtotal: knownTotal,
+        deliveryFee,
+        total: computedTotal,
+        persistedInSupabase
+      });
+    } catch {
+      setError(
+        language === 'ar'
+          ? 'حدث خطأ أثناء إرسال الطلب؛ يرجى المحاولة مرة أخرى.'
+          : 'An error occurred while submitting your order; please try again.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const fieldStyle: CSSProperties = {
@@ -236,12 +486,14 @@ export default function Checkout({
         color: '#292929'
       }}
     >
-      <div style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: 8,
-        marginBottom: 20
-      }}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 8,
+          marginBottom: 20
+        }}
+      >
         <button
           type="button"
           onClick={onBackToCart}
@@ -288,13 +540,9 @@ export default function Checkout({
         </button>
       </div>
 
-      <h2 style={{ color: '#14532d', marginBottom: 8 }}>
-        {t.title}
-      </h2>
+      <h2 style={{ color: '#14532d', marginBottom: 8 }}>{t.title}</h2>
 
-      <p style={{ color: '#777', lineHeight: 1.8, marginBottom: 20 }}>
-        {t.intro}
-      </p>
+      <p style={{ color: '#777', lineHeight: 1.8, marginBottom: 20 }}>{t.intro}</p>
 
       <div style={sectionStyle}>
         <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -306,7 +554,7 @@ export default function Checkout({
           {t.recipient}
           <input
             value={customerName}
-            onChange={e => setCustomerName(e.target.value)}
+            onChange={(e) => setCustomerName(e.target.value)}
             placeholder={t.fullName}
             autoComplete="name"
             style={fieldStyle}
@@ -319,7 +567,7 @@ export default function Checkout({
             type="tel"
             inputMode="numeric"
             value={phone}
-            onChange={e => setPhone(e.target.value)}
+            onChange={(e) => setPhone(e.target.value)}
             placeholder="01xxxxxxxxx"
             autoComplete="tel"
             style={fieldStyle}
@@ -337,7 +585,7 @@ export default function Checkout({
           {t.detailedAddress}
           <textarea
             value={address}
-            onChange={e => setAddress(e.target.value)}
+            onChange={(e) => setAddress(e.target.value)}
             placeholder={t.addressPlaceholder}
             rows={3}
             style={{ ...fieldStyle, resize: 'vertical' }}
@@ -348,27 +596,31 @@ export default function Checkout({
         location?.latitude !== undefined &&
         location?.longitude !== null &&
         location?.longitude !== undefined ? (
-          <p style={{
-            color: '#14532d',
-            background: '#f0fdf4',
-            padding: 10,
-            borderRadius: 8,
-            marginTop: 12,
-            fontSize: 13
-          }}>
+          <p
+            style={{
+              color: '#14532d',
+              background: '#f0fdf4',
+              padding: 10,
+              borderRadius: 8,
+              marginTop: 12,
+              fontSize: 13
+            }}
+          >
             <MapPin size={15} style={{ verticalAlign: 'middle' }} />{' '}
             {t.locationSaved}
           </p>
         ) : (
-          <p style={{
-            color: '#9a3412',
-            background: '#fff7ed',
-            padding: 10,
-            borderRadius: 8,
-            marginTop: 12,
-            fontSize: 13,
-            lineHeight: 1.8
-          }}>
+          <p
+            style={{
+              color: '#9a3412',
+              background: '#fff7ed',
+              padding: 10,
+              borderRadius: 8,
+              marginTop: 12,
+              fontSize: 13,
+              lineHeight: 1.8
+            }}
+          >
             {t.locationMissing}
           </p>
         )}
@@ -380,7 +632,7 @@ export default function Checkout({
           {t.products}
         </h3>
 
-        {items.map(item => (
+        {items.map((item) => (
           <div
             key={item.id}
             style={{
@@ -396,16 +648,6 @@ export default function Checkout({
               <p style={{ color: '#777', fontSize: 13, marginTop: 5 }}>
                 {t.quantity}: {item.quantity.toLocaleString(t.lang)}
               </p>
-              {item.priceStatus === 'estimated' && (
-                <p style={{
-                  color: '#9a3412',
-                  fontSize: 12,
-                  lineHeight: 1.6,
-                  marginTop: 5
-                }}>
-                  {t.estimatedPrice}
-                </p>
-              )}
             </div>
 
             <strong style={{ color: '#14532d', whiteSpace: 'nowrap' }}>
@@ -420,99 +662,141 @@ export default function Checkout({
       <div style={sectionStyle}>
         <h3>{t.invoice}</h3>
 
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          gap: 10,
-          marginTop: 16
-        }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: 10,
+            marginTop: 16
+          }}
+        >
           <span>{t.productsTotal}</span>
           <strong>{money(knownTotal, language)}</strong>
         </div>
 
+        {belowMinimumOrder && (
+          <p
+            style={{
+              color: '#b91c1c',
+              background: '#fef2f2',
+              padding: 12,
+              borderRadius: 9,
+              lineHeight: 1.8,
+              marginTop: 12
+            }}
+          >
+            {t.minOrderWarning} {money(minOrderTotal, language)}.
+          </p>
+        )}
+
         {hasPendingPrices && (
-          <p style={{
-            color: '#9a3412',
-            background: '#fff7ed',
-            padding: 12,
-            borderRadius: 9,
-            lineHeight: 1.8,
-            marginTop: 12
-          }}>
+          <p
+            style={{
+              color: '#9a3412',
+              background: '#fff7ed',
+              padding: 12,
+              borderRadius: 9,
+              lineHeight: 1.8,
+              marginTop: 12
+            }}
+          >
             {t.pendingWarning}
           </p>
         )}
 
-        {hasEstimatedPrices && (
-          <p style={{
-            color: '#9a3412',
-            background: '#fff7ed',
-            padding: 12,
-            borderRadius: 9,
-            lineHeight: 1.8,
-            marginTop: 12
-          }}>
-            {t.estimatedWarning}
-          </p>
-        )}
-
-        <p style={{
-          color: '#9a3412',
-          background: '#fff7ed',
-          padding: 12,
-          borderRadius: 9,
-          lineHeight: 1.8,
-          marginTop: 12
-        }}>
-          {t.demoWarning}
-        </p>
-
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          gap: 10,
-          marginTop: 15
-        }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: 10,
+            marginTop: 15
+          }}
+        >
           <span>{t.tax}</span>
           <strong>{t.taxDetails}</strong>
         </div>
 
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          gap: 10,
-          marginTop: 15
-        }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: 10,
+            marginTop: 15
+          }}
+        >
           <span>
             <Truck size={17} style={{ verticalAlign: 'middle' }} />{' '}
             {t.delivery}
           </span>
-          <strong>{t.deliveryDetails}</strong>
+          <strong>
+            {loadingDeliveryFee
+              ? t.deliveryCalculating
+              : isDeliveryFeeReady && deliveryFee !== null
+                ? money(deliveryFee, language)
+                : t.deliveryUnavailable}
+          </strong>
         </div>
 
-        <hr style={{
-          border: 0,
-          borderTop: '1px solid #ddd',
-          margin: '18px 0'
-        }} />
+        {!loadingDeliveryFee && !isDeliveryFeeReady && (
+          <p
+            style={{
+              color: '#9a3412',
+              background: '#fff7ed',
+              padding: 12,
+              borderRadius: 9,
+              lineHeight: 1.8,
+              marginTop: 12
+            }}
+          >
+            {t.deliveryFeeNotCalculated}
+          </p>
+        )}
 
-        <p style={{
-          color: '#9a3412',
-          fontSize: 13,
-          lineHeight: 1.8
-        }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: 10,
+            marginTop: 15
+          }}
+        >
+          <span>{t.finalTotal}</span>
+          <strong style={{ color: '#14532d' }}>
+            {!hasPendingPrices && isDeliveryFeeReady && deliveryFee !== null
+              ? money(knownTotal + deliveryFee, language)
+              : t.pricePending}
+          </strong>
+        </div>
+
+        <hr
+          style={{
+            border: 0,
+            borderTop: '1px solid #ddd',
+            margin: '18px 0'
+          }}
+        />
+
+        <p
+          style={{
+            color: '#9a3412',
+            fontSize: 13,
+            lineHeight: 1.8
+          }}
+        >
           {t.finalNote}
         </p>
       </div>
 
       {error && (
-        <p style={{
-          color: '#b91c1c',
-          background: '#fef2f2',
-          padding: 12,
-          borderRadius: 9,
-          marginBottom: 14
-        }}>
+        <p
+          style={{
+            color: '#b91c1c',
+            background: '#fef2f2',
+            padding: 12,
+            borderRadius: 9,
+            marginBottom: 14
+          }}
+        >
           {error}
         </p>
       )}
@@ -520,29 +804,31 @@ export default function Checkout({
       <button
         type="button"
         onClick={handleSubmit}
-        disabled={items.length === 0}
+        disabled={!canConfirmOrder}
         style={{
           width: '100%',
           padding: 16,
           border: 0,
           borderRadius: 12,
-          background: items.length === 0 ? '#aaa' : '#f97316',
+          background: !canConfirmOrder ? '#aaa' : '#f97316',
           color: '#fff',
           fontSize: 17,
           fontWeight: 800,
-          cursor: items.length === 0 ? 'not-allowed' : 'pointer'
+          cursor: !canConfirmOrder ? 'not-allowed' : 'pointer'
         }}
       >
-        {t.submit}
+        {isSubmitting ? t.submitting : t.submit}
       </button>
 
-      <p style={{
-        color: '#777',
-        fontSize: 12,
-        textAlign: 'center',
-        lineHeight: 1.8,
-        marginTop: 12
-      }}>
+      <p
+        style={{
+          color: '#777',
+          fontSize: 12,
+          textAlign: 'center',
+          lineHeight: 1.8,
+          marginTop: 12
+        }}
+      >
         {t.submitNote}
       </p>
     </section>

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { ArrowRight, MapPin, ShoppingBag, User, Truck } from 'lucide-react';
@@ -8,6 +7,7 @@ export type CheckoutItem = {
   name: string;
   price: number | null;
   quantity: number;
+  priceStatus?: 'confirmed' | 'estimated' | 'on_request';
 };
 
 type CustomerLocation = {
@@ -22,6 +22,8 @@ type CheckoutProps = {
   onBackToCart: () => void;
   onSubmitOrder: (data: {
     customerName: string;
+    customerPhone: string;
+    customerAddress: string;
     phone: string;
     address: string;
     location: CustomerLocation | null;
@@ -49,19 +51,22 @@ const translations = {
     products: 'تفاصيل المنتجات',
     quantity: 'الكمية',
     pricePending: 'السعر يحدد عند الطلب',
+    estimatedPrice: 'قريبًا تحديد الأسعار — سعر تقديري تجريبي',
     invoice: 'ملخص الفاتورة',
-    productsTotal: 'إجمالي المنتجات محددة السعر',
-    pendingWarning: 'توجد منتجات لم يحدد سعرها بعد. لن يمكن اعتماد إجمالي نهائي قبل تأكيد أسعارها.',
+    productsTotal: 'إجمالي المنتجات بالأسعار المعروضة',
+    pendingWarning: 'توجد منتجات لم يحدد سعرها بعد. السعر النهائي لهذه المنتجات سيحدد عند الطلب.',
+    estimatedWarning: 'تتضمن السلة أسعارًا تقديرية غير نهائية لأغراض التجربة فقط، ولا تمثل سعر بيع معتمدًا.',
+    demoWarning: 'تنبيه: جميع الأسعار التقديرية أو غير المحددة تجريبية وغير نهائية. إكمال هذه الخطوة لا ينفذ دفعًا أو تحويلًا ماليًا.',
     tax: 'ضريبة القيمة المضافة',
     taxDetails: 'تحدد حسب المعاملة الضريبية لكل منتج',
     delivery: 'رسوم التوصيل',
     deliveryDetails: 'تحدد حسب عنوان التوصيل',
-    finalNote: 'الإجمالي النهائي سيظهر بعد تحديد الأسعار والضريبة ورسوم التوصيل. لا يتم احتساب ضريبة أو رسوم تقديرية بشكل عشوائي.',
+    finalNote: 'الإجمالي النهائي سيظهر بعد تأكيد الأسعار والضريبة ورسوم التوصيل. لا يتم احتساب ضريبة أو رسوم تقديرية بشكل عشوائي.',
     nameError: 'من فضلك اكتب اسم المستلم.',
     phoneError: 'من فضلك اكتب رقم هاتف مصري صحيح مكونًا من 11 رقمًا.',
     addressError: 'من فضلك اكتب عنوان التوصيل بالتفصيل.',
-    submit: 'اعتماد وإرسال الطلب',
-    submitNote: 'زر الاعتماد جاهز للربط بمرحلة تسجيل الطلب في قاعدة البيانات. الطلب الفعلي لن يُرسل قبل تنفيذ هذا الربط.',
+    submit: 'متابعة تجربة الطلب',
+    submitNote: 'هذه متابعة تجريبية محلية للطلب وليست عملية دفع أو تحويل أموال، ولا تعني اعتماد الأسعار المعروضة للبيع الفعلي.',
     currency: 'جنيه',
     lang: 'ar-EG'
   },
@@ -69,7 +74,7 @@ const translations = {
     back: 'Back to Cart',
     home: 'Home',
     title: 'Review Order & Confirm Details',
-    intro: 'Review your products and enter delivery details before confirming your order.',
+    intro: 'Review your products and enter delivery details before continuing.',
     customer: 'Customer Information',
     recipient: 'Recipient Name',
     fullName: 'Full name',
@@ -82,19 +87,22 @@ const translations = {
     products: 'Product Details',
     quantity: 'Quantity',
     pricePending: 'Price to be confirmed',
+    estimatedPrice: 'Pricing confirmation coming soon — estimated demo price',
     invoice: 'Order Summary',
-    productsTotal: 'Total of Priced Products',
-    pendingWarning: 'Some products do not have confirmed prices. A final total cannot be approved until their prices are confirmed.',
+    productsTotal: 'Products total at displayed prices',
+    pendingWarning: 'Some products do not have a specified price yet. Their final price will be determined upon request.',
+    estimatedWarning: 'The cart contains estimated, non-final prices for testing only. They are not approved selling prices.',
+    demoWarning: 'Notice: Estimated or unspecified prices are for testing only and are not final. Continuing does not make a payment or money transfer.',
     tax: 'Value Added Tax',
     taxDetails: 'Determined according to the tax treatment of each product',
     delivery: 'Delivery Fees',
     deliveryDetails: 'Determined according to the delivery address',
-    finalNote: 'The final total will appear after prices, taxes and delivery fees are determined. No estimated taxes or fees are added arbitrarily.',
+    finalNote: 'The final total will appear after prices, taxes and delivery fees are confirmed. No estimated taxes or fees are added arbitrarily.',
     nameError: 'Please enter the recipient name.',
     phoneError: 'Please enter a valid Egyptian phone number containing 11 digits.',
     addressError: 'Please enter the full delivery address.',
-    submit: 'Confirm & Submit Order',
-    submitNote: 'The confirmation button is ready to be connected to order registration in the database. No actual order will be submitted before this integration is completed.',
+    submit: 'Continue Demo Order',
+    submitNote: 'This is a local demo order flow, not a payment or money transfer, and does not approve the displayed prices for actual sale.',
     currency: 'EGP',
     lang: 'en-EG'
   }
@@ -156,10 +164,19 @@ export default function Checkout({
   );
 
   const pendingItems = items.filter(item => item.price === null);
+  const estimatedItems = items.filter(
+    item => item.price !== null && item.priceStatus === 'estimated'
+  );
   const hasPendingPrices = pendingItems.length > 0;
+  const hasEstimatedPrices = estimatedItems.length > 0;
 
   const handleSubmit = () => {
     setError('');
+
+    if (items.length === 0) {
+      setError(language === 'ar' ? 'السلة فارغة.' : 'Your cart is empty.');
+      return;
+    }
 
     if (!customerName.trim()) {
       setError(t.nameError);
@@ -178,6 +195,8 @@ export default function Checkout({
 
     onSubmitOrder({
       customerName: customerName.trim(),
+      customerPhone: phone.trim(),
+      customerAddress: address.trim(),
       phone: phone.trim(),
       address: address.trim(),
       location,
@@ -377,6 +396,16 @@ export default function Checkout({
               <p style={{ color: '#777', fontSize: 13, marginTop: 5 }}>
                 {t.quantity}: {item.quantity.toLocaleString(t.lang)}
               </p>
+              {item.priceStatus === 'estimated' && (
+                <p style={{
+                  color: '#9a3412',
+                  fontSize: 12,
+                  lineHeight: 1.6,
+                  marginTop: 5
+                }}>
+                  {t.estimatedPrice}
+                </p>
+              )}
             </div>
 
             <strong style={{ color: '#14532d', whiteSpace: 'nowrap' }}>
@@ -413,6 +442,30 @@ export default function Checkout({
             {t.pendingWarning}
           </p>
         )}
+
+        {hasEstimatedPrices && (
+          <p style={{
+            color: '#9a3412',
+            background: '#fff7ed',
+            padding: 12,
+            borderRadius: 9,
+            lineHeight: 1.8,
+            marginTop: 12
+          }}>
+            {t.estimatedWarning}
+          </p>
+        )}
+
+        <p style={{
+          color: '#9a3412',
+          background: '#fff7ed',
+          padding: 12,
+          borderRadius: 9,
+          lineHeight: 1.8,
+          marginTop: 12
+        }}>
+          {t.demoWarning}
+        </p>
 
         <div style={{
           display: 'flex',
@@ -467,21 +520,17 @@ export default function Checkout({
       <button
         type="button"
         onClick={handleSubmit}
-        disabled={items.length === 0 || hasPendingPrices}
+        disabled={items.length === 0}
         style={{
           width: '100%',
           padding: 16,
           border: 0,
           borderRadius: 12,
-          background: items.length === 0 || hasPendingPrices
-            ? '#aaa'
-            : '#f97316',
+          background: items.length === 0 ? '#aaa' : '#f97316',
           color: '#fff',
           fontSize: 17,
           fontWeight: 800,
-          cursor: items.length === 0 || hasPendingPrices
-            ? 'not-allowed'
-            : 'pointer'
+          cursor: items.length === 0 ? 'not-allowed' : 'pointer'
         }}
       >
         {t.submit}

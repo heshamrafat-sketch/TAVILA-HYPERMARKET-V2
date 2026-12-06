@@ -1,0 +1,4 @@
+/**
+ * Compatibility bridge for the legacy App.tsx import.
+ */
+import './notifications-mobile-fix.css';

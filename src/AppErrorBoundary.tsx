@@ -117,7 +117,7 @@ export default class AppErrorBoundary extends Component<
             </h1>
 
             <p style={styles.description}>
-              لم نفقد بيانات حسابك بسبب هذه الرسالة. يمكنك إعادة تحميل الصفحة
+              قد لا يؤثر هذا الخطأ على بيانات حسابك. يمكنك إعادة تحميل الصفحة
               والمحاولة مرة أخرى. إذا تكرر الخطأ، يرجى التواصل مع دعم TAVILA.
             </p>
 

@@ -4993,11 +4993,27 @@ align-self: center;
 
   .tavila-zoom-controls {
     align-self: center;
-    padding: 2px 4px;
-    gap: 2px;
+    padding: 1px 3px;
+    gap: 1px;
+    flex: 0 0 auto;
   }
-}
 
+  .tavila-zoom-btn {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+  }
+
+  .tavila-zoom-btn svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  .tavila-zoom-label {
+    font-size: 9px;
+    padding: 0 2px;
+    min-width: 32px;
+  }
         .tavila-mini-cats-bar { padding:5px 3%; background:#fff; border-bottom:1px solid #fed7aa; display:flex; align-items:center; justify-content:center; gap:4px; }
         .tavila-mini-cats-scroll { display:flex; justify-content:flex-start; gap:5px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; flex:1; padding:1px 0; scrollbar-width:none; }
         .tavila-mini-cats-scroll::-webkit-scrollbar { display:none; }

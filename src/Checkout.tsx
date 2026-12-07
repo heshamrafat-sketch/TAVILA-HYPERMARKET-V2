@@ -1,4 +1,3 @@
-// src/Checkout.tsx
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -7,7 +6,10 @@ import {
   User,
   Truck,
   AlertTriangle,
-  CheckCircle2
+  CheckCircle2,
+  Home,
+  Map,
+  Building2
 } from 'lucide-react';
 
 export type CheckoutItem = {
@@ -52,14 +54,31 @@ type CheckoutProps = {
   ) => Promise<CheckoutOrderResult | void> | CheckoutOrderResult | void;
 };
 
-const money = (value: number) =>
-  `${value.toLocaleString('ar-EG')} جنيه`;
+const money = (value: number) => `${value.toLocaleString('ar-EG')} جنيه`;
 
 const isValidPositivePrice = (price: number | null): price is number =>
   typeof price === 'number' && Number.isFinite(price) && price > 0;
 
 const isValidPositiveQuantity = (qty: number): boolean =>
   typeof qty === 'number' && Number.isSafeInteger(qty) && qty > 0;
+
+type AddressParts = {
+  governorate: string;
+  city: string;
+  district: string;
+  street: string;
+  building: string;
+  landmark: string;
+};
+
+const emptyAddress: AddressParts = {
+  governorate: '',
+  city: '',
+  district: '',
+  street: '',
+  building: '',
+  landmark: ''
+};
 
 export default function Checkout({
   items,
@@ -70,7 +89,7 @@ export default function Checkout({
 }: CheckoutProps) {
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
+  const [addressParts, setAddressParts] = useState<AddressParts>(emptyAddress);
   const [location, setLocation] = useState<CustomerLocation | null>(null);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -82,25 +101,48 @@ export default function Checkout({
       if (saved) {
         const parsed = JSON.parse(saved) as CustomerLocation;
         setLocation(parsed);
-        setAddress(parsed.address || '');
+        // Keep a previously saved full address instead of discarding it.
+        if (parsed.address) {
+          setAddressParts((current) => ({
+            ...current,
+            landmark: parsed.address
+          }));
+        }
       }
     } catch {
       setLocation(null);
     }
   }, []);
 
+  const updateAddress = (field: keyof AddressParts, value: string) => {
+    setAddressParts((current) => ({ ...current, [field]: value }));
+    if (error) setError('');
+  };
+
+  const cleanAddress = useMemo(
+    () =>
+      [
+        addressParts.governorate && `المحافظة: ${addressParts.governorate.trim()}`,
+        addressParts.city && `المدينة: ${addressParts.city.trim()}`,
+        addressParts.district && `الحي/المنطقة: ${addressParts.district.trim()}`,
+        addressParts.street && `الشارع: ${addressParts.street.trim()}`,
+        addressParts.building && `رقم العقار: ${addressParts.building.trim()}`,
+        addressParts.landmark && `علامة مميزة: ${addressParts.landmark.trim()}`
+      ]
+        .filter(Boolean)
+        .join('، '),
+    [addressParts]
+  );
+
   const hasInvalidItem = useMemo(() => {
     if (!Array.isArray(items) || items.length === 0) return true;
     return items.some((item) => {
       if (!isValidPositiveQuantity(item.quantity)) return true;
-      if (
+      return (
         typeof item.maxQuantity === 'number' &&
         Number.isFinite(item.maxQuantity) &&
         item.quantity > item.maxQuantity
-      ) {
-        return true;
-      }
-      return false;
+      );
     });
   }, [items]);
 
@@ -108,15 +150,11 @@ export default function Checkout({
     () => items.filter((item) => !isValidPositivePrice(item.price)),
     [items]
   );
-
   const hasPendingOrInvalidPrices = pendingItems.length > 0;
 
   const subtotal = useMemo(() => {
     if (hasPendingOrInvalidPrices) return null;
-    return items.reduce((sum, item) => {
-      const unitPrice = item.price as number;
-      return sum + unitPrice * item.quantity;
-    }, 0);
+    return items.reduce((sum, item) => sum + (item.price as number) * item.quantity, 0);
   }, [items, hasPendingOrInvalidPrices]);
 
   const hasValidDeliveryFee =
@@ -128,9 +166,7 @@ export default function Checkout({
     subtotal === null ? true : subtotal < minOrderTotal;
 
   const finalTotal =
-    subtotal !== null && hasValidDeliveryFee
-      ? subtotal + deliveryFee
-      : null;
+    subtotal !== null && hasValidDeliveryFee ? subtotal + deliveryFee : null;
 
   const canSubmitOrder =
     !isSubmitting &&
@@ -150,53 +186,37 @@ export default function Checkout({
       setError('سلة التسوق فارغة. أضف منتجات صالحة قبل إتمام الطلب.');
       return;
     }
-
     if (hasInvalidItem) {
-      setError(
-        'توجد كميات غير صالحة أو تتجاوز المخزون المتاح. يرجى مراجعة السلة.'
-      );
+      setError('توجد كميات غير صالحة أو تتجاوز المخزون المتاح. يرجى مراجعة السلة.');
       return;
     }
-
     if (hasPendingOrInvalidPrices) {
-      setError(
-        'لا يمكن تأكيد الطلب لوجود منتجات بسعر معلق أو غير محدد نهائيًا.'
-      );
+      setError('لا يمكن تأكيد الطلب لوجود منتجات بسعر معلق أو غير محدد نهائيًا.');
       return;
     }
-
     if (subtotal === null || subtotal < minOrderTotal) {
-      setError(
-        `الحد الأدنى لقيمة المنتجات لتأكيد الطلب هو ${money(minOrderTotal)}.`
-      );
+      setError(`الحد الأدنى لقيمة المنتجات لتأكيد الطلب هو ${money(minOrderTotal)}.`);
       return;
     }
-
     if (!hasValidDeliveryFee || finalTotal === null) {
-      setError(
-        'لا يمكن تأكيد الطلب قبل احتساب رسوم التوصيل الفعلية المعتمدة.'
-      );
+      setError('لا يمكن تأكيد الطلب قبل احتساب رسوم التوصيل الفعلية المعتمدة.');
       return;
     }
 
     const cleanName = customerName.trim();
     const cleanPhone = phone.trim();
-    const cleanAddress = address.trim();
 
     if (!cleanName) {
       setError('من فضلك اكتب اسم المستلم.');
       return;
     }
-
     if (!/^01[0125][0-9]{8}$/.test(cleanPhone)) {
-      setError(
-        'من فضلك اكتب رقم هاتف مصري صحيح مكونًا من 11 رقمًا.'
-      );
+      setError('من فضلك اكتب رقم هاتف مصري صحيح مكونًا من 11 رقمًا.');
       return;
     }
-
-    if (!cleanAddress) {
-      setError('من فضلك اكتب عنوان التوصيل بالتفصيل.');
+    if (!addressParts.city.trim() || !addressParts.district.trim() ||
+        !addressParts.street.trim() || !addressParts.building.trim()) {
+      setError('يرجى استكمال المدينة والحي والشارع ورقم العقار على الأقل.');
       return;
     }
 
@@ -214,20 +234,12 @@ export default function Checkout({
       });
 
       if (result && result.ok === false) {
-        setError(
-          result.message ||
-            'تعذر تأكيد تسجيل الطلب. يرجى المحاولة مرة أخرى.'
-        );
+        setError(result.message || 'تعذر تأكيد تسجيل الطلب. يرجى المحاولة مرة أخرى.');
         return;
       }
-
-      if (result && result.orderId) {
-        setConfirmedOrderId(result.orderId);
-      }
+      if (result && result.orderId) setConfirmedOrderId(result.orderId);
     } catch {
-      setError(
-        'حدث خطأ أثناء إرسال الطلب. لم يتم تأكيد الطلب قبل نجاح الحفظ.'
-      );
+      setError('حدث خطأ أثناء إرسال الطلب. لم يتم تأكيد الطلب قبل نجاح الحفظ.');
     } finally {
       setIsSubmitting(false);
     }
@@ -235,58 +247,100 @@ export default function Checkout({
 
   const fieldStyle: React.CSSProperties = {
     width: '100%',
-    padding: 13,
-    border: '1px solid #ddd',
-    borderRadius: 10,
-    fontSize: 15,
+    minWidth: 0,
     boxSizing: 'border-box',
-    marginTop: 7
+    padding: '13px 14px',
+    border: '1px solid #e5e7eb',
+    borderRadius: 12,
+    background: '#fff',
+    color: '#202820',
+    fontSize: 15,
+    lineHeight: 1.5,
+    outlineColor: '#14532d'
+  };
+
+  const labelStyle: React.CSSProperties = {
+    display: 'block',
+    color: '#374151',
+    fontSize: 14,
+    fontWeight: 700,
+    marginTop: 13
   };
 
   const sectionStyle: React.CSSProperties = {
     background: '#fff',
-    border: '1px solid #eee',
-    borderRadius: 15,
-    padding: 18,
-    marginBottom: 16
+    border: '1px solid #edf0eb',
+    borderRadius: 18,
+    padding: '18px 16px',
+    marginBottom: 15,
+    boxShadow: '0 5px 18px rgba(20, 83, 45, 0.045)'
   };
 
+  const sectionTitleStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 9,
+    color: '#183f2b',
+    fontSize: 19,
+    fontWeight: 800,
+    margin: '0 0 8px'
+  };
+
+  const addressField = (
+    field: keyof AddressParts,
+    label: string,
+    placeholder: string,
+    icon?: React.ReactNode
+  ) => (
+    <label style={labelStyle}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 7 }}>
+        {icon}
+        {label}
+      </span>
+      <input
+        value={addressParts[field]}
+        onChange={(e) => updateAddress(field, e.target.value)}
+        placeholder={placeholder}
+        disabled={isSubmitting}
+        autoComplete="off"
+        style={fieldStyle}
+      />
+    </label>
+  );
+
   return (
-    <section
+    <main
       id="checkout"
       dir="rtl"
       style={{
-        margin: '30px auto',
-        padding: 16,
-        maxWidth: 850,
-        color: '#292929'
+        width: '100%',
+        maxWidth: 760,
+        boxSizing: 'border-box',
+        margin: '0 auto',
+        padding: '18px 14px 34px',
+        color: '#242824',
+        background: '#fffaf5',
+        minHeight: '100%'
       }}
     >
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: 8,
-          marginBottom: 20
-        }}
-      >
+      <div style={{ display: 'flex', gap: 9, marginBottom: 18 }}>
         <button
           type="button"
           onClick={onBackToCart}
           disabled={isSubmitting}
           style={{
-            flex: '1 1 140px',
-            padding: 12,
+            flex: 1,
+            minHeight: 46,
             border: '1px solid #14532d',
-            borderRadius: 10,
+            borderRadius: 12,
             color: '#14532d',
             background: '#fff',
-            fontWeight: 700,
+            fontWeight: 800,
+            fontSize: 14,
             cursor: isSubmitting ? 'not-allowed' : 'pointer'
           }}
         >
-          <ArrowRight size={17} style={{ verticalAlign: 'middle' }} /> العودة
-          إلى السلة
+          <ArrowRight size={16} style={{ verticalAlign: 'middle' }} /> العودة للسلة
         </button>
         <button
           type="button"
@@ -297,13 +351,14 @@ export default function Checkout({
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           style={{
-            flex: '1 1 140px',
-            padding: 12,
-            border: '1px solid #f97316',
-            borderRadius: 10,
-            color: '#ea580c',
+            flex: 1,
+            minHeight: 46,
+            border: '1px solid #fed7aa',
+            borderRadius: 12,
+            color: '#c2410c',
             background: '#fff7ed',
-            fontWeight: 700,
+            fontWeight: 800,
+            fontSize: 14,
             cursor: isSubmitting ? 'not-allowed' : 'pointer'
           }}
         >
@@ -311,33 +366,38 @@ export default function Checkout({
         </button>
       </div>
 
-      <h2 style={{ color: '#14532d', marginBottom: 8 }}>
-        مراجعة الطلب وتأكيد البيانات
-      </h2>
+      <header style={{ margin: '8px 2px 20px' }}>
+        <div style={{ color: '#c2410c', fontSize: 12, fontWeight: 800, marginBottom: 7 }}>
+          TAVILA HYPERMARKET
+        </div>
+        <h1 style={{ color: '#14532d', fontSize: 'clamp(23px, 6vw, 32px)', lineHeight: 1.35, margin: 0, fontWeight: 900 }}>
+          إتمام الطلب
+        </h1>
+        <p style={{ color: '#737373', fontSize: 14, lineHeight: 1.8, margin: '7px 0 0' }}>
+          راجع المنتجات وأكمل بيانات الاستلام قبل اعتماد الطلب.
+        </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 15 }}>
+          <span style={{ width: 26, height: 5, borderRadius: 8, background: '#f97316' }} />
+          <span style={{ flex: 1, height: 5, borderRadius: 8, background: '#e5e7eb' }} />
+          <span style={{ flex: 1, height: 5, borderRadius: 8, background: '#e5e7eb' }} />
+          <small style={{ color: '#777', whiteSpace: 'nowrap' }}>مراجعة البيانات</small>
+        </div>
+      </header>
 
-      <p style={{ color: '#777', lineHeight: 1.8, marginBottom: 20 }}>
-        راجع المنتجات وأدخل بيانات الاستلام قبل اعتماد الطلب.
-      </p>
-
-      <div style={sectionStyle}>
-        <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <User size={20} color="#14532d" />
-          بيانات العميل
-        </h3>
-
-        <label style={{ display: 'block', marginTop: 15 }}>
-          اسم المستلم
+      <section style={sectionStyle}>
+        <h2 style={sectionTitleStyle}><User size={21} color="#14532d" /> بيانات المستلم</h2>
+        <label style={labelStyle}>
+          الاسم بالكامل
           <input
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
-            placeholder="الاسم بالكامل"
+            placeholder="اكتب اسم المستلم"
             autoComplete="name"
             disabled={isSubmitting}
-            style={fieldStyle}
+            style={{ ...fieldStyle, marginTop: 7 }}
           />
         </label>
-
-        <label style={{ display: 'block', marginTop: 14 }}>
+        <label style={labelStyle}>
           رقم الهاتف
           <input
             type="tel"
@@ -347,74 +407,40 @@ export default function Checkout({
             placeholder="01xxxxxxxxx"
             autoComplete="tel"
             disabled={isSubmitting}
-            style={fieldStyle}
+            style={{ ...fieldStyle, marginTop: 7, direction: 'ltr', textAlign: 'right' }}
           />
         </label>
-      </div>
+      </section>
 
-      <div style={sectionStyle}>
-        <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <MapPin size={20} color="#14532d" />
-          عنوان التوصيل
-        </h3>
-
-        <label style={{ display: 'block', marginTop: 15 }}>
-          العنوان بالتفصيل
-          <textarea
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            placeholder="المدينة والحي والشارع ورقم العقار والعلامة المميزة"
-            rows={3}
-            disabled={isSubmitting}
-            style={{ ...fieldStyle, resize: 'vertical' }}
-          />
-        </label>
-
+      <section style={sectionStyle}>
+        <h2 style={sectionTitleStyle}><MapPin size={21} color="#14532d" /> عنوان التوصيل</h2>
+        <p style={{ color: '#777', fontSize: 13, lineHeight: 1.7, margin: '0 0 7px' }}>
+          أدخل تفاصيل العنوان لتسهيل وصول الطلب إليك.
+        </p>
+        {addressField('governorate', 'المحافظة', 'مثال: بورسعيد', <MapPin size={15} color="#66806d" />)}
+        {addressField('city', 'المدينة أو المركز', 'مثال: مدينة بورسعيد', <Building2 size={15} color="#66806d" />)}
+        {addressField('district', 'الحي أو المنطقة', 'اسم الحي أو المنطقة')}
+        {addressField('street', 'اسم الشارع', 'اسم الشارع')}
+        {addressField('building', 'رقم العقار / العمارة', 'رقم العقار أو اسم العمارة', <Home size={15} color="#66806d" />)}
+        {addressField('landmark', 'علامة مميزة (اختياري)', 'بجوار مسجد أو مدرسة أو محل معروف')}
         {location?.latitude !== null &&
         location?.latitude !== undefined &&
         location?.longitude !== null &&
         location?.longitude !== undefined ? (
-          <p
-            style={{
-              color: '#14532d',
-              background: '#f0fdf4',
-              padding: 10,
-              borderRadius: 8,
-              marginTop: 12,
-              fontSize: 13
-            }}
-          >
-            <MapPin size={15} style={{ verticalAlign: 'middle' }} /> تم حفظ
-            إحداثيات موقع التوصيل.
+          <p style={{ color: '#166534', background: '#f0fdf4', padding: 11, borderRadius: 10, fontSize: 13, lineHeight: 1.7, margin: '14px 0 0' }}>
+            <MapPin size={15} style={{ verticalAlign: 'middle' }} /> تم حفظ إحداثيات موقع التوصيل.
           </p>
         ) : (
-          <p
-            style={{
-              color: '#9a3412',
-              background: '#fff7ed',
-              padding: 10,
-              borderRadius: 8,
-              marginTop: 12,
-              fontSize: 13,
-              lineHeight: 1.8
-            }}
-          >
-            لم يتم حفظ إحداثيات الموقع بعد. يمكن إدخال العنوان يدويًا، وسيتم
-            استكمال ربط الخريطة في مرحلة التكامل.
+          <p style={{ color: '#9a3412', background: '#fff7ed', padding: 11, borderRadius: 10, fontSize: 13, lineHeight: 1.7, margin: '14px 0 0' }}>
+            لم يتم حفظ إحداثيات الموقع بعد. يمكنك إكمال العنوان يدويًا.
           </p>
         )}
-      </div>
+      </section>
 
-      <div style={sectionStyle}>
-        <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <ShoppingBag size={20} color="#14532d" />
-          تفاصيل المنتجات
-        </h3>
-
+      <section style={sectionStyle}>
+        <h2 style={sectionTitleStyle}><ShoppingBag size={21} color="#14532d" /> تفاصيل المنتجات</h2>
         {items.length === 0 ? (
-          <p style={{ color: '#777', marginTop: 14 }}>
-            لا توجد منتجات في السلة حاليًا.
-          </p>
+          <p style={{ color: '#777', fontSize: 14 }}>لا توجد منتجات في السلة حاليًا.</p>
         ) : (
           items.map((item) => {
             const validPrice = isValidPositivePrice(item.price);
@@ -422,158 +448,62 @@ export default function Checkout({
               typeof item.maxQuantity === 'number' &&
               Number.isFinite(item.maxQuantity) &&
               item.quantity > item.maxQuantity;
-
             return (
-              <div
-                key={item.id}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  gap: 12,
-                  padding: '13px 0',
-                  borderBottom: '1px solid #eee'
-                }}
-              >
-                <div>
-                  <strong>{item.name}</strong>
-                  <p style={{ color: '#777', fontSize: 13, marginTop: 5 }}>
+              <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, padding: '13px 0', borderBottom: '1px solid #f0f0f0' }}>
+                <div style={{ minWidth: 0 }}>
+                  <strong style={{ display: 'block', fontSize: 15, lineHeight: 1.6 }}>{item.name}</strong>
+                  <span style={{ color: '#777', fontSize: 12 }}>
                     الكمية: {item.quantity.toLocaleString('ar-EG')}
                     {exceedsStock && typeof item.maxQuantity === 'number'
-                      ? ` (يتجاوز المتاح: ${item.maxQuantity.toLocaleString('ar-EG')})`
+                      ? ` (المتاح: ${item.maxQuantity.toLocaleString('ar-EG')})`
                       : ''}
-                  </p>
+                  </span>
                 </div>
-
-                <strong style={{ color: '#14532d', whiteSpace: 'nowrap' }}>
-                  {!validPrice
-                    ? 'السعر يحدد عند الطلب'
-                    : money((item.price as number) * item.quantity)}
+                <strong style={{ color: '#14532d', fontSize: 14, whiteSpace: 'nowrap' }}>
+                  {!validPrice ? 'السعر يحدد عند الطلب' : money((item.price as number) * item.quantity)}
                 </strong>
               </div>
             );
           })
         )}
-      </div>
+      </section>
 
-      <div style={sectionStyle}>
-        <h3>ملخص الفاتورة</h3>
-
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            marginTop: 16
-          }}
-        >
+      <section style={sectionStyle}>
+        <h2 style={sectionTitleStyle}>ملخص الفاتورة</h2>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 14, fontSize: 14 }}>
           <span>قيمة المنتجات</span>
-          <strong>
-            {subtotal === null ? 'غير محدد (سعر معلق)' : money(subtotal)}
-          </strong>
+          <strong>{subtotal === null ? 'غير محدد' : money(subtotal)}</strong>
         </div>
-
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            marginTop: 12,
-            fontSize: 13,
-            color: '#555'
-          }}
-        >
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 11, color: '#777', fontSize: 13 }}>
           <span>الحد الأدنى للطلب</span>
           <strong>{money(minOrderTotal)}</strong>
         </div>
-
         {hasPendingOrInvalidPrices && (
-          <p
-            style={{
-              color: '#9a3412',
-              background: '#fff7ed',
-              padding: 12,
-              borderRadius: 9,
-              lineHeight: 1.8,
-              marginTop: 12,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8
-            }}
-          >
-            <AlertTriangle size={18} style={{ flexShrink: 0 }} />
-            <span>
-              توجد منتجات لم يحدد سعرها نهائيًا بعد. يُمنع تأكيد الطلب أو
-              احتساب إجمالي نهائي بوجود سعر معلق.
-            </span>
+          <p style={{ color: '#9a3412', background: '#fff7ed', padding: 11, borderRadius: 10, lineHeight: 1.7, marginTop: 13, fontSize: 13 }}>
+            <AlertTriangle size={16} style={{ verticalAlign: 'middle' }} /> توجد منتجات لم يحدد سعرها نهائيًا. لا يمكن تأكيد الطلب قبل تحديد السعر.
           </p>
         )}
-
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            marginTop: 15
-          }}
-        >
-          <span>
-            <Truck size={17} style={{ verticalAlign: 'middle' }} /> رسوم
-            التوصيل
-          </span>
-          <strong>
-            {hasValidDeliveryFee
-              ? money(deliveryFee as number)
-              : 'بانتظار احتساب الرسوم الفعلية المعتمدة'}
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 14, fontSize: 14 }}>
+          <span><Truck size={16} style={{ verticalAlign: 'middle' }} /> رسوم التوصيل</span>
+          <strong style={{ textAlign: 'left', maxWidth: '60%' }}>
+            {hasValidDeliveryFee ? money(deliveryFee as number) : 'بانتظار احتساب الرسوم المعتمدة'}
           </strong>
         </div>
-
-        <hr
-          style={{ border: 0, borderTop: '1px solid #ddd', margin: '18px 0' }}
-        />
-
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            fontSize: 17,
-            fontWeight: 800,
-            color: '#14532d'
-          }}
-        >
+        <div style={{ borderTop: '1px solid #e5e7eb', marginTop: 16, paddingTop: 15, display: 'flex', justifyContent: 'space-between', gap: 10, color: '#14532d', fontSize: 16, fontWeight: 900 }}>
           <span>الإجمالي النهائي</span>
-          <strong>
-            {finalTotal !== null
-              ? money(finalTotal)
-              : 'غير متاح قبل تحديد الأسعار ورسوم التوصيل المعتمدة'}
+          <strong style={{ textAlign: 'left', maxWidth: '62%' }}>
+            {finalTotal !== null ? money(finalTotal) : 'غير متاح حاليًا'}
           </strong>
         </div>
-      </div>
+      </section>
 
       {confirmedOrderId && (
-        <p
-          style={{
-            color: '#14532d',
-            background: '#f0fdf4',
-            padding: 12,
-            borderRadius: 9,
-            marginBottom: 14,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8
-          }}
-        >
-          <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
-          <span>تم تسجيل الطلب بنجاح. رقم الطلب: {confirmedOrderId}</span>
+        <p style={{ color: '#166534', background: '#f0fdf4', padding: 12, borderRadius: 10, marginBottom: 14, fontSize: 14 }}>
+          <CheckCircle2 size={17} style={{ verticalAlign: 'middle' }} /> تم تسجيل الطلب بنجاح. رقم الطلب: {confirmedOrderId}
         </p>
       )}
-
       {error && (
-        <p
-          style={{
-            color: '#b91c1c',
-            background: '#fef2f2',
-            padding: 12,
-            borderRadius: 9,
-            marginBottom: 14
-          }}
-        >
+        <p role="alert" style={{ color: '#b91c1c', background: '#fef2f2', padding: 12, borderRadius: 10, marginBottom: 14, fontSize: 13, lineHeight: 1.7 }}>
           {error}
         </p>
       )}
@@ -584,31 +514,28 @@ export default function Checkout({
         disabled={!canSubmitOrder}
         style={{
           width: '100%',
-          padding: 16,
+          minHeight: 54,
+          padding: '14px 16px',
           border: 0,
-          borderRadius: 12,
-          background: !canSubmitOrder ? '#aaa' : '#f97316',
+          borderRadius: 14,
+          background: !canSubmitOrder ? '#b8b8b8' : 'linear-gradient(135deg, #f97316, #ea580c)',
           color: '#fff',
-          fontSize: 17,
-          fontWeight: 800,
-          cursor: !canSubmitOrder ? 'not-allowed' : 'pointer'
+          fontSize: 16,
+          fontWeight: 900,
+          cursor: !canSubmitOrder ? 'not-allowed' : 'pointer',
+          boxShadow: canSubmitOrder ? '0 5px 14px rgba(234, 88, 12, .2)' : 'none'
         }}
       >
         {isSubmitting ? 'جاري إرسال الطلب...' : 'اعتماد وإرسال الطلب'}
       </button>
-
-      <p
-        style={{
-          color: '#777',
-          fontSize: 12,
-          textAlign: 'center',
-          lineHeight: 1.8,
-          marginTop: 12
-        }}
-      >
-        لن يتم تأكيد الطلب أو عرض نجاحه إلا بعد التحقق من البيانات والأسعار
-        ورسوم التوصيل وتأكيد تسجيل الطلب.
+      {!canSubmitOrder && (
+        <p style={{ color: '#777', textAlign: 'center', fontSize: 12, lineHeight: 1.8, margin: '9px 4px 0' }}>
+          يتاح اعتماد الطلب بعد استكمال البيانات وتحديد الأسعار ورسوم التوصيل المعتمدة.
+        </p>
+      )}
+      <p style={{ color: '#888', fontSize: 12, textAlign: 'center', lineHeight: 1.8, marginTop: 13 }}>
+        لن يتم تأكيد الطلب إلا بعد التحقق من البيانات والأسعار ورسوم التوصيل وتسجيل الطلب بنجاح.
       </p>
-    </section>
+    </main>
   );
 }

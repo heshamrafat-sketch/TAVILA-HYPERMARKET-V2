@@ -8002,7 +8002,7 @@ export default function App() {
                 style={{ width: '100%', marginTop: 8 }}
                 onClick={goToCheckout}
               >
-                {translate(language, 'confirmOrder')}
+                {translate(language, 'proceedToCheckout')}
               </button>
             </>
           )}

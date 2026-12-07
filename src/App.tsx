@@ -4794,7 +4794,64 @@ export default function App() {
         @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
         .tavila-app { --tavila-green: #14532d; --tavila-green-bright: #16a34a; --tavila-orange: #f97316; --tavila-orange-deep: #ea580c; --tavila-pale: #fff7ed; --tavila-border: #fed7aa; --tavila-zoom: 1; background: linear-gradient(180deg, #fffaf5 0%, #ffffff 38%, #fff7ed 100%); color: #252525; padding-bottom: 72px; min-height: 100vh; font-family: 'Cairo', sans-serif; }
         .tavila-app, .tavila-app input, .tavila-app select, .tavila-app button, .tavila-app textarea { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
-        .tavila-header { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 3%; background: linear-gradient(90deg, rgba(255,247,237,.98) 0%, rgba(255,255,255,.99) 52%, rgba(255,250,245,.98) 100%); border-bottom: 2px solid #fed7aa; backdrop-filter: blur(10px); }
+        .tavila-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 3%;
+  min-height: 50px;
+  background: linear-gradient(90deg, rgba(255,247,237,.98) 0%, rgba(255,255,255,.99) 52%, rgba(255,250,245,.98) 100%);
+  border-bottom: 2px solid #fed7aa;
+  backdrop-filter: blur(10px);
+}
+.tavila-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.tavila-brand > div {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.tavila-brand img {
+  display: block;
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  border-radius: 9px;
+  flex: 0 0 42px;
+  border: 1px solid #fed7aa;
+  background: #fff;
+}
+.tavila-brand h1 {
+  margin: 0;
+  color: var(--tavila-green);
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: .3px;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.tavila-brand h1 span {
+  color: var(--tavila-orange);
+}
+.tavila-header-slogan {
+  display: block;
+  max-width: 100%;
+  color: var(--tavila-orange-deep);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.15;
+  margin-top: 2px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+} 
         .tavila-brand > div { min-width:0; flex:1 1 auto; }
         .tavila-brand img { width:34px; height:34px; object-fit:contain; border-radius:8px; flex-shrink:0; border:1px solid #fed7aa; background:#fff; }
         .tavila-brand h1 { margin:0; color:var(--tavila-green); font-size:17px; font-weight:900; letter-spacing:.4px; line-height:1.1; }

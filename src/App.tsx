@@ -7705,6 +7705,7 @@ export default function App() {
 
       {showStorefrontHomeBlocks && (
         <>
+         {renderShowcaseSectionByKey('banner')} 
           {activeCampaigns.length > 0 && (
             <section
               className="tavila-campaigns-strip"
@@ -7765,7 +7766,9 @@ export default function App() {
             </section>
           )}
 
-          {showcaseValues.map((sv) => renderShowcaseSectionByKey(sv.sectionKey))}
+       {showcaseValues
+  .filter((sv) => sv.sectionKey !== 'banner')
+  .map((sv) => renderShowcaseSectionByKey(sv.sectionKey))}
         </>
       )}
 

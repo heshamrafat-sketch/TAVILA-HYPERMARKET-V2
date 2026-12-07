@@ -4888,7 +4888,7 @@ export default function App() {
         .tavila-nav-item.active { color:var(--tavila-green); }
         .tavila-nav-item.cart-nav svg { color:var(--tavila-orange); }
         .tavila-floating-search,.tavila-top-btn { position:fixed; right:10px; z-index:10010; width:36px; height:36px; border:1px solid #fed7aa; border-radius:10px; background:#fff; color:var(--tavila-orange); box-shadow:0 3px 12px #0002; display:grid; place-items:center; cursor:pointer; }
-        .tavila-floating-search { top:64px; }
+        .tavila-floating-search { bottom:106px; } 
         .tavila-top-btn { bottom:58px; }
         .tavila-floating-search-panel { position:fixed; top:106px; right:10px; left:10px; z-index:10011; background:#fff; padding:7px; border-radius:11px; box-shadow:0 4px 16px #0002; }
         .tavila-panel-backdrop { position:fixed; inset:0; z-index:10030; background:#0006; display:flex; align-items:flex-end; }

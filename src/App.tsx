@@ -1813,7 +1813,7 @@ export default function App() {
     street: string;
     district: string;
     city: string;
-    fullLabelAr: string;
+        fullLabelAr: string;
     fullLabelEn: string;
     loading: boolean;
   }>(() => ({

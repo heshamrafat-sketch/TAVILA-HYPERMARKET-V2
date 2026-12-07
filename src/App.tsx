@@ -5361,45 +5361,6 @@ align-self: center;
           </button>
         </div>
       </header>
-
-      <div className="tavila-exit-subbar">
-        <div
-          className="tavila-zoom-controls"
-          role="group"
-          aria-label={isArabic ? 'تكبير وتصغير الصفحة' : 'Page Zoom Controls'}
-        >
-          <button
-            type="button"
-            className="tavila-zoom-btn"
-            onClick={handleZoomOut}
-            disabled={pageZoom <= MIN_PAGE_ZOOM}
-            title={isArabic ? 'تصغير العرض' : 'Zoom Out'}
-            aria-label={isArabic ? 'تصغير العرض' : 'Zoom Out'}
-          >
-            <ZoomOut size={12} />
-          </button>
-          <button
-            type="button"
-            className="tavila-zoom-label"
-            onClick={handleZoomReset}
-            title={
-              isArabic ? 'إعادة ضبط الحجم إلى 100%' : 'Reset Zoom to 100%'
-            }
-          >
-            {pageZoom}%
-          </button>
-          <button
-            type="button"
-            className="tavila-zoom-btn"
-            onClick={handleZoomIn}
-            disabled={pageZoom >= MAX_PAGE_ZOOM}
-            title={isArabic ? 'تكبير العرض' : 'Zoom In'}
-            aria-label={isArabic ? 'تكبير العرض' : 'Zoom In'}
-          >
-            <ZoomIn size={12} />
-          </button>
-        </div>
-
         <div
           style={{
             display: 'flex',

@@ -4869,14 +4869,28 @@ export default function App() {
   background: #fff7ed;
   border-bottom: 1px solid #fed7aa;
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
 }
+.tavila-exit-subbar > div:nth-child(2) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1 1 190px;
+  min-width: 0;
+  gap: 5px;
+}
+.tavila-exit-subbar > div:nth-child(2) > div {
+  min-width: 0;
+  flex: 1 1 auto;
+} 
 .tavila-zoom-controls {
   display: inline-flex;
   align-items: center;
-  align-self: flex-end;
+align-self: center;
   gap: 3px;
   background: #fff;
   border: 1px solid #fed7aa;

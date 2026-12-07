@@ -2102,6 +2102,7 @@ export default function App() {
   latitude,
   longitude,
   loading: false
+            }); 
         } catch {
           setLiveGeoLocation((prev) => ({ ...prev, loading: false }));
         }

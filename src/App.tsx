@@ -1809,17 +1809,21 @@ export default function App() {
   const [customerConfirmedWelcome, setCustomerConfirmedWelcome] = useState(false);
   const [welcomeSearchQuery, setWelcomeSearchQuery] = useState('');
 
-  const [liveGeoLocation, setLiveGeoLocation] = useState<{
+    const [liveGeoLocation, setLiveGeoLocation] = useState<{
     street: string;
     district: string;
     city: string;
-        fullLabelAr: string;
+    latitude: number | null;
+    longitude: number | null;
+    fullLabelAr: string;
     fullLabelEn: string;
     loading: boolean;
   }>(() => ({
     street: '',
     district: 'حي الضواحي',
     city: 'بورسعيد',
+      latitude: null,
+    longitude: null, 
     fullLabelAr: 'حي الضواحي - بورسعيد',
     fullLabelEn: 'Al Dawahy District - Port Said',
     loading: false

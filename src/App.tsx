@@ -5360,7 +5360,8 @@ align-self: center;
             )}
           </button>
         </div>
-      </header>
+        </header>
+      <div className="tavila-exit-subbar">
         <div
           style={{
             display: 'flex',

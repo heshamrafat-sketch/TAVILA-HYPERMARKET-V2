@@ -101,3 +101,18 @@ export const normalizeInternationalPhone = (
     isValid
   };
 };
+
+export const uploadDocumentToSupabaseStorage = async (
+  _fileOrDataUrl: File | string,
+  _folder = 'identity-docs'
+): Promise<string> => {
+  if (!hasConfiguredSupabase) {
+    throw new Error(
+      'Supabase is not configured. Document upload is unavailable until Supabase is configured.'
+    );
+  }
+
+  throw new Error(
+    'Document storage is not configured yet. Secure Storage setup will be completed in the final Supabase stage.'
+  );
+};

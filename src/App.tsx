@@ -4950,6 +4950,54 @@ align-self: center;
   flex-wrap: wrap;
 }
 
+@media (max-width: 600px) {
+  .tavila-exit-subbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+    padding: 6px 3%;
+    flex-wrap: nowrap;
+  }
+
+  .tavila-exit-subbar > div:nth-child(2) {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap !important;
+    min-width: 0;
+    width: 100%;
+    flex: 1 1 auto;
+    gap: 5px;
+  }
+
+  .tavila-exit-subbar > div:nth-child(2) > div {
+    min-width: 0;
+    flex: 1 1 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    padding: 2px 6px;
+  }
+
+  .tavila-exit-subbar > div:nth-child(2) > div > span:nth-child(2) {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tavila-exit-btn {
+    height: 28px;
+    padding: 0 8px;
+    flex: 0 0 auto;
+  }
+
+  .tavila-zoom-controls {
+    align-self: center;
+    padding: 2px 4px;
+    gap: 2px;
+  }
+}
+
         .tavila-mini-cats-bar { padding:5px 3%; background:#fff; border-bottom:1px solid #fed7aa; display:flex; align-items:center; justify-content:center; gap:4px; }
         .tavila-mini-cats-scroll { display:flex; justify-content:flex-start; gap:5px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; flex:1; padding:1px 0; scrollbar-width:none; }
         .tavila-mini-cats-scroll::-webkit-scrollbar { display:none; }

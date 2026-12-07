@@ -5387,15 +5387,39 @@ align-self: center;
             }}
           >
             <span>📍</span>
-            <span>
-              {liveGeoLocation.loading
-                ? isArabic
-                  ? 'جاري تحديد موقعك...'
-                  : 'Locating...'
-                : isArabic
-                  ? `أنت الآن في: ${liveGeoLocation.fullLabelAr}`
-                  : `You are now at: ${liveGeoLocation.fullLabelEn}`}
-            </span>
+            {liveGeoLocation.latitude !== null &&
+liveGeoLocation.longitude !== null ? (
+  <a
+    href={`https://www.google.com/maps?q=${liveGeoLocation.latitude},${liveGeoLocation.longitude}`}
+    target="_blank"
+    rel="noopener noreferrer"
+    title={isArabic ? 'افتح موقعك على خرائط Google' : 'Open your location in Google Maps'}
+    style={{
+      color: 'inherit',
+      textDecoration: 'underline',
+      textUnderlineOffset: 2,
+      cursor: 'pointer'
+    }}
+  >
+    {liveGeoLocation.loading
+      ? isArabic
+        ? 'جاري تحديد موقعك...'
+        : 'Locating...'
+      : isArabic
+        ? `أنت الآن في: ${liveGeoLocation.fullLabelAr}`
+        : `You are now at: ${liveGeoLocation.fullLabelEn}`}
+  </a>
+) : (
+  <span>
+    {liveGeoLocation.loading
+      ? isArabic
+        ? 'جاري تحديد موقعك...'
+        : 'Locating...'
+      : isArabic
+        ? `أنت الآن في: ${liveGeoLocation.fullLabelAr}`
+        : `You are now at: ${liveGeoLocation.fullLabelEn}`}
+  </span>
+)}
             <button
               type="button"
               onClick={detectCustomerGeoLocation}

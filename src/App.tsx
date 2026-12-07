@@ -4465,6 +4465,8 @@ export default function App() {
         customerName: resolvedCustomerName,
         customerPhone: resolvedPhone,
         customerAddress: resolvedAddress,
+        customerLatitude: checkoutPayload?.location?.latitude ?? null,
+        customerLongitude: checkoutPayload?.location?.longitude ?? null,
         merchantName: 'شركاء TAVILA',
         merchantLocation: liveGeoLocation.city || 'بورسعيد',
         courierName: 'قيد التعيين التلقائي',

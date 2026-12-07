@@ -2094,13 +2094,14 @@ export default function App() {
           ].filter(Boolean);
 
           setLiveGeoLocation({
-            street,
-            district,
-            city,
-            fullLabelAr: arParts.join('، ') || 'موقعك الحالي محدد',
-            fullLabelEn: enParts.join(', ') || 'Current location detected',
-            loading: false
-          });
+  street,
+  district,
+  city,
+  fullLabelAr: arParts.join('، ') || 'موقعك الحالي محدد',
+  fullLabelEn: enParts.join(', ') || 'Current location detected',
+  latitude,
+  longitude,
+  loading: false
         } catch {
           setLiveGeoLocation((prev) => ({ ...prev, loading: false }));
         }

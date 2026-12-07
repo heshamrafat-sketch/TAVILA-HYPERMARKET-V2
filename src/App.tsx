@@ -9070,7 +9070,7 @@ export default function App() {
         </div>
       )}
 
-      {showSearch && (
+      {!showCart && showSearchIcon && showSearch && (
         <div className="tavila-floating-search-panel">
           <GlobalProductSearch
             products={products}
@@ -9079,15 +9079,16 @@ export default function App() {
         </div>
       )}
 
-      <button
-        type="button"
-        className="tavila-floating-search"
-        onClick={() => setShowSearch((open) => !open)}
-        aria-label={translate(language, 'search')}
-        style={{ opacity: showSearchIcon ? 1 : 0.85 }}
-      >
-        <Search size={17} />
-      </button>
+            {!showCart && showSearchIcon && (
+        <button
+          type="button"
+          className="tavila-floating-search"
+          onClick={() => setShowSearch((open) => !open)}
+          aria-label={translate(language, 'search')}
+        >
+          <Search size={17} />
+        </button>
+      )}
 
       <div className="tavila-search-box">
         <h2>{translate(language, 'searchForProduct')}</h2>

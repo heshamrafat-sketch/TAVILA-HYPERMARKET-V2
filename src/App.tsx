@@ -4403,13 +4403,13 @@ export default function App() {
         (isArabic ? 'الدفع عند الاستلام / إلكتروني' : 'Cash / Electronic'),
       customerName: resolvedCustomerName,
       customerPhone: resolvedPhone,
-            geoLocationText:
+      deliveryAddress: resolvedAddress,
+      geoLocationText:
         checkoutPayload?.location?.address?.trim() ||
         (isArabic
           ? liveGeoLocation.fullLabelAr
           : liveGeoLocation.fullLabelEn),
-        : liveGeoLocation.fullLabelEn,
-            customerLatitude: checkoutPayload?.location?.latitude ?? null,
+      customerLatitude: checkoutPayload?.location?.latitude ?? null,
       customerLongitude: checkoutPayload?.location?.longitude ?? null,
       status: isFailed ? 'failed' : 'confirmed',
       failureReason: isFailed

@@ -1,6 +1,13 @@
- 
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, Upload, RotateCcw, Check, X, AlertCircle, CheckCircle2 } from 'lucide-react';
+import {
+  Camera,
+  Upload,
+  RotateCcw,
+  Check,
+  X,
+  AlertCircle,
+  CheckCircle2
+} from 'lucide-react';
 import { Language, translate } from './translations';
 import { uploadDocumentToSupabaseStorage } from './lib/supabase';
 
@@ -47,6 +54,8 @@ export default function MobileCameraUploader({
   }, []);
 
   const startLiveCamera = async () => {
+    if (isUploading) return;
+
     setCameraError('');
     setCapturedPreview('');
 
@@ -61,6 +70,7 @@ export default function MobileCameraUploader({
     }
 
     setCameraModalOpen(true);
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
@@ -70,15 +80,22 @@ export default function MobileCameraUploader({
         },
         audio: false
       });
+
       streamRef.current = stream;
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play().catch(() => undefined);
       }
     } catch (err: unknown) {
       stopCameraStream();
+
       const errorName = err instanceof Error ? err.name : '';
-      if (errorName === 'NotAllowedError' || errorName === 'PermissionDeniedError') {
+
+      if (
+        errorName === 'NotAllowedError' ||
+        errorName === 'PermissionDeniedError'
+      ) {
         setCameraError(translate(language, 'cameraPermissionDenied'));
       } else {
         setCameraError(translate(language, 'cameraNotSupported'));
@@ -88,40 +105,73 @@ export default function MobileCameraUploader({
 
   const handleCaptureFrame = () => {
     const video = videoRef.current;
+
     if (!video || !video.videoWidth || !video.videoHeight) return;
 
     const canvas = document.createElement('canvas');
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
+
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) {
+      setCameraError(
+        isArabic
+          ? 'تعذر تجهيز الصورة. حاول التقاطها مرة أخرى.'
+          : 'Could not prepare the image. Please try capturing it again.'
+      );
+      return;
+    }
 
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
     const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+
     setCapturedPreview(dataUrl);
+    setCameraError('');
     stopCameraStream();
   };
 
   const handleConfirmCaptured = async () => {
-    if (!capturedPreview) return;
+    if (!capturedPreview || isUploading) return;
+
+    setCameraError('');
     setIsUploading(true);
+
     try {
-      const storedUrl = await uploadDocumentToSupabaseStorage(capturedPreview, folder);
+      const storedUrl = await uploadDocumentToSupabaseStorage(
+        capturedPreview,
+        folder
+      );
+
       onChange(storedUrl);
       setCameraModalOpen(false);
       setCapturedPreview('');
+    } catch {
+      setCameraError(
+        isArabic
+          ? 'تعذر رفع الصورة. لم يتم إعداد التخزين الآمن للمستندات بعد.'
+          : 'Image upload failed. Secure document storage has not been configured yet.'
+      );
     } finally {
       setIsUploading(false);
     }
   };
 
   const handleTraditionalFileChange = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file || isUploading) return;
+
     setCameraError('');
     setIsUploading(true);
+
     try {
       const storedUrl = await uploadDocumentToSupabaseStorage(file, folder);
       onChange(storedUrl);
+    } catch {
+      setCameraError(
+        isArabic
+          ? 'تعذر رفع الملف. لم يتم إعداد التخزين الآمن للمستندات بعد.'
+          : 'File upload failed. Secure document storage has not been configured yet.'
+      );
     } finally {
       setIsUploading(false);
     }
@@ -147,13 +197,15 @@ export default function MobileCameraUploader({
           type="button"
           className="tavila-role-chip active"
           onClick={startLiveCamera}
+          disabled={isUploading}
           title={translate(language, 'mobileCameraLens')}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 4,
             background: '#14532d',
-            color: '#fff'
+            color: '#fff',
+            opacity: isUploading ? 0.6 : 1
           }}
         >
           <Camera size={13} />
@@ -161,23 +213,31 @@ export default function MobileCameraUploader({
         </button>
       </div>
 
-      {/* زر رفع الملفات التقليدي محفوظ بالكامل */}
+      {/* Traditional file upload input */}
       <input
         type="file"
         accept={accept}
         required={required && !value}
-        onChange={(e) => handleTraditionalFileChange(e.target.files?.[0])}
+        disabled={isUploading}
+        onChange={(e) => {
+          void handleTraditionalFileChange(e.target.files?.[0]);
+          e.currentTarget.value = '';
+        }}
         style={{ fontSize: 11, marginTop: 2 }}
       />
 
-      {/* مدخل كاميرا الهاتف البديل للأجهزة التي تمنع WebRTC داخل إطار مضمّن */}
+      {/* Native camera fallback for devices that do not support WebRTC */}
       <input
         ref={nativeCaptureRef}
         type="file"
         accept="image/*"
         capture="environment"
+        disabled={isUploading}
         style={{ display: 'none' }}
-        onChange={(e) => handleTraditionalFileChange(e.target.files?.[0])}
+        onChange={(e) => {
+          void handleTraditionalFileChange(e.target.files?.[0]);
+          e.currentTarget.value = '';
+        }}
       />
 
       {isUploading && (
@@ -188,6 +248,7 @@ export default function MobileCameraUploader({
 
       {cameraError && (
         <div
+          role="alert"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -224,11 +285,18 @@ export default function MobileCameraUploader({
             <CheckCircle2 size={12} style={{ verticalAlign: 'middle' }} />{' '}
             {translate(language, 'fileUploadedReady')}
           </span>
+
           {value.startsWith('data:image/') || value.startsWith('http') ? (
             <img
               src={value}
               alt={label}
-              style={{ width: 42, height: 32, objectFit: 'cover', borderRadius: 5, border: '1px solid #bbf7d0' }}
+              style={{
+                width: 42,
+                height: 32,
+                objectFit: 'cover',
+                borderRadius: 5,
+                border: '1px solid #bbf7d0'
+              }}
             />
           ) : null}
         </div>
@@ -238,6 +306,7 @@ export default function MobileCameraUploader({
         <div
           role="dialog"
           aria-modal="true"
+          aria-label={translate(language, 'mobileCameraLens')}
           style={{
             position: 'fixed',
             inset: 0,
@@ -260,18 +329,27 @@ export default function MobileCameraUploader({
               gap: 8
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center'
+              }}
+            >
               <strong style={{ color: '#14532d', fontSize: 13.5 }}>
                 {capturedPreview
                   ? translate(language, 'cameraPreviewTitle')
                   : translate(language, 'mobileCameraLens')}
               </strong>
+
               <button
                 type="button"
                 className="tavila-role-chip"
+                disabled={isUploading}
                 onClick={() => {
                   stopCameraStream();
                   setCapturedPreview('');
+                  setCameraError('');
                   setCameraModalOpen(false);
                 }}
               >
@@ -280,7 +358,16 @@ export default function MobileCameraUploader({
             </div>
 
             {cameraError ? (
-              <p style={{ color: '#b91c1c', fontSize: 11.5, fontWeight: 700 }}>{cameraError}</p>
+              <p
+                role="alert"
+                style={{
+                  color: '#b91c1c',
+                  fontSize: 11.5,
+                  fontWeight: 700
+                }}
+              >
+                {cameraError}
+              </p>
             ) : !capturedPreview ? (
               <>
                 <video
@@ -295,6 +382,7 @@ export default function MobileCameraUploader({
                     objectFit: 'cover'
                   }}
                 />
+
                 <button
                   type="button"
                   className="tavila-primary"
@@ -318,16 +406,28 @@ export default function MobileCameraUploader({
                     background: '#fafafa'
                   }}
                 />
-                <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: 6,
+                    justifyContent: 'center',
+                    flexWrap: 'wrap'
+                  }}
+                >
                   <button
                     type="button"
                     className="tavila-role-chip"
                     onClick={startLiveCamera}
                     disabled={isUploading}
                   >
-                    <RotateCcw size={13} style={{ verticalAlign: 'middle' }} />{' '}
+                    <RotateCcw
+                      size={13}
+                      style={{ verticalAlign: 'middle' }}
+                    />{' '}
                     {translate(language, 'retakePhoto')}
                   </button>
+
                   <button
                     type="button"
                     className="tavila-primary"
@@ -348,13 +448,16 @@ export default function MobileCameraUploader({
             <button
               type="button"
               className="tavila-role-chip"
+              disabled={isUploading}
               onClick={() => nativeCaptureRef.current?.click()}
             >
-              {isArabic ? 'فتح كاميرا النظام مباشرة' : 'Open Native Device Camera'}
+              {isArabic
+                ? 'فتح كاميرا النظام مباشرة'
+                : 'Open Native Device Camera'}
             </button>
           </div>
         </div>
       )}
     </div>
   );
-      }
+}

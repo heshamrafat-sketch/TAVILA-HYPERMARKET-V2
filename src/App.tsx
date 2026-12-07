@@ -4342,6 +4342,12 @@ export default function App() {
     deliveryFee?: number;
     simulateFailure?: boolean;
     failureReason?: string;
+    location?: {
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
+  method: 'gps' | 'manual';
+} | null;
   }) => {
     const orderId = `TVL-${Date.now().toString().slice(-6)}`;
     const nowFormatted = new Date().toLocaleString(

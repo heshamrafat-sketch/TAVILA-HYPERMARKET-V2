@@ -229,6 +229,8 @@ type CustomerOrderRecord = {
   notes?: string;
   deliveryAddress: string;
   geoLocationText: string;
+  customerLatitude?: number | null;
+customerLongitude?: number | null;
   status: CustomerOrderStatus;
   failureReason?: string;
   steps: CustomerOrderStep[];

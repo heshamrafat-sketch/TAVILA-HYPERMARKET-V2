@@ -4403,9 +4403,11 @@ export default function App() {
         (isArabic ? 'الدفع عند الاستلام / إلكتروني' : 'Cash / Electronic'),
       customerName: resolvedCustomerName,
       customerPhone: resolvedPhone,
-      deliveryAddress: resolvedAddress,
-      geoLocationText: isArabic
-        ? liveGeoLocation.fullLabelAr
+            geoLocationText:
+        checkoutPayload?.location?.address?.trim() ||
+        (isArabic
+          ? liveGeoLocation.fullLabelAr
+          : liveGeoLocation.fullLabelEn),
         : liveGeoLocation.fullLabelEn,
             customerLatitude: checkoutPayload?.location?.latitude ?? null,
       customerLongitude: checkoutPayload?.location?.longitude ?? null,

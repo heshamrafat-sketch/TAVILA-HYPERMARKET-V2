@@ -83,7 +83,7 @@ const emptyAddress: AddressParts = {
 export default function Checkout({
   items,
   minOrderTotal = 100,
-  deliveryFee = null,
+  deliveryFee = 20,
   onBackToCart,
   onSubmitOrder
 }: CheckoutProps) {
@@ -101,13 +101,8 @@ export default function Checkout({
       if (saved) {
         const parsed = JSON.parse(saved) as CustomerLocation;
         setLocation(parsed);
-        // Keep a previously saved full address instead of discarding it.
-        if (parsed.address) {
-          setAddressParts((current) => ({
-            ...current,
-            landmark: parsed.address
-          }));
-        }
+        // Preserve the saved location coordinates. The customer can enter
+        // the address into the separate fields below without mislabeling it.
       }
     } catch {
       setLocation(null);

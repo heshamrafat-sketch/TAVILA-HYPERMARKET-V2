@@ -4401,6 +4401,8 @@ export default function App() {
       geoLocationText: isArabic
         ? liveGeoLocation.fullLabelAr
         : liveGeoLocation.fullLabelEn,
+            customerLatitude: checkoutPayload?.location?.latitude ?? null,
+      customerLongitude: checkoutPayload?.location?.longitude ?? null,
       status: isFailed ? 'failed' : 'confirmed',
       failureReason: isFailed
         ? checkoutPayload?.failureReason ||

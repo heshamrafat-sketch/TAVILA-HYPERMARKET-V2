@@ -141,6 +141,8 @@ type DeliveryOrderRecord = {
   customerName: string;
   customerPhone?: string;
   customerAddress?: string;
+  customerLatitude?: number | null;
+  customerLongitude?: number | null;
   merchantName: string;
   merchantPhone?: string;
   merchantLocation: string;

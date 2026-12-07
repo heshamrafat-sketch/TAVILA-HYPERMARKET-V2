@@ -4338,6 +4338,8 @@ export default function App() {
     customerName?: string;
     customerPhone?: string;
     customerAddress?: string;
+        phone?: string;
+    address?: string;
     paymentMethod?: string;
     deliveryFee?: number;
     simulateFailure?: boolean;
@@ -4377,8 +4379,12 @@ export default function App() {
       customerSub.name ||
       (isArabic ? 'عميل TAVILA' : 'TAVILA Customer');
     const resolvedPhone =
-      checkoutPayload?.customerPhone?.trim() || customerSub.phone || '';
+            checkoutPayload?.phone?.trim() ||
+      checkoutPayload?.customerPhone?.trim() ||
+      customerSub.phone ||
+      '';
     const resolvedAddress =
+            checkoutPayload?.address?.trim() ||
       checkoutPayload?.customerAddress?.trim() ||
       customerSub.address ||
       (isArabic ? liveGeoLocation.fullLabelAr : liveGeoLocation.fullLabelEn);

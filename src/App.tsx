@@ -4124,7 +4124,6 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
               setEditingDraftId(null);
               setSelectedCatalogProductId('');
               setNewProdName('');
-              setNewProdName('');
               setNewProdPrice('');
               setNewProdWeightOrVolume('');
               setNewProdDetails('');

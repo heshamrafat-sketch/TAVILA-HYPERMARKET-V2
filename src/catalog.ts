@@ -445,7 +445,7 @@ export const appRequestedCategories: CatalogCategory[] = [
 export const unifiedCatalog: CatalogCategory[] = (() => {
   const merged = new Map<string, CatalogSubcategory[]>();
 
-  for (const category of catalog) {
+    for (const category of [...catalog, ...appRequestedCategories]) {
     const unifiedName = categoryMergeMap[category.name];
 
     if (!unifiedName) {

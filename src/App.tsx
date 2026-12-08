@@ -3790,8 +3790,12 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
           : 'Product details, weight/volume, price, and stock updated.'
       );
     } else {
-      const created: MerchantProductDraft = {
+        const created: MerchantProductDraft = {
         id: `MP-${Date.now().toString().slice(-4)}`,
+        merchantId:
+        activeRoleWorkspace === 'merchant'
+        ? safeStorageGet('tavila-merchant-session') || undefined
+       : undefined,
         name: sanitizeInput(newProdName.trim()),
         price: newProdPrice || '0',
         weightOrVolume: sanitizeInput(newProdWeightOrVolume.trim()),

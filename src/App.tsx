@@ -2208,6 +2208,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     }
   );
   const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
+  const [selectedCatalogProductId, setSelectedCatalogProductId] = useState('');
   const [newProdName, setNewProdName] = useState('');
   const [newProdPrice, setNewProdPrice] = useState('');
   const [newProdWeightOrVolume, setNewProdWeightOrVolume] = useState('');
@@ -4183,7 +4184,36 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
               )}
             </select>
           </div>
+          <select
+  className="tavila-input"
+  value={selectedCatalogProductId}
+  onChange={(e) => {
+    const selectedId = e.target.value;
+    setSelectedCatalogProductId(selectedId);
 
+    const selectedProduct = catalogProducts.find(
+      (product) => product.id === selectedId
+    );
+
+    if (selectedProduct) {
+      setNewProdName(selectedProduct.name);
+      setNewProdCategory(normalizeMergedCategory(selectedProduct.category));
+      setNewProdSubcategory(selectedProduct.subcategory);
+      setNewProdWeightOrVolume(selectedProduct.packSize || '');
+      setNewProdDetails(selectedProduct.variant || '');
+      setNewProdImage(selectedProduct.imageUrl || '');
+    }
+  }}
+>
+  <option value="">
+    {isArabic ? 'اختر المنتج من كتالوج TAVILA' : 'Select a TAVILA catalog product'}
+  </option>
+  {catalogProducts.map((product) => (
+    <option key={product.id} value={product.id}>
+      {product.name} - {product.packSize || ''}
+    </option>
+  ))}
+</select>
           <input
             type="text"
             required

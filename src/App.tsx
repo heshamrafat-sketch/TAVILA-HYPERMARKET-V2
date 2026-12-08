@@ -3792,10 +3792,10 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     } else {
         const created: MerchantProductDraft = {
         id: `MP-${Date.now().toString().slice(-4)}`,
-        merchantId:
-        activeRoleWorkspace === 'merchant'
-        ? safeStorageGet('tavila-merchant-session') || undefined
-       : undefined,
+                merchantId:
+          activeRoleWorkspace === 'merchant'
+            ? safeStorageGet('tavila-merchant-session') || undefined
+            : undefined,
         name: sanitizeInput(newProdName.trim()),
         price: newProdPrice || '0',
         weightOrVolume: sanitizeInput(newProdWeightOrVolume.trim()),

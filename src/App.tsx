@@ -24,8 +24,8 @@ import {
   TrendingUp,
     MessageCircle,
   PhoneCall,
-  Headset
-  Truck
+  Headset,
+  Truck,
 } from 'lucide-react';
 import GlobalProductSearch from './GlobalProductSearch';
 import { catalog } from './catalog';

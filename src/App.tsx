@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   Plus,
   Minus,
+  Trash2,
   LogOut,
   Clock,
   Edit3,

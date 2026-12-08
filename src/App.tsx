@@ -26,6 +26,7 @@ import {
   PhoneCall,
   Headset,
   Truck,
+  ShieldCheck,
 } from 'lucide-react';
 import GlobalProductSearch from './GlobalProductSearch';
 import { catalog } from './catalog';

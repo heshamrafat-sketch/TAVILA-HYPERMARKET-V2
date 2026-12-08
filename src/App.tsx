@@ -62,12 +62,28 @@ import {
 
 type Language = 'ar' | 'en';
 
+type MerchantOffer = {
+  id: string;
+  merchantId?: string;
+  merchantDraftId: string;
+  catalogProductId?: string;
+  price: number | null;
+  stockCount: number;
+  availability:
+    | 'available'
+    | 'out_of_stock'
+    | 'coming_soon'
+    | 'price_pending';
+};
+
+
 type StoreProduct = {
   id: string;       
   merchantId?: string;
   merchantDraftId?: string;
   catalogProductId?: string;
   stockCount?: number;
+  merchantOffers?: MerchantOffer[];
   name: string;
   description: string;
   price: number | null;

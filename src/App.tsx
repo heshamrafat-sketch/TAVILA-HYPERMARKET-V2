@@ -22,11 +22,12 @@ import {
   Megaphone,
   Layers,
   TrendingUp,
-    MessageCircle,
+  MessageCircle,
   PhoneCall,
-  Headset,
+  Headset, 
   Truck,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 import GlobalProductSearch from './GlobalProductSearch';
 import { catalog } from './catalog';

@@ -106,7 +106,13 @@ type ShowcaseValueItem = {
   visible: boolean;
 };
 
-type BottomPanel = 'account' | 'payment' | 'partner' | 'call_center_login' | null;
+type BottomPanel =
+  | 'account'
+  | 'payment'
+  | 'partner'
+  | 'merchant_login'
+  | 'call_center_login'
+  | null;
 type PartnerRole = 'merchant' | 'courier' | 'delivery_company' | 'call_center_partner';
 type PaymentMethodOption =
   | 'visa'

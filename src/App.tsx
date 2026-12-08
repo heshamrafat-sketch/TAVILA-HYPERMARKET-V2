@@ -63,7 +63,11 @@ import {
 type Language = 'ar' | 'en';
 
 type StoreProduct = {
-  id: string;
+  id: string;       
+  merchantId?: string;
+  merchantDraftId?: string;
+  catalogProductId?: string;
+  stockCount?: number;
   name: string;
   description: string;
   price: number | null;
@@ -2531,6 +2535,10 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
             : d.subcategory || 'عام';
         return {
           id: `merchant-approved-${d.id}`,
+          merchantId: d.merchantId,
+          merchantDraftId: d.id,
+          catalogProductId: d.catalogProductId,
+          stockCount: Math.max(0, Number(d.stockCount) || 0),
           name: d.name,
           description: d.details,
           price:

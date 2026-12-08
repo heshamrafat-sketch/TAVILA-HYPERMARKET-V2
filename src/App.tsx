@@ -1229,8 +1229,13 @@ const baseProducts: StoreProduct[] = [
 ];
 
 const canAddToCart = (item: StoreProduct): boolean => {
-  if (item.availability === 'out_of_stock') return false;
-  return item.availability === 'available' || foodCategories.has(item.category);
+  return (
+    item.availability === 'available' &&
+    typeof item.price === 'number' &&
+    Number.isFinite(item.price) &&
+    item.price > 0
+  );
+
 };
 
 const getCategoryImage = (name: string): string =>

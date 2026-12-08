@@ -8746,14 +8746,22 @@ liveGeoLocation.longitude !== null ? (
                   ? translate(language, 'myAccount')
                   : bottomPanel === 'payment'
                     ? translate(language, 'paymentMethods')
+                                  {bottomPanel === 'account'
+                  ? translate(language, 'myAccount')
+                  : bottomPanel === 'payment'
+                    ? translate(language, 'paymentMethods')
                     : bottomPanel === 'call_center_login'
                       ? isArabic
                         ? 'دخول موظفي خدمة العملاء / الكول سنتر'
                         : 'Call Center Staff Login'
-                      : isArabic
-                        ? 'اشتراك الشركاء (تاجر • مندوب • شركة توصيل • كول سنتر)'
-                        : 'Partner Subscription'}
-              </h2>
+                      : bottomPanel === 'merchant_login'
+                        ? isArabic
+                          ? 'تسجيل دخول التاجر'
+                          : 'Merchant Login'
+                        : isArabic
+                          ? 'اشتراك الشركاء (تاجر • مندوب • شركة توصيل • كول سنتر)'
+                          : 'Partner Subscription'}
+                    </h2>
               <button
                 type="button"
                 className="tavila-view-all"

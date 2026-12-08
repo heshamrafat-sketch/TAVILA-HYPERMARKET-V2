@@ -3748,7 +3748,20 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     }));
   };
 
+  
   const handleStartEditDraft = (draft: MerchantProductDraft) => {
+    if (
+      activeRoleWorkspace === 'merchant' &&
+      draft.approvalStatus === 'approved_by_management_and_admin'
+    ) {
+      setPanelFeedback(
+        isArabic
+          ? 'لا يمكن تعديل منتج معتمد للنشر. تواصل مع الإدارة لطلب التعديل.'
+          : 'Approved products cannot be edited by merchants. Contact management.'
+      );
+      return;
+    }
+
     setEditingDraftId(draft.id);
     setNewProdName(draft.name);
     setNewProdPrice(draft.price);
@@ -3766,6 +3779,24 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     if (!newProdName.trim()) return;
     const numericPrice = Number(newProdPrice) || 0;
     const normalizedCat = normalizeMergedCategory(newProdCategory);
+    
+    if (
+      editingDraftId &&
+      activeRoleWorkspace === 'merchant' &&
+      merchantDrafts.some(
+        (draft) =>
+          draft.id === editingDraftId &&
+          draft.approvalStatus === 'approved_by_management_and_admin'
+      )
+    ) {
+      setEditingDraftId(null);
+      setPanelFeedback(
+        isArabic
+          ? 'لا يمكن تعديل منتج معتمد للنشر. تواصل مع الإدارة لطلب التعديل.'
+          : 'Approved products cannot be edited by merchants. Contact management.'
+      );
+      return;
+    }
 
     if (editingDraftId) {
       setMerchantDrafts((prev) =>
@@ -3883,12 +3914,31 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     );
   };
 
+
   const handleDeleteMerchantDraft = (draftId: string) => {
+    const targetDraft = merchantDrafts.find(
+      (draft) => draft.id === draftId
+    );
+
+    if (
+      activeRoleWorkspace === 'merchant' &&
+      targetDraft?.approvalStatus === 'approved_by_management_and_admin'
+    ) {
+      setPanelFeedback(
+        isArabic
+          ? 'لا يمكن حذف منتج معتمد للنشر. تواصل مع الإدارة.'
+          : 'Approved products cannot be deleted by merchants. Contact management.'
+      );
+      return;
+    }
+
     setMerchantDrafts((prev) => prev.filter((d) => d.id !== draftId));
+
     if (editingDraftId === draftId) {
       setEditingDraftId(null);
     }
   };
+
 
   const deliveredOrders = deliveryOrders.filter(
     (o) =>
@@ -4403,23 +4453,30 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
               <strong>{draft.name}</strong> —{' '}
               {getDisplayCategoryName(draft.category)} / {draft.subcategory}
             </div>
-            <div style={{ display: 'flex', gap: 5 }}>
-              <button
-                type="button"
-                className="tavila-role-chip"
-                onClick={() => handleStartEditDraft(draft)}
-              >
-                <Edit3 size={12} style={{ verticalAlign: 'middle' }} />{' '}
-                {isArabic ? 'تعديل' : 'Edit'}
-              </button>
-              <button
-                type="button"
-                className="tavila-role-chip"
-                onClick={() => handleDeleteMerchantDraft(draft.id)}
-              >
-                {isArabic ? 'حذف' : 'Delete'}
-              </button>
-            </div>
+            
+              {(
+                activeRoleWorkspace !== 'merchant' ||
+                draft.approvalStatus !== 'approved_by_management_and_admin'
+              ) && (
+                <div style={{ display: 'flex', gap: 5 }}>
+                  <button
+                    type="button"
+                    className="tavila-role-chip"
+                    onClick={() => handleStartEditDraft(draft)}
+                  >
+                    <Edit3 size={12} style={{ verticalAlign: 'middle' }} />{' '}
+                    {isArabic ? 'تعديل' : 'Edit'}
+                  </button>
+                  <button
+                    type="button"
+                    className="tavila-role-chip"
+                    onClick={() => handleDeleteMerchantDraft(draft.id)}
+                  >
+                    {isArabic ? 'حذف' : 'Delete'}
+                  </button>
+                </div>
+              )}
+
           </div>
           <div style={{ marginTop: 3 }}>
             {isArabic ? 'السعر:' : 'Price:'} <strong>{draft.price}</strong> |{' '}

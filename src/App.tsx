@@ -2149,6 +2149,10 @@ export default function App() {
   const [partnerActivationCode, setPartnerActivationCode] = useState<string>(() =>
     generateActivationCode()
   );
+  const [merchantLoginIdentifier, setMerchantLoginIdentifier] =
+  useState('');
+const [merchantLoginPassword, setMerchantLoginPassword] =
+  useState('');
   const [partnerCodeInput, setPartnerCodeInput] = useState('');
 
   const [partnerRecords, setPartnerRecords] = useState<

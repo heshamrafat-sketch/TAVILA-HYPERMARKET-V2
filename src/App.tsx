@@ -8959,6 +8959,62 @@ liveGeoLocation.longitude !== null ? (
                 </div>
               </>
             )}
+            
+            {bottomPanel === 'merchant_login' && (
+              <form
+                onSubmit={handleMerchantLogin}
+                style={{ display: 'grid', gap: 8 }}
+              >
+                <p style={{ fontSize: 12, color: '#4b5563', margin: 0 }}>
+                  {isArabic
+                    ? 'أدخل رقم هاتفك أو بريدك الإلكتروني وكلمة المرور المعتمدة.'
+                    : 'Enter your approved phone number or email and password.'}
+                </p>
+
+                <input
+                  type="text"
+                  required
+                  className="tavila-input"
+                  value={merchantLoginIdentifier}
+                  onChange={(e) =>
+                    setMerchantLoginIdentifier(e.target.value)
+                  }
+                  placeholder={
+                    isArabic
+                      ? 'رقم الهاتف أو البريد الإلكتروني'
+                      : 'Phone number or email'
+                  }
+                />
+
+                <input
+                  type="password"
+                  required
+                  className="tavila-input"
+                  value={merchantLoginPassword}
+                  onChange={(e) =>
+                    setMerchantLoginPassword(e.target.value)
+                  }
+                  placeholder={isArabic ? 'كلمة المرور' : 'Password'}
+                />
+
+                <button type="submit" className="tavila-primary">
+                  {isArabic ? 'دخول حساب التاجر' : 'Login to Merchant Account'}
+                </button>
+
+                <button
+                  type="button"
+                  className="tavila-role-chip"
+                  onClick={() => {
+                    setPanelFeedback('');
+                    setBottomPanel('partner');
+                  }}
+                >
+                  {isArabic
+                    ? 'ليس لديك حساب؟ انضم كتاجر'
+                    : 'No account? Join as a merchant'}
+                </button>
+              </form>
+            )}
 
             {bottomPanel === 'call_center_login' && (
               <form

@@ -11,6 +11,7 @@ import {
   ChevronRight,
   ChevronLeft,
   Plus,
+  Minus,
   LogOut,
   Clock,
   Edit3,

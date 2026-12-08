@@ -2650,6 +2650,25 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   useEffect(() => {
     safeStorageSet('tavila-partner-records', JSON.stringify(partnerRecords));
   }, [partnerRecords]);
+    useEffect(() => {
+    const merchantSessionId = safeStorageGet('tavila-merchant-session');
+
+    if (!merchantSessionId) return;
+
+    const savedMerchant = partnerRecords.find(
+      (record) =>
+        record.id === merchantSessionId &&
+        record.role === 'merchant' &&
+        record.isVerified
+    );
+
+    if (savedMerchant) {
+      setAuthenticatedMemberRole('merchant');
+      setActiveRoleWorkspace('merchant');
+    } else {
+      safeStorageRemove('tavila-merchant-session');
+    }
+  }, [partnerRecords]);
 
   useEffect(() => {
     safeStorageSet('tavila-delivery-orders', JSON.stringify(deliveryOrders));

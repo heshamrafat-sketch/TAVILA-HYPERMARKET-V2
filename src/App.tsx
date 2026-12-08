@@ -167,6 +167,8 @@ type DeliveryOrderRecord = {
 
 type MerchantProductDraft = {
   id: string;
+  merchantId?: string;
+  catalogProductId?: string;
   name: string;
   price: string;
   weightOrVolume: string;

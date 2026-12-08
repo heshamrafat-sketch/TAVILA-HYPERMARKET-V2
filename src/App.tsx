@@ -12,13 +12,18 @@ import {
   ChevronLeft,
   Plus,
   Minus,
-  Trash2,
-  X,
-  Truck,
-  ShieldCheck,
-  Headset,
-  Eye,
-  Package,
+  export type CheckoutItem = {
+  id: string;
+  name: string;
+  price: number | null;
+  quantity: number;
+  maxQuantity?: number;
+  offerId?: string;
+  merchantId?: string;
+  merchantDraftId?: string;
+  catalogProductId?: string;
+};
+
   LogOut,
   Clock,
   Edit3,

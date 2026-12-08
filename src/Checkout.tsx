@@ -18,6 +18,10 @@ export type CheckoutItem = {
   price: number | null;
   quantity: number;
   maxQuantity?: number;
+  offerId?: string;
+  merchantId?: string;
+  merchantDraftId?: string;
+  catalogProductId?: string;
 };
 
 export type CustomerLocation = {

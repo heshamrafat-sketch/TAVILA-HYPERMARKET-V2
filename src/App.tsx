@@ -2287,7 +2287,30 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
       return {};
     }
   });
+  const [selectedOfferByProduct, setSelectedOfferByProduct] = useState<
+    Record<string, string>
+  >(() => {
+    const savedOffers = safeStorageGet('tavila-cart-offers');
+    if (!savedOffers) return {};
 
+    try {
+      const parsed: unknown = JSON.parse(savedOffers);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return {};
+      }
+
+      return Object.fromEntries(
+        Object.entries(parsed as Record<string, unknown>).filter(
+          ([productId, offerId]) =>
+            Boolean(productId) &&
+            typeof offerId === 'string' &&
+            offerId.length > 0
+        )
+      ) as Record<string, string>;
+    } catch {
+      return {};
+    }
+  });
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(
     null
@@ -2744,7 +2767,12 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   useEffect(() => {
     safeStorageSet('tavila-cart', JSON.stringify(cart));
   }, [cart]);
-
+  useEffect(() => {
+    safeStorageSet(
+      'tavila-cart-offers',
+      JSON.stringify(selectedOfferByProduct)
+    );
+  }, [selectedOfferByProduct]);
   useEffect(() => {
     safeStorageSet('tavila-language', language);
     document.documentElement.lang = language;

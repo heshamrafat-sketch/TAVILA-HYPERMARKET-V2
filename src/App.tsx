@@ -9171,6 +9171,20 @@ liveGeoLocation.longitude !== null ? (
                 onSubmit={handlePartnerSubmit}
                 style={{ display: 'grid', gap: 6 }}
               >
+                
+                <button
+                  type="button"
+                  className="tavila-role-chip"
+                  onClick={() => {
+                    setPanelFeedback('');
+                    setBottomPanel('merchant_login');
+                  }}
+                >
+                  {isArabic
+                    ? 'لديك حساب تاجر بالفعل؟ تسجيل الدخول'
+                    : 'Already a merchant? Login'}
+                </button>
+
                 <div className="tavila-role-row">
                   <button
                     type="button"

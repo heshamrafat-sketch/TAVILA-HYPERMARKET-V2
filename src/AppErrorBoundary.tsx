@@ -10,6 +10,7 @@ interface AppErrorBoundaryProps {
 
 interface AppErrorBoundaryState {
   hasError: boolean;
+  errorMessage: string;
 }
 
 const styles: Record<string, React.CSSProperties> = {
@@ -60,6 +61,19 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: '14px',
     lineHeight: 1.9,
   },
+  error: {
+    margin: '0 0 22px',
+    padding: '12px',
+    border: '1px solid #f1c7c7',
+    borderRadius: '10px',
+    background: '#fff5f5',
+    color: '#991b1b',
+    fontSize: '13px',
+    lineHeight: 1.7,
+    direction: 'ltr',
+    textAlign: 'left',
+    overflowWrap: 'anywhere',
+  },
   button: {
     minHeight: '46px',
     padding: '10px 24px',
@@ -88,15 +102,20 @@ export default class AppErrorBoundary extends Component<
 > {
   state: AppErrorBoundaryState = {
     hasError: false,
+    errorMessage: '',
   };
 
-  static getDerivedStateFromError(): AppErrorBoundaryState {
-    return { hasError: true };
+  static getDerivedStateFromError(error: Error): AppErrorBoundaryState {
+    return {
+      hasError: true,
+      errorMessage:
+        typeof error?.message === 'string'
+          ? error.message.slice(0, 300)
+          : 'Unknown rendering error',
+    };
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    // Keep diagnostic details in the browser console only.
-    // A remote error-monitoring service can be connected in a later phase.
     console.error('[TAVILA] Application rendering error:', error, errorInfo);
   }
 
@@ -117,8 +136,12 @@ export default class AppErrorBoundary extends Component<
             </h1>
 
             <p style={styles.description}>
-              قد لا يؤثر هذا الخطأ على بيانات حسابك. يمكنك إعادة تحميل الصفحة
-              والمحاولة مرة أخرى. إذا تكرر الخطأ، يرجى التواصل مع دعم TAVILA.
+              ظهرت مشكلة أثناء تشغيل الموقع. أرسل رسالة الخطأ التالية إلى الدعم
+              الفني.
+            </p>
+
+            <p style={styles.error}>
+              {this.state.errorMessage || 'تعذر تحديد تفاصيل الخطأ.'}
             </p>
 
             <button
@@ -141,3 +164,4 @@ export default class AppErrorBoundary extends Component<
     return this.props.children;
   }
 }
+

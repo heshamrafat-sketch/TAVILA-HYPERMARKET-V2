@@ -3524,6 +3524,49 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     setVehicleLicenseImage('');
     setPanelFeedback('');
   };
+      const handleMerchantLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const rawIdentifier = merchantLoginIdentifier.trim();
+    const normalizedPhone = normalizeDigits(rawIdentifier);
+    const normalizedEmail = rawIdentifier.toLowerCase();
+
+    const found = partnerRecords.find((record) => {
+      if (record.role !== 'merchant' || !record.isVerified) {
+        return false;
+      }
+
+      const phoneMatch =
+        normalizedPhone !== '' &&
+        normalizeDigits(record.phone) === normalizedPhone;
+
+      const emailMatch =
+        record.email.trim().toLowerCase() === normalizedEmail;
+
+      return (
+        (phoneMatch || emailMatch) &&
+        record.password === merchantLoginPassword
+      );
+    });
+
+    if (!found) {
+      setPanelFeedback(
+        isArabic
+          ? 'بيانات دخول التاجر غير صحيحة.'
+          : 'Invalid merchant login credentials.'
+      );
+      return;
+    }
+
+    safeStorageSet('tavila-merchant-session', found.id);
+
+    setAuthenticatedMemberRole('merchant');
+    setActiveRoleWorkspace('merchant');
+    setBottomPanel(null);
+    setMerchantLoginIdentifier('');
+    setMerchantLoginPassword('');
+    setPanelFeedback('');
+  };
 
   const handleCallCenterAgentLogin = (e: React.FormEvent) => {
     e.preventDefault();

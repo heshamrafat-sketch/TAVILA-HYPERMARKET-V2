@@ -11,19 +11,6 @@ import {
   ChevronRight,
   ChevronLeft,
   Plus,
-  Minus,
-  export type CheckoutItem = {
-  id: string;
-  name: string;
-  price: number | null;
-  quantity: number;
-  maxQuantity?: number;
-  offerId?: string;
-  merchantId?: string;
-  merchantDraftId?: string;
-  catalogProductId?: string;
-};
-
   LogOut,
   Clock,
   Edit3,
@@ -38,6 +25,18 @@ import {
   MessageCircle,
   PhoneCall
 } from 'lucide-react';
+
+export type CheckoutItem = {
+  id: string;
+  name: string;
+  price: number | null;
+  quantity: number;
+  maxQuantity?: number;
+  offerId?: string;
+  merchantId?: string;
+  merchantDraftId?: string;
+  catalogProductId?: string;
+};
 
 import GlobalProductSearch from './GlobalProductSearch';
 import { catalog } from './catalog';

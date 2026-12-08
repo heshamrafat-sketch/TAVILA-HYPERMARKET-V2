@@ -3791,20 +3791,20 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
       );
     } else {
       const created: MerchantProductDraft = {
-          id: `MP-${Date.now().toString().slice(-4)}`,
-          merchantId:
-            activeRoleWorkspace === 'merchant'
-              ? safeStorageGet('tavila-merchant-session') || undefined
-              : undefined,
-          name: sanitizeInput(newProdName.trim()),
-          price: newProdPrice || '0',
-          weightOrVolume: sanitizeInput(newProdWeightOrVolume.trim()),
-          details: sanitizeInput(newProdDetails.trim()) || 'تفاصيل المنتج للعميل',
-          stockCount: newProdStock || '1',
-          category: normalizedCat,
-          subcategory: newProdSubcategory,
-          imageUrl: resolveSafeImage(newProdImage, LOGO_IMAGE),
-          approvalStatus:
+        id: `MP-${Date.now().toString().slice(-4)}`,
+        merchantId:
+          activeRoleWorkspace === 'merchant'
+            ? safeStorageGet('tavila-merchant-session') || undefined
+            : undefined,
+        name: sanitizeInput(newProdName.trim()),
+        price: newProdPrice || '0',
+        weightOrVolume: sanitizeInput(newProdWeightOrVolume.trim()),
+        details: sanitizeInput(newProdDetails.trim()) || 'تفاصيل المنتج للعميل',
+        stockCount: newProdStock || '1',
+        category: normalizedCat,
+        subcategory: newProdSubcategory,
+        imageUrl: resolveSafeImage(newProdImage, LOGO_IMAGE),
+        approvalStatus:
           activeRoleWorkspace === 'super_admin'
             ? 'approved_by_management_and_admin'
             : 'pending_approval',

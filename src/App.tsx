@@ -3757,6 +3757,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     setNewProdStock(draft.stockCount);
     setNewProdCategory(normalizeMergedCategory(draft.category));
     setNewProdSubcategory(draft.subcategory);
+    setSelectedCatalogProductId(draft.catalogProductId || '');
     setNewProdImage(draft.imageUrl);
   };
 

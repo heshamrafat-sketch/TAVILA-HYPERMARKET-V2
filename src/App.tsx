@@ -2590,8 +2590,143 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
           )
       )
       .map((item) => {
+
+  const products = useMemo<StoreProduct[]>(() => {
+    const approvedMerchantDrafts = merchantDrafts.filter(
+      (d) =>
+        d.approvalStatus === 'approved_by_management_and_admin' &&
+        !removedCategories.includes(d.category) &&
+        !isIsisItem(d.name, d.details, d.category, d.subcategory)
+    );
+
+    const catalogSourceProducts = [
+      ...customCatalogProducts,
+      ...baseProducts
+    ];
+
+    const catalogProductIds = new Set(
+      catalogSourceProducts.map((item) => item.id)
+    );
+
+    const offersByProductId = new Map<string, MerchantOffer[]>();
+
+    approvedMerchantDrafts.forEach((d) => {
+      if (!d.catalogProductId || !catalogProductIds.has(d.catalogProductId)) {
+        return;
+      }
+
+      const stockCount = Math.max(0, Number(d.stockCount) || 0);
+      const numericPrice = Number(d.price);
+
+      const offer: MerchantOffer = {
+        id: `merchant-offer-${d.id}`,
+        merchantId: d.merchantId,
+        merchantDraftId: d.id,
+        catalogProductId: d.catalogProductId,
+        price:
+          d.price.trim() !== '' && Number.isFinite(numericPrice) && numericPrice > 0
+            ? numericPrice
+            : null,
+        stockCount,
+        availability:
+          stockCount <= 0
+            ? 'out_of_stock'
+            : d.price.trim() !== '' &&
+                Number.isFinite(numericPrice) &&
+                numericPrice > 0
+              ? 'available'
+              : 'price_pending'
+      };
+
+      const existingOffers =
+        offersByProductId.get(d.catalogProductId) || [];
+
+      offersByProductId.set(d.catalogProductId, [
+        ...existingOffers,
+        offer
+      ]);
+    });
+
+    const catalogProductsWithOffers = catalogSourceProducts.map((item) => {
+      const newOffers = offersByProductId.get(item.id) || [];
+
+      return newOffers.length > 0
+        ? {
+            ...item,
+            merchantOffers: [
+              ...(item.merchantOffers || []),
+              ...newOffers
+            ]
+          }
+        : item;
+    });
+
+    const approvedMerchantItems: StoreProduct[] = approvedMerchantDrafts
+      .filter(
+        (d) =>
+          !d.catalogProductId || !catalogProductIds.has(d.catalogProductId)
+      )
+      .map((d) => {
+        const mappedCat = normalizeMergedCategory(d.category);
+        const mappedSub =
+          mappedCat === 'الماركت' && d.category !== 'الماركت'
+            ? `${d.category} - ${d.subcategory || 'عام'}`
+            : d.subcategory || 'عام';
+
+        const stockCount = Math.max(0, Number(d.stockCount) || 0);
+        const numericPrice = Number(d.price);
+        const validPrice =
+          d.price.trim() !== '' &&
+          Number.isFinite(numericPrice) &&
+          numericPrice > 0;
+
+        return {
+          id: `merchant-approved-${d.id}`,
+          merchantId: d.merchantId,
+          merchantDraftId: d.id,
+          catalogProductId: d.catalogProductId,
+          stockCount,
+          name: d.name,
+          description: d.details,
+          price: validPrice ? numericPrice : null,
+          category: mappedCat,
+          subcategory: mappedSub,
+          image: resolveSafeImage(
+            d.imageUrl || categoryImages[mappedCat],
+            LOGO_IMAGE
+          ),
+          brand: 'تاجر تافيلا',
+          variant: d.details,
+          packSize: d.weightOrVolume || '',
+          availability:
+            stockCount <= 0
+              ? 'out_of_stock'
+              : validPrice
+                ? 'available'
+                : 'price_pending'
+        };
+      });
+
+    return [...catalogProductsWithOffers, ...approvedMerchantItems]
+      .filter(
+        (item) =>
+          !removedProductIds.includes(item.id) &&
+          !removedCategories.includes(item.category) &&
+          !isIsisItem(
+            item.name,
+            item.brand,
+            item.category,
+            item.subcategory,
+            item.description,
+            item.variant
+          )
+      )
+      .map((item) => {
         const ov = productOverrides[item.id];
-        const resolvedCat = normalizeMergedCategory(ov?.category ?? item.category);
+        const resolvedCat = normalizeMergedCategory(
+          ov?.category ?? item.category
+        );
+
         const safeImg = resolveSafeImage(
           ov?.image ??
             item.image ??
@@ -2599,12 +2734,15 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
             categoryImages[resolvedCat],
           LOGO_IMAGE
         );
+
         const resolvedPrice =
           ov?.price !== undefined
             ? ov.price
-            : item.price !== null
-              ? item.price
-              : defaultMarketPriceByCategory[resolvedCat] ?? 35;
+            : item.merchantDraftId && item.price === null
+              ? null
+              : item.price !== null
+                ? item.price
+                : defaultMarketPriceByCategory[resolvedCat] ?? 35;
 
         if (!ov) {
           return {
@@ -2614,6 +2752,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
             image: safeImg
           };
         }
+
         return {
           ...item,
           name: ov.name ?? item.name,
@@ -2633,6 +2772,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     productOverrides,
     customCategoryImages
   ]);
+
 
   const isAuthorizedOwner = useMemo(() => {
     const subMatch = isOwnerIdentityMatch({

@@ -3864,7 +3864,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
             : 'Product sent for publication; awaits Management & General Manager approval.'
       );
     }
-
+    setSelectedCatalogProductId('');    
     setNewProdName('');
     setNewProdPrice('');
     setNewProdWeightOrVolume('');
@@ -4122,6 +4122,8 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
             className="tavila-role-chip"
             onClick={() => {
               setEditingDraftId(null);
+              setSelectedCatalogProductId('');
+              setNewProdName('');
               setNewProdName('');
               setNewProdPrice('');
               setNewProdWeightOrVolume('');

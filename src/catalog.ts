@@ -475,9 +475,17 @@ export const unifiedCatalog: CatalogCategory[] = (() => {
 // تحقق مبكر من اكتمال ربط جميع الأقسام الأصلية.
 export const catalogMergeValidation = {
   originalCategoryCount: catalog.length,
+  requestedCategoryCount: appRequestedCategories.length,
+  totalSourceCategoryCount: catalog.length + appRequestedCategories.length,
   mappedCategoryCount: Object.keys(categoryMergeMap).length,
   unifiedCategoryCount: unifiedCatalog.length,
   allOriginalCategoriesMapped: catalog.every(
+    category => Boolean(categoryMergeMap[category.name])
+  ),
+  allRequestedCategoriesMapped: appRequestedCategories.every(
+    category => Boolean(categoryMergeMap[category.name])
+  ),
+  allSourceCategoriesMapped: [...catalog, ...appRequestedCategories].every(
     category => Boolean(categoryMergeMap[category.name])
   )
 };

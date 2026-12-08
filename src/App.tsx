@@ -2537,61 +2537,6 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     );
 
   const products = useMemo<StoreProduct[]>(() => {
-    const approvedMerchantItems: StoreProduct[] = merchantDrafts
-      .filter(
-        (d) =>
-          d.approvalStatus === 'approved_by_management_and_admin' &&
-          !removedCategories.includes(d.category) &&
-          !isIsisItem(d.name, d.details, d.category, d.subcategory)
-      )
-      .map((d) => {
-        const mappedCat = normalizeMergedCategory(d.category);
-        const mappedSub =
-          mappedCat === 'الماركت' && d.category !== 'الماركت'
-            ? `${d.category} - ${d.subcategory || 'عام'}`
-            : d.subcategory || 'عام';
-        return {
-          id: `merchant-approved-${d.id}`,
-          merchantId: d.merchantId,
-          merchantDraftId: d.id,
-          catalogProductId: d.catalogProductId,
-          stockCount: Math.max(0, Number(d.stockCount) || 0),
-          name: d.name,
-          description: d.details,
-          price:
-            Number(d.price) > 0
-              ? Number(d.price)
-              : defaultMarketPriceByCategory[mappedCat] ?? 35,
-          category: mappedCat,
-          subcategory: mappedSub,
-          image: resolveSafeImage(
-            d.imageUrl || categoryImages[mappedCat],
-            LOGO_IMAGE
-          ),
-          brand: 'تاجر تافيلا',
-          variant: d.details,
-          packSize: d.weightOrVolume || '',
-          availability: Number(d.stockCount) > 0 ? 'available' : 'out_of_stock'
-        };
-      });
-
-    return [...customCatalogProducts, ...approvedMerchantItems, ...baseProducts]
-      .filter(
-        (item) =>
-          !removedProductIds.includes(item.id) &&
-          !removedCategories.includes(item.category) &&
-          !isIsisItem(
-            item.name,
-            item.brand,
-            item.category,
-            item.subcategory,
-            item.description,
-            item.variant
-          )
-      )
-      .map((item) => {
-
-  const products = useMemo<StoreProduct[]>(() => {
     const approvedMerchantDrafts = merchantDrafts.filter(
       (d) =>
         d.approvalStatus === 'approved_by_management_and_admin' &&

@@ -3773,6 +3773,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
           d.id === editingDraftId
             ? {
                 ...d,
+                catalogProductId: selectedCatalogProductId || undefined,
                 name: sanitizeInput(newProdName.trim()),
                 price: newProdPrice || '0',
                 weightOrVolume: sanitizeInput(newProdWeightOrVolume.trim()),

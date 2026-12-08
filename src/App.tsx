@@ -3805,6 +3805,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
           activeRoleWorkspace === 'merchant'
             ? safeStorageGet('tavila-merchant-session') || undefined
             : undefined,
+        catalogProductId: selectedCatalogProductId || undefined,
         name: sanitizeInput(newProdName.trim()),
         price: newProdPrice || '0',
         weightOrVolume: sanitizeInput(newProdWeightOrVolume.trim()),

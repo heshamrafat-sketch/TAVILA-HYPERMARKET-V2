@@ -3790,7 +3790,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
           : 'Product details, weight/volume, price, and stock updated.'
       );
     } else {
-                        const created: MerchantProductDraft = {
+      const created: MerchantProductDraft = {
           id: `MP-${Date.now().toString().slice(-4)}`,
           merchantId:
             activeRoleWorkspace === 'merchant'
@@ -3804,7 +3804,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
           category: normalizedCat,
           subcategory: newProdSubcategory,
           imageUrl: resolveSafeImage(newProdImage, LOGO_IMAGE),
-        approvalStatus:
+          approvalStatus:
           activeRoleWorkspace === 'super_admin'
             ? 'approved_by_management_and_admin'
             : 'pending_approval',

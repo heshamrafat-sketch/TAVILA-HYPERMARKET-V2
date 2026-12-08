@@ -22,8 +22,9 @@ import {
   Megaphone,
   Layers,
   TrendingUp,
-  MessageCircle,
-  PhoneCall
+    MessageCircle,
+  PhoneCall,
+  Headset
 } from 'lucide-react';
 import GlobalProductSearch from './GlobalProductSearch';
 import { catalog } from './catalog';

@@ -8273,32 +8273,50 @@ liveGeoLocation.longitude !== null ? (
     marginBottom: 12
   }}
 >
-  <button
-    type="button"
-    onClick={() => setSelectedSubcategory(null)}
+<button
+  type="button"
+  aria-pressed={selectedSubcategory === null}
+  onClick={() => {
+    setSelectedSubcategory(null);
+    setSubcategorySearch('');
+  }}
+  style={{
+    border: selectedSubcategory === null
+      ? '2px solid #f97316'
+      : '1px solid #e5e7eb',
+    borderRadius: 12,
+    padding: 8,
+    background: selectedSubcategory === null ? '#fff7ed' : '#fff',
+    cursor: 'pointer',
+    textAlign: 'center',
+    width: '100%'
+  }}
+>
+  <img
+    src={
+      products.find(
+        (item) =>
+          item.category === normalizeMergedCategory(selectedCategory || '') &&
+          item.image
+      )?.image || LOGO_IMAGE
+    }
+    alt={isArabic ? 'كل المنتجات' : 'All products'}
     style={{
-      border: selectedSubcategory === null
-        ? '2px solid #f97316'
-        : '1px solid #e5e7eb',
-      borderRadius: 12,
-      padding: 8,
-      background: '#fff',
-      cursor: 'pointer'
-    }}
-  >
-    <div style={{
+      width: '100%',
       height: 85,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      background: '#f3f4f6',
-      borderRadius: 8,
-      fontSize: 25
-    }}>🛍️</div>
-    <strong style={{ display: 'block', marginTop: 7, fontSize: 12 }}>
-      {isArabic ? 'كل المنتجات' : 'All products'}
-    </strong>
-  </button>
+      objectFit: 'cover',
+      borderRadius: 8
+    }}
+  />
+  <strong style={{
+    display: 'block',
+    marginTop: 7,
+    fontSize: 12
+  }}>
+    {isArabic ? 'كل المنتجات' : 'All products'}
+  </strong>
+</button>
+
 
   {availableSubcategories
     .filter((subName) =>

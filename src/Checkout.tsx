@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 
 export type CheckoutItem = {
-export type CheckoutItem = {
   id: string;
   name: string;
   price: number | null;
@@ -34,7 +33,6 @@ export type CustomerLocation = {
   method: 'gps' | 'manual';
 };
 
-export type CheckoutSubmissionData = {
 export type CheckoutSubmissionData = {
   customerName: string;
   phone: string;
@@ -156,10 +154,31 @@ export default function Checkout({
   );
   const hasPendingOrInvalidPrices = pendingItems.length > 0;
 
-  const subtotal = useMemo(() => {
+    const subtotal = useMemo(() => {
     if (hasPendingOrInvalidPrices) return null;
-    return items.reduce((sum, item) => sum + (item.price as number) * item.quantity, 0);
+
+    return items.reduce(
+      (sum, item) =>
+        sum + (item.price as number) * item.quantity,
+      0
+    );
   }, [items, hasPendingOrInvalidPrices]);
+
+  const commissionTotal = useMemo(() => {
+    if (subtotal === null) return null;
+
+    return Number(
+      items
+        .reduce((sum, item) => {
+          const itemValue = (item.price as number) * item.quantity;
+          const rate = item.commissionRate ?? 10;
+          const itemCommission = (itemValue * rate) / 100;
+
+          return sum + Number(itemCommission.toFixed(2));
+        }, 0)
+        .toFixed(2)
+    );
+  }, [items, subtotal]);
 
   const hasValidDeliveryFee =
     typeof deliveryFee === 'number' &&
@@ -170,9 +189,12 @@ export default function Checkout({
     subtotal === null ? true : subtotal < minOrderTotal;
 
   const finalTotal =
-    subtotal !== null && hasValidDeliveryFee ? subtotal + deliveryFee : null;
-
-  const canSubmitOrder =
+    subtotal !== null &&
+    commissionTotal !== null &&
+    hasValidDeliveryFee
+      ? subtotal + commissionTotal + deliveryFee
+      : null;
+    const canSubmitOrder =
     !isSubmitting &&
     items.length > 0 &&
     !hasInvalidItem &&
@@ -226,13 +248,14 @@ export default function Checkout({
 
     setIsSubmitting(true);
     try {
-      const result = await onSubmitOrder({
+          const result = await onSubmitOrder({
         customerName: cleanName,
         phone: cleanPhone,
         address: cleanAddress,
         location,
         items,
         subtotal,
+        commissionTotal: commissionTotal as number,
         deliveryFee,
         total: finalTotal
       });
@@ -470,6 +493,7 @@ export default function Checkout({
             );
           })
         )}
+     </section>
       <section style={sectionStyle}>
         <h2 style={sectionTitleStyle}>ملخص الفاتورة</h2>
 

@@ -5752,18 +5752,116 @@ align-self: center;
         }
 
         .tavila-featured-strip { display:flex; gap:7px; overflow-x:auto; padding:2px 1px 6px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
-        .tavila-product-square { position:relative; flex:0 0 calc(204px * var(--tavila-zoom)); width:calc(204px * var(--tavila-zoom)); border:1px solid var(--tavila-border); border-radius:11px; background:#fff; padding:6px; scroll-snap-align:start; display:flex; flex-direction:column; justify-content:space-between; gap:5px; }
-        .tavila-promo-badge { display:inline-flex; align-items:center; justify-content:center; gap:3px; background:#fff7ed; color:#ea580c; border:1px solid #fed7aa; border-radius:999px; padding:1px 7px; font-size:8.5px; font-weight:900; align-self:flex-start; }
-        .tavila-product-square-column { display:flex; flex-direction:column; gap:5px; text-align:start; }
-        .tavila-product-top-img { width:100%; height:calc(94px * var(--tavila-zoom)); border-radius:8px; object-fit:cover; background:#fafafa; border:1px solid #fed7aa; }
-        .tavila-product-horizontal-meta { display:flex; flex-direction:column; gap:2px; padding:2px 2px 0; }
-        .tavila-product-item-title { margin:0; font-size:11.5px; font-weight:900; color:#14532d; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .tavila-product-bold-details { margin:0; font-size:9.5px; font-weight:800; color:#4b5563; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .tavila-product-price { display:block; color:var(--tavila-orange-deep); font-size:11.5px; line-height:1.25; font-weight:900; }
-        .tavila-product-square-actions { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
-        .tavila-card-btn { width:100%; border:0; border-radius:7px; padding:5px 4px; background:var(--tavila-green); color:#fff; font-size:10px; font-weight:800; cursor:pointer; }
-        .tavila-card-btn.orange { background:var(--tavila-orange); }
-        .tavila-card-btn:disabled { background:#aaa; cursor:not-allowed; }
+        
+        .tavila-product-square {
+          position:relative;
+          flex:0 0 calc(204px * var(--tavila-zoom));
+          width:calc(204px * var(--tavila-zoom));
+          min-width:0;
+          border:1px solid var(--tavila-border);
+          border-radius:13px;
+          background:#fff;
+          padding:8px;
+          scroll-snap-align:start;
+          display:flex;
+          flex-direction:column;
+          justify-content:space-between;
+          gap:7px;
+          box-shadow:0 3px 10px #14532d0d;
+        }
+        .tavila-promo-badge {
+          display:inline-flex;
+          align-items:center;
+          justify-content:center;
+          gap:3px;
+          background:#fff7ed;
+          color:#ea580c;
+          border:1px solid #fed7aa;
+          border-radius:999px;
+          padding:2px 7px;
+          font-size:8.5px;
+          font-weight:900;
+          align-self:flex-start;
+        }
+        .tavila-product-square-column {
+          display:flex;
+          flex-direction:column;
+          gap:6px;
+          text-align:start;
+          min-width:0;
+        }
+        .tavila-product-top-img {
+          display:block;
+          width:100%;
+          height:calc(118px * var(--tavila-zoom));
+          border-radius:9px;
+          object-fit:contain;
+          background:#fff;
+          border:1px solid #f1f1f1;
+        }
+        .tavila-product-horizontal-meta {
+          display:flex;
+          flex-direction:column;
+          gap:4px;
+          padding:2px 2px 0;
+          min-width:0;
+        }
+        .tavila-product-item-title {
+          display:-webkit-box;
+          margin:0;
+          font-size:12px;
+          font-weight:900;
+          color:#14532d;
+          line-height:1.35;
+          white-space:normal;
+          overflow:hidden;
+          overflow-wrap:anywhere;
+          -webkit-box-orient:vertical;
+          -webkit-line-clamp:2;
+          min-height:32px;
+        }
+        .tavila-product-bold-details {
+          margin:0;
+          font-size:10px;
+          font-weight:700;
+          color:#4b5563;
+          line-height:1.3;
+          white-space:normal;
+          overflow:hidden;
+          overflow-wrap:anywhere;
+          max-height:26px;
+        }
+        .tavila-product-price {
+          display:block;
+          color:var(--tavila-orange-deep);
+          font-size:13px;
+          line-height:1.4;
+          font-weight:900;
+        }
+        .tavila-product-square-actions {
+          display:grid;
+          grid-template-columns:1fr 1fr;
+          gap:6px;
+        }
+        .tavila-card-btn {
+          width:100%;
+          min-height:34px;
+          border:0;
+          border-radius:8px;
+          padding:6px 4px;
+          background:var(--tavila-green);
+          color:#fff;
+          font-size:10.5px;
+          font-weight:800;
+          cursor:pointer;
+        }
+        .tavila-card-btn.orange {
+          background:var(--tavila-orange);
+        }
+        .tavila-card-btn:disabled {
+          background:#aaa;
+          cursor:not-allowed;
+        }
         .tavila-search-box { margin:6px 3%; text-align:center; }
         .tavila-search-box h2 { color:var(--tavila-green); font-size:13.5px; margin:0 0 4px; }
         .tavila-product-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }

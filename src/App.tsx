@@ -1062,7 +1062,6 @@ const buildInitialCatalogMap = (): Map<string, CatalogCategoryDef> => {
     return map.get(targetName)!;
   };
 
-  ensureCat('الماركت');
 
   for (const rawCat of rawCombinedCategories) {
     const targetCat = ensureCat(rawCat.name);

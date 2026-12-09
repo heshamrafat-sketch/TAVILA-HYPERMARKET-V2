@@ -5668,12 +5668,21 @@ align-self: center;
           object-position:center;
           border-radius:9px;
         }
+        
         .tavila-interesting-grid-2x .tavila-category-tile strong {
+          display:-webkit-box;
+          width:100%;
           font-size:10.5px;
-          line-height:1.3;
+          line-height:1.25;
+          min-height:39px;
+          max-height:39px;
           white-space:normal;
+          overflow:hidden;
           overflow-wrap:anywhere;
+          -webkit-box-orient:vertical;
+          -webkit-line-clamp:3;
         }
+
         .tavila-interesting-grid-2x .tavila-category-tile small {
           font-size:8.5px;
         }

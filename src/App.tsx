@@ -8274,10 +8274,14 @@ liveGeoLocation.longitude !== null ? (
 
     <div
   style={{
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(125px, 1fr))',
+    display: 'flex',
+    flexWrap: 'nowrap',
     gap: 10,
-    marginBottom: 12
+    overflowX: 'auto',
+    overflowY: 'hidden',
+    paddingBottom: 8,
+    marginBottom: 12,
+    WebkitOverflowScrolling: 'touch'
   }}
 >
 <button

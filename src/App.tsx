@@ -8266,38 +8266,92 @@ liveGeoLocation.longitude !== null ? (
     />
 
     <div
-      className="tavila-role-row"
-      style={{ justifyContent: 'flex-start', marginBottom: 8 }}
-    >
-      <button
-        type="button"
-        className={`tavila-role-chip ${
-          selectedSubcategory === null ? 'active' : ''
-        }`}
-        onClick={() => setSelectedSubcategory(null)}
-      >
-        {isArabic ? 'الكل' : 'All'} ({availableSubcategories.length})
-      </button>
+  style={{
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(125px, 1fr))',
+    gap: 10,
+    marginBottom: 12
+  }}
+>
+  <button
+    type="button"
+    onClick={() => setSelectedSubcategory(null)}
+    style={{
+      border: selectedSubcategory === null
+        ? '2px solid #f97316'
+        : '1px solid #e5e7eb',
+      borderRadius: 12,
+      padding: 8,
+      background: '#fff',
+      cursor: 'pointer'
+    }}
+  >
+    <div style={{
+      height: 85,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: '#f3f4f6',
+      borderRadius: 8,
+      fontSize: 25
+    }}>🛍️</div>
+    <strong style={{ display: 'block', marginTop: 7, fontSize: 12 }}>
+      {isArabic ? 'كل المنتجات' : 'All products'}
+    </strong>
+  </button>
 
-      {availableSubcategories
-        .filter((subName) =>
-          normalizeSubcategoryKey(subName).includes(
-            normalizeSubcategoryKey(subcategorySearch)
-          )
-        )
-        .map((subName) => (
-          <button
-            type="button"
-            key={subName}
-            className={`tavila-role-chip ${
-              selectedSubcategory === subName ? 'active' : ''
-            }`}
-            onClick={() => setSelectedSubcategory(subName)}
-          >
+  {availableSubcategories
+    .filter((subName) =>
+      normalizeSubcategoryKey(subName).includes(
+        normalizeSubcategoryKey(subcategorySearch)
+      )
+    )
+    .map((subName) => {
+      const previewProduct = products.find(
+        (item) =>
+          item.category === normalizeMergedCategory(selectedCategory || '') &&
+          normalizeSubcategoryKey(item.subcategory || '') ===
+            normalizeSubcategoryKey(subName) &&
+          item.image
+      );
+
+      return (
+        <button
+          type="button"
+          key={subName}
+          onClick={() => setSelectedSubcategory(subName)}
+          style={{
+            border: selectedSubcategory === subName
+              ? '2px solid #f97316'
+              : '1px solid #e5e7eb',
+            borderRadius: 12,
+            padding: 8,
+            background: '#fff',
+            cursor: 'pointer',
+            textAlign: 'center'
+          }}
+        >
+          <img
+            src={previewProduct?.image || LOGO_IMAGE}
+            alt={subName}
+            style={{
+              width: '100%',
+              height: 85,
+              objectFit: 'cover',
+              borderRadius: 8
+            }}
+          />
+          <strong style={{
+            display: 'block',
+            marginTop: 7,
+            fontSize: 12
+          }}>
             {subName}
-          </button>
-        ))}
-    </div>
+          </strong>
+        </button>
+      );
+    })}
+</div>
   </div>
 )}
             {filteredProducts.length === 0 ? (

@@ -1,3 +1,4 @@
+
 {
   "id": "/",
   "name": "TAVILA Hypermarket",
@@ -12,17 +13,16 @@
   "theme_color": "#14532d",
   "icons": [
     {
-      "src": "/IMG_٢٠٢٦١١٢٩_٠٧١٧٥٨.png?v=3",
+      "src": "/tavila-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/IMG_٢٠٢٦١١٢٩_٠٧١٧٥٨.png?v=3",
+      "src": "/tavila-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }
   ]
 }
-

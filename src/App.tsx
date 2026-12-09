@@ -8357,9 +8357,9 @@ width: 124
           key={subName}
           onClick={() => setSelectedSubcategory(subName)}
           style={{
-            border: selectedSubcategory === subName
-              ? '2px solid #f97316'
-              : '1px solid #e5e7eb',
+            border: isSelected
+  ? '2px solid #f97316'
+  : '1px solid #e5e7eb',
             borderRadius: 12,
             padding: 8,
             background: '#fff',

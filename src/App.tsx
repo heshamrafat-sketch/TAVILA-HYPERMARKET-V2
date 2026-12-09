@@ -884,30 +884,43 @@ const extraEgyptCategories: CatalogCategoryDef[] = [
 ];
 
 const categoryImages: Record<string, string> = {
+
+const categoryImages: Record<string, string> = {
+  // الأقسام الموحدة الظاهرة في الصفحة الرئيسية
+  'الماركت والاحتياجات اليومية':
+    'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
+  'المطاعم والوجبات الجاهزة':
+    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=700&q=85',
+  'المنزل والمنظفات والأدوات المنزلية':
+    'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85',
+  'الصحة والعناية الشخصية والتجميل':
+    'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=700&q=85',
+  'الأطفال والرضع':
+    'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=700&q=85',
+  'الحيوانات الأليفة':
+    'https://images.unsplash.com/photo-1450778869180-41d0601e046e?auto=format&fit=crop&w=700&q=85',
+  'الملابس والأزياء والأحذية والحقائب':
+    'https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=700&q=85',
+  'الإكسسوارات والهدايا':
+    'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=85',
+  'التعليم والمكتبات والألعاب':
+    'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=700&q=85',
+  'الإلكترونيات والموبايلات والأجهزة':
+    'https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=700&q=85',
+  'الأثاث والمفروشات والديكور':
+    'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=700&q=85',
+  'الأدوات والصيانة والسيارات':
+    'https://images.unsplash.com/photo-1581147036324-c1c89c2c8b5c?auto=format&fit=crop&w=700&q=85',
+  'الزهور والنباتات':
+    'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=85',
+  'التوريدات والجملة والمصانع':
+    'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=700&q=85',
+
+  // أقسام الماركت
   الماركت:
     'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
   الأغذية:
     'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=700&q=85',
-  'الملابس الرجالي':
-    'https://images.unsplash.com/photo-1617137968427-85924c800a22?auto=format&fit=crop&w=700&q=85',
-  'الملابس الحريمي':
-    'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85',
-  اللانجيري:
-    'https://images.unsplash.com/photo-1582538885592-e70a5d7ab3d3?auto=format&fit=crop&w=700&q=85',
-  'ملابس الأطفال':
-    'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=700&q=85',
-  الأحذية:
-    'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=700&q=85',
-  'الشنط الحريمي':
-    'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=700&q=85',
-  'شنط المدارس والسفر':
-    'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=700&q=85',
-  إكسسوارات:
-    'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=85',
-  المكياج:
-    'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=85',
-  إلكترونيات:
-    'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=700&q=85',
   'الخضروات والفاكهة':
     'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=700&q=85',
   'اللحوم والدواجن':
@@ -925,14 +938,80 @@ const categoryImages: Record<string, string> = {
     'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85',
   'الحلويات والآيس كريم':
     'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=85',
-  'المنظفات والمنزل':
-    'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85',
-  'العناية الشخصية':
-    'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=700&q=85',
   'التسالي والمقرمشات والشيبس':
     'https://images.unsplash.com/photo-1621447504864-d8686e12698c?auto=format&fit=crop&w=700&q=85',
   'المياه الغازية':
-    'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=700&q=85'
+    'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=700&q=85',
+
+  // المطاعم والكافيهات
+  'المطاعم والوجبات الجاهزة':
+    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=700&q=85',
+  'البيتزا والفطائر':
+    'https://images.unsplash.com/photo-157 pizza-placeholder?auto=format&fit=crop&w=700&q=85',
+  'الكافيهات والمشروبات الساخنة':
+    'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=700&q=85',
+
+  // المنزل والتنظيف
+  'المنظفات والمنزل':
+    'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85',
+  'الأدوات المنزلية والمطبخ':
+    'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=700&q=85',
+
+  // العناية والتجميل
+  'العناية الشخصية':
+    'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=700&q=85',
+  'مستحضرات التجميل والعناية بالبشرة':
+    'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=85',
+  المكياج:
+    'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=85',
+
+  // الملابس والحقائب
+  'الملابس الرجالي':
+    'https://images.unsplash.com/photo-1617137968427-85924c800a22?auto=format&fit=crop&w=700&q=85',
+  'الملابس الحريمي':
+    'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85',
+  اللانجيري:
+    'https://images.unsplash.com/photo-1582538885592-e70a5d7ab3d3?auto=format&fit=crop&w=700&q=85',
+  'ملابس الأطفال':
+    'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=700&q=85',
+  الأحذية:
+    'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=700&q=85',
+  'الشنط الحريمي':
+    'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=700&q=85',
+  'شنط المدارس والسفر':
+    'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=700&q=85',
+
+  // الإلكترونيات والأجهزة
+  إلكترونيات:
+    'https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=700&q=85',
+  'الموبايلات والإكسسوارات':
+    'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=85',
+  'الأجهزة المنزلية والإلكترونيات':
+    'https://images.unsplash.com/photo-1558008258-3256797b43f3?auto=format&fit=crop&w=700&q=85',
+
+  // باقي الأقسام
+  إكسسوارات:
+    'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=85',
+  'الأدوات المكتبية والمدرسية':
+    'https://images.unsplash.com/photo-1455390582262-044cdeadline?auto=format&fit=crop&w=700&q=85',
+  'الكتب والقرطاسية':
+    'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=700&q=85',
+  'الألعاب والترفيه':
+    'https://images.unsplash.com/photo-1558877385-81a1e7e3c9a4?auto=format&fit=crop&w=700&q=85',
+  'الأثاث والمفروشات والديكور':
+    'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=700&q=85',
+  'العدد والأدوات ومستلزمات الصيانة':
+    'https://images.unsplash.com/photo-1581147036324-c1c89c2c8b5c?auto=format&fit=crop&w=700&q=85',
+  'مستلزمات السيارات':
+    'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=700&q=85',
+  'الزهور والنباتات':
+    'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=85',
+  'مستلزمات المطاعم والفنادق':
+    'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=700&q=85',
+  'مستلزمات السوبر ماركت والتجار':
+    'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=700&q=85',
+  'منتجات المصانع والموردين':
+    'https://images.unsplash.com/photo-1567789884554-0b844b597180?auto=format&fit=crop&w=700&q=85'
 };
 
 const requestedSectionProducts: StoreProduct[] = [

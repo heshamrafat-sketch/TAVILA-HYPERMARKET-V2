@@ -5653,6 +5653,40 @@ align-self: center;
         .tavila-interesting-two-row-wrap { display:flex; align-items:center; gap:4px; }
         .tavila-interesting-grid-2x { display:grid; grid-template-rows:repeat(2,minmax(0,1fr)); grid-auto-flow:column; grid-auto-columns:calc((100% - 10px) / 3); gap:6px; overflow-x:auto; flex:1; padding:1px 1px 5px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
         .tavila-interesting-grid-2x::-webkit-scrollbar { display:none; }
+        
+        .tavila-interesting-grid-2x .tavila-category-tile {
+          padding:5px;
+          min-width:0;
+          justify-content:flex-start;
+          border-radius:12px;
+        }
+        .tavila-interesting-grid-2x .tavila-category-tile img {
+          width:100%;
+          height:62px;
+          aspect-ratio:4 / 3;
+          object-fit:cover;
+          object-position:center;
+          border-radius:9px;
+        }
+        .tavila-interesting-grid-2x .tavila-category-tile strong {
+          font-size:10.5px;
+          line-height:1.3;
+          white-space:normal;
+          overflow-wrap:anywhere;
+        }
+        .tavila-interesting-grid-2x .tavila-category-tile small {
+          font-size:8.5px;
+        }
+        .tavila-category-panel .tavila-section-head h2 {
+          font-size:17px;
+          line-height:1.4;
+          font-weight:900;
+        }
+        .tavila-category-panel .tavila-section-head p {
+          font-size:11px;
+          line-height:1.5;
+        }
+
         .tavila-category-tile {
           scroll-snap-align:start;
           border:1px solid var(--tavila-border);
@@ -8649,18 +8683,26 @@ width: 124
       )?.image || LOGO_IMAGE
     }
     alt={isArabic ? 'كل المنتجات' : 'All products'}
+    
     style={{
       width: '100%',
-      height: 85,
+      height: 68,
       objectFit: 'cover',
-      borderRadius: 8
+      objectPosition: 'center',
+      borderRadius: 9
     }}
+
   />
+  
   <strong style={{
     display: 'block',
-    marginTop: 7,
-    fontSize: 12
+    marginTop: 6,
+    fontSize: 11.5,
+    lineHeight: 1.35,
+    whiteSpace: 'normal',
+    overflowWrap: 'anywhere'
   }}>
+
     {isArabic ? 'كل المنتجات' : 'All products'}
   </strong>
 </button>
@@ -8728,18 +8770,26 @@ width: 124,
       event.currentTarget.src = LOGO_IMAGE;
     }
   }}
+  
   style={{
     width: '100%',
-    height: 85,
+    height: 68,
     objectFit: 'cover',
-    borderRadius: 8
+    objectPosition: 'center',
+    borderRadius: 9
   }}
+
 />
+          
           <strong style={{
             display: 'block',
-            marginTop: 7,
-            fontSize: 12
+            marginTop: 6,
+            fontSize: 11.5,
+            lineHeight: 1.35,
+            whiteSpace: 'normal',
+            overflowWrap: 'anywhere'
           }}>
+
             {subName}
           </strong>
         </button>

@@ -1027,7 +1027,18 @@ const foodCategories = new Set([
   'المياه الغازية'
 ]);
 
-const normalizeText = (value: string): string =>
+const normalizeText = (value: string): string =>   
+const normalizeSubcategoryKey = (value: string): string =>
+  value
+    .normalize('NFKC')
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/\u0640/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLocaleLowerCase('ar'); 
   value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
 
 const generateActivationCode = (): string =>

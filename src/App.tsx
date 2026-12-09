@@ -1473,7 +1473,16 @@ function ProductCardDetails({
     availableOffers.length > 0
       ? Math.min(...availableOffers.map((offer) => offer.price as number))
       : null;
-
+  const displayedStockCount =
+    offers.length > 0
+      ? offers.reduce(
+          (total, offer) =>
+            total + Math.max(0, Number(offer.stockCount) || 0),
+          0
+        )
+      : typeof item.stockCount === 'number'
+        ? Math.max(0, item.stockCount)
+        : null;
   return (
     <div className="tavila-product-square">
       <div className="tavila-promo-badge">
@@ -1562,7 +1571,26 @@ function ProductCardDetails({
                 : formatMoney(language, item.price)}
             </strong>
           </div>
-
+          <div
+            style={{
+              marginTop: 6,
+              padding: '7px 8px',
+              borderRadius: 9,
+              background: '#f0fdf4',
+              border: '1px solid #bbf7d0',
+              color: '#166534',
+              fontSize: 11,
+              fontWeight: 800
+            }}
+          >
+            {displayedStockCount !== null ? (
+              isAr
+                ? `${offers.length > 0 ? 'إجمالي مخزون الشركاء' : 'المخزون'}: ${displayedStockCount}`
+                : `${offers.length > 0 ? 'Partners total stock' : 'Stock'}: ${displayedStockCount}`
+            ) : (
+              isAr ? 'المخزون غير محدد حاليًا' : 'Stock not specified'
+            )}
+          </div>
           {offers.length > 0 && (
             <div
               style={{

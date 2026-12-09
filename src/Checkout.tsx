@@ -13,10 +13,13 @@ import {
 } from 'lucide-react';
 
 export type CheckoutItem = {
+export type CheckoutItem = {
   id: string;
   name: string;
   price: number | null;
   quantity: number;
+  category?: string;
+  commissionRate?: number;
   maxQuantity?: number;
   offerId?: string;
   merchantId?: string;
@@ -32,12 +35,14 @@ export type CustomerLocation = {
 };
 
 export type CheckoutSubmissionData = {
+export type CheckoutSubmissionData = {
   customerName: string;
   phone: string;
   address: string;
   location: CustomerLocation | null;
   items: CheckoutItem[];
   subtotal: number;
+  commissionTotal: number;
   deliveryFee: number;
   total: number;
 };
@@ -465,29 +470,41 @@ export default function Checkout({
             );
           })
         )}
-      </section>
-
       <section style={sectionStyle}>
         <h2 style={sectionTitleStyle}>ملخص الفاتورة</h2>
+
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 14, fontSize: 14 }}>
           <span>قيمة المنتجات</span>
           <strong>{subtotal === null ? 'غير محدد' : money(subtotal)}</strong>
         </div>
+
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 11, color: '#777', fontSize: 13 }}>
           <span>الحد الأدنى للطلب</span>
           <strong>{money(minOrderTotal)}</strong>
         </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 14, fontSize: 14 }}>
+          <span>عمولة TAVILA حسب فئات المنتجات</span>
+          <strong>
+            {commissionTotal === null
+              ? 'غير محدد'
+              : money(commissionTotal)}
+          </strong>
+        </div>
+
         {hasPendingOrInvalidPrices && (
           <p style={{ color: '#9a3412', background: '#fff7ed', padding: 11, borderRadius: 10, lineHeight: 1.7, marginTop: 13, fontSize: 13 }}>
             <AlertTriangle size={16} style={{ verticalAlign: 'middle' }} /> توجد منتجات لم يحدد سعرها نهائيًا. لا يمكن تأكيد الطلب قبل تحديد السعر.
           </p>
         )}
+
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 14, fontSize: 14 }}>
           <span><Truck size={16} style={{ verticalAlign: 'middle' }} /> رسوم التوصيل</span>
           <strong style={{ textAlign: 'left', maxWidth: '60%' }}>
             {hasValidDeliveryFee ? money(deliveryFee as number) : 'بانتظار احتساب الرسوم المعتمدة'}
           </strong>
         </div>
+
         <div style={{ borderTop: '1px solid #e5e7eb', marginTop: 16, paddingTop: 15, display: 'flex', justifyContent: 'space-between', gap: 10, color: '#14532d', fontSize: 16, fontWeight: 900 }}>
           <span>الإجمالي النهائي</span>
           <strong style={{ textAlign: 'left', maxWidth: '62%' }}>

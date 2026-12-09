@@ -1040,7 +1040,6 @@ const normalizeSubcategoryKey = (value: string): string =>
     .replace(/\s+/g, ' ')
     .trim()
     .toLocaleLowerCase('ar');
-  value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
 
 const generateActivationCode = (): string =>
   String(Math.floor(100000 + Math.random() * 900000));

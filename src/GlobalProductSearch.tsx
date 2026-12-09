@@ -15,27 +15,73 @@ export type SearchableProduct = {
 
 type GlobalProductSearchProps = {
   products: SearchableProduct[];
-  value: string;
-  onChange: (value: string) => void;
-  onSelect: (product: SearchableProduct) => void;
+  value?: string;
+  onChange?: (value: string) => void;
+  onSelect?: (product: SearchableProduct) => void;
+  onSelectProduct?: (product: SearchableProduct) => void;
   placeholder?: string;
   compact?: boolean;
 };
 
 const normalize = (value?: string | null) =>
-  (value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
+  (value || '')
+    .toLocaleLowerCase('ar')
+    .normalize('NFD')
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/ـ/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const editDistance = (a: string, b: string) => {
+  if (Math.abs(a.length - b.length) > 1) return 2;
+
+  let previous = Array.from(
+    { length: b.length + 1 },
+    (_, index) => index
+  );
+
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+
+    for (let j = 1; j <= b.length; j++) {
+      current[j] = Math.min(
+        current[j - 1] + 1,
+        previous[j] + 1,
+        previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+    }
+
+    previous = current;
+  }
+
+  return previous[b.length];
+};
 
 export default function GlobalProductSearch({
   products,
   value,
   onChange,
   onSelect,
+  onSelectProduct,
   placeholder,
   compact = false
 }: GlobalProductSearchProps) {
+  const [internalValue, setInternalValue] = useState('');
   const [language, setLanguage] = useState<'ar' | 'en'>(() =>
     document.documentElement.lang === 'en' ? 'en' : 'ar'
   );
+
+  const searchValue = value ?? internalValue;
+  const selectProduct = onSelect || onSelectProduct;
+
+  const updateValue = (nextValue: string) => {
+    setInternalValue(nextValue);
+    onChange?.(nextValue);
+  };
 
   useEffect(() => {
     const observer = new MutationObserver(() => {
@@ -54,7 +100,7 @@ export default function GlobalProductSearch({
   const direction = isArabic ? 'rtl' : 'ltr';
 
   const results = useMemo(() => {
-    const query = normalize(value);
+    const query = normalize(searchValue);
     if (query.length < 2) return [];
 
     const words = query.split(' ').filter(Boolean);
@@ -62,19 +108,37 @@ export default function GlobalProductSearch({
     return products
       .map(product => {
         const name = normalize(product.name);
-        const searchableText = normalize([
+        const fields = [
           product.name,
+          product.brand,
           product.category,
           product.subcategory,
           product.description,
-          product.brand,
           product.packSize
-        ].join(' '));
+        ].map(normalize);
+
+        const searchableText = fields.join(' ');
 
         const score = words.reduce((total, word) => {
-          if (name.startsWith(word)) return total + 5;
-          if (name.includes(word)) return total + 4;
-          if (searchableText.includes(word)) return total + 1;
+          if (name === word) return total + 12;
+          if (name.startsWith(word)) return total + 8;
+          if (name.includes(word)) return total + 6;
+          if (fields.some(field => field.startsWith(word))) {
+            return total + 4;
+          }
+          if (searchableText.includes(word)) return total + 2;
+
+          if (
+            word.length >= 4 &&
+            fields.some(field =>
+              field.split(' ').some(
+                part => editDistance(word, part) <= 1
+              )
+            )
+          ) {
+            return total + 1;
+          }
+
           return total;
         }, 0);
 
@@ -82,9 +146,9 @@ export default function GlobalProductSearch({
       })
       .filter(item => item.score > 0)
       .sort((a, b) => b.score - a.score)
-      .slice(0, 10)
+      .slice(0, 12)
       .map(item => item.product);
-  }, [products, value]);
+  }, [products, searchValue]);
 
   return (
     <div
@@ -118,8 +182,8 @@ export default function GlobalProductSearch({
 
         <input
           type="search"
-          value={value}
-          onChange={event => onChange(event.target.value)}
+          value={searchValue}
+          onChange={event => updateValue(event.target.value)}
           placeholder={
             placeholder ||
             (isArabic
@@ -142,10 +206,10 @@ export default function GlobalProductSearch({
           }}
         />
 
-        {value && (
+        {searchValue && (
           <button
             type="button"
-            onClick={() => onChange('')}
+            onClick={() => updateValue('')}
             aria-label={isArabic ? 'مسح البحث' : 'Clear search'}
             style={{
               border: 'none',
@@ -162,14 +226,14 @@ export default function GlobalProductSearch({
         )}
       </div>
 
-      {normalize(value).length >= 2 && (
+      {normalize(searchValue).length >= 2 && (
         <div
           style={{
             position: 'absolute',
             top: 'calc(100% + 6px)',
             right: 0,
             left: 0,
-            maxHeight: compact ? 210 : 300,
+            maxHeight: compact ? 240 : 340,
             overflowY: 'auto',
             background: '#fff',
             border: '1px solid #e5e7eb',
@@ -185,13 +249,12 @@ export default function GlobalProductSearch({
               <button
                 key={product.id}
                 type="button"
-                onClick={() => onSelect(product)}
+                onClick={() => selectProduct?.(product)}
                 style={{
                   width: '100%',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
+                  gap: 10,
                   padding: compact ? '8px 10px' : '10px 12px',
                   border: 'none',
                   borderBottom: '1px solid #f3f4f6',
@@ -205,15 +268,33 @@ export default function GlobalProductSearch({
                   boxSizing: 'border-box'
                 }}
               >
-                <span
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    textAlign: isArabic ? 'right' : 'left',
-                    direction
-                  }}
-                >
-                  {product.name}
+                {product.image && (
+                  <img
+                    src={product.image}
+                    alt=""
+                    style={{
+                      width: 42,
+                      height: 42,
+                      objectFit: 'contain',
+                      borderRadius: 7,
+                      background: '#fafafa',
+                      flexShrink: 0
+                    }}
+                    onError={event => {
+                      event.currentTarget.style.display = 'none';
+                    }}
+                  />
+                )}
+
+                <span style={{ flex: 1, minWidth: 0, direction }}>
+                  <strong style={{ display: 'block' }}>
+                    {product.name}
+                  </strong>
+                  <small style={{ color: '#777', fontWeight: 400 }}>
+                    {[product.brand, product.packSize]
+                      .filter(Boolean)
+                      .join(' • ')}
+                  </small>
                 </span>
 
                 <span
@@ -238,12 +319,12 @@ export default function GlobalProductSearch({
               }}
             >
               {isArabic
-                ? 'لا توجد اقتراحات مطابقة'
-                : 'No matching suggestions'}
+                ? 'لا توجد نتائج مطابقة. جرّب اسمًا آخر.'
+                : 'No matching products. Try another name.'}
             </p>
           )}
         </div>
       )}
     </div>
   );
-}
+                        }

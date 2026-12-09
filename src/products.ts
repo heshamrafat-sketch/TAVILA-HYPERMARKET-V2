@@ -31,6 +31,12 @@ export const pricingSettings = {
   allowPriceFreeze: true,
 };
 
+const productImages: Record<string, string> = {
+  'beef-steak-500':
+    'https://images.unsplash.com/photo-1690983330536-3b0089d07cf9?auto=format&fit=crop&w=600&q=80',
+};
+
+
 const p = (
   id: string,
   category: string,
@@ -49,7 +55,7 @@ const p = (
   brand,
   variant,
   packSize,
-  imageUrl: null,
+  imageUrl: productImages[id] || null,
   cairoReferencePrice: cairoPrice,
   retailPrice:
     cairoPrice === null

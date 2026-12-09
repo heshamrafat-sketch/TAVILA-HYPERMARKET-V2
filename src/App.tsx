@@ -886,7 +886,7 @@ const extraEgyptCategories: CatalogCategoryDef[] = [
 const categoryImages: Record<string, string> = {
 
 const categoryImages: Record<string, string> = {
-  // الأقسام الموحدة الظاهرة في الصفحة الرئيسية
+  // الأقسام الرئيسية
   'الماركت والاحتياجات اليومية':
     'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
   'المطاعم والوجبات الجاهزة':
@@ -916,7 +916,7 @@ const categoryImages: Record<string, string> = {
   'التوريدات والجملة والمصانع':
     'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=700&q=85',
 
-  // أقسام الماركت
+  // الماركت والأغذية
   الماركت:
     'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
   الأغذية:
@@ -944,10 +944,8 @@ const categoryImages: Record<string, string> = {
     'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=700&q=85',
 
   // المطاعم والكافيهات
-  'المطاعم والوجبات الجاهزة':
-    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=700&q=85',
   'البيتزا والفطائر':
-    'https://images.unsplash.com/photo-157 pizza-placeholder?auto=format&fit=crop&w=700&q=85',
+    'https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?auto=format&fit=crop&w=700&q=85',
   'الكافيهات والمشروبات الساخنة':
     'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=700&q=85',
 
@@ -993,19 +991,15 @@ const categoryImages: Record<string, string> = {
   إكسسوارات:
     'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=85',
   'الأدوات المكتبية والمدرسية':
-    'https://images.unsplash.com/photo-1455390582262-044cdeadline?auto=format&fit=crop&w=700&q=85',
+    'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=700&q=85',
   'الكتب والقرطاسية':
     'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=700&q=85',
   'الألعاب والترفيه':
     'https://images.unsplash.com/photo-1558877385-81a1e7e3c9a4?auto=format&fit=crop&w=700&q=85',
-  'الأثاث والمفروشات والديكور':
-    'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=700&q=85',
   'العدد والأدوات ومستلزمات الصيانة':
     'https://images.unsplash.com/photo-1581147036324-c1c89c2c8b5c?auto=format&fit=crop&w=700&q=85',
   'مستلزمات السيارات':
     'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=700&q=85',
-  'الزهور والنباتات':
-    'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=85',
   'مستلزمات المطاعم والفنادق':
     'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=700&q=85',
   'مستلزمات السوبر ماركت والتجار':
@@ -1013,6 +1007,7 @@ const categoryImages: Record<string, string> = {
   'منتجات المصانع والموردين':
     'https://images.unsplash.com/photo-1567789884554-0b844b597180?auto=format&fit=crop&w=700&q=85'
 };
+
 
 const requestedSectionProducts: StoreProduct[] = [
   {

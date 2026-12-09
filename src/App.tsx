@@ -884,8 +884,6 @@ const extraEgyptCategories: CatalogCategoryDef[] = [
 ];
 
 const categoryImages: Record<string, string> = {
-
-const categoryImages: Record<string, string> = {
   // الأقسام الرئيسية
   'الماركت والاحتياجات اليومية':
     'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',

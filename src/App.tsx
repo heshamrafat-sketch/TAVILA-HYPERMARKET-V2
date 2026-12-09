@@ -2329,6 +2329,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     }
   });
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [subcategorySearch, setSubcategorySearch] = useState('');
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(
     null
   );

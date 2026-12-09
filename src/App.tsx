@@ -2918,7 +2918,9 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     return products.filter((item) => {
       const matchesCategory = !targetCat || item.category === targetCat;
       const matchesSubcategory =
-        !selectedSubcategory || item.subcategory === selectedSubcategory;
+        !selectedSubcategory ||
+        normalizeSubcategoryKey(item.subcategory || '') ===
+          normalizeSubcategoryKey(selectedSubcategory);
       const searchable = [
         item.name,
         item.brand,

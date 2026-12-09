@@ -3186,8 +3186,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
       setShowInstallCard(true);
     }, 25000);
     const handleBeforeInstallPrompt = (event: Event) => {
-    const handleBeforeInstallPrompt = () => {
-      const pendingEvent = (
+    const pendingEvent = (
         window as Window & { __tavilaInstallPrompt?: Event }
       ).__tavilaInstallPrompt;
 

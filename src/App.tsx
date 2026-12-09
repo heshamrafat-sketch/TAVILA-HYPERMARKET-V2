@@ -1309,9 +1309,12 @@ const detailedProducts: StoreProduct[] = catalogProducts
       category: mappedCategory,
       subcategory: mappedSubcategory,
       image: resolveSafeImage(
-        item.imageUrl,
-        categoryImages[mappedCategory] || LOGO_IMAGE
-      ),
+  item.imageUrl ||
+    subcategoryImages[mappedSubcategory] ||
+    categoryImages[mappedCategory] ||
+    LOGO_IMAGE,
+  LOGO_IMAGE
+),
       brand: item.brand,
       variant: item.variant,
       packSize: item.packSize,

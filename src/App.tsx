@@ -8545,7 +8545,6 @@ width: 124,
             textAlign: 'center'
           }}
         >
-          <img
 <img
   src={
     subcategoryImages[subName] ||

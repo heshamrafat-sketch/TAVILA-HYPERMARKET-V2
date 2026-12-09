@@ -175,11 +175,25 @@ export default function GlobalProductSearch({
           boxSizing: 'border-box'
         }}
       >
-        <Search
-          size={compact ? 19 : 21}
-          color={compact ? '#c2410c' : '#14532d'}
-        />
-
+                <span
+          style={{
+            width: compact ? 34 : 40,
+            height: compact ? 34 : 40,
+            minWidth: compact ? 34 : 40,
+            borderRadius: '50%',
+            background: '#14532d',
+            border: '2px solid #f97316',
+            display: 'grid',
+            placeItems: 'center',
+            boxShadow: '0 2px 7px #14532d35'
+          }}
+        >
+          <Search
+            size={compact ? 19 : 23}
+            color="#ffffff"
+            strokeWidth={2.8}
+          />
+        </span>
         <input
           type="search"
           value={searchValue}

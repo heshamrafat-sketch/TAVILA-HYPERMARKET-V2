@@ -8248,6 +8248,58 @@ liveGeoLocation.longitude !== null ? (
           </div>
 
           {availableSubcategories.length > 0 && (
+  <div style={{ marginBottom: 12 }}>
+    <input
+      type="text"
+      value={subcategorySearch}
+      onChange={(event) => setSubcategorySearch(event.target.value)}
+      placeholder={isArabic ? 'ابحث عن تقسيم فرعي...' : 'Search subcategories...'}
+      style={{
+        width: '100%',
+        padding: '10px 12px',
+        marginBottom: 10,
+        border: '1px solid #ddd',
+        borderRadius: 10,
+        fontSize: 14,
+        boxSizing: 'border-box',
+      }}
+    />
+
+    <div
+      className="tavila-role-row"
+      style={{ justifyContent: 'flex-start', marginBottom: 8 }}
+    >
+      <button
+        type="button"
+        className={`tavila-role-chip ${
+          selectedSubcategory === null ? 'active' : ''
+        }`}
+        onClick={() => setSelectedSubcategory(null)}
+      >
+        {isArabic ? 'الكل' : 'All'} ({availableSubcategories.length})
+      </button>
+
+      {availableSubcategories
+        .filter((subName) =>
+          normalizeSubcategoryKey(subName).includes(
+            normalizeSubcategoryKey(subcategorySearch)
+          )
+        )
+        .map((subName) => (
+          <button
+            type="button"
+            key={subName}
+            className={`tavila-role-chip ${
+              selectedSubcategory === subName ? 'active' : ''
+            }`}
+            onClick={() => setSelectedSubcategory(subName)}
+          >
+            {subName}
+          </button>
+        ))}
+    </div>
+  </div>
+)}
             <div
               className="tavila-role-row"
               style={{ justifyContent: 'flex-start', marginBottom: 8 }}

@@ -9535,70 +9535,7 @@ width: 124,
                   : formatMoney(language, selectedProduct.price)}
               </strong>
             </div>
-            <p style={{ fontSize: 12, color: '#555', margin: '6px 0' }}>
-              {[
-                selectedProduct.brand,
-                selectedProduct.variant,
-                selectedProduct.packSize
-              ]
-                .filter(Boolean)
-                .join(' • ') || selectedProduct.description}
-            </p>
             
-            {selectedProduct.merchantOffers &&
-              selectedProduct.merchantOffers.length > 0 && (
-                <div
-                  style={{
-                    marginTop: 12,
-                    padding: 10,
-                    border: '1px solid #e5e7eb',
-                    borderRadius: 12,
-                    background: '#fff'
-                  }}
-                >
-                  <h3
-                    style={{
-                      margin: '0 0 9px',
-                      color: '#14532d',
-                      fontSize: 13,
-                      fontWeight: 900
-                    }}
-                  >
-                    {isArabic ? 'عروض الشركاء' : 'Partner offers'}
-                  </h3>
-
-                  {selectedProduct.merchantOffers.map((offer) => {
-                    const statusText =
-                      offer.availability === 'available'
-                        ? isArabic
-                          ? 'متاح'
-                          : 'Available'
-                        : offer.availability === 'out_of_stock'
-                          ? isArabic
-                            ? 'نفد المخزون'
-                            : 'Out of stock'
-                          : offer.availability === 'coming_soon'
-                            ? isArabic
-                              ? 'قريباً'
-                              : 'Coming soon'
-                            : isArabic
-                              ? 'السعر يحدد عند الطلب'
-                              : 'Price on request';
-
-                    const statusColor =
-                      offer.availability === 'available'
-                        ? '#15803d'
-                        : offer.availability === 'out_of_stock'
-                          ? '#dc2626'
-                          : '#b45309';
-
-                    return (
-                      <div
-                        key={offer.id}
-                        style={{
-                          padding: '9px 8px',
-                          marginBottom: 7,
-
             <div
               style={{
                 marginTop: 10,

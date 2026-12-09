@@ -8339,7 +8339,11 @@ width: 124
       )
     )
     .map((subName) => {
-      const previewProduct = products.find(
+  const isSelected =
+    normalizeSubcategoryKey(selectedSubcategory || '') ===
+    normalizeSubcategoryKey(subName);
+
+  const previewProduct = products.find(
         (item) =>
           item.category === normalizeMergedCategory(selectedCategory || '') &&
           normalizeSubcategoryKey(item.subcategory || '') ===

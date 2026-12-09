@@ -1026,8 +1026,9 @@ const foodCategories = new Set([
   'التسالي والمقرمشات والشيبس',
   'المياه الغازية'
 ]);
+const normalizeText = (value: string): string =>
+  value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
 
-const normalizeText = (value: string): string =>   
 const normalizeSubcategoryKey = (value: string): string =>
   value
     .normalize('NFKC')
@@ -1038,7 +1039,7 @@ const normalizeSubcategoryKey = (value: string): string =>
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .toLocaleLowerCase('ar'); 
+    .toLocaleLowerCase('ar');
   value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
 
 const generateActivationCode = (): string =>

@@ -8741,10 +8741,23 @@ width: 124
           type="button"
           key={subName}
           aria-pressed={isSelected}
+  
           onClick={() => {
-  setSelectedSubcategory(subName);
-  setSubcategorySearch('');
-}}
+            setSelectedSubcategory(subName);
+            setSubcategorySearch('');
+
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                document
+                  .querySelector('.tavila-product-grid')
+                  ?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                  });
+              });
+            });
+          }}
+
           style={{
             border: isSelected
   ? '2px solid #f97316'

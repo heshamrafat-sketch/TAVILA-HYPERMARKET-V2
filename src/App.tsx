@@ -8546,20 +8546,32 @@ width: 124,
           }}
         >
           <img
-            src={
-  previewProduct?.image ||
-  subcategoryImages[subName] ||
-  categoryImages[normalizeMergedCategory(selectedCategory || '')] ||
-  LOGO_IMAGE
-            }
-            alt={subName}
-            style={{
-              width: '100%',
-              height: 85,
-              objectFit: 'cover',
-              borderRadius: 8
-            }}
-          />
+<img
+  src={
+    subcategoryImages[subName] ||
+    categoryImages[normalizeMergedCategory(selectedCategory || '')] ||
+    LOGO_IMAGE
+  }
+  alt={subName}
+  onError={(event) => {
+    const fallback =
+      categoryImages[normalizeMergedCategory(selectedCategory || '')] ||
+      LOGO_IMAGE;
+
+    if (event.currentTarget.src !== new URL(fallback, window.location.href).href) {
+      event.currentTarget.src = fallback;
+    } else {
+      event.currentTarget.onerror = null;
+      event.currentTarget.src = LOGO_IMAGE;
+    }
+  }}
+  style={{
+    width: '100%',
+    height: 85,
+    objectFit: 'cover',
+    borderRadius: 8
+  }}
+/>
           <strong style={{
             display: 'block',
             marginTop: 7,

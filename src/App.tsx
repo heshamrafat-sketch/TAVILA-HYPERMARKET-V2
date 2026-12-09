@@ -1082,7 +1082,7 @@ const buildInitialCatalogMap = (): Map<string, CatalogCategoryDef> => {
         ? `${rawCat.name} - ${sub.name}`
         : sub.name;
       const existingSub = targetCat.subcategories.find(
-        (s) => normalizeText(s.name) === normalizeText(subLabel)
+        (s) => normalizeSubcategoryKey(s.name) === normalizeSubcategoryKey(subLabel)
       );
       if (existingSub) {
         for (const prodName of sub.products) {

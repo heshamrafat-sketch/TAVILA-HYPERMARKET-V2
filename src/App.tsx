@@ -58,7 +58,13 @@ import {
 } from './components/CustomerNotificationsPage';
 
 type Language = 'ar' | 'en';
-
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{
+    outcome: 'accepted' | 'dismissed';
+    platform: string;
+  }>;
+};
 type MerchantOffer = {
   id: string;
   merchantId?: string;
@@ -2695,10 +2701,36 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   const [showSearch, setShowSearch] = useState(false);
   const [showSearchIcon, setShowSearchIcon] = useState(false);
   const [bottomPanel, setBottomPanel] = useState<BottomPanel>(null);
+    const [installPromptEvent, setInstallPromptEvent] =
+    useState<BeforeInstallPromptEvent | null>(null);
+  const [showInstallCard, setShowInstallCard] = useState(false);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
   const [currentPath, setCurrentPath] = useState<string>(() =>
     normalizeRoutePath(window.location.pathname)
   );
+  const handleTavilaInstall = async () => {
+    if (!installPromptEvent) {
+      setShowInstallHelp(true);
+      return;
+    }
 
+    try {
+      await installPromptEvent.prompt();
+      const choice = await installPromptEvent.userChoice;
+
+      setInstallPromptEvent(null);
+
+      if (choice.outcome === 'accepted') {
+        safeStorageSet('tavila-install-card-installed', 'true');
+        setShowInstallCard(false);
+        setShowInstallHelp(false);
+      } else {
+        setShowInstallHelp(true);
+      }
+    } catch {
+      setShowInstallHelp(true);
+    }
+  };
   const navigateToPath = (targetPath: string) => {
     const normalized = normalizeRoutePath(targetPath);
     try {
@@ -3136,7 +3168,50 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     if (!customerSub.isVerified || !customerSub.name) return '';
     return getFirstNameOnly(customerSub.name);
   }, [customerSub.isVerified, customerSub.name]);
+  useEffect(() => {
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as Navigator & { standalone?: boolean })
+        .standalone === true;
 
+    if (
+      isStandalone ||
+      safeStorageGet('tavila-install-card-dismissed') === 'true' ||
+      safeStorageGet('tavila-install-card-installed') === 'true'
+    ) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setShowInstallCard(true);
+    }, 25000);
+
+    const handleBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPromptEvent(event as BeforeInstallPromptEvent);
+    };
+
+    const handleAppInstalled = () => {
+      safeStorageSet('tavila-install-card-installed', 'true');
+      setShowInstallCard(false);
+      setShowInstallHelp(false);
+    };
+
+    window.addEventListener(
+      'beforeinstallprompt',
+      handleBeforeInstallPrompt
+    );
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(
+        'beforeinstallprompt',
+        handleBeforeInstallPrompt
+      );
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
   useEffect(() => {
     safeStorageSet('tavila-cart', JSON.stringify(cart));
   }, [cart]);
@@ -10928,7 +11003,127 @@ width: 124,
       >
         <ChevronUp size={18} />
       </button>
+      {showInstallCard && (
+        <div
+          dir={isArabic ? 'rtl' : 'ltr'}
+          style={{
+            position: 'fixed',
+            bottom: 76,
+            left: 12,
+            right: 12,
+            zIndex: 10030,
+            maxWidth: 430,
+            margin: '0 auto',
+            padding: 16,
+            borderRadius: 18,
+            background: '#ffffff',
+            border: '1px solid #e5e7eb',
+            boxShadow: '0 8px 30px rgba(0,0,0,0.20)'
+          }}
+        >
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12
+          }}>
+            <img
+              src={LOGO_IMAGE}
+              alt="TAVILA"
+              style={{
+                width: 58,
+                height: 58,
+                objectFit: 'contain',
+                borderRadius: 12
+              }}
+            />
+            <div style={{ flex: 1 }}>
+              <strong style={{ color: '#14532d', fontSize: 16 }}>
+                {isArabic ? 'خلي TAVILA على شاشتك!' : 'Keep TAVILA on your screen!'}
+              </strong>
+              <p style={{
+                margin: '5px 0 0',
+                color: '#555',
+                fontSize: 12,
+                lineHeight: 1.6
+              }}>
+                {isArabic
+                  ? 'ارجع للتسوق بضغطة واحدة من أيقونة TAVILA.'
+                  : 'Return to shopping with one tap from your TAVILA icon.'}
+              </p>
+            </div>
+          </div>
 
+          <button
+            type="button"
+            onClick={handleTavilaInstall}
+            style={{
+              width: '100%',
+              marginTop: 13,
+              padding: 12,
+              border: 0,
+              borderRadius: 11,
+              background: '#14532d',
+              color: '#fff',
+              fontWeight: 700,
+              cursor: 'pointer'
+            }}
+          >
+            {isArabic ? 'تثبيت / إضافة TAVILA' : 'Install / Add TAVILA'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowInstallHelp((value) => !value)}
+            style={{
+              width: '100%',
+              marginTop: 8,
+              padding: 10,
+              border: '1px solid #e5e7eb',
+              borderRadius: 10,
+              background: '#fff',
+              color: '#14532d',
+              fontWeight: 600
+            }}
+          >
+            {isArabic ? 'إنشاء اختصار يدويًا' : 'Create shortcut manually'}
+          </button>
+
+          {showInstallHelp && (
+            <div style={{
+              marginTop: 10,
+              padding: 10,
+              borderRadius: 10,
+              background: '#f0f7f2',
+              color: '#14532d',
+              fontSize: 12,
+              lineHeight: 1.8
+            }}>
+              {isArabic
+                ? 'Android: افتح قائمة المتصفح ⋮ واختر إضافة إلى الشاشة الرئيسية أو تثبيت. iPhone: اضغط مشاركة ثم إضافة إلى الشاشة الرئيسية. الكمبيوتر: افتح قائمة المتصفح واختر إنشاء اختصار أو تثبيت الصفحة.'
+                : 'Android: Open the browser menu and choose Add to Home screen or Install. iPhone: Tap Share, then Add to Home Screen. Desktop: Open the browser menu and choose Create shortcut or Install page.'}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              safeStorageSet('tavila-install-card-dismissed', 'true');
+              setShowInstallCard(false);
+            }}
+            style={{
+              width: '100%',
+              marginTop: 7,
+              padding: 7,
+              border: 0,
+              background: 'transparent',
+              color: '#777',
+              fontSize: 12
+            }}
+          >
+            {isArabic ? 'ربما لاحقًا' : 'Maybe later'}
+          </button>
+        </div>
+      )}
       <footer className="tavila-footer">
         <strong>TAVILA</strong> •{' '}
         {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN} •{' '}

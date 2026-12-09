@@ -3185,8 +3185,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     const timer = window.setTimeout(() => {
       setShowInstallCard(true);
     }, 25000);
-
-     const handleBeforeInstallPrompt = (event: Event) => {
+    const handleBeforeInstallPrompt = (event: Event) => {
       event.preventDefault();
       setInstallPromptEvent(event as BeforeInstallPromptEvent);
     };

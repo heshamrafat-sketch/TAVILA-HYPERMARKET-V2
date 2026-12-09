@@ -8355,6 +8355,7 @@ width: 124
         <button
           type="button"
           key={subName}
+          aria-pressed={isSelected}
           onClick={() => {
   setSelectedSubcategory(subName);
   setSubcategorySearch('');

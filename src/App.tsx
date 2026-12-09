@@ -242,14 +242,17 @@ type CustomerOrderRecord = {
   orderId: string;
   createdAt: string;
   createdAtMs?: number;
-  items: Array<{
+    items: Array<{
     id: string;
     name: string;
     price: number | null;
     quantity: number;
     category?: string;
+    commissionRate?: number;
+    commissionAmount?: number;
   }>;
   subtotal: number;
+  commissionTotal?: number;
   deliveryFee: number;
   total: number;
   paymentMethod: string;
@@ -5170,21 +5173,44 @@ const availableSubcategories = useMemo(() => {
       isArabic ? 'ar-EG' : 'en-US'
     );
 
-    const orderItems = cartItems.map((item) => ({
-      id: item.id,
-      name: item.name,
-      price: item.price,
-      quantity: cart[item.id] || 1,
-      category: item.category
-    }));
+    const orderItems = cartItems.map((item) => {
+      const commissionRate = getPlatformCommissionRate(item.category);
+      const lineValue =
+        typeof item.price === 'number'
+          ? item.price * (cart[item.id] || 1)
+          : 0;
+      const commissionAmount = Number(
+        ((lineValue * commissionRate) / 100).toFixed(2)
+      );
+
+      return {
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        quantity: cart[item.id] || 1,
+        category: item.category,
+        commissionRate,
+        commissionAmount
+      };
+    });
 
     const subtotal = orderItems.reduce(
-      (sum, it) =>
-        sum + (typeof it.price === 'number' ? it.price * it.quantity : 0),
+      (sum, item) =>
+        sum +
+        (typeof item.price === 'number'
+          ? item.price * item.quantity
+          : 0),
       0
     );
+
+    const commissionTotal = Number(
+      orderItems
+        .reduce((sum, item) => sum + item.commissionAmount, 0)
+        .toFixed(2)
+    );
+
     const deliveryFee = checkoutPayload?.deliveryFee ?? 20;
-    const total = subtotal + deliveryFee;
+    const total = subtotal + commissionTotal + deliveryFee;
     const isFailed =
       Boolean(checkoutPayload?.simulateFailure) || orderItems.length === 0;
 
@@ -5322,11 +5348,13 @@ const availableSubcategories = useMemo(() => {
     return (
       <div className="app tavila-app" dir={direction} lang={language}>
         <Checkout
-          items={cartItems.map((item) => ({
+           items={cartItems.map((item) => ({
             id: item.id,
             name: item.name,
             price: item.price,
-            quantity: cart[item.id]
+            quantity: cart[item.id],
+            category: item.category,
+            commissionRate: getPlatformCommissionRate(item.category)
           }))}
           onBackToCart={() => {
             navigateToPath('/');
@@ -9976,12 +10004,15 @@ width: 124,
                   <div style={{ marginTop: 6 }}>
                     {isArabic ? 'المجموع الفرعي:' : 'Subtotal:'}{' '}
                     {formatMoney(language, activeOrderInvoice.subtotal)} |{' '}
+                    {isArabic ? 'العمولة:' : 'Commission:'}{' '}
+                    {formatMoney(language, activeOrderInvoice.commissionTotal ?? 0)} |{' '}
                     {isArabic ? 'التوصيل:' : 'Delivery:'}{' '}
                     {formatMoney(language, activeOrderInvoice.deliveryFee)} |{' '}
                     <strong>
                       {isArabic ? 'الإجمالي:' : 'Total:'}{' '}
                       {formatMoney(language, activeOrderInvoice.total)}
                     </strong>
+                  </div>
                   </div>
                 </div>
 

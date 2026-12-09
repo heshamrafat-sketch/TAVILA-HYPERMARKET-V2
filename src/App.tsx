@@ -8301,34 +8301,7 @@ liveGeoLocation.longitude !== null ? (
   </div>
 )}
             <div
-              className="tavila-role-row"
-              style={{ justifyContent: 'flex-start', marginBottom: 8 }}
-            >
-              <button
-                type="button"
-                className={`tavila-role-chip ${
-                  selectedSubcategory === null ? 'active' : ''
-                }`}
-                onClick={() => setSelectedSubcategory(null)}
-              >
-                {isArabic ? 'الكل' : 'All'} ({availableSubcategories.length})
-              </button>
-              {availableSubcategories.map((subName) => (
-                <button
-                  type="button"
-                  key={subName}
-                  className={`tavila-role-chip ${
-                    selectedSubcategory === subName ? 'active' : ''
-                  }`}
-                  onClick={() => setSelectedSubcategory(subName)}
-                >
-                  {subName}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {filteredProducts.length === 0 ? (
+            
             <p style={{ color: '#666', fontSize: 12 }}>
               {isArabic
                 ? 'لا توجد منتجات مطابقة للتصفية الحالية.'

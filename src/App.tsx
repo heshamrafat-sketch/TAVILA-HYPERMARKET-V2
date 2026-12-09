@@ -1465,21 +1465,41 @@ function ProductCardDetails({
       </div>
 
       <div className="tavila-product-square-column">
-        <img
-          src={resolveSafeImage(
-            item.image || categoryImages[item.category],
-            LOGO_IMAGE
-          )}
-          alt={item.name}
-          loading="lazy"
-          className="tavila-product-top-img"
-          onError={(event) => {
-            event.currentTarget.src = resolveSafeImage(
-              categoryImages[item.category],
-              LOGO_IMAGE
-            );
+                <button
+          type="button"
+          onClick={() => onDetails(item)}
+          aria-label={
+            isAr
+              ? `عرض تفاصيل ${item.name}`
+              : `View ${item.name} details`
+          }
+          style={{
+            display: 'block',
+            width: '100%',
+            padding: 0,
+            border: 'none',
+            background: 'transparent',
+            cursor: 'pointer',
+            borderRadius: 12,
+            overflow: 'hidden'
           }}
-        />
+        >
+          <img
+            src={resolveSafeImage(
+              item.image || categoryImages[item.category],
+              LOGO_IMAGE
+            )}
+            alt={item.name}
+            loading="lazy"
+            className="tavila-product-top-img"
+            onError={(event) => {
+              event.currentTarget.src = resolveSafeImage(
+                categoryImages[item.category],
+                LOGO_IMAGE
+              );
+            }}
+          />
+        </button>
         <div className="tavila-product-horizontal-meta">
           <h3 className="tavila-product-item-title">{item.name}</h3>
           {briefSpecs && (

@@ -5671,7 +5671,6 @@ align-self: center;
           text-align: center;
           box-sizing: border-box;
         }
-        .tavila-panel { width:100%; max-height:88vh; overflow:auto; background:#fff; border-radius:18px 18px 0 0; padding:14px 14px 22px; text-align:center; }
         .tavila-panel h2 { color:var(--tavila-green); font-size:16px; margin:0 0 10px; }
         .tavila-panel-row { display:flex; align-items:center; gap:8px; padding:8px 4px; border-bottom:1px solid #eee; color:#333; font-size:12.5px; }
         .tavila-panel-row button { border:0; background:transparent; color:inherit; font:inherit; width:100%; text-align:start; cursor:pointer; }

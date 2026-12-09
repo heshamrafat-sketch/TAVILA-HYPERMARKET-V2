@@ -8300,7 +8300,10 @@ liveGeoLocation.longitude !== null ? (
     background: selectedSubcategory === null ? '#fff7ed' : '#fff',
     cursor: 'pointer',
     textAlign: 'center',
-    width: '100%'
+    flex: '0 0 124px',
+minWidth: 124,
+maxWidth: 124,
+width: 124
   }}
 >
   <img

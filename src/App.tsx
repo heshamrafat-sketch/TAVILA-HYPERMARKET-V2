@@ -1039,7 +1039,7 @@ const subcategoryImages: Record<string, string> = {
   'الشاي والقهوة والمشروبات الساخنة': 'https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=600&q=85',
 
   // المجمدات والمخبوزات والحلويات
-  'الخضروات المجمدة': 'https://images.unsplash.com/photo- frozen?auto=format&fit=crop&w=600&q=85',
+  'الخضروات المجمدة': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=85',
   'البطاطس والمقبلات': 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=600&q=85',
   'الدواجن واللحوم المجمدة': 'https://images.unsplash.com/photo-1604503468506-a8da13d82791?auto=format&fit=crop&w=600&q=85',
   'العجين والمخبوزات المجمدة': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=85',
@@ -8546,7 +8546,12 @@ width: 124,
           }}
         >
           <img
-            src={previewProduct?.image || LOGO_IMAGE}
+            src={
+  previewProduct?.image ||
+  subcategoryImages[subName] ||
+  categoryImages[normalizeMergedCategory(selectedCategory || '')] ||
+  LOGO_IMAGE
+            }
             alt={subName}
             style={{
               width: '100%',

@@ -167,11 +167,11 @@ export default function GlobalProductSearch({
           display: 'flex',
           alignItems: 'center',
           gap: 8,
-          background: compact ? '#fff7ed' : '#fff',
-          border: compact ? '2px solid #fed7aa' : '1px solid #e5e7eb',
-          borderRadius: 14,
-          padding: compact ? '2px 8px' : '4px 14px',
-          boxShadow: '0 4px 15px #0000000a',
+                    background: '#ffffff',
+          border: '2px solid #14532d',
+          borderRadius: 16,
+          padding: compact ? '3px 9px' : '5px 14px',
+          boxShadow: '0 3px 12px #14532d18',
           boxSizing: 'border-box'
         }}
       >
@@ -194,7 +194,7 @@ export default function GlobalProductSearch({
             strokeWidth={2.8}
           />
         </span>
-        <input
+                <input
           type="search"
           value={searchValue}
           onChange={event => updateValue(event.target.value)}

@@ -1,5 +1,6 @@
+
 import { useEffect, useMemo, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { Search, X, FolderOpen, Sparkles } from 'lucide-react';
 
 export type SearchableProduct = {
   id: string;
@@ -19,6 +20,8 @@ type GlobalProductSearchProps = {
   onChange?: (value: string) => void;
   onSelect?: (product: SearchableProduct) => void;
   onSelectProduct?: (product: SearchableProduct) => void;
+  onBrowseCategory?: (product: SearchableProduct) => void;
+  onShowSimilar?: (product: SearchableProduct) => void;
   placeholder?: string;
   compact?: boolean;
 };
@@ -67,6 +70,8 @@ export default function GlobalProductSearch({
   onChange,
   onSelect,
   onSelectProduct,
+  onBrowseCategory,
+  onShowSimilar,
   placeholder,
   compact = false
 }: GlobalProductSearchProps) {
@@ -167,7 +172,7 @@ export default function GlobalProductSearch({
           display: 'flex',
           alignItems: 'center',
           gap: 8,
-                    background: '#ffffff',
+          background: '#ffffff',
           border: '2px solid #14532d',
           borderRadius: 16,
           padding: compact ? '3px 9px' : '5px 14px',
@@ -175,7 +180,7 @@ export default function GlobalProductSearch({
           boxSizing: 'border-box'
         }}
       >
-                <span
+        <span
           style={{
             width: compact ? 34 : 40,
             height: compact ? 34 : 40,
@@ -194,7 +199,8 @@ export default function GlobalProductSearch({
             strokeWidth={2.8}
           />
         </span>
-                <input
+
+        <input
           type="search"
           value={searchValue}
           onChange={event => updateValue(event.target.value)}
@@ -247,80 +253,176 @@ export default function GlobalProductSearch({
             top: 'calc(100% + 6px)',
             right: 0,
             left: 0,
-            maxHeight: compact ? 240 : 340,
+            maxHeight: compact ? 300 : 420,
             overflowY: 'auto',
             background: '#fff',
             border: '1px solid #e5e7eb',
-            borderRadius: 12,
-            boxShadow: '0 6px 18px #00000018',
-            padding: 4,
+            borderRadius: 14,
+            boxShadow: '0 8px 24px #00000020',
+            padding: 6,
             zIndex: 10002,
             boxSizing: 'border-box'
           }}
         >
           {results.length > 0 ? (
             results.map(product => (
-              <button
+              <div
                 key={product.id}
-                type="button"
-                onClick={() => selectProduct?.(product)}
                 style={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  padding: compact ? '8px 10px' : '10px 12px',
-                  border: 'none',
-                  borderBottom: '1px solid #f3f4f6',
-                  borderRadius: 8,
-                  background: '#fff',
-                  textAlign: isArabic ? 'right' : 'left',
-                  cursor: 'pointer',
-                  color: '#222',
-                  fontSize: compact ? 12 : 14,
-                  fontWeight: 600,
-                  boxSizing: 'border-box'
+                  padding: 9,
+                  marginBottom: 6,
+                  border: '1px solid #edf1ed',
+                  borderRadius: 12,
+                  background: '#ffffff',
+                  boxShadow: '0 2px 7px #14532d08'
                 }}
               >
-                {product.image && (
-                  <img
-                    src={product.image}
-                    alt=""
-                    style={{
-                      width: 42,
-                      height: 42,
-                      objectFit: 'contain',
-                      borderRadius: 7,
-                      background: '#fafafa',
-                      flexShrink: 0
-                    }}
-                    onError={event => {
-                      event.currentTarget.style.display = 'none';
-                    }}
-                  />
-                )}
-
-                <span style={{ flex: 1, minWidth: 0, direction }}>
-                  <strong style={{ display: 'block' }}>
-                    {product.name}
-                  </strong>
-                  <small style={{ color: '#777', fontWeight: 400 }}>
-                    {[product.brand, product.packSize]
-                      .filter(Boolean)
-                      .join(' • ')}
-                  </small>
-                </span>
-
-                <span
+                <button
+                  type="button"
+                  onClick={() => selectProduct?.(product)}
                   style={{
-                    color: '#f97316',
-                    fontSize: 12,
-                    flexShrink: 0
+                    width: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    padding: 3,
+                    border: 'none',
+                    background: 'transparent',
+                    textAlign: isArabic ? 'right' : 'left',
+                    cursor: 'pointer',
+                    color: '#222',
+                    fontSize: compact ? 12 : 14,
+                    fontWeight: 600,
+                    boxSizing: 'border-box'
                   }}
                 >
-                  {isArabic ? '‹' : '›'}
-                </span>
-              </button>
+                  {product.image && (
+                    <img
+                      src={product.image}
+                      alt=""
+                      style={{
+                        width: 54,
+                        height: 54,
+                        objectFit: 'contain',
+                        borderRadius: 9,
+                        background: '#fafafa',
+                        border: '1px solid #f1f1f1',
+                        flexShrink: 0
+                      }}
+                      onError={event => {
+                        event.currentTarget.style.display = 'none';
+                      }}
+                    />
+                  )}
+
+                  <span style={{ flex: 1, minWidth: 0, direction }}>
+                    <strong
+                      style={{
+                        display: 'block',
+                        color: '#14532d',
+                        fontSize: compact ? 12 : 14,
+                        marginBottom: 4
+                      }}
+                    >
+                      {product.name}
+                    </strong>
+
+                    <small
+                      style={{
+                        display: 'block',
+                        color: '#777',
+                        fontWeight: 400,
+                        fontSize: 11
+                      }}
+                    >
+                      {[product.brand, product.packSize]
+                        .filter(Boolean)
+                        .join(' • ')}
+                    </small>
+
+                    <small
+                      style={{
+                        display: 'block',
+                        color: '#ea580c',
+                        marginTop: 4,
+                        fontSize: 10
+                      }}
+                    >
+                      {product.category}
+                      {product.subcategory
+                        ? ` • ${product.subcategory}`
+                        : ''}
+                    </small>
+                  </span>
+
+                  <span
+                    style={{
+                      color: '#f97316',
+                      fontSize: 20,
+                      flexShrink: 0
+                    }}
+                  >
+                    {isArabic ? '‹' : '›'}
+                  </span>
+                </button>
+
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: 7,
+                    marginTop: 9,
+                    paddingTop: 8,
+                    borderTop: '1px solid #f1f3f1'
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => onBrowseCategory?.(product)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 5,
+                      minHeight: 34,
+                      padding: '6px 4px',
+                      border: '1px solid #bbf7d0',
+                      borderRadius: 9,
+                      background: '#f0fdf4',
+                      color: '#166534',
+                      fontSize: compact ? 10 : 11,
+                      fontWeight: 800,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <FolderOpen size={14} />
+                    {isArabic ? 'تصفح القسم' : 'Browse category'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onShowSimilar?.(product)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 5,
+                      minHeight: 34,
+                      padding: '6px 4px',
+                      border: '1px solid #fed7aa',
+                      borderRadius: 9,
+                      background: '#fff7ed',
+                      color: '#c2410c',
+                      fontSize: compact ? 10 : 11,
+                      fontWeight: 800,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <Sparkles size={14} />
+                    {isArabic ? 'عناصر مشابهة' : 'Similar items'}
+                  </button>
+                </div>
+              </div>
             ))
           ) : (
             <p
@@ -341,4 +443,4 @@ export default function GlobalProductSearch({
       )}
     </div>
   );
-                        }
+}

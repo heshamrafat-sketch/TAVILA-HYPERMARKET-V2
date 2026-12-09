@@ -1446,6 +1446,7 @@ const mapDeliveryStageToCustomerStatus = (
   return 'confirmed';
 };
 
+
 function ProductCardDetails({
   item,
   language,
@@ -1459,6 +1460,17 @@ function ProductCardDetails({
 }) {
   const isAr = language === 'ar';
   const briefSpecs = [item.brand, item.packSize].filter(Boolean).join(' • ');
+  const offers = item.merchantOffers || [];
+  const availableOffers = offers.filter(
+    (offer) =>
+      offer.availability === 'available' &&
+      typeof offer.price === 'number' &&
+      offer.price > 0
+  );
+  const lowestOfferPrice =
+    availableOffers.length > 0
+      ? Math.min(...availableOffers.map((offer) => offer.price as number))
+      : null;
 
   return (
     <div className="tavila-product-square">
@@ -1468,7 +1480,7 @@ function ProductCardDetails({
       </div>
 
       <div className="tavila-product-square-column">
-                <button
+        <button
           type="button"
           onClick={() => onDetails(item)}
           aria-label={
@@ -1503,11 +1515,14 @@ function ProductCardDetails({
             }}
           />
         </button>
+
         <div className="tavila-product-horizontal-meta">
           <h3 className="tavila-product-item-title">{item.name}</h3>
+
           {briefSpecs && (
             <p className="tavila-product-bold-details">{briefSpecs}</p>
           )}
+
           <strong className="tavila-product-price">
             {item.price === null
               ? isAr
@@ -1515,6 +1530,34 @@ function ProductCardDetails({
                 : 'Price on request'
               : formatMoney(language, item.price)}
           </strong>
+
+          {offers.length > 0 && (
+            <div
+              style={{
+                marginTop: 3,
+                padding: '5px 6px',
+                borderRadius: 7,
+                background: '#f0fdf4',
+                color: '#166534',
+                fontSize: 10,
+                fontWeight: 800,
+                lineHeight: 1.5
+              }}
+            >
+              <div>
+                {isAr
+                  ? `${offers.length} عروض من الشركاء`
+                  : `${offers.length} partner offers`}
+              </div>
+
+              {lowestOfferPrice !== null && (
+                <div style={{ color: '#ea580c' }}>
+                  {isAr ? 'أقل سعر عرض: ' : 'Lowest offer: '}
+                  {formatMoney(language, lowestOfferPrice)}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -1526,6 +1569,7 @@ function ProductCardDetails({
         >
           {isAr ? 'التفاصيل' : 'Details'}
         </button>
+
         <button
           type="button"
           className="tavila-card-btn orange"
@@ -9251,6 +9295,124 @@ width: 124,
                 .filter(Boolean)
                 .join(' • ') || selectedProduct.description}
             </p>
+            
+            {selectedProduct.merchantOffers &&
+              selectedProduct.merchantOffers.length > 0 && (
+                <div
+                  style={{
+                    marginTop: 12,
+                    padding: 10,
+                    border: '1px solid #e5e7eb',
+                    borderRadius: 12,
+                    background: '#fff'
+                  }}
+                >
+                  <h3
+                    style={{
+                      margin: '0 0 9px',
+                      color: '#14532d',
+                      fontSize: 13,
+                      fontWeight: 900
+                    }}
+                  >
+                    {isArabic ? 'عروض الشركاء' : 'Partner offers'}
+                  </h3>
+
+                  {selectedProduct.merchantOffers.map((offer) => {
+                    const statusText =
+                      offer.availability === 'available'
+                        ? isArabic
+                          ? 'متاح'
+                          : 'Available'
+                        : offer.availability === 'out_of_stock'
+                          ? isArabic
+                            ? 'نفد المخزون'
+                            : 'Out of stock'
+                          : offer.availability === 'coming_soon'
+                            ? isArabic
+                              ? 'قريباً'
+                              : 'Coming soon'
+                            : isArabic
+                              ? 'السعر يحدد عند الطلب'
+                              : 'Price on request';
+
+                    const statusColor =
+                      offer.availability === 'available'
+                        ? '#15803d'
+                        : offer.availability === 'out_of_stock'
+                          ? '#dc2626'
+                          : '#b45309';
+
+                    return (
+                      <div
+                        key={offer.id}
+                        style={{
+                          padding: '9px 8px',
+                          marginBottom: 7,
+                          borderRadius: 9,
+                          background: '#f9fafb',
+                          border: '1px solid #f0f0f0'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: 8,
+                            flexWrap: 'wrap'
+                          }}
+                        >
+                          <strong
+                            style={{
+                              color: '#14532d',
+                              fontSize: 11.5
+                            }}
+                          >
+                            {isArabic
+                              ? 'عرض من شريك معتمد'
+                              : 'Verified partner offer'}
+                          </strong>
+
+                          <strong
+                            style={{
+                              color: statusColor,
+                              fontSize: 10.5
+                            }}
+                          >
+                            {statusText}
+                          </strong>
+                        </div>
+
+                        <div
+                          style={{
+                            marginTop: 5,
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                            flexWrap: 'wrap',
+                            fontSize: 11
+                          }}
+                        >
+                          <strong style={{ color: '#ea580c' }}>
+                            {offer.price !== null
+                              ? formatMoney(language, offer.price)
+                              : isArabic
+                                ? 'السعر يحدد عند الطلب'
+                                : 'Price on request'}
+                          </strong>
+
+                          <span style={{ color: '#555' }}>
+                            {isArabic ? 'المخزون: ' : 'Stock: '}
+                            {offer.stockCount}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
             <button
               type="button"
               className="tavila-primary"

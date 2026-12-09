@@ -32,7 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import GlobalProductSearch from './GlobalProductSearch';
-import { catalog } from './catalog';
+import { catalog, categoryMergeMap } from './catalog';
 import { products as catalogProducts } from './products';
 import CustomerLocation from './CustomerLocation';
 import Checkout from './Checkout';
@@ -405,10 +405,13 @@ const isIsisItem = (...parts: Array<string | null | undefined>): boolean => {
 };
 
 const normalizeMergedCategory = (catName: string): string => {
-  if (MERGED_MARKET_SOURCE_CATEGORIES.has(catName.trim())) {
-    return 'الماركت';
+  const normalizedName = catName.trim();
+
+  if (normalizedName === 'الماركت') {
+    return 'الماركت والاحتياجات اليومية';
   }
-  return catName;
+
+  return categoryMergeMap[normalizedName] ?? normalizedName;
 };
 
 const resolveSafeImage = (src: string | null | undefined, fallback = LOGO_IMAGE): string => {
@@ -1063,9 +1066,7 @@ const buildInitialCatalogMap = (): Map<string, CatalogCategoryDef> => {
 
   for (const rawCat of rawCombinedCategories) {
     const targetCat = ensureCat(rawCat.name);
-    const wasMergedIntoMarket =
-      targetCat.name === 'الماركت' && rawCat.name.trim() !== 'الماركت';
-
+    const wasMerged = targetCat.name !== rawCat.name.trim();
     for (const sub of rawCat.subcategories) {
       const subLabel = wasMergedIntoMarket
         ? `${rawCat.name} - ${sub.name}`

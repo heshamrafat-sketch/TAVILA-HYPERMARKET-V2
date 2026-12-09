@@ -5635,17 +5635,79 @@ align-self: center;
         .tavila-section-head h2 { color:var(--tavila-green); font-size:14.5px; margin:0; }
         .tavila-section-head p { color:#888; font-size:9.5px; margin:1px 0 0; }
         .tavila-view-all { border:0; background:transparent; color:var(--tavila-orange); font-size:10.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
-        .tavila-category-grid-3x3 { display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); grid-auto-flow:column; grid-auto-columns:calc((100% - 10px) / 3); gap:5px; overflow-x:auto; padding:1px 1px 5px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
+         
+        .tavila-category-grid-3x3 {
+          display:grid;
+          grid-template-rows:repeat(3,minmax(125px,auto));
+          grid-auto-flow:column;
+          grid-auto-columns:calc((100% - 8px) / 2);
+          gap:8px;
+          overflow-x:auto;
+          padding:4px 2px 9px;
+          scroll-snap-type:x mandatory;
+          -webkit-overflow-scrolling:touch;
+          scrollbar-width:none;
+        }
+        .tavila-category-grid-3x3::-webkit-scrollbar { display:none; }
         .tavila-interesting-two-row-card { background:#fffaf5; border:1.5px solid var(--tavila-border); border-radius:13px; padding:8px; box-shadow:0 3px 10px #f9731610; }
         .tavila-interesting-two-row-wrap { display:flex; align-items:center; gap:4px; }
         .tavila-interesting-grid-2x { display:grid; grid-template-rows:repeat(2,minmax(0,1fr)); grid-auto-flow:column; grid-auto-columns:calc((100% - 10px) / 3); gap:6px; overflow-x:auto; flex:1; padding:1px 1px 5px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
         .tavila-interesting-grid-2x::-webkit-scrollbar { display:none; }
-        .tavila-category-tile { scroll-snap-align:start; border:1px solid var(--tavila-border); border-radius:9px; background:#fff; padding:4px; text-align:center; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-        .tavila-category-tile.market-center-tile { border-color:#14532d; background:linear-gradient(180deg,#f0fdf4,#fff7ed); }
-        .tavila-category-tile:hover { border-color:var(--tavila-orange); }
-        .tavila-category-tile img { width:100%; height:calc(44px * var(--tavila-zoom)); border-radius:6px; object-fit:cover; }
-        .tavila-category-tile strong { display:block; color:#252525; font-size:9.5px; line-height:1.25; margin-top:3px; text-align:center; }
-        .tavila-category-tile small { display:block; color:#ea580c; font-weight:700; font-size:7.5px; margin-top:1px; line-height:1.15; text-align:center; }
+        .tavila-category-tile {
+          scroll-snap-align:start;
+          border:1px solid var(--tavila-border);
+          border-radius:14px;
+          background:#fff;
+          padding:7px;
+          text-align:center;
+          cursor:pointer;
+          display:flex;
+          flex-direction:column;
+          align-items:center;
+          justify-content:center;
+          gap:3px;
+          min-width:0;
+          box-shadow:0 3px 9px #14532d10;
+          transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
+        }
+        .tavila-category-tile.market-center-tile {
+          border:1.5px solid #14532d;
+          background:linear-gradient(180deg,#f0fdf4,#fff7ed);
+          box-shadow:0 3px 11px #14532d18;
+        }
+        .tavila-category-tile:hover,
+        .tavila-category-tile:focus-visible {
+          border-color:var(--tavila-orange);
+          box-shadow:0 4px 12px #f9731624;
+        }
+        .tavila-category-tile:active { transform:scale(.98); }
+        .tavila-category-tile img {
+          display:block;
+          width:100%;
+          height:calc(76px * var(--tavila-zoom));
+          border-radius:10px;
+          object-fit:cover;
+        }
+        .tavila-category-tile strong {
+          display:block;
+          width:100%;
+          color:#252525;
+          font-size:11.5px;
+          font-weight:900;
+          line-height:1.35;
+          margin-top:3px;
+          text-align:center;
+        }
+        .tavila-category-tile small {
+          display:block;
+          color:#ea580c;
+          font-weight:800;
+          font-size:9px;
+          margin-top:1px;
+          line-height:1.2;
+          text-align:center;
+        }
+
         .tavila-featured-strip { display:flex; gap:7px; overflow-x:auto; padding:2px 1px 6px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
         .tavila-product-square { position:relative; flex:0 0 calc(204px * var(--tavila-zoom)); width:calc(204px * var(--tavila-zoom)); border:1px solid var(--tavila-border); border-radius:11px; background:#fff; padding:6px; scroll-snap-align:start; display:flex; flex-direction:column; justify-content:space-between; gap:5px; }
         .tavila-promo-badge { display:inline-flex; align-items:center; justify-content:center; gap:3px; background:#fff7ed; color:#ea580c; border:1px solid #fed7aa; border-radius:999px; padding:1px 7px; font-size:8.5px; font-weight:900; align-self:flex-start; }

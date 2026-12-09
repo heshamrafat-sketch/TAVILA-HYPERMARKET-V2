@@ -5649,7 +5649,28 @@ align-self: center;
           color: #ffffff;
           box-shadow: 0 3px 12px #14532d35;
         }
-        .tavila-panel-backdrop { position:fixed; inset:0; z-index:10030; background:#0006; display:flex; align-items:flex-end; }
+         .tavila-panel-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 10030;
+          background: #0006;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 12px;
+          box-sizing: border-box;
+        }
+        .tavila-panel {
+          width: 100%;
+          max-width: 600px;
+          max-height: 85vh;
+          overflow: auto;
+          background: #fff;
+          border-radius: 18px;
+          padding: 14px;
+          text-align: center;
+          box-sizing: border-box;
+        }
         .tavila-panel { width:100%; max-height:88vh; overflow:auto; background:#fff; border-radius:18px 18px 0 0; padding:14px 14px 22px; text-align:center; }
         .tavila-panel h2 { color:var(--tavila-green); font-size:16px; margin:0 0 10px; }
         .tavila-panel-row { display:flex; align-items:center; gap:8px; padding:8px 4px; border-bottom:1px solid #eee; color:#333; font-size:12.5px; }

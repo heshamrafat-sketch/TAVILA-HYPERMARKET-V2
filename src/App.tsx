@@ -1068,7 +1068,7 @@ const buildInitialCatalogMap = (): Map<string, CatalogCategoryDef> => {
     const targetCat = ensureCat(rawCat.name);
     const wasMerged = targetCat.name !== rawCat.name.trim();
     for (const sub of rawCat.subcategories) {
-      const subLabel = wasMergedIntoMarket
+      const subLabel = wasMerged
         ? `${rawCat.name} - ${sub.name}`
         : sub.name;
       const existingSub = targetCat.subcategories.find(

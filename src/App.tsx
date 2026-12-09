@@ -9598,69 +9598,169 @@ width: 124,
                         style={{
                           padding: '9px 8px',
                           marginBottom: 7,
-                          borderRadius: 9,
-                          background: '#f9fafb',
-                          border: '1px solid #f0f0f0'
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: 8,
-                            flexWrap: 'wrap'
-                          }}
-                        >
-                          <strong
-                            style={{
-                              color: '#14532d',
-                              fontSize: 11.5
-                            }}
-                          >
-                            {isArabic
-                              ? 'عرض من شريك معتمد'
-                              : 'Verified partner offer'}
-                          </strong>
 
-                          <strong
-                            style={{
-                              color: statusColor,
-                              fontSize: 10.5
-                            }}
-                          >
-                            {statusText}
-                          </strong>
-                        </div>
+            <div
+              style={{
+                marginTop: 10,
+                padding: 10,
+                borderRadius: 10,
+                background: '#f9fafb',
+                color: '#444',
+                fontSize: 12,
+                lineHeight: 1.9,
+                textAlign: 'right'
+              }}
+            >
+              <strong style={{ color: '#14532d' }}>
+                {isArabic ? 'وصف المنتج' : 'Product description'}
+              </strong>
+              <p style={{ margin: '4px 0' }}>
+                {selectedProduct.description ||
+                  (isArabic ? 'لا يوجد وصف إضافي' : 'No additional description')}
+              </p>
 
-                        <div
-                          style={{
-                            marginTop: 5,
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            gap: 8,
-                            flexWrap: 'wrap',
-                            fontSize: 11
-                          }}
-                        >
-                          <strong style={{ color: '#ea580c' }}>
-                            {offer.price !== null
-                              ? formatMoney(language, offer.price)
-                              : isArabic
-                                ? 'السعر يحدد عند الطلب'
-                                : 'Price on request'}
-                          </strong>
+              {selectedProduct.brand &&
+                selectedProduct.brand !== 'تافيلا' && (
+                  <div>
+                    <strong>{isArabic ? 'الماركة: ' : 'Brand: '}</strong>
+                    {selectedProduct.brand}
+                  </div>
+                )}
 
-                          <span style={{ color: '#555' }}>
-                            {isArabic ? 'المخزون: ' : 'Stock: '}
-                            {offer.stockCount}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
+              {selectedProduct.variant &&
+                selectedProduct.variant !== selectedProduct.description && (
+                  <div>
+                    <strong>{isArabic ? 'المواصفات: ' : 'Specifications: '}</strong>
+                    {selectedProduct.variant}
+                  </div>
+                )}
+
+              {selectedProduct.packSize && (
+                <div>
+                  <strong>{isArabic ? 'الحجم/العبوة: ' : 'Size/Pack: '}</strong>
+                  {selectedProduct.packSize}
                 </div>
               )}
+
+              <div>
+                <strong>{isArabic ? 'القسم: ' : 'Category: '}</strong>
+                {selectedProduct.category}
+                {' • '}
+                {selectedProduct.subcategory}
+              </div>
+            </div>
+
+            <div
+              style={{
+                marginTop: 12,
+                padding: 10,
+                border: '1px solid #e5e7eb',
+                borderRadius: 12,
+                background: '#fff'
+              }}
+            >
+              <h3
+                style={{
+                  margin: '0 0 9px',
+                  color: '#14532d',
+                  fontSize: 14,
+                  fontWeight: 900
+                }}
+              >
+                {isArabic ? 'عروض الشركاء' : 'Partner offers'}
+              </h3>
+
+              {selectedProduct.merchantOffers &&
+              selectedProduct.merchantOffers.length > 0 ? (
+                selectedProduct.merchantOffers.map((offer) => {
+                  const statusText =
+                    offer.availability === 'available'
+                      ? isArabic ? 'متاح' : 'Available'
+                      : offer.availability === 'out_of_stock'
+                        ? isArabic ? 'نفد المخزون' : 'Out of stock'
+                        : offer.availability === 'coming_soon'
+                          ? isArabic ? 'قريباً' : 'Coming soon'
+                          : isArabic ? 'السعر يحدد عند الطلب' : 'Price on request';
+
+                  const statusColor =
+                    offer.availability === 'available'
+                      ? '#15803d'
+                      : offer.availability === 'out_of_stock'
+                        ? '#dc2626'
+                        : '#b45309';
+
+                  return (
+                    <div
+                      key={offer.id}
+                      style={{
+                        padding: 10,
+                        marginBottom: 8,
+                        borderRadius: 9,
+                        background: '#f9fafb',
+                        border: '1px solid #f0f0f0'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: 8,
+                          flexWrap: 'wrap'
+                        }}
+                      >
+                        <strong style={{ color: '#14532d', fontSize: 12 }}>
+                          {isArabic ? 'عرض شريك معتمد' : 'Verified partner offer'}
+                        </strong>
+                        <strong style={{ color: statusColor, fontSize: 11 }}>
+                          {statusText}
+                        </strong>
+                      </div>
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          flexWrap: 'wrap',
+                          marginTop: 7,
+                          fontSize: 12
+                        }}
+                      >
+                        <strong style={{ color: '#ea580c' }}>
+                          {offer.price !== null
+                            ? formatMoney(language, offer.price)
+                            : isArabic
+                              ? 'السعر يحدد عند الطلب'
+                              : 'Price on request'}
+                        </strong>
+                        <span style={{ color: '#555' }}>
+                          {isArabic ? 'المخزون: ' : 'Stock: '}
+                          {offer.stockCount}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <p
+                  style={{
+                    margin: 0,
+                    padding: 10,
+                    borderRadius: 8,
+                    background: '#f9fafb',
+                    color: '#777',
+                    fontSize: 12,
+                    textAlign: 'center'
+                  }}
+                >
+                  {isArabic
+                    ? 'لا توجد عروض شركاء معتمدة لهذا المنتج حاليًا.'
+                    : 'No approved partner offers for this product yet.'}
+                </p>
+              )}
+            </div>
+
 
             <button
               type="button"

@@ -8226,7 +8226,7 @@ liveGeoLocation.longitude !== null ? (
       {showStorefrontCatalogSection && selectedCategory && (
         <section className="tavila-category-panel">
           <div className="tavila-section-head">
-            <div>
+        
               <h2>{getDisplayCategoryName(selectedCategory)}</h2>
               <p>
                 {selectedSubcategory

@@ -888,9 +888,9 @@ const categoryImages: Record<string, string> = {
   'الماركت والاحتياجات اليومية':
     'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
   'المطاعم والوجبات الجاهزة':
-    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=700&q=85',
+    'https://data.eu.cntmbr.com/objev-brno/objev-brno/6b15e74e-6591-43a6-bbd8-76d66dee1270.jpeg',
   'المنزل والمنظفات والأدوات المنزلية':
-    'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85',
+    'https://te-ch.pl/userdata/public/assets/polskie-srodki-czystosci.jpg',
   'الصحة والعناية الشخصية والتجميل':
     'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=700&q=85',
   'الأطفال والرضع':
@@ -1008,9 +1008,12 @@ const categoryImages: Record<string, string> = {
 
 const subcategoryImages: Record<string, string> = {
   // الخضروات والفاكهة
-  'الخضروات الطازجة': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=85',
-  'الفاكهة الطازجة': 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=600&q=85',
-  'الأعشاب والخضروات الورقية': 'https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=600&q=85',
+  'الخضروات الطازجة':
+    'https://images.unsplash.com/photo-1767978529638-ff1faefa00c5?auto=format&fit=crop&w=700&q=85',
+  'الفاكهة الطازجة':
+    'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=700&q=85',
+  'الأعشاب والخضروات الورقية':
+    'https://lineageceramics.com/cdn/shop/articles/Heart-Herbs-Garden.jpg?v=1649394076',
   'الفاكهة المجففة والمكسرات': 'https://images.unsplash.com/photo-1608797178974-15b35a64ede9?auto=format&fit=crop&w=600&q=85',
 
   // اللحوم والدواجن والأسماك

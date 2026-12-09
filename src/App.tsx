@@ -8300,7 +8300,6 @@ liveGeoLocation.longitude !== null ? (
     </div>
   </div>
 )}
-            <div
             
             <p style={{ color: '#666', fontSize: 12 }}>
               {isArabic

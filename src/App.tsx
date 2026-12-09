@@ -9606,7 +9606,33 @@ width: 124,
                   {selectedProduct.packSize}
                 </div>
               )}
-
+              <div
+                style={{
+                  marginTop: 6,
+                  padding: '7px 9px',
+                  borderRadius: 8,
+                  background: '#f0fdf4',
+                  border: '1px solid #bbf7d0',
+                  color: '#166534',
+                  fontWeight: 800
+                }}
+              >
+                <strong>
+                  {isArabic ? 'المخزون: ' : 'Stock: '}
+                </strong>
+                {selectedProduct.merchantOffers &&
+                selectedProduct.merchantOffers.length > 0
+                  ? selectedProduct.merchantOffers.reduce(
+                      (total, offer) =>
+                        total + Math.max(0, Number(offer.stockCount) || 0),
+                      0
+                    )
+                  : typeof selectedProduct.stockCount === 'number'
+                    ? selectedProduct.stockCount
+                    : isArabic
+                      ? 'الكمية غير محددة'
+                      : 'Quantity not specified'}
+              </div>
               <div>
                 <strong>{isArabic ? 'القسم: ' : 'Category: '}</strong>
                 {selectedProduct.category}

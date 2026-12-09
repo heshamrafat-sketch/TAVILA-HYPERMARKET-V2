@@ -3651,7 +3651,36 @@ const availableSubcategories = useMemo(() => {
       setShowSearch(false);
     }
   };
+  const browseSearchProductCategory = (product: { category: string }) => {
+    setShowSearch(false);
+    openCategory(product.category);
 
+    window.setTimeout(() => {
+      document.querySelector('.tavila-category-panel')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }, 100);
+  };
+
+  const showSimilarSearchProducts = (product: {
+    category: string;
+    subcategory: string;
+  }) => {
+    setShowSearch(false);
+    openCategory(product.category);
+
+    if (product.subcategory) {
+      setSelectedSubcategory(product.subcategory);
+    }
+
+    window.setTimeout(() => {
+      document.querySelector('.tavila-category-panel')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }, 100);
+  };
   const scrollMiniCategories = (delta: number) => {
     miniCatsScrollRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
   };
@@ -10075,6 +10104,8 @@ width: 124,
           <GlobalProductSearch
             products={products}
             onSelectProduct={selectProductFromSearch}
+            onBrowseCategory={browseSearchProductCategory}
+            onShowSimilar={showSimilarSearchProducts} 
           />
         </div>
       )}
@@ -10095,6 +10126,8 @@ width: 124,
         <GlobalProductSearch
           products={products}
           onSelectProduct={selectProductFromSearch}
+          onBrowseCategory={browseSearchProductCategory}
+          onShowSimilar={showSimilarSearchProducts}
         />
       </div>
 

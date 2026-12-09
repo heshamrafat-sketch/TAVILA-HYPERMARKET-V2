@@ -1565,6 +1565,209 @@ function ProductCardDetails({
         <button
           type="button"
           className="tavila-card-btn"
+
+function ProductCardDetails({
+  item,
+  language,
+  onAdd,
+  onDetails
+}: {
+  item: StoreProduct;
+  language: Language;
+  onAdd: (id: string) => void;
+  onDetails: (item: StoreProduct) => void;
+}) {
+  const isAr = language === 'ar';
+  const briefSpecs = [item.brand, item.packSize].filter(Boolean).join(' • ');
+  const offers = item.merchantOffers || [];
+
+  const availableOffers = offers.filter(
+    (offer) =>
+      offer.availability === 'available' &&
+      typeof offer.price === 'number' &&
+      offer.price > 0
+  );
+
+  const lowestOfferPrice =
+    availableOffers.length > 0
+      ? Math.min(...availableOffers.map((offer) => offer.price as number))
+      : null;
+
+  return (
+    <div className="tavila-product-square">
+      <div className="tavila-promo-badge">
+        <Sparkles size={10} />
+        <span>{isAr ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}</span>
+      </div>
+
+      <div className="tavila-product-square-column">
+        <button
+          type="button"
+          onClick={() => onDetails(item)}
+          aria-label={
+            isAr
+              ? `عرض تفاصيل ${item.name}`
+              : `View ${item.name} details`
+          }
+          style={{
+            display: 'block',
+            width: '100%',
+            padding: 0,
+            border: 'none',
+            background: 'transparent',
+            cursor: 'pointer',
+            borderRadius: 12,
+            overflow: 'hidden'
+          }}
+        >
+          <img
+            src={resolveSafeImage(
+              item.image || categoryImages[item.category],
+              LOGO_IMAGE
+            )}
+            alt={item.name}
+            loading="lazy"
+            className="tavila-product-top-img"
+            onError={(event) => {
+              event.currentTarget.src = resolveSafeImage(
+                categoryImages[item.category],
+                LOGO_IMAGE
+              );
+            }}
+          />
+        </button>
+
+        <div className="tavila-product-horizontal-meta">
+          <h3 className="tavila-product-item-title">{item.name}</h3>
+
+          {briefSpecs && (
+            <p className="tavila-product-bold-details">{briefSpecs}</p>
+          )}
+
+          <div
+            style={{
+              marginTop: 5,
+              padding: '7px 8px',
+              borderRadius: 9,
+              background: '#fff7ed',
+              border: '1px solid #fed7aa'
+            }}
+          >
+            <span
+              style={{
+                display: 'block',
+                color: '#78716c',
+                fontSize: 10,
+                fontWeight: 700,
+                marginBottom: 3
+              }}
+            >
+              {isAr ? 'سعر المنتج' : 'Product price'}
+            </span>
+
+            <strong
+              className="tavila-product-price"
+              style={{
+                display: 'block',
+                color: '#14532d',
+                fontSize: 14,
+                fontWeight: 900
+              }}
+            >
+              {item.price === null
+                ? isAr
+                  ? 'السعر يحدد عند الطلب'
+                  : 'Price on request'
+                : formatMoney(language, item.price)}
+            </strong>
+          </div>
+
+          {offers.length > 0 && (
+            <div
+              style={{
+                marginTop: 7,
+                padding: '8px',
+                borderRadius: 9,
+                background: '#f0fdf4',
+                border: '1px solid #bbf7d0',
+                color: '#166534',
+                fontSize: 10.5,
+                fontWeight: 800,
+                lineHeight: 1.7
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 5,
+                  flexWrap: 'wrap'
+                }}
+              >
+                <span>
+                  {isAr
+                    ? `عروض الشركاء: ${offers.length}`
+                    : `Partner offers: ${offers.length}`}
+                </span>
+
+                <span style={{ color: '#15803d' }}>
+                  {isAr
+                    ? `متاح الآن: ${availableOffers.length}`
+                    : `Available: ${availableOffers.length}`}
+                </span>
+              </div>
+
+              {lowestOfferPrice !== null ? (
+                <div
+                  style={{
+                    marginTop: 5,
+                    paddingTop: 5,
+                    borderTop: '1px solid #bbf7d0',
+                    color: '#ea580c',
+                    fontSize: 11,
+                    fontWeight: 900
+                  }}
+                >
+                  {isAr ? 'أقل سعر متاح: ' : 'Lowest available price: '}
+                  {formatMoney(language, lowestOfferPrice)}
+                </div>
+              ) : (
+                <div
+                  style={{
+                    marginTop: 5,
+                    paddingTop: 5,
+                    borderTop: '1px solid #bbf7d0',
+                    color: '#a16207'
+                  }}
+                >
+                  {isAr
+                    ? 'لا توجد عروض متاحة بسعر محدد حالياً'
+                    : 'No priced offers currently available'}
+                </div>
+              )}
+
+              <div
+                style={{
+                  marginTop: 5,
+                  color: '#166534',
+                  fontSize: 10,
+                  fontWeight: 700
+                }}
+              >
+                {isAr
+                  ? 'اضغط على التفاصيل لمقارنة العروض'
+                  : 'Open details to compare offers'}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="tavila-product-square-actions">
+        <button
+          type="button"
+          className="tavila-card-btn"
           onClick={() => onDetails(item)}
         >
           {isAr ? 'التفاصيل' : 'Details'}
@@ -1583,6 +1786,7 @@ function ProductCardDetails({
     </div>
   );
 }
+
 
 export default function App() {
   const [language, setLanguage] = useState<Language>(() =>

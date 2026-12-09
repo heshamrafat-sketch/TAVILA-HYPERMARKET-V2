@@ -8873,6 +8873,7 @@ width: 124,
         >
 <img
   src={
+    previewProduct?.image ||
     subcategoryImages[subName] ||
     categoryImages[normalizeMergedCategory(selectedCategory || '')] ||
     LOGO_IMAGE

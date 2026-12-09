@@ -8362,7 +8362,11 @@ width: 124
   : '1px solid #e5e7eb',
             borderRadius: 12,
             padding: 8,
-            background: '#fff',
+            background: isSelected ? '#fff7ed' : '#fff',
+flex: '0 0 124px',
+minWidth: 124,
+maxWidth: 124,
+width: 124,
             cursor: 'pointer',
             textAlign: 'center'
           }}

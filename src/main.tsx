@@ -3,6 +3,17 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import AppErrorBoundary from './AppErrorBoundary';
 import './index.css';
+
+const installWindow = window as Window & {
+  __tavilaInstallPrompt?: Event;
+};
+
+window.addEventListener('beforeinstallprompt', (event: Event) => {
+  event.preventDefault();
+  installWindow.__tavilaInstallPrompt = event;
+  window.dispatchEvent(new Event('tavila-beforeinstallprompt'));
+});
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch((error) => {

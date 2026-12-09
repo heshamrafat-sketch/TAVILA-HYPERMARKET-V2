@@ -2576,6 +2576,8 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   const [selectedProduct, setSelectedProduct] = useState<StoreProduct | null>(
     null
   );
+    const [selectedCampaign, setSelectedCampaign] =
+    useState<StorefrontCampaign | null>(null);
   const [showCart, setShowCart] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [showSearchIcon, setShowSearchIcon] = useState(false);
@@ -3573,7 +3575,19 @@ const availableSubcategories = useMemo(() => {
       lastVisitedSection: `قسم: ${getDisplayCategoryName(targetName)}`
     }));
   };
+  const openCampaign = (campaign: StorefrontCampaign) => {
+    setSelectedCampaign(campaign);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
+  const browseCampaignProducts = () => {
+    if (!selectedCampaign) return;
+
+    const targetCategory = selectedCampaign.targetCategory;
+
+    setSelectedCampaign(null);
+    openCategory(targetCategory);
+  };
   const closeCategory = () => {
     setSelectedCategory(null);
     setSelectedSubcategory(null);
@@ -8656,7 +8670,7 @@ liveGeoLocation.longitude !== null ? (
                   type="button"
                   key={cmp.id}
                   className="tavila-campaign-card"
-                  onClick={() => openCategory(cmp.targetCategory)}
+                  onClick={() => openCampaign(cmp)}
                 >
                   <img
                     src={resolveSafeImage(
@@ -9240,6 +9254,156 @@ width: 124,
             </>
           )}
         </section>
+      )}
+
+      {selectedCampaign && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 10045,
+            background: '#fffaf5',
+            overflowY: 'auto',
+            padding: '16px 14px 90px'
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: 14
+            }}
+          >
+            <h2
+              style={{
+                color: '#14532d',
+                fontSize: 17,
+                margin: 0,
+                fontWeight: 900
+              }}
+            >
+              {isArabic ? 'تفاصيل العرض' : 'Offer Details'}
+            </h2>
+
+            <button
+              type="button"
+              className="tavila-view-all"
+              onClick={() => setSelectedCampaign(null)}
+            >
+              {isArabic ? 'رجوع' : 'Back'} <X size={14} />
+            </button>
+          </div>
+
+          <div
+            style={{
+              background: '#fff',
+              border: '1px solid #fed7aa',
+              borderRadius: 16,
+              padding: 12,
+              boxShadow: '0 3px 12px #14532d0d'
+            }}
+          >
+            <img
+              src={resolveSafeImage(
+                selectedCampaign.imageUrl,
+                LOGO_IMAGE
+              )}
+              alt={selectedCampaign.title}
+              style={{
+                width: '100%',
+                height: 210,
+                objectFit: 'cover',
+                borderRadius: 12
+              }}
+              onError={(event) => {
+                event.currentTarget.src = LOGO_IMAGE;
+              }}
+            />
+
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 7,
+                marginTop: 12
+              }}
+            >
+              <span className="tavila-campaign-badge">
+                <Tag size={11} /> {selectedCampaign.badgeText}
+              </span>
+
+              {selectedCampaign.discountLabel && (
+                <span className="tavila-campaign-discount">
+                  {selectedCampaign.discountLabel}
+                </span>
+              )}
+            </div>
+
+            <h2
+              style={{
+                color: '#14532d',
+                fontSize: 17,
+                lineHeight: 1.5,
+                margin: '12px 0 7px'
+              }}
+            >
+              {selectedCampaign.title}
+            </h2>
+
+            <p
+              style={{
+                color: '#666',
+                fontSize: 13,
+                lineHeight: 1.8,
+                margin: '0 0 14px'
+              }}
+            >
+              {selectedCampaign.subtitle}
+            </p>
+
+            <div
+              style={{
+                background: '#f0fdf4',
+                borderRadius: 10,
+                padding: 11,
+                marginBottom: 14
+              }}
+            >
+              <strong
+                style={{
+                  color: '#14532d',
+                  fontSize: 12
+                }}
+              >
+                {isArabic ? 'القسم المرتبط بالعرض' : 'Related category'}
+              </strong>
+
+              <div
+                style={{
+                  color: '#555',
+                  fontSize: 12,
+                  marginTop: 5
+                }}
+              >
+                {getDisplayCategoryName(
+                  selectedCampaign.targetCategory
+                )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="tavila-primary"
+              style={{ width: '100%', minHeight: 44 }}
+              onClick={browseCampaignProducts}
+            >
+              {isArabic
+                ? 'تصفح المنتجات المرتبطة بالعرض'
+                : 'Browse Related Products'}
+            </button>
+          </div>
+        </div>
       )}
 
       {selectedProduct && (

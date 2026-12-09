@@ -8355,7 +8355,10 @@ width: 124
         <button
           type="button"
           key={subName}
-          onClick={() => setSelectedSubcategory(subName)}
+          onClick={() => {
+  setSelectedSubcategory(subName);
+  setSubcategorySearch('');
+}}
           style={{
             border: isSelected
   ? '2px solid #f97316'

@@ -8300,7 +8300,7 @@ liveGeoLocation.longitude !== null ? (
     </div>
   </div>
 )}
-            
+            {filteredProducts.length === 0 ? (
             <p style={{ color: '#666', fontSize: 12 }}>
               {isArabic
                 ? 'لا توجد منتجات مطابقة للتصفية الحالية.'

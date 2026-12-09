@@ -3191,6 +3191,21 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
       setInstallPromptEvent(event as BeforeInstallPromptEvent);
     };
 
+    
+    const handleBeforeInstallPrompt = () => {
+      const pendingEvent = (
+        window as Window & { __tavilaInstallPrompt?: Event }
+      ).__tavilaInstallPrompt;
+
+      if (pendingEvent) {
+        setInstallPromptEvent(
+          pendingEvent as BeforeInstallPromptEvent
+        );
+      }
+    };
+
+    handleBeforeInstallPrompt();
+
     const handleAppInstalled = () => {
       safeStorageSet('tavila-install-card-installed', 'true');
       setShowInstallCard(false);
@@ -3198,7 +3213,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     };
 
     window.addEventListener(
-      'beforeinstallprompt',
+      'tavila-beforeinstallprompt',
       handleBeforeInstallPrompt
     );
     window.addEventListener('appinstalled', handleAppInstalled);
@@ -3206,12 +3221,14 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener(
-        'beforeinstallprompt',
+        'tavila-beforeinstallprompt',
         handleBeforeInstallPrompt
       );
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);
+
+    
   useEffect(() => {
     safeStorageSet('tavila-cart', JSON.stringify(cart));
   }, [cart]);

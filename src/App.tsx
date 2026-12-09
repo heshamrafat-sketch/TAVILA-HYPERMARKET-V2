@@ -5671,6 +5671,25 @@ align-self: center;
           text-align: center;
           box-sizing: border-box;
         }
+         .tavila-floating-search-panel {
+          position: fixed !important;
+          top: 50% !important;
+          left: 50% !important;
+          right: auto !important;
+          bottom: auto !important;
+          transform: translate(-50%, -50%) !important;
+          width: calc(100% - 24px);
+          max-width: 600px;
+          max-height: 80vh;
+          overflow: visible;
+          z-index: 10035;
+          background: #ffffff;
+          padding: 12px;
+          border: 2px solid #14532d;
+          border-radius: 16px;
+          box-shadow: 0 8px 30px #0004;
+          box-sizing: border-box;
+        }
         .tavila-panel h2 { color:var(--tavila-green); font-size:16px; margin:0 0 10px; }
         .tavila-panel-row { display:flex; align-items:center; gap:8px; padding:8px 4px; border-bottom:1px solid #eee; color:#333; font-size:12.5px; }
         .tavila-panel-row button { border:0; background:transparent; color:inherit; font:inherit; width:100%; text-align:start; cursor:pointer; }

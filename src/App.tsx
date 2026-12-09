@@ -5640,7 +5640,15 @@ align-self: center;
         .tavila-floating-search,.tavila-top-btn { position:fixed; right:10px; z-index:10010; width:36px; height:36px; border:1px solid #fed7aa; border-radius:10px; background:#fff; color:var(--tavila-orange); box-shadow:0 3px 12px #0002; display:grid; place-items:center; cursor:pointer; }
         .tavila-floating-search { top:auto !important; bottom:calc(106px + env(safe-area-inset-bottom)) !important; } 
         .tavila-top-btn { bottom:58px; }
-        .tavila-floating-search-panel { position:fixed; top:106px; right:10px; left:10px; z-index:10011; background:#fff; padding:7px; border-radius:11px; box-shadow:0 4px 16px #0002; }
+        .tavila-floating-search {
+          top: auto !important;
+          bottom: calc(106px + env(safe-area-inset-bottom)) !important;
+          background: #14532d;
+          border: 2px solid #f97316;
+          border-radius: 50%;
+          color: #ffffff;
+          box-shadow: 0 3px 12px #14532d35;
+        }
         .tavila-panel-backdrop { position:fixed; inset:0; z-index:10030; background:#0006; display:flex; align-items:flex-end; }
         .tavila-panel { width:100%; max-height:88vh; overflow:auto; background:#fff; border-radius:18px 18px 0 0; padding:14px 14px 22px; text-align:center; }
         .tavila-panel h2 { color:var(--tavila-green); font-size:16px; margin:0 0 10px; }

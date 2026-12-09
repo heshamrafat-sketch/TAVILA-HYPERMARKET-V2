@@ -2879,21 +2879,28 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
       category.name === normalizeMergedCategory(selectedCategory || '')
   );
 
-  const availableSubcategories = useMemo(() => {
-    const targetCat = normalizeMergedCategory(selectedCategory || '');
-    const productSubcategories = products
+const availableSubcategories = useMemo(() => {
+  const targetCat = normalizeMergedCategory(selectedCategory || '');
+
+  const names = [
+    ...(selectedCatalogCategory?.subcategories.map((item) => item.name) || []),
+    ...products
       .filter((item) => item.category === targetCat)
       .map((item) => item.subcategory)
-      .filter(Boolean);
+  ].filter((name): name is string => Boolean(name?.trim()));
 
-    const catalogSubcategories = selectedCatalogCategory
-      ? selectedCatalogCategory.subcategories.map((item) => item.name)
-      : [];
+  const grouped = new Map<string, string>();
 
-    return Array.from(
-      new Set([...catalogSubcategories, ...productSubcategories])
-    );
-  }, [selectedCategory, selectedCatalogCategory, products]);
+  names.forEach((name) => {
+    const key = normalizeSubcategoryKey(name);
+    if (key && !grouped.has(key)) {
+      grouped.set(key, name.trim());
+    }
+  });
+
+  return Array.from(grouped.values());
+}, [selectedCategory, selectedCatalogCategory, products]);
+
 
   const merchantSubcategories = useMemo(() => {
     const targetCat = normalizeMergedCategory(newProdCategory);

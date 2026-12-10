@@ -15,6 +15,12 @@ import {
 import type { CatalogAvailability, CatalogRecord } from './lib/catalogStore';
 import { offerForProduct } from './lib/offers';
 import { PRICE_CONFIDENCE_LABELS } from './lib/catalogImport';
+import {
+  catalogSectionOptions,
+  leafIdFor,
+  sectionPathOf
+} from './lib/catalogSections';
+import type { CatalogSectionOption } from './lib/catalogSections';
 
 const field =
   'w-full px-3 py-2 rounded-xl border border-tavila-border bg-white text-xs font-bold';
@@ -273,23 +279,23 @@ function PreviewBlock({
 
 function MoveBox({
   record,
-  sections,
-  subsFor,
+  options,
   onMove
 }: {
   record: CatalogRecord;
-  sections: string[];
-  subsFor: (category: string) => string[];
-  onMove: (target: {
-    category: string;
-    subcategory: string;
-    place: 'top' | 'end';
-  }) => void;
+  options: CatalogSectionOption[];
+  onMove: (target: { sectionId: string; subId: string; place: 'top' | 'end' }) => void;
 }) {
-  const [category, setCategory] = useState(record.category);
-  const [subcategory, setSubcategory] = useState(record.subcategory);
+  const initialSection =
+    options.find((item) => item.title === record.category) || options[0];
+  const [sectionId, setSectionId] = useState(initialSection?.id || '');
+  const [subId, setSubId] = useState(
+    initialSection?.subs.find((sub) => sub.title === record.subcategory)?.id ||
+      initialSection?.subs[0]?.id ||
+      ''
+  );
   const [place, setPlace] = useState<'top' | 'end'>('end');
-  const subs = subsFor(category);
+  const subs = options.find((item) => item.id === sectionId)?.subs ?? [];
 
   return (
     <div className="col-span-2 border border-tavila-border rounded-xl p-2.5 bg-white space-y-2">
@@ -299,18 +305,16 @@ function MoveBox({
           <span className={labelCls}>القسم</span>
           <select
             className={field}
-            value={category}
+            value={sectionId}
             onChange={(event) => {
-              setCategory(event.target.value);
-              setSubcategory('');
+              setSectionId(event.target.value);
+              const next = options.find((item) => item.id === event.target.value);
+              setSubId(next?.subs[0]?.id || '');
             }}
           >
-            {!sections.includes(category) && category && (
-              <option value={category}>{category}</option>
-            )}
-            {sections.map((item) => (
-              <option key={item} value={item}>
-                {item}
+            {options.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.title}
               </option>
             ))}
           </select>
@@ -319,15 +323,12 @@ function MoveBox({
           <span className={labelCls}>التقسيم الفرعي</span>
           <select
             className={field}
-            value={subcategory}
-            onChange={(event) => setSubcategory(event.target.value)}
+            value={subId}
+            onChange={(event) => setSubId(event.target.value)}
           >
-            {!subs.includes(subcategory) && subcategory && (
-              <option value={subcategory}>{subcategory}</option>
-            )}
             {subs.map((item) => (
-              <option key={item} value={item}>
-                {item}
+              <option key={item.id} value={item.id}>
+                {item.title}
               </option>
             ))}
           </select>
@@ -348,14 +349,8 @@ function MoveBox({
       </div>
       <button
         type="button"
-        disabled={!category}
-        onClick={() =>
-          onMove({
-            category,
-            subcategory: subcategory || 'عام',
-            place
-          })
-        }
+        disabled={!sectionId || !subId}
+        onClick={() => onMove({ sectionId, subId, place })}
         className="w-full px-3 py-2 rounded-xl bg-tavila-green text-white text-[11px] font-extrabold disabled:opacity-50"
       >
         نقل المنتج للقسم الجديد
@@ -384,23 +379,12 @@ export default function CatalogAdminPanel() {
 
   const ordered = useMemo(() => sortCatalog(records), [records]);
 
-  const sections = useMemo(
-    () =>
-      Array.from(new Set(records.map((item) => item.category).filter(Boolean))).sort(
-        (a, b) => a.localeCompare(b, 'ar')
-      ),
-    [records]
-  );
-
+  // الأقسام والتقسيمات بقت من شجرة الأقسام المشتركة، مش من الليستة اللي معانا.
+  const sectionOptions = useMemo(() => catalogSectionOptions(records), [records]);
+  const sections = sectionOptions.map((item) => item.title);
   const subsFor = (cat: string): string[] =>
-    Array.from(
-      new Set(
-        records
-          .filter((item) => item.category === cat)
-          .map((item) => item.subcategory)
-          .filter(Boolean)
-      )
-    ).sort((a, b) => a.localeCompare(b, 'ar'));
+    sectionOptions.find((item) => item.title === cat)?.subs.map((sub) => sub.title) ??
+    [];
 
   const visible = useMemo(() => {
     const needle = query.trim();
@@ -453,6 +437,7 @@ export default function CatalogAdminPanel() {
           ? 'price_pending'
           : availability,
       stockCount: Number(stock) > 0 ? Number(stock) : 0,
+      sectionId: leafIdFor(sectionOptions, category, subcategory),
       isDemo: false
     };
     const next = upsertCatalogProduct(record);
@@ -475,12 +460,22 @@ export default function CatalogAdminPanel() {
 
   const handleMove = (
     item: CatalogRecord,
-    target: { category: string; subcategory: string; place: 'top' | 'end' }
+    target: { sectionId: string; subId: string; place: 'top' | 'end' }
   ) => {
-    const next = moveCatalogProduct(records, item.id, target);
+    const path = sectionPathOf(sectionOptions, target.sectionId, target.subId);
+    if (!path) {
+      setNote('اختار القسم والتقسيم تاني.');
+      return;
+    }
+    const next = moveCatalogProduct(records, item.id, {
+      category: path.category,
+      subcategory: path.subcategory,
+      sectionId: target.subId,
+      place: target.place
+    });
     setRecords(sortCatalog(next));
     const from = `${item.category} / ${item.subcategory}`;
-    const to = `${target.category} / ${target.subcategory}`;
+    const to = `${path.category} / ${path.subcategory}`;
     setNote(
       from === to
         ? `«${item.name}» اتنقل ${target.place === 'top' ? 'لأول' : 'لآخر'} القسم.`
@@ -833,8 +828,7 @@ export default function CatalogAdminPanel() {
                     <MoveBox
                       key={`${item.id}-${item.category}-${item.subcategory}`}
                       record={item}
-                      sections={sections}
-                      subsFor={subsFor}
+                      options={sectionOptions}
                       onMove={(target) => handleMove(item, target)}
                     />
                   </div>

@@ -81,6 +81,7 @@ import {
   EXPORT_IMPORT_FLAG,
   catalogExportSeed
 } from './lib/catalogImport';
+import { catalogNodePaths } from './lib/catalogSections';
 import type { CatalogRecord } from './lib/catalogStore';
 import { profileAddressLine, readSavedProfile } from './lib/savedProfile';
 import type { SavedDeliveryProfile } from './lib/savedProfile';
@@ -125,6 +126,8 @@ type StoreProduct = {
   merchantId?: string;
   merchantDraftId?: string;
   catalogProductId?: string;
+  /** عقدة شجرة الأقسام اللي المنتج فيها. */
+  sectionId?: string;
   stockCount?: number;
   merchantOffers?: MerchantOffer[];
   name: string;
@@ -3737,6 +3740,8 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     );
 
     const catalogSourceProducts = catalogRecords as unknown as StoreProduct[];
+    // أسماء القسم والتقسيم بتتقرا من شجرة الأقسام نفسها، فالتعديل فيها بيوصل للمتجر.
+    const sectionPaths = catalogNodePaths();
 
     const catalogProductIds = new Set(
       catalogSourceProducts.map((item) => item.id)
@@ -3857,8 +3862,9 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
       )
       .map((item) => {
         const ov = productOverrides[item.id];
+        const treePath = item.sectionId ? sectionPaths.get(item.sectionId) : undefined;
         const resolvedCat = normalizeMergedCategory(
-          ov?.category ?? item.category
+          ov?.category ?? treePath?.category ?? item.category
         );
 
         // منتج من غير صورة بياخد البلاسهولدر المحايد، مش لوجو تافيلا.
@@ -3878,6 +3884,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
           return {
             ...item,
             category: resolvedCat,
+            subcategory: treePath?.subcategory ?? item.subcategory,
             price: resolvedPrice,
             image: safeImg
           };

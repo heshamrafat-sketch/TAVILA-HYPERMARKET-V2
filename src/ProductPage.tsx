@@ -351,16 +351,6 @@ export default function ProductPage({
           <ArrowRight size={15} />
           {isAr ? 'رجوع' : 'Back'}
         </button>
-
-        <span
-          style={{
-            fontSize: 11.5,
-            fontWeight: 800,
-            color: MUTED
-          }}
-        >
-          {isAr ? 'صفحة المنتج' : 'Product page'}
-        </span>
       </div>
 
       <div
@@ -380,7 +370,8 @@ export default function ProductPage({
           style={{
             display: 'block',
             width: '100%',
-            height: 290,
+            height: 'auto',
+            maxHeight: 360,
             objectFit: 'contain'
           }}
         />
@@ -390,54 +381,55 @@ export default function ProductPage({
         style={{
           margin: '14px 0 4px',
           color: GREEN,
-          fontSize: 21,
+          fontSize: 20,
           fontWeight: 900,
-          lineHeight: 1.4
+          lineHeight: 1.45
         }}
       >
         {product.name}
       </h1>
 
-      <div style={{ fontSize: 12.5, color: MUTED }}>
-        {[product.brand, product.packSize].filter(Boolean).join(' • ')}
+      <div style={{ fontSize: 12, color: MUTED, lineHeight: 1.7 }}>
+        {[product.brand, product.packSize, product.subcategory || product.category]
+          .filter(Boolean)
+          .join(' • ')}
       </div>
 
       <div
         style={{
           marginTop: 12,
-          padding: '12px 14px',
-          borderRadius: 14,
-          background: '#fff7ed',
-          border: '1px solid #fed7aa'
+          paddingTop: 12,
+          borderTop: `1px solid ${BORDER}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 10,
+          flexWrap: 'wrap'
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 10,
-            flexWrap: 'wrap'
-          }}
-        >
-          <PriceText item={product} language={language} size={24} />
-          <AvailabilityChip item={product} isAr={isAr} />
-        </div>
+        <PriceText item={product} language={language} size={28} />
+        <AvailabilityChip item={product} isAr={isAr} />
       </div>
 
       {buyable ? (
-        <div style={{ marginTop: 12 }}>
+        <div
+          style={{
+            marginTop: 12,
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'stretch',
+            gap: 8
+          }}
+        >
           <div
             style={{
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 10
+              justifyContent: 'center',
+              gap: 6,
+              flex: '0 0 auto'
             }}
           >
-            <strong style={{ color: GREEN, fontSize: 13 }}>
-              {isAr ? 'الكمية' : 'Quantity'}
-            </strong>
             <div
               style={{
                 display: 'inline-flex',
@@ -512,9 +504,8 @@ export default function ProductPage({
               window.setTimeout(() => setAdded(false), 1500);
             }}
             style={{
-              width: '100%',
-              minHeight: 48,
-              marginTop: 10,
+              flex: '1 1 150px',
+              minHeight: 52,
               border: 'none',
               borderRadius: 12,
               background: added ? '#15803d' : ORANGE,
@@ -542,7 +533,8 @@ export default function ProductPage({
           {quantityInCart > 0 && (
             <p
               style={{
-                margin: '8px 0 0',
+                flex: '1 1 100%',
+                margin: 0,
                 fontSize: 11.5,
                 color: GREEN_SOFT,
                 fontWeight: 700
@@ -592,10 +584,6 @@ export default function ProductPage({
           }}
         >
           {description}
-          <div style={{ marginTop: 6, color: MUTED, fontSize: 11.5 }}>
-            {isAr ? 'القسم: ' : 'Section: '}
-            {product.subcategory || product.category}
-          </div>
         </div>
       </section>
 

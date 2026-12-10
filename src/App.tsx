@@ -1622,11 +1622,6 @@ function ProductCardDetails({
         : null;
   return (
     <div className="tavila-product-square">
-      <div className="tavila-promo-badge">
-        <Sparkles size={10} />
-        <span>{isAr ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}</span>
-      </div>
-
       <div className="tavila-product-square-column">
         <button
           type="button"
@@ -1671,27 +1666,7 @@ function ProductCardDetails({
             <p className="tavila-product-bold-details">{briefSpecs}</p>
           )}
 
-          <div
-            style={{
-              marginTop: 5,
-              padding: '7px 8px',
-              borderRadius: 9,
-              background: '#fff7ed',
-              border: '1px solid #fed7aa'
-            }}
-          >
-            <span
-              style={{
-                display: 'block',
-                color: '#78716c',
-                fontSize: 10,
-                fontWeight: 700,
-                marginBottom: 3
-              }}
-            >
-              {isAr ? 'سعر المنتج' : 'Product price'}
-            </span>
-
+          <div style={{ marginTop: 2 }}>
             {item.price === null ? (
               <span
                 className="tavila-product-price-pending"
@@ -1713,34 +1688,28 @@ function ProductCardDetails({
                 style={{
                   display: 'block',
                   color: '#14532d',
-                  fontSize: 15.5,
-                  fontWeight: 900
+                  fontSize: 17,
+                  fontWeight: 900,
+                  lineHeight: 1.35
                 }}
               >
                 {formatMoney(language, item.price)}
               </strong>
             )}
           </div>
-          <div
-            style={{
-              marginTop: 6,
-              padding: '7px 8px',
-              borderRadius: 9,
-              background: '#f0fdf4',
-              border: '1px solid #bbf7d0',
-              color: '#166534',
-              fontSize: 11,
-              fontWeight: 800
-            }}
-          >
-            {displayedStockCount !== null ? (
-              isAr
-                ? `${offers.length > 0 ? 'إجمالي مخزون الشركاء' : 'المخزون'}: ${displayedStockCount}`
-                : `${offers.length > 0 ? 'Partners total stock' : 'Stock'}: ${displayedStockCount}`
-            ) : (
-              isAr ? 'المخزون غير محدد حاليًا' : 'Stock not specified'
-            )}
-          </div>
+          {displayedStockCount !== null && (
+            <div
+              style={{
+                fontSize: 10,
+                fontWeight: 700,
+                color: '#15803d'
+              }}
+            >
+              {isAr
+                ? `${offers.length > 0 ? 'مخزون الشركاء' : 'متوفر'}: ${displayedStockCount}`
+                : `${offers.length > 0 ? 'Partners stock' : 'In stock'}: ${displayedStockCount}`}
+            </div>
+          )}
           {offers.length > 0 && (
             <div
               style={{
@@ -1824,14 +1793,6 @@ function ProductCardDetails({
       </div>
 
       <div className="tavila-product-square-actions">
-        <button
-          type="button"
-          className="tavila-card-btn"
-          onClick={() => onDetails(item)}
-        >
-          {isAr ? 'التفاصيل' : 'Details'}
-        </button>
-
         {canAddToCart(item) ? (
           <button
             type="button"
@@ -1843,8 +1804,8 @@ function ProductCardDetails({
             }}
             style={{
               position: 'relative',
-              minHeight: 38,
-              borderRadius: 9,
+              minHeight: 40,
+              borderRadius: 10,
               border: 'none',
               background: justAdded ? '#15803d' : '#ea580c',
               color: '#ffffff',
@@ -1854,7 +1815,7 @@ function ProductCardDetails({
               gap: 6,
               cursor: 'pointer',
               transition: 'background .18s ease',
-              fontSize: 12,
+              fontSize: 12.5,
               fontWeight: 900
             }}
           >
@@ -1915,6 +1876,14 @@ function ProductCardDetails({
                 : 'Unavailable'}
           </span>
         )}
+
+        <button
+          type="button"
+          className="tavila-card-btn ghost"
+          onClick={() => onDetails(item)}
+        >
+          {isAr ? 'التفاصيل' : 'Details'}
+        </button>
       </div>
     </div>
   );
@@ -5722,10 +5691,6 @@ const availableSubcategories = useMemo(() => {
               e.currentTarget.src = HERO_IMAGE;
             }}
           />
-          <span className="tavila-banner-slogan-pill">
-            <Sparkles size={13} />
-            <span>{isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}</span>
-          </span>
         </div>
       );
     }
@@ -6171,8 +6136,8 @@ const availableSubcategories = useMemo(() => {
         .tavila-mini-cat-btn:hover { border-color:var(--tavila-orange); color:var(--tavila-orange); }
         .tavila-mini-cat-btn.market-priority:hover { color:#fff; border-color:#14532d; }
         .tavila-mini-nav-arrow { width:24px; height:24px; border:1px solid var(--tavila-border); border-radius:7px; background:#fff; color:var(--tavila-green); display:grid; place-items:center; cursor:pointer; flex-shrink:0; }
-        .tavila-attached-banner-card { margin:5px 3%; padding:8px; border-radius:11px; background:linear-gradient(125deg,#fff7ed,#fffaf5); border:1px solid var(--tavila-border); box-shadow:0 2px 8px #f9731612; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; }
-        .tavila-attached-banner-card img { width:100%; max-width:calc(420px * var(--tavila-zoom)); max-height:calc(126px * var(--tavila-zoom)); object-fit:contain; border-radius:9px; background:#fff; padding:4px; }
+        .tavila-attached-banner-card { margin:5px 3%; padding:7px; border-radius:12px; background:linear-gradient(125deg,#fff7ed,#fffaf5); border:1px solid var(--tavila-border); box-shadow:0 2px 8px #f9731612; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+        .tavila-attached-banner-card img { width:100%; max-width:calc(420px * var(--tavila-zoom)); max-height:calc(112px * var(--tavila-zoom)); object-fit:contain; border-radius:9px; background:#fff; padding:2px; }
         .tavila-banner-slogan-pill { display:inline-flex; align-items:center; gap:5px; padding:3px 12px; border-radius:999px; background:linear-gradient(90deg,#14532d,#ea580c); color:#fff; font-size:11px; font-weight:900; box-shadow:0 2px 6px #ea580c26; }
         .tavila-campaigns-strip { margin:8px 3%; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:8px; }
         .tavila-campaign-card { border:1.5px solid var(--tavila-border); border-radius:13px; background:#fff; padding:8px; display:flex; align-items:center; gap:9px; box-shadow:0 3px 10px #f9731614; text-align:start; }
@@ -6326,14 +6291,14 @@ const availableSubcategories = useMemo(() => {
           width:calc(204px * var(--tavila-zoom));
           min-width:0;
           border:1px solid var(--tavila-border);
-          border-radius:13px;
+          border-radius:14px;
           background:#fff;
-          padding:8px;
+          padding:9px;
           scroll-snap-align:start;
           display:flex;
           flex-direction:column;
           justify-content:space-between;
-          gap:7px;
+          gap:6px;
           box-shadow:0 3px 10px #14532d0d;
         }
         .tavila-promo-badge {
@@ -6376,22 +6341,22 @@ const availableSubcategories = useMemo(() => {
         .tavila-product-item-title {
           display:-webkit-box;
           margin:0;
-          font-size:12px;
+          font-size:12.5px;
           font-weight:900;
           color:#14532d;
-          line-height:1.35;
+          line-height:1.4;
           white-space:normal;
           overflow:hidden;
           overflow-wrap:break-word; word-break:normal;
           -webkit-box-orient:vertical;
           -webkit-line-clamp:2;
-          min-height:32px;
+          min-height:34px;
         }
         .tavila-product-bold-details {
           margin:0;
           font-size:10px;
           font-weight:700;
-          color:#4b5563;
+          color:#8a8378;
           line-height:1.3;
           white-space:normal;
           overflow:hidden;
@@ -6400,27 +6365,32 @@ const availableSubcategories = useMemo(() => {
         }
         .tavila-product-price {
           display:block;
-          color:var(--tavila-orange-deep);
-          font-size:13px;
-          line-height:1.4;
+          color:#14532d;
+          font-size:17px;
+          line-height:1.35;
           font-weight:900;
         }
         .tavila-product-square-actions {
           display:grid;
-          grid-template-columns:1fr 1fr;
+          grid-template-columns:1.6fr 1fr;
           gap:6px;
         }
         .tavila-card-btn {
           width:100%;
-          min-height:34px;
+          min-height:40px;
           border:0;
-          border-radius:8px;
+          border-radius:10px;
           padding:6px 4px;
           background:var(--tavila-green);
           color:#fff;
-          font-size:10.5px;
+          font-size:12px;
           font-weight:800;
           cursor:pointer;
+        }
+        .tavila-card-btn.ghost {
+          background:#fff;
+          color:#14532d;
+          border:1px solid #e7dccd;
         }
         .tavila-card-btn.orange {
           background:var(--tavila-orange);
@@ -6813,8 +6783,8 @@ liveGeoLocation.longitude !== null ? (
         ? 'جاري تحديد موقعك...'
         : 'Locating...'
       : isArabic
-        ? `أنت الآن في: ${liveGeoLocation.fullLabelAr}`
-        : `You are now at: ${liveGeoLocation.fullLabelEn}`}
+        ? liveGeoLocation.fullLabelAr
+        : liveGeoLocation.fullLabelEn}
   </a>
 ) : (
   <span
@@ -6830,8 +6800,8 @@ liveGeoLocation.longitude !== null ? (
         ? 'جاري تحديد موقعك...'
         : 'Locating...'
       : isArabic
-        ? `أنت الآن في: ${liveGeoLocation.fullLabelAr}`
-        : `You are now at: ${liveGeoLocation.fullLabelEn}`}
+        ? liveGeoLocation.fullLabelAr
+        : liveGeoLocation.fullLabelEn}
   </span>
 )}
             <button
@@ -6852,6 +6822,8 @@ liveGeoLocation.longitude !== null ? (
               {isArabic ? 'تحديث' : 'Refresh'}
             </button>
           </div>
+
+          {showNearbyStoresSection && <CustomerLocation compact />}
 
           <button
             type="button"
@@ -6906,12 +6878,6 @@ liveGeoLocation.longitude !== null ? (
           {isArabic ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
         </button>
       </div>
-
-      {showNearbyStoresSection && (
-        <div className="tavila-location">
-          <CustomerLocation />
-        </div>
-      )}
 
       {showOwnerRoleConfirmation && isAuthorizedOwner && (
         <section

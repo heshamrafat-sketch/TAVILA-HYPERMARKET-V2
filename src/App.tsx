@@ -8589,7 +8589,7 @@ const availableSubcategories = useMemo(() => {
                 {areaLabel(customerArea, readGeo(), isArabic ? 'ar' : 'en')}
               </span>
             ) : null}
-            {!customerArea && liveGeoLocation.latitude !== null &&
+            {!customerArea && (liveGeoLocation.latitude !== null &&
 liveGeoLocation.longitude !== null ? (
   <a
     href={`https://www.google.com/maps?q=${liveGeoLocation.latitude},${liveGeoLocation.longitude}`}
@@ -8632,7 +8632,7 @@ liveGeoLocation.longitude !== null ? (
         ? liveGeoLocation.fullLabelAr
         : liveGeoLocation.fullLabelEn}
   </span>
-)}
+))}
             <button
               type="button"
               onClick={() => setShowLocationPicker(true)}

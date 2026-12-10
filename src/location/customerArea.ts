@@ -2,7 +2,15 @@
 // الاختيار بيعيش في التخزين الجلسي بس (sessionStorage) مع باقي حالة الجلسة،
 // ومفيش أي حاجة بتتكتب على جهاز الزائر.
 import { readGeo, type GeoStore } from "../city/geo";
-import { sessionOnlyGet, sessionOnlyRemove, sessionOnlySet } from "../lib/sessionOnlyStorage";
+// التخزين الجلسي الحقيقي (sessionStorage): الاختيار بيفضل مع العميل وهو بيتنقل
+// في الموقع، وبيموت مع قفل التاب، ومش بيتكتب على الجهاز (localStorage) خالص.
+const sessionStore = (): Storage | null => {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+};
 
 export type CustomerArea = {
   governorateId: string;
@@ -15,7 +23,12 @@ export type CustomerArea = {
 const AREA_KEY = "tavila-customer-area-v1";
 
 export const readCustomerArea = (): CustomerArea | null => {
-  const raw = sessionOnlyGet(AREA_KEY);
+  let raw: string | null = null;
+  try {
+    raw = sessionStore()?.getItem(AREA_KEY) ?? null;
+  } catch {
+    raw = null;
+  }
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as Partial<CustomerArea>;
@@ -33,11 +46,19 @@ export const readCustomerArea = (): CustomerArea | null => {
 };
 
 export const writeCustomerArea = (area: CustomerArea): void => {
-  sessionOnlySet(AREA_KEY, JSON.stringify(area));
+  try {
+    sessionStore()?.setItem(AREA_KEY, JSON.stringify(area));
+  } catch {
+    // لو التخزين الجلسي مش متاح، الاختيار يفضل في الذاكرة للصفحة دي بس
+  }
 };
 
 export const clearCustomerArea = (): void => {
-  sessionOnlyRemove(AREA_KEY);
+  try {
+    sessionStore()?.removeItem(AREA_KEY);
+  } catch {
+    // تجاهل
+  }
 };
 
 // المحافظات الشغالة بس: الموقوفة ما تظهرش للعميل.

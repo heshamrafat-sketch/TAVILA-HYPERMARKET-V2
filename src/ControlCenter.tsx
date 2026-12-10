@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { products as tavilaProducts } from "./products";
 import {
   normalizeCommissionRate,
@@ -7,10 +7,47 @@ import {
 import MobileCameraUploader from "./MobileCameraUploader";
 import { downscaleImageDataUrl } from "./lib/imageDownscale";
 import { hasConfiguredSupabase } from "./lib/supabase";
+import {
+  CODE_STATUS_LABELS,
+  PARTNER_KINDS,
+  PARTNER_KIND_LABELS,
+  SUBSCRIPTION_HEALTH_LABELS,
+  SUBSCRIPTION_PLAN_LABELS,
+  approvalWhatsAppMessage,
+  applicationsToCsv,
+  buildWhatsAppLink,
+  codeStatus,
+  codesToCsv,
+  createActivationCode,
+  daysBetween,
+  decideApplication,
+  downloadCsv,
+  formatDateShort,
+  readApplications,
+  readCodes,
+  readSettings,
+  renewalWhatsAppMessage,
+  saveSettings,
+  subscriptionHealth,
+} from "./lib/partnerProgram";
+import type {
+  ActivationCodeRecord,
+  ApplicationStatus,
+  PartnerApplicationRecord,
+  PartnerKind,
+  PartnerProgramSettings,
+  SubscriptionPlan,
+} from "./lib/partnerProgram";
 
 export type UserRole = "GM" | "ADMIN" | "CALL_CENTER" | "MERCHANT" | "COURIER";
 
-type TabKey = "operations" | "catalog" | "marketing" | "finance" | "admin";
+type TabKey =
+  | "operations"
+  | "catalog"
+  | "marketing"
+  | "finance"
+  | "admin"
+  | "codes";
 
 interface RoleConfig {
   label: string;
@@ -25,7 +62,14 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   GM: {
     label: "المدير العام",
     badgeStyle: "bg-tavila-orange-light text-tavila-text border-tavila-orange",
-    allowedTabs: ["operations", "catalog", "marketing", "finance", "admin"],
+    allowedTabs: [
+      "operations",
+      "catalog",
+      "marketing",
+      "finance",
+      "admin",
+      "codes",
+    ],
     canManageUsersAndRoles: true,
     canViewFinance: true,
     canEditCatalog: true,
@@ -33,7 +77,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   ADMIN: {
     label: "أدمن التشغيل",
     badgeStyle: "bg-tavila-green-soft text-tavila-green border-tavila-green-soft",
-    allowedTabs: ["operations", "catalog", "marketing", "admin"],
+    allowedTabs: ["operations", "catalog", "marketing", "admin", "codes"],
     canManageUsersAndRoles: false,
     canViewFinance: false,
     canEditCatalog: true,
@@ -328,6 +372,14 @@ export default function ControlCenter({
   const roleCfg = ROLE_PERMISSIONS[currentRole];
 
   const [activeTab, setActiveTab] = useState<TabKey>(roleCfg.allowedTabs[0]);
+  const activeTabRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView({
+      block: "nearest",
+      inline: "center",
+    });
+  }, [activeTab]);
   const [sections, setSections] = useState<HomeSection[]>(INITIAL_SECTIONS);
   const [categories, setCategories] = useState<CategoryItem[]>(INITIAL_CATEGORIES);
   const [promos, setPromos] = useState<PromoBanner[]>(INITIAL_PROMOS);
@@ -368,6 +420,38 @@ export default function ControlCenter({
   const [draftEdits, setDraftEdits] = useState<
     Record<string, Record<string, string>>
   >({});
+
+  /* ---- أكواد التفعيل وطلبات واتساب والاشتراكات ---- */
+  const [codes, setCodes] = useState<ActivationCodeRecord[]>(() => readCodes());
+  const [applications, setApplications] = useState<PartnerApplicationRecord[]>(
+    () => readApplications()
+  );
+  const [partnerSettings, setPartnerSettings] = useState<PartnerProgramSettings>(
+    () => readSettings()
+  );
+  const [whatsappDraft, setWhatsappDraft] = useState<string>(
+    () => readSettings().applicationsWhatsApp
+  );
+  const [codeKind, setCodeKind] = useState<PartnerKind>("merchant");
+  const [codeLabel, setCodeLabel] = useState<string>("");
+  const [codeValidity, setCodeValidity] = useState<string>(
+    () => String(readSettings().defaultValidityDays)
+  );
+  const [lastGenerated, setLastGenerated] =
+    useState<ActivationCodeRecord | null>(null);
+  const [lastApproval, setLastApproval] = useState<{
+    application: PartnerApplicationRecord;
+    code: ActivationCodeRecord;
+  } | null>(null);
+  const [codeKindFilter, setCodeKindFilter] = useState<"all" | PartnerKind>(
+    "all"
+  );
+
+  const refreshPartnerProgram = () => {
+    setCodes(readCodes());
+    setApplications(readApplications());
+    setPartnerSettings(readSettings());
+  };
 
   useEffect(() => {
     if (!roleCfg.allowedTabs.includes(activeTab)) {
@@ -469,6 +553,144 @@ export default function ControlCenter({
     ]);
     notify(action);
   };
+
+  /* ---- أكواد التفعيل: توليد، نسخ، تصدير، ومراجعة طلبات واتساب ---- */
+  const pendingApplications = useMemo(
+    () => applications.filter((item) => item.status === "pending"),
+    [applications]
+  );
+  const decidedApplications = useMemo(
+    () => applications.filter((item) => item.status !== "pending"),
+    [applications]
+  );
+  const visibleCodes = useMemo(
+    () =>
+      codeKindFilter === "all"
+        ? codes
+        : codes.filter((item) => item.kind === codeKindFilter),
+    [codes, codeKindFilter]
+  );
+  const activeCodesCount = useMemo(
+    () => codes.filter((item) => codeStatus(item) === "active").length,
+    [codes]
+  );
+  const renewalWatch = useMemo(
+    () =>
+      decidedApplications.filter((item) => {
+        const health = subscriptionHealth(
+          item.subscription,
+          partnerSettings.renewalLeadDays
+        );
+        return health === "due_soon" || health === "expired";
+      }),
+    [decidedApplications, partnerSettings.renewalLeadDays]
+  );
+
+  const handleSaveWhatsApp = () => {
+    const next = saveSettings({
+      ...partnerSettings,
+      applicationsWhatsApp: whatsappDraft,
+      defaultValidityDays:
+        Number(codeValidity) > 0
+          ? Number(codeValidity)
+          : partnerSettings.defaultValidityDays,
+    });
+    setPartnerSettings(next);
+    pushLog(
+      next.applicationsWhatsApp
+        ? `ضبط رقم واتساب الطلبات: ${next.applicationsWhatsApp}`
+        : "مسح رقم واتساب الطلبات"
+    );
+  };
+
+  const handleGenerateCode = () => {
+    const validity = Number(codeValidity);
+    const record = createActivationCode({
+      kind: codeKind,
+      label: codeLabel,
+      validityDays: Number.isFinite(validity) && validity > 0 ? validity : undefined,
+    });
+    setLastGenerated(record);
+    setCodeLabel("");
+    refreshPartnerProgram();
+    pushLog(
+      `توليد كود تفعيل ${PARTNER_KIND_LABELS[record.kind]}: ${record.code}`
+    );
+  };
+
+  const handleCopyCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      notify(`تم نسخ الكود ${code}`);
+    } catch {
+      notify("النسخ التلقائي مش متاح؛ حدد الكود وانسخه يدويًا.");
+    }
+  };
+
+  const handleExportCodes = () => {
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadCsv(`tavila-activation-codes-${stamp}.csv`, codesToCsv(codes));
+    pushLog(`تصدير ${codes.length} كود تفعيل إلى ملف`);
+  };
+
+  const handleExportApplications = () => {
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadCsv(
+      `tavila-partner-applications-${stamp}.csv`,
+      applicationsToCsv(applications)
+    );
+    pushLog(`تصدير ${applications.length} طلب انضمام إلى ملف`);
+  };
+
+  const handleDecide = (
+    applicationId: string,
+    decision: "approved" | "rejected"
+  ) => {
+    const validity = Number(codeValidity);
+    const result = decideApplication(applicationId, decision, {
+      validityDays: Number.isFinite(validity) && validity > 0 ? validity : undefined,
+      plan: "monthly",
+    });
+    if (result.code) {
+      setLastApproval({ application: result.application, code: result.code });
+      pushLog(
+        `موافقة على طلب ${result.application.reference} وتوليد كود ${result.code.code}`
+      );
+    } else {
+      setLastApproval(null);
+      pushLog(`رفض طلب ${result.application.reference}`);
+    }
+    refreshPartnerProgram();
+  };
+
+  const approvalLinkFor = (
+    application: PartnerApplicationRecord,
+    code: ActivationCodeRecord
+  ) =>
+    buildWhatsAppLink(
+      application.phone || partnerSettings.applicationsWhatsApp,
+      approvalWhatsAppMessage(application, code)
+    );
+
+  const renewalLink = (application: PartnerApplicationRecord) =>
+    buildWhatsAppLink(
+      application.phone || partnerSettings.applicationsWhatsApp,
+      renewalWhatsAppMessage(application)
+    );
+
+  const statusChip = (status: ApplicationStatus) =>
+    status === "pending"
+      ? "bg-tavila-orange-light text-tavila-orange-dark border-tavila-orange-light"
+      : status === "approved"
+        ? "bg-tavila-green-soft text-tavila-green border-tavila-green-soft"
+        : "bg-tavila-bg text-tavila-muted border-tavila-border";
+
+  const statusLabel = (status: ApplicationStatus) =>
+    status === "pending"
+      ? "قيد المراجعة"
+      : status === "approved"
+        ? "مقبول"
+        : "مرفوض";
 
   const kpis = useMemo(() => {
     const totalSales = orders
@@ -767,6 +989,10 @@ export default function ControlCenter({
     marketing: { label: "الإعلانات والعروض", hint: "البوسترات والحملات النشطة" },
     finance: { label: "الأرباح والحسابات", hint: "المبيعات وصافي الربح" },
     admin: { label: "الشركاء والصلاحيات", hint: "التجار، المناديب، وسجل الرقابة" },
+    codes: {
+      label: "أكواد التفعيل والاشتراكات",
+      hint: "توليد كود بضغطة، طلبات واتساب، وحالة الاشتراك",
+    },
   };
 
   return (
@@ -970,6 +1196,7 @@ export default function ControlCenter({
             <button
               key={tab}
               type="button"
+              ref={activeTab === tab ? activeTabRef : undefined}
               onClick={() => setActiveTab(tab)}
               className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition ${
                 activeTab === tab
@@ -1559,6 +1786,440 @@ export default function ControlCenter({
                   حفظ النسبة
                 </button>
               </div>
+            </div>
+          </section>
+        )}
+
+        {/* 6. أكواد التفعيل وطلبات واتساب والاشتراكات */}
+        {activeTab === "codes" && (
+          <section className="space-y-4">
+            <div className="bg-tavila-orange-light border border-tavila-border rounded-2xl p-3 sm:p-4 space-y-1">
+              <div className="text-xs sm:text-sm font-extrabold text-tavila-orange-dark">
+                بيانات تجريبية (ديمو)
+              </div>
+              <p className="text-xs text-tavila-text leading-relaxed">
+                الأكواد والطلبات والاشتراكات هنا محفوظة على المتصفح ده بس ومفيش
+                سيرفر وراها لسه. الكود اللي بيتولد هنا هو نفسه اللي فورم التسجيل
+                في الموقع بيقبله، وبيتعلّم «مستخدم» أول ما حد يستخدمه.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="bg-white border border-tavila-border border-r-4 border-r-tavila-green rounded-2xl p-3.5">
+                <div className="text-xs font-semibold text-tavila-muted">
+                  أكواد صالحة
+                </div>
+                <div className="text-2xl font-extrabold mt-1">{activeCodesCount}</div>
+              </div>
+              <div className="bg-white border border-tavila-border border-r-4 border-r-tavila-orange rounded-2xl p-3.5">
+                <div className="text-xs font-semibold text-tavila-muted">
+                  طلبات واتساب قيد المراجعة
+                </div>
+                <div className="text-2xl font-extrabold mt-1">
+                  {pendingApplications.length}
+                </div>
+              </div>
+              <div className="bg-white border border-tavila-border border-r-4 border-r-tavila-orange-dark rounded-2xl p-3.5 col-span-2 lg:col-span-1">
+                <div className="text-xs font-semibold text-tavila-muted">
+                  اشتراكات محتاجة تجديد
+                </div>
+                <div className="text-2xl font-extrabold mt-1">{renewalWatch.length}</div>
+              </div>
+            </div>
+
+            {/* إعدادات واتساب */}
+            <div className="bg-white border border-tavila-border rounded-2xl p-4 space-y-3">
+              <h2 className="font-extrabold text-sm sm:text-base">
+                رقم واتساب طلبات الانضمام
+              </h2>
+              <p className="text-xs text-tavila-muted leading-relaxed">
+                الزر «قدّم على واتساب» في فورم التسجيل بيفتح واتساب على الرقم ده
+                برسالة فيها بيانات المتقدم وكود مرجعي. من غير الرقم، الزر هيقول
+                إن الرقم لسه متسجلش ومش هيفتح حاجة.
+              </p>
+              <div className="flex flex-wrap gap-2 items-center">
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  value={whatsappDraft}
+                  onChange={(e) => setWhatsappDraft(e.target.value)}
+                  placeholder="مثال: 201000000000"
+                  className="flex-1 min-w-[190px] px-3 py-2.5 rounded-xl border border-tavila-border bg-tavila-bg text-sm"
+                  dir="ltr"
+                />
+                <button
+                  type="button"
+                  onClick={handleSaveWhatsApp}
+                  className="px-4 py-2.5 rounded-xl bg-tavila-green text-white text-xs font-extrabold whitespace-nowrap"
+                >
+                  حفظ الرقم
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-3 items-center text-xs">
+                <label className="flex items-center gap-2 font-bold text-tavila-text">
+                  صلاحية الكود الافتراضية
+                  <input
+                    type="number"
+                    min={1}
+                    max={365}
+                    value={codeValidity}
+                    onChange={(e) => setCodeValidity(e.target.value)}
+                    className="w-20 px-2 py-1.5 rounded-lg border border-tavila-border text-center"
+                  />
+                  يوم
+                </label>
+                <span className="text-tavila-muted">
+                  تنبيه التجديد قبل {partnerSettings.renewalLeadDays} يوم
+                </span>
+              </div>
+              {!partnerSettings.applicationsWhatsApp && (
+                <div className="text-xs font-bold bg-tavila-bg border border-tavila-border rounded-xl px-3 py-2 text-tavila-orange-dark">
+                  الرقم لسه مش متسجل — أزرار واتساب هتشتغل أول ما تحفظه.
+                </div>
+              )}
+            </div>
+
+            {/* توليد كود */}
+            <div className="bg-white border-2 border-tavila-green rounded-2xl p-4 space-y-3">
+              <h2 className="font-extrabold text-sm sm:text-base">
+                توليد كود تفعيل بضغطة
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {PARTNER_KINDS.map((kind) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    onClick={() => setCodeKind(kind)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap border ${
+                      codeKind === kind
+                        ? "bg-tavila-green text-white border-tavila-green"
+                        : "bg-tavila-bg text-tavila-text border-tavila-border"
+                    }`}
+                  >
+                    {PARTNER_KIND_LABELS[kind]}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                value={codeLabel}
+                onChange={(e) => setCodeLabel(e.target.value)}
+                placeholder="لمين الكود؟ (اسم التاجر أو المندوب)"
+                className="w-full px-3 py-2.5 rounded-xl border border-tavila-border bg-tavila-bg text-sm"
+              />
+              <button
+                type="button"
+                onClick={handleGenerateCode}
+                className="w-full min-h-[50px] rounded-xl bg-tavila-orange hover:bg-tavila-orange-dark text-white text-sm font-extrabold shadow-tavila"
+              >
+                توليد كود {PARTNER_KIND_LABELS[codeKind]} الآن
+              </button>
+
+              {lastGenerated && (
+                <div className="border border-tavila-green-soft bg-tavila-green-soft/50 rounded-xl p-3 space-y-2">
+                  <div className="text-xs font-bold text-tavila-green">
+                    الكود الجديد ({PARTNER_KIND_LABELS[lastGenerated.kind]})
+                  </div>
+                  <div
+                    className="text-xl sm:text-2xl font-extrabold text-tavila-green tracking-wider"
+                    dir="ltr"
+                    style={{ textAlign: "center" }}
+                  >
+                    {lastGenerated.code}
+                  </div>
+                  <div className="text-xs text-tavila-text text-center">
+                    صالح لحد {formatDateShort(lastGenerated.expiresAt)} —
+                    للاستخدام مرة واحدة
+                  </div>
+                  <div className="flex flex-wrap gap-2 justify-center">
+                    <button
+                      type="button"
+                      onClick={() => handleCopyCode(lastGenerated.code)}
+                      className="px-3 py-1.5 rounded-lg bg-white border border-tavila-green text-tavila-green text-xs font-extrabold"
+                    >
+                      نسخ الكود
+                    </button>
+                    {buildWhatsAppLink(
+                      partnerSettings.applicationsWhatsApp,
+                      `كود تفعيل تافيلا TAVILA: ${lastGenerated.code}\nصالح لحد ${formatDateShort(lastGenerated.expiresAt)}\nبيتستخدم مرة واحدة في نموذج التسجيل على الموقع.`
+                    ) && (
+                      <a
+                        href={
+                          buildWhatsAppLink(
+                            partnerSettings.applicationsWhatsApp,
+                            `كود تفعيل تافيلا TAVILA: ${lastGenerated.code}\nصالح لحد ${formatDateShort(lastGenerated.expiresAt)}\nبيتستخدم مرة واحدة في نموذج التسجيل على الموقع.`
+                          ) as string
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 rounded-lg bg-tavila-green text-white text-xs font-extrabold"
+                      >
+                        إرسال على واتساب
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* قائمة الأكواد */}
+            <div className="bg-white border border-tavila-border rounded-2xl p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-extrabold text-sm sm:text-base">
+                  الأكواد ({visibleCodes.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={handleExportCodes}
+                  className="px-3 py-2 rounded-xl border border-tavila-green text-tavila-green text-xs font-extrabold whitespace-nowrap"
+                >
+                  تصدير الأكواد CSV
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setCodeKindFilter("all")}
+                  className={`px-2.5 py-1 rounded-full text-xs font-bold border ${
+                    codeKindFilter === "all"
+                      ? "bg-tavila-green text-white border-tavila-green"
+                      : "bg-tavila-bg text-tavila-text border-tavila-border"
+                  }`}
+                >
+                  الكل
+                </button>
+                {PARTNER_KINDS.map((kind) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    onClick={() => setCodeKindFilter(kind)}
+                    className={`px-2.5 py-1 rounded-full text-xs font-bold border ${
+                      codeKindFilter === kind
+                        ? "bg-tavila-green text-white border-tavila-green"
+                        : "bg-tavila-bg text-tavila-text border-tavila-border"
+                    }`}
+                  >
+                    {PARTNER_KIND_LABELS[kind]}
+                  </button>
+                ))}
+              </div>
+
+              {visibleCodes.length === 0 ? (
+                <p className="text-xs text-tavila-muted">
+                  مفيش أكواد بالنوع ده لسه. ولّد كود من فوق.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {visibleCodes.map((record) => {
+                    const status = codeStatus(record);
+                    return (
+                      <div
+                        key={record.id}
+                        className="border border-tavila-border rounded-xl p-3 space-y-1.5 bg-tavila-bg"
+                      >
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span
+                            className="text-sm font-extrabold text-tavila-green"
+                            dir="ltr"
+                          >
+                            {record.code}
+                          </span>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold border whitespace-nowrap ${
+                              status === "active"
+                                ? "bg-tavila-green-soft text-tavila-green border-tavila-green-soft"
+                                : status === "used"
+                                  ? "bg-tavila-bg text-tavila-muted border-tavila-border"
+                                  : "bg-tavila-orange-light text-tavila-orange-dark border-tavila-orange-light"
+                            }`}
+                          >
+                            {CODE_STATUS_LABELS[status]}
+                          </span>
+                        </div>
+                        <div className="text-xs text-tavila-text">
+                          {PARTNER_KIND_LABELS[record.kind]} — {record.label}
+                        </div>
+                        <div className="text-xs text-tavila-muted">
+                          ينتهي {formatDateShort(record.expiresAt)}
+                          {record.usedBy
+                            ? ` • استخدمه ${record.usedBy} في ${formatDateShort(record.usedAt || "")}`
+                            : ""}
+                          {record.isDemo ? " • ديمو" : ""}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* طلبات واتساب */}
+            <div className="bg-white border border-tavila-border rounded-2xl p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-extrabold text-sm sm:text-base">
+                  طلبات انضمام واتساب ({pendingApplications.length} قيد المراجعة)
+                </h2>
+                <button
+                  type="button"
+                  onClick={handleExportApplications}
+                  className="px-3 py-2 rounded-xl border border-tavila-green text-tavila-green text-xs font-extrabold whitespace-nowrap"
+                >
+                  تصدير الطلبات CSV
+                </button>
+              </div>
+
+              {pendingApplications.length === 0 ? (
+                <p className="text-xs text-tavila-muted">
+                  مفيش طلبات جديدة. الطلبات بتوصل من زر «قدّم على واتساب» في فورم
+                  التسجيل.
+                </p>
+              ) : (
+                pendingApplications.map((application) => (
+                  <div
+                    key={application.id}
+                    className="border border-tavila-border rounded-xl p-3 space-y-2 bg-tavila-bg"
+                  >
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-xs font-extrabold text-tavila-green" dir="ltr">
+                        {application.reference}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${statusChip(application.status)}`}
+                      >
+                        {statusLabel(application.status)}
+                      </span>
+                    </div>
+                    <div className="text-sm font-extrabold">
+                      {application.name} — {PARTNER_KIND_LABELS[application.kind]}
+                    </div>
+                    <div className="text-xs text-tavila-text">
+                      {application.storeName} • {application.address}
+                    </div>
+                    <div className="text-xs text-tavila-muted" dir="ltr">
+                      {application.phone}
+                    </div>
+                    {application.notes && (
+                      <div className="text-xs text-tavila-text">
+                        ملاحظات: {application.notes}
+                      </div>
+                    )}
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleDecide(application.id, "approved")}
+                        className="px-3 py-2 rounded-xl bg-tavila-green text-white text-xs font-extrabold"
+                      >
+                        موافقة وتوليد كود
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDecide(application.id, "rejected")}
+                        className="px-3 py-2 rounded-xl border border-tavila-border bg-white text-tavila-text text-xs font-extrabold"
+                      >
+                        رفض
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+
+              {lastApproval && lastApproval.application.status === "approved" && (
+                <div className="border border-tavila-green bg-tavila-green-soft rounded-xl p-3 space-y-2">
+                  <div className="text-xs font-extrabold text-tavila-green">
+                    اتقبل طلب {lastApproval.application.reference} والكود جاهز
+                  </div>
+                  <div
+                    className="text-lg font-extrabold text-tavila-green tracking-wider"
+                    dir="ltr"
+                    style={{ textAlign: "center" }}
+                  >
+                    {lastApproval.code.code}
+                  </div>
+                  {approvalLinkFor(lastApproval.application, lastApproval.code) ? (
+                    <a
+                      href={
+                        approvalLinkFor(
+                          lastApproval.application,
+                          lastApproval.code
+                        ) as string
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block text-center px-3 py-2.5 rounded-xl bg-tavila-green text-white text-xs font-extrabold"
+                    >
+                      إرسال الكود للمتقدم على واتساب
+                    </a>
+                  ) : (
+                    <div className="text-xs font-bold text-tavila-orange-dark">
+                      مفيش رقم واتساب للمتقدم — احفظ رقم الواتساب فوق.
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* الاشتراكات */}
+            <div className="bg-white border border-tavila-border rounded-2xl p-4 space-y-3">
+              <h2 className="font-extrabold text-sm sm:text-base">
+                الاشتراكات وحالة التجديد
+              </h2>
+              {decidedApplications.length === 0 ? (
+                <p className="text-xs text-tavila-muted">
+                  مفيش اشتراكات لسه. أول ما توافق على طلب، الاشتراك بيتسجل هنا.
+                </p>
+              ) : (
+                decidedApplications.map((application) => {
+                  const health = subscriptionHealth(
+                    application.subscription,
+                    partnerSettings.renewalLeadDays
+                  );
+                  const renewLink = renewalLink(application);
+                  return (
+                    <div
+                      key={application.id}
+                      className="border border-tavila-border rounded-xl p-3 space-y-1.5 bg-tavila-bg"
+                    >
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-sm font-extrabold">
+                          {application.name} — {PARTNER_KIND_LABELS[application.kind]}
+                        </span>
+                        {health && (
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${
+                              health === "active"
+                                ? "bg-tavila-green-soft text-tavila-green border-tavila-green-soft"
+                                : health === "due_soon"
+                                  ? "bg-tavila-orange-light text-tavila-orange-dark border-tavila-orange-light"
+                                  : "bg-tavila-bg text-tavila-muted border-tavila-border"
+                            }`}
+                          >
+                            {SUBSCRIPTION_HEALTH_LABELS[health]}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-tavila-muted">
+                        {application.subscription
+                          ? `${SUBSCRIPTION_PLAN_LABELS[application.subscription.plan as SubscriptionPlan]} • يتجدد ${formatDateShort(application.subscription.renewsAt)} (${daysBetween(application.subscription.renewsAt)} يوم)`
+                          : "مفيش اشتراك مسجل"}
+                      </div>
+                      <div className="text-xs text-tavila-muted">
+                        الحالة: {statusLabel(application.status)} • الكود:{" "}
+                        {application.activationCode || "-"}
+                      </div>
+                      {renewLink && (
+                        <a
+                          href={renewLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-block mt-1 px-3 py-1.5 rounded-lg bg-white border border-tavila-green text-tavila-green text-xs font-extrabold"
+                        >
+                          تجهيز تذكير التجديد على واتساب
+                        </a>
+                      )}
+                    </div>
+                  );
+                })
+              )}
             </div>
           </section>
         )}

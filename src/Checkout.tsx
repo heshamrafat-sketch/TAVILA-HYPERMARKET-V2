@@ -9,8 +9,15 @@ import {
   CheckCircle2,
   Home,
   Map,
-  Building2
+  Building2,
+  Zap
 } from 'lucide-react';
+import {
+  profileAddressLine,
+  readSavedProfile,
+  saveProfile
+} from './lib/savedProfile';
+import type { SavedDeliveryProfile } from './lib/savedProfile';
 
 export type CheckoutItem = {
   id: string;
@@ -101,18 +108,50 @@ export default function Checkout({
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmedOrderId, setConfirmedOrderId] = useState<string | null>(null);
+  const [savedProfile, setSavedProfile] = useState<SavedDeliveryProfile | null>(
+    null
+  );
+  const [editingDetails, setEditingDetails] = useState(true);
+  const [rememberDetails, setRememberDetails] = useState(true);
+
+  useEffect(() => {
+    const profile = readSavedProfile();
+    if (profile) {
+      setSavedProfile(profile);
+      setCustomerName(profile.name);
+      setPhone(profile.phone);
+      setAddressParts({
+        governorate: profile.governorate,
+        city: profile.city,
+        district: profile.district,
+        street: profile.street,
+        building: profile.building,
+        landmark: profile.landmark
+      });
+      if (profile.latitude !== null && profile.longitude !== null) {
+        setLocation({
+          address: profileAddressLine(profile),
+          latitude: profile.latitude,
+          longitude: profile.longitude,
+          method: 'gps'
+        });
+      }
+      // العميل اللي عنده عنوان محفوظ يبدأ على الملخص: خطوة واحدة للاعتماد.
+      setEditingDetails(false);
+    }
+  }, []);
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem('tavila-customer-location');
       if (saved) {
         const parsed = JSON.parse(saved) as CustomerLocation;
-        setLocation(parsed);
+        setLocation((current) => current ?? parsed);
         // Preserve the saved location coordinates. The customer can enter
         // the address into the separate fields below without mislabeling it.
       }
     } catch {
-      setLocation(null);
+      setLocation((current) => current);
     }
   }, []);
 
@@ -247,6 +286,23 @@ export default function Checkout({
     }
 
     setIsSubmitting(true);
+
+    if (rememberDetails) {
+      const stored = saveProfile({
+        name: cleanName,
+        phone: cleanPhone,
+        governorate: addressParts.governorate.trim(),
+        city: addressParts.city.trim(),
+        district: addressParts.district.trim(),
+        street: addressParts.street.trim(),
+        building: addressParts.building.trim(),
+        landmark: addressParts.landmark.trim(),
+        latitude: location?.latitude ?? null,
+        longitude: location?.longitude ?? null
+      });
+      if (stored) setSavedProfile(stored);
+    }
+
     try {
           const result = await onSubmitOrder({
         customerName: cleanName,
@@ -405,12 +461,30 @@ export default function Checkout({
         </p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 15 }}>
           <span style={{ width: 26, height: 5, borderRadius: 8, background: '#f97316' }} />
-          <span style={{ flex: 1, height: 5, borderRadius: 8, background: '#e5e7eb' }} />
-          <span style={{ flex: 1, height: 5, borderRadius: 8, background: '#e5e7eb' }} />
-          <small style={{ color: '#777', whiteSpace: 'nowrap' }}>مراجعة البيانات</small>
+          <span
+            style={{
+              flex: 1,
+              height: 5,
+              borderRadius: 8,
+              background: editingDetails ? '#e5e7eb' : '#f97316'
+            }}
+          />
+          <span
+            style={{
+              flex: 1,
+              height: 5,
+              borderRadius: 8,
+              background: editingDetails ? '#e5e7eb' : '#f97316'
+            }}
+          />
+          <small style={{ color: '#777', whiteSpace: 'nowrap' }}>
+            {editingDetails ? 'مراجعة البيانات' : 'خطوة واحدة للاعتماد'}
+          </small>
         </div>
       </header>
 
+      {editingDetails ? (
+        <>
       <section style={sectionStyle}>
         <h2 style={sectionTitleStyle}><User size={21} color="#14532d" /> بيانات المستلم</h2>
         <label style={labelStyle}>
@@ -450,6 +524,34 @@ export default function Checkout({
         {addressField('street', 'اسم الشارع', 'اسم الشارع')}
         {addressField('building', 'رقم العقار / العمارة', 'رقم العقار أو اسم العمارة', <Home size={15} color="#66806d" />)}
         {addressField('landmark', 'علامة مميزة (اختياري)', 'بجوار مسجد أو مدرسة أو محل معروف')}
+        <label
+          style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: 8,
+            marginTop: 13,
+            padding: '10px 11px',
+            borderRadius: 10,
+            background: '#f0fdf4',
+            border: '1px solid #bbf7d0',
+            color: '#14532d',
+            fontSize: 13,
+            fontWeight: 700,
+            lineHeight: 1.7,
+            cursor: 'pointer'
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={rememberDetails}
+            onChange={(event) => setRememberDetails(event.target.checked)}
+            disabled={isSubmitting}
+            style={{ marginTop: 3, accentColor: '#14532d' }}
+          />
+          <span>
+            احفظ الاسم والرقم والعنوان للطلب القادم (الطلب الجاي هيبقى بضغطة).
+          </span>
+        </label>
         {location?.latitude !== null &&
         location?.latitude !== undefined &&
         location?.longitude !== null &&
@@ -463,6 +565,83 @@ export default function Checkout({
           </p>
         )}
       </section>
+
+        </>
+      ) : (
+        <section
+          style={{
+            ...sectionStyle,
+            borderColor: '#bbf7d0',
+            background: '#f7fdf9'
+          }}
+        >
+          <h2 style={sectionTitleStyle}>
+            <Zap size={20} color="#ea580c" /> طلب في خطوة واحدة
+          </h2>
+          <div
+            style={{
+              display: 'flex',
+              gap: 10,
+              alignItems: 'flex-start',
+              marginTop: 6
+            }}
+          >
+            <MapPin size={17} color="#14532d" style={{ flexShrink: 0, marginTop: 3 }} />
+            <div style={{ minWidth: 0 }}>
+              <strong style={{ display: 'block', fontSize: 14.5, lineHeight: 1.7 }}>
+                {customerName}
+                {phone ? ` • ${phone}` : ''}
+              </strong>
+              <span style={{ color: '#6b7280', fontSize: 12.5, lineHeight: 1.8 }}>
+                {cleanAddress || 'العنوان المحفوظ'}
+              </span>
+            </div>
+          </div>
+          <p style={{ color: '#6b7280', fontSize: 12, lineHeight: 1.8, margin: '10px 0 0' }}>
+            دي بياناتك المحفوظة من طلب سابق على المتصفح ده. راجع المنتجات
+            والإجمالي تحت واضغط اعتماد الطلب، أو عدّل البيانات الأول.
+          </p>
+          <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => setEditingDetails(true)}
+              style={{
+                flex: 1,
+                minWidth: 140,
+                minHeight: 42,
+                border: '1px solid #14532d',
+                borderRadius: 11,
+                background: '#fff',
+                color: '#14532d',
+                fontWeight: 800,
+                fontSize: 13.5
+              }}
+            >
+              تعديل الاسم أو العنوان
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingDetails(true);
+                setRememberDetails(false);
+              }}
+              style={{
+                flex: 1,
+                minWidth: 140,
+                minHeight: 42,
+                border: '1px solid #fed7aa',
+                borderRadius: 11,
+                background: '#fff7ed',
+                color: '#c2410c',
+                fontWeight: 800,
+                fontSize: 13.5
+              }}
+            >
+              عنوان جديد لمرة واحدة
+            </button>
+          </div>
+        </section>
+      )}
 
       <section style={sectionStyle}>
         <h2 style={sectionTitleStyle}><ShoppingBag size={21} color="#14532d" /> تفاصيل المنتجات</h2>

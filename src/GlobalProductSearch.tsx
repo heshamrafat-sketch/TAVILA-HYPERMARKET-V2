@@ -76,6 +76,18 @@ export default function GlobalProductSearch({
   compact = false
 }: GlobalProductSearchProps) {
   const [internalValue, setInternalValue] = useState('');
+  const [focused, setFocused] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('tavila-recent-searches-v1');
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed)
+        ? parsed.filter((item): item is string => typeof item === 'string').slice(0, 5)
+        : [];
+    } catch {
+      return [];
+    }
+  });
   const [language, setLanguage] = useState<'ar' | 'en'>(() =>
     document.documentElement.lang === 'en' ? 'en' : 'ar'
   );
@@ -155,6 +167,53 @@ export default function GlobalProductSearch({
       .map(item => item.product);
   }, [products, searchValue]);
 
+  // اقتراحات وقت الكتابة: أقسام وأقسام فرعية وماركات مطابقة لحروف البحث.
+  const suggestions = useMemo(() => {
+    const query = normalize(searchValue);
+    if (query.length < 1) return [] as Array<{ label: string; kind: string }>;
+
+    const seen = new Set<string>();
+    const out: Array<{ label: string; kind: string }> = [];
+    const push = (label: string, kind: string) => {
+      const trimmed = (label || '').trim();
+      if (!trimmed || trimmed.length < 2) return;
+      const key = normalize(trimmed);
+      if (!key || seen.has(key) || !key.includes(query)) return;
+      seen.add(key);
+      out.push({ label: trimmed, kind });
+    };
+
+    products.forEach(product => {
+      push(product.category, isArabic ? 'قسم' : 'Category');
+      push(product.subcategory, isArabic ? 'قسم فرعي' : 'Subcategory');
+      push(product.brand, isArabic ? 'ماركة' : 'Brand');
+    });
+
+    return out.slice(0, 6);
+  }, [products, searchValue, isArabic]);
+
+  const rememberSearch = (term: string) => {
+    const trimmed = term.trim();
+    if (trimmed.length < 2) return;
+    setRecentSearches(previous => {
+      const next = [
+        trimmed,
+        ...previous.filter(item => normalize(item) !== normalize(trimmed))
+      ].slice(0, 5);
+      try {
+        localStorage.setItem('tavila-recent-searches-v1', JSON.stringify(next));
+      } catch {
+        // مفيش مشكلة: البحث شغال حتى لو التخزين مقفول.
+      }
+      return next;
+    });
+  };
+
+  const applySuggestion = (term: string) => {
+    updateValue(term);
+    rememberSearch(term);
+  };
+
   return (
     <div
       dir={direction}
@@ -212,6 +271,10 @@ export default function GlobalProductSearch({
           }
           aria-label={isArabic ? 'البحث عن المنتجات' : 'Search products'}
           autoComplete="off"
+          onFocus={() => setFocused(true)}
+          onBlur={() => {
+            window.setTimeout(() => setFocused(false), 160);
+          }}
           style={{
             flex: 1,
             minWidth: 0,
@@ -246,7 +309,8 @@ export default function GlobalProductSearch({
         )}
       </div>
 
-      {normalize(searchValue).length >= 2 && (
+      {focused &&
+        (searchValue.trim().length >= 1 || recentSearches.length > 0) && (
         <div
           style={{
             position: 'absolute',
@@ -264,7 +328,95 @@ export default function GlobalProductSearch({
             boxSizing: 'border-box'
           }}
         >
-          {results.length > 0 ? (
+          {suggestions.length > 0 && (
+            <div
+              style={{
+                display: 'flex',
+                gap: 6,
+                flexWrap: 'wrap',
+                padding: '4px 4px 9px',
+                borderBottom: '1px solid #f1f3f1',
+                marginBottom: 7
+              }}
+            >
+              {suggestions.map(suggestion => (
+                <button
+                  key={`${suggestion.kind}-${suggestion.label}`}
+                  type="button"
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={() => applySuggestion(suggestion.label)}
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: 999,
+                    border: '1px solid #dcfce7',
+                    background: '#f0fdf4',
+                    color: '#166534',
+                    fontSize: 11.5,
+                    fontWeight: 800,
+                    cursor: 'pointer'
+                  }}
+                >
+                  {suggestion.label}
+                  <span style={{ color: '#15803d', fontWeight: 600 }}>
+                    {' '}
+                    {suggestion.kind}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {searchValue.trim().length < 2 ? (
+            <div style={{ padding: '6px 4px 4px' }}>
+              <div
+                style={{
+                  fontSize: 11,
+                  color: '#777',
+                  fontWeight: 800,
+                  marginBottom: 7
+                }}
+              >
+                {isArabic ? 'آخر بحث' : 'Recent searches'}
+              </div>
+              {recentSearches.length > 0 ? (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {recentSearches.map(term => (
+                    <button
+                      key={term}
+                      type="button"
+                      onMouseDown={event => event.preventDefault()}
+                      onClick={() => applySuggestion(term)}
+                      style={{
+                        padding: '6px 10px',
+                        borderRadius: 999,
+                        border: '1px solid #e5e7eb',
+                        background: '#ffffff',
+                        color: '#374151',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {term}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p
+                  style={{
+                    margin: 0,
+                    color: '#777',
+                    fontSize: 11.5,
+                    lineHeight: 1.8
+                  }}
+                >
+                  {isArabic
+                    ? 'اكتب حرفين من اسم المنتج وهتلاقيه فورًا، أو اختار من الاقتراحات.'
+                    : 'Type two letters of a product name, or pick a suggestion.'}
+                </p>
+              )}
+            </div>
+          ) : results.length > 0 ? (
             results.map(product => (
               <div
                 key={product.id}
@@ -279,7 +431,10 @@ export default function GlobalProductSearch({
               >
                 <button
                   type="button"
-                  onClick={() => selectProduct?.(product)}
+                  onClick={() => {
+                    rememberSearch(searchValue);
+                    selectProduct?.(product);
+                  }}
                   style={{
                     width: '100%',
                     display: 'flex',

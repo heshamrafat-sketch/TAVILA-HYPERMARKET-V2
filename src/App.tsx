@@ -47,6 +47,21 @@ import {
   normalizeInternationalPhone,
   supabase
 } from './lib/supabase';
+import {
+  CODE_CHECK_MESSAGES,
+  PARTNER_KIND_LABELS,
+  applicationWhatsAppMessage,
+  buildWhatsAppLink,
+  checkActivationCode,
+  consumeActivationCode,
+  createApplication,
+  formatDateShort,
+  readApplications,
+  readSettings
+} from './lib/partnerProgram';
+import type { PartnerApplicationRecord, PartnerKind } from './lib/partnerProgram';
+import { profileAddressLine, readSavedProfile } from './lib/savedProfile';
+import type { SavedDeliveryProfile } from './lib/savedProfile';
 
 import CallCenterDashboard, {
   CallCenterActivityLogRecord,
@@ -1889,6 +1904,330 @@ function ProductCardDetails({
   );
 }
 
+type ShopPriceBand =
+  | 'all'
+  | 'under50'
+  | '50to100'
+  | '100to250'
+  | 'above250'
+  | 'custom';
+
+type ShopFilters = {
+  band: ShopPriceBand;
+  minPrice: string;
+  maxPrice: string;
+  category: string;
+  merchant: string;
+  sort: 'default' | 'price_asc' | 'price_desc';
+};
+
+const EMPTY_SHOP_FILTERS: ShopFilters = {
+  band: 'all',
+  minPrice: '',
+  maxPrice: '',
+  category: 'all',
+  merchant: 'all',
+  sort: 'default'
+};
+
+const SHOP_PRICE_BANDS: Array<{ key: ShopPriceBand; ar: string; en: string }> = [
+  { key: 'all', ar: 'كل الأسعار', en: 'Any price' },
+  { key: 'under50', ar: 'أقل من ٥٠', en: 'Under 50' },
+  { key: '50to100', ar: '٥٠ - ١٠٠', en: '50 - 100' },
+  { key: '100to250', ar: '١٠٠ - ٢٥٠', en: '100 - 250' },
+  { key: 'above250', ar: 'أكثر من ٢٥٠', en: 'Over 250' }
+];
+
+const toNumberOrNull = (value: string): number | null => {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const numeric = Number(trimmed.replace(/[^\d.]/g, ''));
+  return Number.isFinite(numeric) ? numeric : null;
+};
+
+/** التصفية بتشتغل على قائمة المنتجات المعروضة بس؛ الأسعار والسلة زي ما هي. */
+const applyShopFilters = (
+  list: StoreProduct[],
+  filters: ShopFilters
+): StoreProduct[] => {
+  const minPrice = toNumberOrNull(filters.minPrice);
+  const maxPrice = toNumberOrNull(filters.maxPrice);
+  const hasCustomRange = minPrice !== null || maxPrice !== null;
+
+  const filtered = list.filter((item) => {
+    if (filters.category !== 'all' && item.category !== filters.category) {
+      return false;
+    }
+
+    if (filters.merchant !== 'all') {
+      const merchantMatchesItem =
+        filters.merchant === 'tavila'
+          ? !item.merchantId
+          : item.merchantId === filters.merchant;
+      const merchantHasOffer =
+        filters.merchant !== 'tavila' &&
+        (item.merchantOffers || []).some(
+          (offer) => offer.merchantId === filters.merchant
+        );
+      if (!merchantMatchesItem && !merchantHasOffer) return false;
+    }
+
+    const priceIsFiltered =
+      filters.band !== 'all' || hasCustomRange;
+    if (!priceIsFiltered) return true;
+    if (typeof item.price !== 'number') return false;
+
+    if (hasCustomRange) {
+      if (minPrice !== null && item.price < minPrice) return false;
+      if (maxPrice !== null && item.price > maxPrice) return false;
+      return true;
+    }
+
+    switch (filters.band) {
+      case 'under50':
+        return item.price < 50;
+      case '50to100':
+        return item.price >= 50 && item.price <= 100;
+      case '100to250':
+        return item.price > 100 && item.price <= 250;
+      case 'above250':
+        return item.price > 250;
+      default:
+        return true;
+    }
+  });
+
+  if (filters.sort === 'default') return filtered;
+
+  return [...filtered].sort((a, b) => {
+    const priceA = typeof a.price === 'number' ? a.price : null;
+    const priceB = typeof b.price === 'number' ? b.price : null;
+    if (priceA === null && priceB === null) return 0;
+    if (priceA === null) return 1;
+    if (priceB === null) return -1;
+    return filters.sort === 'price_asc' ? priceA - priceB : priceB - priceA;
+  });
+};
+
+const shopFiltersAreActive = (filters: ShopFilters): boolean =>
+  filters.band !== 'all' ||
+  filters.category !== 'all' ||
+  filters.merchant !== 'all' ||
+  filters.sort !== 'default' ||
+  filters.minPrice.trim() !== '' ||
+  filters.maxPrice.trim() !== '';
+
+function ShopFilterBar({
+  language,
+  filters,
+  onChange,
+  categories,
+  merchants,
+  resultCount
+}: {
+  language: Language;
+  filters: ShopFilters;
+  onChange: (next: ShopFilters) => void;
+  categories: string[];
+  merchants: Array<{ id: string; name: string }>;
+  resultCount: number;
+}) {
+  const isAr = language === 'ar';
+  const chipStyle = (active: boolean): React.CSSProperties => ({
+    padding: '7px 11px',
+    borderRadius: 999,
+    border: active ? '1px solid #14532d' : '1px solid #e5e7eb',
+    background: active ? '#14532d' : '#ffffff',
+    color: active ? '#ffffff' : '#374151',
+    fontSize: 11.5,
+    fontWeight: 800,
+    whiteSpace: 'nowrap',
+    flex: '0 0 auto',
+    cursor: 'pointer'
+  });
+
+  const selectStyle: React.CSSProperties = {
+    flex: '1 1 140px',
+    minWidth: 0,
+    padding: '9px 10px',
+    borderRadius: 11,
+    border: '1px solid #e5e7eb',
+    background: '#ffffff',
+    fontSize: 12.5,
+    fontWeight: 700,
+    color: '#252525'
+  };
+
+  return (
+    <div
+      dir={isAr ? 'rtl' : 'ltr'}
+      style={{
+        border: '1px solid #f1e5dc',
+        borderRadius: 14,
+        background: '#fffdfb',
+        padding: '10px 11px',
+        marginBottom: 12,
+        boxShadow: '0 6px 18px rgba(80,45,20,.05)'
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+          marginBottom: 8
+        }}
+      >
+        <strong style={{ fontSize: 12.5, color: '#14532d' }}>
+          {isAr ? 'فلترة سهلة' : 'Quick filters'}
+        </strong>
+        <span style={{ fontSize: 11, color: '#777' }}>
+          {isAr ? `${resultCount} منتج` : `${resultCount} products`}
+        </span>
+      </div>
+
+      <div
+        style={{
+          display: 'flex',
+          gap: 6,
+          overflowX: 'auto',
+          paddingBottom: 4,
+          WebkitOverflowScrolling: 'touch'
+        }}
+      >
+        {SHOP_PRICE_BANDS.map((band) => (
+          <button
+            key={band.key}
+            type="button"
+            onClick={() =>
+              onChange({
+                ...filters,
+                band: band.key,
+                minPrice: '',
+                maxPrice: ''
+              })
+            }
+            aria-pressed={filters.band === band.key}
+            style={chipStyle(filters.band === band.key)}
+          >
+            {isAr ? band.ar : band.en}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+        <select
+          value={filters.category}
+          onChange={(event) =>
+            onChange({ ...filters, category: event.target.value })
+          }
+          style={selectStyle}
+          aria-label={isAr ? 'القسم' : 'Category'}
+        >
+          <option value="all">{isAr ? 'كل الأقسام' : 'All categories'}</option>
+          {categories.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={filters.merchant}
+          onChange={(event) =>
+            onChange({ ...filters, merchant: event.target.value })
+          }
+          style={selectStyle}
+          aria-label={isAr ? 'التاجر' : 'Merchant'}
+        >
+            <option value="all">{isAr ? 'كل التجار' : 'All merchants'}</option>
+            <option value="tavila">{isAr ? 'تافيلا مباشر' : 'TAVILA direct'}</option>
+          {merchants.map((merchant) => (
+            <option key={merchant.id} value={merchant.id}>
+              {merchant.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+        <input
+          type="number"
+          inputMode="numeric"
+          value={filters.minPrice}
+          onChange={(event) =>
+            onChange({
+              ...filters,
+              minPrice: event.target.value,
+              band: 'all'
+            })
+          }
+          placeholder={isAr ? 'من سعر' : 'Min'}
+          style={{ ...selectStyle, flex: '1 1 80px' }}
+        />
+        <input
+          type="number"
+          inputMode="numeric"
+          value={filters.maxPrice}
+          onChange={(event) =>
+            onChange({
+              ...filters,
+              maxPrice: event.target.value,
+              band: 'all'
+            })
+          }
+          placeholder={isAr ? 'لحد سعر' : 'Max'}
+          style={{ ...selectStyle, flex: '1 1 80px' }}
+        />
+        <button
+          type="button"
+          onClick={() =>
+            onChange({
+              ...filters,
+              sort: filters.sort === 'price_asc' ? 'default' : 'price_asc'
+            })
+          }
+          style={chipStyle(filters.sort === 'price_asc')}
+        >
+          {isAr ? 'الأقل سعرًا' : 'Lowest price'}
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            onChange({
+              ...filters,
+              sort: filters.sort === 'price_desc' ? 'default' : 'price_desc'
+            })
+          }
+          style={chipStyle(filters.sort === 'price_desc')}
+        >
+          {isAr ? 'الأعلى سعرًا' : 'Highest price'}
+        </button>
+      </div>
+
+      {shopFiltersAreActive(filters) && (
+        <button
+          type="button"
+          onClick={() => onChange({ ...EMPTY_SHOP_FILTERS })}
+          style={{
+            marginTop: 9,
+            padding: '6px 10px',
+            borderRadius: 9,
+            border: '1px solid #fca5a5',
+            background: '#fef2f2',
+            color: '#b91c1c',
+            fontSize: 11.5,
+            fontWeight: 800
+          }}
+        >
+          {isAr ? 'مسح الفلاتر' : 'Clear filters'}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function App() {
   const [language, setLanguage] = useState<Language>(() =>
     safeStorageGet('tavila-language') === 'en' ? 'en' : 'ar'
@@ -2872,6 +3211,16 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     const [selectedCampaign, setSelectedCampaign] =
     useState<StorefrontCampaign | null>(null);
   const [showCart, setShowCart] = useState(false);
+  const [shopFilters, setShopFilters] = useState<ShopFilters>({
+    ...EMPTY_SHOP_FILTERS
+  });
+  const [savedDeliveryProfile, setSavedDeliveryProfile] = useState<
+    SavedDeliveryProfile | null
+  >(() => readSavedProfile());
+  const [partnerApplication, setPartnerApplication] =
+    useState<PartnerApplicationRecord | null>(null);
+  const [statusLookupInput, setStatusLookupInput] = useState('');
+  const [statusLookupResult, setStatusLookupResult] = useState('');
   const [showSearch, setShowSearch] = useState(false);
   const [showSearchIcon, setShowSearchIcon] = useState(false);
   const [bottomPanel, setBottomPanel] = useState<BottomPanel>(null);
@@ -2882,6 +3231,12 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   const [currentPath, setCurrentPath] = useState<string>(() =>
     normalizeRoutePath(window.location.pathname)
   );
+
+  // العنوان المحفوظ بيتقرأ من جديد مع كل تنقل، عشان بعد ما العميل يحفظ بياناته
+  // في الشيك أوت، السلة توريه «اطلب في خطوة واحدة» على طول.
+  useEffect(() => {
+    setSavedDeliveryProfile(readSavedProfile());
+  }, [currentPath]);
 
   // تعديلات لوحة الإدارة على المنتجات (السعر/الصورة/التوفر) تُقرأ من نفس المخزن
   // الذي يكتب فيه محرر المنتجات، وتُحدَّث عند كل تغيير في المسار.
@@ -3603,6 +3958,45 @@ const availableSubcategories = useMemo(() => {
     });
   }, [search, selectedCategory, selectedSubcategory, products]);
 
+  const shopCategories = useMemo(() => {
+    const names = new Set<string>();
+    products.forEach((item) => {
+      if (item.category) names.add(item.category);
+    });
+    return Array.from(names).sort((a, b) => a.localeCompare(b, 'ar'));
+  }, [products]);
+
+  const shopMerchants = useMemo(() => {
+    const byId = new Map<string, string>();
+    products.forEach((item) => {
+      const ids = [
+        item.merchantId,
+        ...(item.merchantOffers || []).map((offer) => offer.merchantId)
+      ].filter((value): value is string => Boolean(value));
+      ids.forEach((id) => {
+        if (byId.has(id)) return;
+        const record = partnerRecords.find((partner) => partner.id === id);
+        byId.set(
+          id,
+          record?.storeName?.trim() || record?.name?.trim() || `شريك ${id}`
+        );
+      });
+    });
+    return Array.from(byId.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  }, [products, partnerRecords]);
+
+  const allProductsFiltered = useMemo(
+    () => applyShopFilters(products, shopFilters),
+    [products, shopFilters]
+  );
+
+  const categoryProductsFiltered = useMemo(
+    () => applyShopFilters(filteredProducts, shopFilters),
+    [filteredProducts, shopFilters]
+  );
+
   const cartItems = products.filter((item) => (cart[item.id] || 0) > 0);
 
   // Only items with a real price can reach the order total or an invoice.
@@ -4257,21 +4651,134 @@ const availableSubcategories = useMemo(() => {
     }
   };
 
+  // تقديم الطلب على واتساب: بيتسجل طلب برقم مرجعي، والرسالة بتتفتح على رقم
+  // الإدارة اللي متخزن في الإعدادات (مش مكتوب في الكود).
+  const handleApplyOnWhatsApp = () => {
+    if (partnerRole === 'call_center_partner') {
+      setPanelFeedback(
+        isArabic
+          ? 'طلب خدمة العملاء لسه بيتم من الفورم نفسه.'
+          : 'Call-center applications still go through this form.'
+      );
+      return;
+    }
+
+    const applicantName = partnerName.trim();
+    const applicantPhone = partnerPhone.trim();
+    if (!applicantName || !applicantPhone) {
+      setPanelFeedback(
+        isArabic
+          ? 'اكتب الاسم ورقم الهاتف الأول عشان نبعت طلبك على واتساب.'
+          : 'Add your name and phone number first.'
+      );
+      return;
+    }
+
+    const application = createApplication({
+      kind: partnerRole,
+      name: applicantName,
+      storeName: partnerStoreName,
+      phone: applicantPhone,
+      email: partnerEmail,
+      address: partnerAddress,
+      vehicleType
+    });
+    setPartnerApplication(application);
+    setStatusLookupInput(application.reference);
+
+    const link = buildWhatsAppLink(
+      readSettings().applicationsWhatsApp,
+      applicationWhatsAppMessage(application)
+    );
+
+    if (link) {
+      window.open(link, '_blank', 'noopener,noreferrer');
+      setPanelFeedback(
+        isArabic
+          ? `طلبك اتسجل بالرقم المرجعي ${application.reference}، وواتساب اتفتح بالبيانات. ابعتها وهنراجعها.`
+          : `Your application is saved as ${application.reference} and WhatsApp opened with the details.`
+      );
+      return;
+    }
+
+    setPanelFeedback(
+      isArabic
+        ? `طلبك اتسجل بالرقم المرجعي ${application.reference}. رقم واتساب الطلبات لسه مش متسجل عند الإدارة، فتقدر تتابع حالته بالرقم المرجعي ده.`
+        : `Your application is saved as ${application.reference}. The WhatsApp number is not set yet; use the reference to check the status.`
+    );
+  };
+
+  const handleApplicationStatusLookup = () => {
+    const wanted = statusLookupInput.trim().toUpperCase();
+    if (!wanted) {
+      setStatusLookupResult(
+        isArabic ? 'اكتب الرقم المرجعي الأول.' : 'Enter the reference first.'
+      );
+      return;
+    }
+
+    const found = readApplications().find(
+      (item) => item.reference.toUpperCase() === wanted
+    );
+
+    if (!found) {
+      setStatusLookupResult(
+        isArabic
+          ? 'مفيش طلب بالرقم المرجعي ده. راجع الرقم اللي وصلك وقت التقديم.'
+          : 'No application matches that reference.'
+      );
+      return;
+    }
+
+    if (found.status === 'pending') {
+      setStatusLookupResult(
+        isArabic
+          ? `طلب ${PARTNER_KIND_LABELS[found.kind]} بالرقم ${found.reference} لسه قيد المراجعة (اتسجل ${formatDateShort(found.createdAt)}).`
+          : `${found.reference} is still under review.`
+      );
+      return;
+    }
+
+    if (found.status === 'approved') {
+      setStatusLookupResult(
+        isArabic
+          ? `طلب ${found.reference} اتقبل. كود التفعيل: ${found.activationCode}${
+              found.subscription
+                ? ` — الاشتراك بيتجدد ${formatDateShort(found.subscription.renewsAt)}`
+                : ''
+            }`
+          : `${found.reference} was approved. Activation code: ${found.activationCode}`
+      );
+      return;
+    }
+
+    setStatusLookupResult(
+      isArabic
+        ? `طلب ${found.reference} مرفوض. كلّمنا على واتساب لو محتاج تعرف السبب.`
+        : `${found.reference} was rejected.`
+    );
+  };
+
   const handlePartnerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const entered = partnerCodeInput.trim();
-    const isCodeOk =
-      !entered ||
-      entered === partnerActivationCode ||
-      entered === freeActivationCode;
+    const partnerKind: PartnerKind | null =
+      partnerRole === 'call_center_partner' ? null : partnerRole;
 
-    if (!isCodeOk) {
-      setPanelFeedback(
-        isArabic
-          ? `كود التفعيل غير مطابق (${partnerActivationCode})`
-          : `Activation code mismatch (${partnerActivationCode})`
-      );
-      return;
+    // الكود اللي بيتولّد من لوحة الإدارة هو اللي بيتقبل هنا: فريد، له صلاحية،
+    // وبيتعلّم مستخدم بعد أول استخدام. الكود التجريبي القديم لسه شغال للديمو بس.
+    let registryCode: string | null = null;
+    if (entered && partnerKind) {
+      const check = checkActivationCode(entered, partnerKind);
+      const isLegacyDemoCode =
+        entered === partnerActivationCode || entered === freeActivationCode;
+
+      if (!check.ok && !isLegacyDemoCode) {
+        setPanelFeedback(CODE_CHECK_MESSAGES[check.reason]);
+        return;
+      }
+
+      if (check.ok) registryCode = entered;
     }
 
     const cleanPartnerName = sanitizeInput(partnerName.trim());
@@ -4358,6 +4865,14 @@ const availableSubcategories = useMemo(() => {
       return;
     }
 
+    if (registryCode) {
+      consumeActivationCode(registryCode, {
+        name: cleanPartnerName,
+        phone: cleanPartnerPhone
+      });
+      setPartnerCodeInput('');
+    }
+
     const newRecord: PartnerSubscriptionRecord = {
       id: `PRT-${Date.now().toString().slice(-5)}`,
       role: partnerRole,
@@ -4373,7 +4888,7 @@ const availableSubcategories = useMemo(() => {
       vehicleType: sanitizeInput(vehicleType.trim()),
       driverLicenseImage,
       vehicleLicenseImage,
-      activationCode: partnerActivationCode,
+      activationCode: registryCode || partnerActivationCode,
       isVerified: true,
       isPaid: false
     };
@@ -9270,19 +9785,35 @@ liveGeoLocation.longitude !== null ? (
                 {translate(language, 'backToHome')}
               </button>
             </div>
-            <div className="tavila-product-grid">
-              {products.map((item) => (
-                <ProductCardDetails
-                  key={item.id}
-                  item={item}
-                  language={language}
-                  onAdd={addToCartQuick}
-                  onDetails={openProductDetails}
-                  onOpenPage={openProductPage}
-                  quantityInCart={cart[item.id] || 0}
-                />
-              ))}
-            </div>
+            <ShopFilterBar
+              language={language}
+              filters={shopFilters}
+              onChange={setShopFilters}
+              categories={shopCategories}
+              merchants={shopMerchants}
+              resultCount={allProductsFiltered.length}
+            />
+            {allProductsFiltered.length === 0 ? (
+              <p style={{ color: '#666', fontSize: 12.5, lineHeight: 1.8 }}>
+                {isArabic
+                  ? 'مفيش منتج مطابق للفلتر الحالي. جرّب توسّع نطاق السعر أو امسح الفلاتر.'
+                  : 'No products match these filters. Try a wider price range or clear the filters.'}
+              </p>
+            ) : (
+              <div className="tavila-product-grid">
+                {allProductsFiltered.map((item) => (
+                  <ProductCardDetails
+                    key={item.id}
+                    item={item}
+                    language={language}
+                    onAdd={addToCartQuick}
+                    onDetails={openProductDetails}
+                    onOpenPage={openProductPage}
+                    quantityInCart={cart[item.id] || 0}
+                  />
+                ))}
+              </div>
+            )}
           </section>
         )}
 
@@ -9293,10 +9824,10 @@ liveGeoLocation.longitude !== null ? (
               <h2>{getDisplayCategoryName(selectedCategory)}</h2>
               <p>
                 {selectedSubcategory
-                  ? `${selectedSubcategory} • ${filteredProducts.length} ${
+                  ? `${selectedSubcategory} • ${categoryProductsFiltered.length} ${
                       isArabic ? 'منتج' : 'items'
                     }`
-                  : `${filteredProducts.length} ${
+                  : `${categoryProductsFiltered.length} ${
                       isArabic ? 'منتج متاح' : 'products'
                     }`}
               </p>
@@ -9499,7 +10030,15 @@ width: 124,
 </div>
   </div>
 )}
-            {filteredProducts.length === 0 ? (
+            <ShopFilterBar
+              language={language}
+              filters={shopFilters}
+              onChange={setShopFilters}
+              categories={[]}
+              merchants={shopMerchants}
+              resultCount={categoryProductsFiltered.length}
+            />
+            {categoryProductsFiltered.length === 0 ? (
             <p style={{ color: '#666', fontSize: 12 }}>
               {isArabic
                 ? 'لا توجد منتجات مطابقة للتصفية الحالية.'
@@ -9507,7 +10046,7 @@ width: 124,
             </p>
           ) : (
             <div className="tavila-product-grid">
-              {filteredProducts.map((item) => (
+              {categoryProductsFiltered.map((item) => (
                 <ProductCardDetails
                   key={item.id}
                   item={item}
@@ -9791,9 +10330,34 @@ width: 124,
   }}
   onClick={goToCheckout}
 >
-  {translate(language, 'proceedToCheckout') ||
-    (language === 'ar' ? 'استكمال بيانات الطلب' : 'Continue to Checkout')}
+  {savedDeliveryProfile
+    ? isArabic
+      ? 'اطلب في خطوة واحدة'
+      : 'One-step checkout'
+    : translate(language, 'proceedToCheckout') ||
+      (language === 'ar' ? 'استكمال بيانات الطلب' : 'Continue to Checkout')}
 </button>
+              {savedDeliveryProfile && (
+                <p
+                  style={{
+                    fontSize: 11,
+                    color: '#4b5563',
+                    margin: '6px 2px 0',
+                    lineHeight: 1.7
+                  }}
+                >
+                  {isArabic ? 'بياناتك المحفوظة: ' : 'Saved details: '}
+                  <strong>
+                    {savedDeliveryProfile.name} • {savedDeliveryProfile.phone}
+                  </strong>
+                  {' — '}
+                  {profileAddressLine(savedDeliveryProfile)}
+                  <br />
+                  {isArabic
+                    ? 'هتفتح صفحة الطلب على الملخص مباشرة وتضغط اعتماد.'
+                    : 'Checkout opens on the summary; one tap to confirm.'}
+                </p>
+              )}
             </>
           )}
         </section>
@@ -11184,26 +11748,6 @@ width: 124,
                   </button>
                 </div>
 
-                <div className="tavila-code-banner">
-                  <span>
-                    {isArabic
-                      ? 'كود تفعيل الشريك:'
-                      : 'Partner Activation Code:'}{' '}
-                    <strong>{partnerActivationCode}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    className="tavila-role-chip"
-                    onClick={() => {
-                      const next = generateActivationCode();
-                      setPartnerActivationCode(next);
-                      setPartnerCodeInput(next);
-                    }}
-                  >
-                    {isArabic ? 'توليد كود' : 'Generate'}
-                  </button>
-                </div>
-
                 <input
                   type="text"
                   required
@@ -11378,6 +11922,159 @@ width: 124,
                   </>
                 )}
 
+                <div
+                  style={{
+                    border: '1px solid #bbf7d0',
+                    background: '#f7fdf9',
+                    borderRadius: 14,
+                    padding: '11px 12px',
+                    display: 'grid',
+                    gap: 8
+                  }}
+                >
+                  <strong style={{ fontSize: 12.5, color: '#14532d' }}>
+                    {isArabic
+                      ? 'قدّم على واتساب'
+                      : 'Apply on WhatsApp'}
+                  </strong>
+                  <p
+                    style={{
+                      fontSize: 11.5,
+                      lineHeight: 1.75,
+                      color: '#4b5563',
+                      margin: 0
+                    }}
+                  >
+                    {isArabic
+                      ? 'بياناتك بتروح للإدارة على واتساب برقم مرجعي، وبعد الموافقة بيوصلك كود التفعيل على نفس المحادثة، وتقدر تتابع حالة الطلب بالرقم المرجعي من هنا.'
+                      : 'Your details go to the admin team on WhatsApp with a reference code. Once approved, the activation code comes back on the same chat, and you can check the status here.'}
+                  </p>
+
+                  <button
+                    type="button"
+                    className="tavila-primary"
+                    onClick={handleApplyOnWhatsApp}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 7,
+                      minHeight: 44
+                    }}
+                  >
+                    <MessageCircle size={17} />
+                    {isArabic ? 'قدّم على واتساب' : 'Apply on WhatsApp'}
+                  </button>
+
+                  {partnerApplication && (
+                    <div
+                      style={{
+                        background: '#ffffff',
+                        border: '1px solid #dcfce7',
+                        borderRadius: 11,
+                        padding: '8px 10px',
+                        fontSize: 11.5,
+                        color: '#14532d',
+                        fontWeight: 800,
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        flexWrap: 'wrap'
+                      }}
+                    >
+                      <span>
+                        {isArabic ? 'الرقم المرجعي:' : 'Reference:'}{' '}
+                        <span dir="ltr">{partnerApplication.reference}</span>
+                      </span>
+                      <span style={{ color: '#6b7280', fontWeight: 700 }}>
+                        {isArabic ? 'قيد المراجعة' : 'Under review'}
+                      </span>
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <input
+                      type="text"
+                      className="tavila-input"
+                      value={statusLookupInput}
+                      onChange={(e) => {
+                        setStatusLookupInput(e.target.value);
+                        setStatusLookupResult('');
+                      }}
+                      placeholder={
+                        isArabic
+                          ? 'الرقم المرجعي (REQ-...) لمتابعة الطلب'
+                          : 'Reference code (REQ-...)'
+                      }
+                      style={{ flex: 1, minWidth: 0 }}
+                    />
+                    <button
+                      type="button"
+                      className="tavila-role-chip"
+                      onClick={handleApplicationStatusLookup}
+                      style={{ whiteSpace: 'nowrap' }}
+                    >
+                      {isArabic ? 'حالة الطلب' : 'Status'}
+                    </button>
+                  </div>
+
+                  {statusLookupResult && (
+                    <div
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: 800,
+                        lineHeight: 1.7,
+                        color: '#166534',
+                        background: '#ffffff',
+                        border: '1px solid #dcfce7',
+                        borderRadius: 10,
+                        padding: '8px 10px'
+                      }}
+                    >
+                      {statusLookupResult}
+                    </div>
+                  )}
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 6,
+                      borderTop: '1px dashed #e5e7eb',
+                      paddingTop: 8,
+                      fontSize: 11,
+                      color: '#9a3412',
+                      fontWeight: 800
+                    }}
+                  >
+                    <span>
+                      {isArabic ? 'كود ديمو للعرض:' : 'Demo code:'}{' '}
+                      <span dir="ltr">{partnerActivationCode}</span>
+                    </span>
+                    <button
+                      type="button"
+                      className="tavila-role-chip"
+                      onClick={() => {
+                        const next = generateActivationCode();
+                        setPartnerActivationCode(next);
+                      }}
+                    >
+                      {isArabic ? 'كود جديد' : 'New'}
+                    </button>
+                  </div>
+                </div>
+
+                <label
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 800,
+                    color: '#14532d',
+                    marginTop: 4
+                  }}
+                >
+                  {isArabic ? 'كود التفعيل' : 'Activation code'}
+                </label>
                 <input
                   type="text"
                   className="tavila-input"
@@ -11385,9 +12082,10 @@ width: 124,
                   onChange={(e) => setPartnerCodeInput(e.target.value)}
                   placeholder={
                     isArabic
-                      ? `أدخل كود التفعيل (${partnerActivationCode})`
-                      : `Enter code (${partnerActivationCode})`
+                      ? 'اكتب الكود اللي وصلك على واتساب (TVL-XXXX-XXXX)'
+                      : 'Enter the code you received (TVL-XXXX-XXXX)'
                   }
+                  dir="ltr"
                 />
                 <button type="submit" className="tavila-primary">
                   {partnerRole === 'call_center_partner'

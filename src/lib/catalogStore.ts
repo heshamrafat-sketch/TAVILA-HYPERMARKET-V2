@@ -79,7 +79,12 @@ let dispatchingCatalogUpdate = false;
 
 const writeRaw = (records: CatalogRecord[]): CatalogRecord[] => {
   try {
-    window.localStorage.setItem(CATALOG_STORAGE_KEY, JSON.stringify(records));
+    const serialized = JSON.stringify(records);
+    // نفس النص اللي متخزّن؟ مفيش تغيير، فمفيش كتابة ومفيش تنبيه.
+    if (window.localStorage.getItem(CATALOG_STORAGE_KEY) === serialized) {
+      return records;
+    }
+    window.localStorage.setItem(CATALOG_STORAGE_KEY, serialized);
     if (!dispatchingCatalogUpdate) {
       dispatchingCatalogUpdate = true;
       try {

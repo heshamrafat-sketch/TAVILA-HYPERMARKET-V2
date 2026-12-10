@@ -629,6 +629,12 @@ export default function ControlCenter({
       if (parsed.promos) setPromos(parsed.promos);
       // الطلبات والشركاء في اللوحة بيانات فيها أسماء عملاء، فمش بتتخزن على
       // الجهاز: بترجع للبيانات التجريبية كل ما الصفحة تفتح.
+      // رقم واتساب الدعم ونص رسالة الترحيب إعدادات عمل مش بيانات عملاء، فبيفضلوا
+      // محفوظين بعد إعادة التحميل.
+      if (typeof parsed.whatsappNumber === "string")
+        setWhatsappNumber(parsed.whatsappNumber);
+      if (typeof parsed.welcomeMsg === "string")
+        setWelcomeMsg(parsed.welcomeMsg);
 
       if (typeof parsed.platformCommissionRate === "number") {
         setPlatformCommissionRate(parsed.platformCommissionRate);
@@ -667,7 +673,8 @@ export default function ControlCenter({
           sections,
           categories,
           promos,
-
+          whatsappNumber,
+          welcomeMsg,
           platformCommissionRate,
         })
       );
@@ -678,7 +685,8 @@ export default function ControlCenter({
     sections,
     categories,
     promos,
-
+    whatsappNumber,
+    welcomeMsg,
     platformCommissionRate,
   ]);
 

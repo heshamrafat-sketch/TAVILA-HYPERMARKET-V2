@@ -35,7 +35,10 @@ import {
 import GlobalProductSearch from './GlobalProductSearch';
 import { catalog, categoryMergeMap } from './catalog';
 import { products as catalogProducts } from './products';
-import { getPlatformCommissionRate } from './platformSettings';
+import {
+  MIN_ORDER_TOTAL,
+  getPlatformCommissionRate
+} from './platformSettings';
 import CustomerLocation from './CustomerLocation';
 import Checkout from './Checkout';
 import PartnerLogin from './PartnerLogin';
@@ -73,13 +76,16 @@ import type { OfferRecord } from './lib/offers';
 import {
   CATALOG_UPDATED_EVENT,
   PRODUCT_IMAGE_PLACEHOLDER,
+  applyPriceOverrides,
   mergeCatalogSeed,
   readCatalog,
   upsertCatalogProduct
 } from './lib/catalogStore';
 import {
   EXPORT_IMPORT_FLAG,
-  catalogExportSeed
+  MARKET_PRICE_FLAG,
+  catalogExportSeed,
+  marketPriceOverrides
 } from './lib/catalogImport';
 import {
   catalogNodePaths,
@@ -343,7 +349,6 @@ type PartnerSubscriptionRecord = {
 type CatalogSubcategoryDef = { name: string; products: string[] };
 type CatalogCategoryDef = { name: string; subcategories: CatalogSubcategoryDef[] };
 
-const MIN_ORDER_TOTAL = 100;
 
 const BRAND_SLOGAN_AR = 'عبر TAVILA إليك مباشرة';
 const BRAND_SLOGAN_EN = 'Directly to You via TAVILA';
@@ -2607,6 +2612,8 @@ export default function App() {
     }
     // ملف الأسعار والصور بيدخل مرة واحدة كبيانات أول تشغيل، وكل id زي ما هو.
     mergeCatalogSeed(catalogExportSeed(), EXPORT_IMPORT_FLAG);
+    // وبعدين أسعار السوق الجديدة على المتصفحات اللي استوردت نسخة قديمة.
+    applyPriceOverrides(marketPriceOverrides(), MARKET_PRICE_FLAG);
     const exportIds = new Set(catalogExportSeed().map((item) => item.id));
     // الترتيب مهم: الشجرة والربط الأول، وبعدين توحيد الألبان، وبعدها قراءة نهائية.
     ensureCatalogAssignments(

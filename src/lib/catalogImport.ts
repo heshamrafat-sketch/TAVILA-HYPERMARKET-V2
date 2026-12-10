@@ -72,3 +72,43 @@ export const exportRowToRecord = (
 
 export const catalogExportSeed = (): CatalogRecord[] =>
   CATALOG_EXPORT_ROWS.map(exportRowToRecord);
+
+/**
+ * أسعار السوق اللي اترفعت بعد أول استيراد للكتالوج. المتصفح اللي استورد نسخة
+ * قديمة مش هيشوفها من غير ترحيل، لأن الاستيراد بيحصل مرة واحدة بس.
+ */
+export const MARKET_PRICE_FLAG = 'tavila-catalog-market-prices-v1';
+
+export const MARKET_PRICE_IDS = [
+  'beef-steak-500',
+  'butter-almarai',
+  'cheese-domty-feta',
+  'cheese-mozzarella',
+  'chicken-fillet-koki-900',
+  'chicken-shahd-whole',
+  'milk-juhayna-lactose',
+  'ostrich-meat-500',
+  'yogurt-almarai-greek',
+  'yogurt-almarai-natural'
+];
+
+/** الأسعار من ملف التصدير نفسه، مش أرقام مكتوبة هنا. */
+export const marketPriceOverrides = (): Record<
+  string,
+  { price: number; priceNote?: string; priceSourceUrl?: string }
+> => {
+  const wanted = new Set(MARKET_PRICE_IDS);
+  const out: Record<
+    string,
+    { price: number; priceNote?: string; priceSourceUrl?: string }
+  > = {};
+  CATALOG_EXPORT_ROWS.forEach((row) => {
+    if (!wanted.has(row.id) || typeof row.price !== 'number') return;
+    out[row.id] = {
+      price: row.price,
+      priceNote: row.price_note || undefined,
+      priceSourceUrl: row.price_source_url || undefined
+    };
+  });
+  return out;
+};

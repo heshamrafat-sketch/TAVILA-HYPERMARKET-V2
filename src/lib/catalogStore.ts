@@ -322,3 +322,46 @@ export const mergeCatalogSeed = (
   }
   return sortCatalog(next);
 };
+
+/**
+ * ترحيل أسعار السوق على متصفح استورد نسخة قديمة من ملف الأسعار.
+ * الاستيراد نفسه بيحصل مرة واحدة (mergeCatalogSeed)، فأي متصفح فتح الموقع قبل
+ * كده محتفظ بالأسعار القديمة ومش هيشوف الملف الجديد. الترحيل ده بيغيّر سعر
+ * المنتجات المذكورة وبس، وبيسيب الصور وأي تعديل تاني من اللوحة زي ما هو.
+ */
+export const applyPriceOverrides = (
+  overrides: Record<string, { price: number; priceNote?: string; priceSourceUrl?: string }>,
+  flagKey: string
+): boolean => {
+  try {
+    if (window.localStorage.getItem(flagKey) === '1') return false;
+  } catch {
+    return false;
+  }
+  const current = readRaw();
+  if (!current || current.length === 0) return false;
+
+  let changed = 0;
+  const next = current.map((item) => {
+    const override = overrides[item.id];
+    if (!override || typeof override.price !== 'number') return item;
+    if (item.price === override.price) return item;
+    changed += 1;
+    return {
+      ...item,
+      price: override.price,
+      priceNote: override.priceNote ?? item.priceNote,
+      priceSourceUrl: override.priceSourceUrl ?? item.priceSourceUrl,
+      availability: override.price > 0 ? 'available' : item.availability,
+      updatedAt: new Date().toISOString()
+    };
+  });
+
+  if (changed > 0) writeRaw(next);
+  try {
+    window.localStorage.setItem(flagKey, '1');
+  } catch {
+    /* التخزين مش متاح */
+  }
+  return changed > 0;
+};

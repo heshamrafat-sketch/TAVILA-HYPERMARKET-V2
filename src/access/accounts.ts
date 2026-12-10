@@ -13,12 +13,15 @@ export interface AccessAccount {
   jobTitle: string;
   codeHash: string;
   panelRole?: PanelRole;
+  // نطاق الحساب: معرّف المحافظة اللي بيشتغل فيها. فاضي = كل المحافظات (المدير العام فقط).
+  governorateId?: string | null;
 }
 
 export const ACCESS_ACCOUNTS: AccessAccount[] = [
   { id: "gm-1", name: "هشام رأفت", role: "GM", jobTitle: "المدير العام", codeHash: "0e584796b6b3be19b972166ba785064f4ec8464786fc55f18af2dc4be7cd7f78" },
-  { id: "adm-1", name: "أدمن التشغيل", role: "ADMIN", jobTitle: "مسؤول النظام والتشغيل", codeHash: "132dea0aa81c2b080d9f6917291f12e8a3569b8ca008b037375ba91a6d48548f" },
-  { id: "cc-1", name: "سارة حسن", role: "ADMIN", panelRole: "CALL_CENTER", jobTitle: "الكول سنتر وخدمة العملاء", codeHash: "f873c8625681f7d4577f4d62540003a5d1b1be42777b072beec4f1bd0796bb0c" },
+  { id: "adm-1", name: "أدمن التشغيل", role: "ADMIN", jobTitle: "مسؤول النظام والتشغيل", codeHash: "132dea0aa81c2b080d9f6917291f12e8a3569b8ca008b037375ba91a6d48548f", governorateId: null },
+  { id: "adm-2", name: "أدمن الإسماعيلية", role: "ADMIN", jobTitle: "مسؤول تشغيل الإسماعيلية", codeHash: "0de972040b7ddb26e1aadc84e61abf348ad47c2bad9c6d51552f5e6e18345451", governorateId: "gov-ismailia" },
+  { id: "cc-1", name: "سارة حسن", role: "ADMIN", panelRole: "CALL_CENTER", jobTitle: "الكول سنتر وخدمة العملاء", codeHash: "f873c8625681f7d4577f4d62540003a5d1b1be42777b072beec4f1bd0796bb0c", governorateId: "gov-portsaid" },
   { id: "mrc-1", name: "سوق الضواحي", role: "MERCHANT", jobTitle: "تاجر / شريك", codeHash: "d55230ab887d507ba79fe06556344f412ee7f0f28d9b8f1b5fe2d9778c9545cf" },
   { id: "mrc-2", name: "ماركت بورفؤاد", role: "MERCHANT", jobTitle: "تاجر / شريك", codeHash: "30a0da4ef696ea72c65905433101314c857ed80bfaff8d55c4ea546f68ceaca0" },
   { id: "prt-1", name: "شركة النيل للتوزيع", role: "PARTNER", jobTitle: "شريك توزيع", codeHash: "81a91f25687e46523f5a567b0a5e570cfda33170c86ff8c073808c2df914b487" },

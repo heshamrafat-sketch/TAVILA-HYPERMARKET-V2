@@ -299,6 +299,7 @@ function PortalHome({
           <ControlCenter
             currentUserName={session.name}
             currentRole={session.panelRole ?? panelRoleFor(door.role)}
+            governorateId={session.governorateId ?? null}
             initialTab={openPage.panelTab}
             onExit={onLogout}
           />

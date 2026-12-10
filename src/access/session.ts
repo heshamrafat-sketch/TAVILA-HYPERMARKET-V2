@@ -9,6 +9,7 @@ export interface DoorSession {
   jobTitle: string;
   role: DoorRole;
   panelRole?: PanelRole;
+  governorateId?: string | null;
   issuedAt: number;
   expiresAt: number;
 }
@@ -52,6 +53,7 @@ export const createSession = (account: AccessAccount): DoorSession => {
     jobTitle: account.jobTitle,
     role: account.role,
     panelRole: account.panelRole,
+    governorateId: account.governorateId ?? null,
     issuedAt: now,
     expiresAt: now + SESSION_TTL_MS,
   };

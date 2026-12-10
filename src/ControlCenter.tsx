@@ -360,6 +360,8 @@ interface ControlCenterProps {
   currentRole?: UserRole;
   onExit?: () => void;
   initialTab?: TabKey;
+  // نطاق المحافظة للحساب. فاضي = كل المحافظات (المدير العام).
+  governorateId?: string | null;
 }
 
 export default function ControlCenter({
@@ -367,6 +369,7 @@ export default function ControlCenter({
   currentRole = "GM",
   onExit,
   initialTab,
+  governorateId = null,
 }: ControlCenterProps) {
   const roleCfg = ROLE_PERMISSIONS[currentRole];
 
@@ -427,6 +430,30 @@ export default function ControlCenter({
   );
   const [showLivePreview, setShowLivePreview] = useState(false);
   const [geo, setGeo] = useState<GeoStore>(() => readGeo());
+
+  // الحساب المربوط بمحافظة بيشوف محافظته بس: مدنها وأحياءها وشركات التوصيل اللي بتشتغل فيها.
+  const scopedGeo = useMemo(() => {
+    if (!governorateId) return geo;
+    const cityIds = new Set(
+      geo.cities.filter((city) => city.governorateId === governorateId).map((city) => city.id)
+    );
+    const districtIds = new Set(
+      geo.cities
+        .filter((city) => city.governorateId === governorateId)
+        .flatMap((city) => city.districts.map((district) => district.id))
+    );
+    return {
+      governorates: geo.governorates.filter((item) => item.id === governorateId),
+      cities: geo.cities.filter((city) => cityIds.has(city.id)),
+      companies: geo.companies.filter((company) =>
+        company.districtIds.some((id) => districtIds.has(id))
+      ),
+    };
+  }, [geo, governorateId]);
+
+  const scopeName = governorateId
+    ? geo.governorates.find((item) => item.id === governorateId)?.name ?? governorateId
+    : null;
   const [newGovernorateName, setNewGovernorateName] = useState("");
   const [newCityName, setNewCityName] = useState("");
   const [newCityGovernorateId, setNewCityGovernorateId] = useState("");
@@ -850,6 +877,9 @@ export default function ControlCenter({
                   className={`text-xs font-bold px-3 py-1 rounded-full border whitespace-nowrap ${roleCfg.badgeStyle}`}
                 >
                   {roleCfg.label}
+                </span>
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-white/10 border border-white/25 whitespace-nowrap">
+                  {scopeName ? `نطاق: ${scopeName}` : "نطاق: كل المحافظات"}
                 </span>
               </div>
               <h1 className="text-lg sm:text-2xl font-extrabold pt-1">
@@ -1572,14 +1602,14 @@ export default function ControlCenter({
             <div className="space-y-2">
               <div className="text-xs font-extrabold text-gray-600">المحافظات</div>
               <div className="flex flex-wrap gap-1.5">
-                {geo.governorates.map((governorate) => (
+                {scopedGeo.governorates.map((governorate) => (
                   <button
                     key={governorate.id}
                     type="button"
                     onClick={() =>
                       updateGeo({
                         ...geo,
-                        governorates: geo.governorates.map((item) =>
+                        governorates: scopedGeo.governorates.map((item) =>
                           item.id === governorate.id ? { ...item, active: !item.active } : item
                         ),
                       })
@@ -1593,7 +1623,7 @@ export default function ControlCenter({
                   >
                     {governorate.name} ·{" "}
                     {arDigits(
-                      geo.cities.filter((city) => city.governorateId === governorate.id).length
+                      scopedGeo.cities.filter((city) => city.governorateId === governorate.id).length
                     )}{" "}
                     مدينة ·{" "}
                     {governorate.active ? "مفعّلة" : "موقوفة"}
@@ -1615,7 +1645,7 @@ export default function ControlCenter({
                     updateGeo({
                       ...geo,
                       governorates: [
-                        ...geo.governorates,
+                        ...scopedGeo.governorates,
                         { id: newId("gov"), name, active: false },
                       ],
                     });
@@ -1629,7 +1659,7 @@ export default function ControlCenter({
               </div>
             </div>
 
-            {geo.cities.map((city) => (
+            {scopedGeo.cities.map((city) => (
               <div key={city.id} className="border border-tavila-border rounded-xl p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div>
@@ -1644,7 +1674,7 @@ export default function ControlCenter({
                     onClick={() =>
                       updateGeo({
                         ...geo,
-                        cities: geo.cities.map((item) =>
+                        cities: scopedGeo.cities.map((item) =>
                           item.id === city.id ? { ...item, active: !item.active } : item
                         ),
                       })
@@ -1667,7 +1697,7 @@ export default function ControlCenter({
                       onClick={() =>
                         updateGeo({
                           ...geo,
-                          cities: geo.cities.map((item) =>
+                          cities: scopedGeo.cities.map((item) =>
                             item.id === city.id
                               ? {
                                   ...item,
@@ -1704,7 +1734,7 @@ export default function ControlCenter({
                       if (!name) return;
                       updateGeo({
                         ...geo,
-                        cities: geo.cities.map((item) =>
+                        cities: scopedGeo.cities.map((item) =>
                           item.id === city.id
                             ? {
                                 ...item,
@@ -1735,11 +1765,11 @@ export default function ControlCenter({
                 className="flex-1 border border-tavila-border rounded-lg px-2 py-1.5 text-xs"
               />
               <select
-                value={newCityGovernorateId || geo.governorates[0]?.id || ""}
+                value={newCityGovernorateId || scopedGeo.governorates[0]?.id || ""}
                 onChange={(e) => setNewCityGovernorateId(e.target.value)}
                 className="border border-tavila-border rounded-lg px-2 py-1.5 text-xs"
               >
-                {geo.governorates.map((governorate) => (
+                {scopedGeo.governorates.map((governorate) => (
                   <option key={governorate.id} value={governorate.id}>
                     {governorate.name}
                   </option>
@@ -1750,11 +1780,11 @@ export default function ControlCenter({
                 onClick={() => {
                   const name = newCityName.trim();
                   if (!name) return;
-                  const governorateId = newCityGovernorateId || geo.governorates[0]?.id || "";
+                  const governorateId = newCityGovernorateId || scopedGeo.governorates[0]?.id || "";
                   updateGeo({
                     ...geo,
                     cities: [
-                      ...geo.cities,
+                      ...scopedGeo.cities,
                       { id: newId("city"), name, governorateId, active: false, districts: [] },
                     ],
                   });
@@ -1774,7 +1804,7 @@ export default function ControlCenter({
               </p>
             </div>
 
-            {geo.companies.map((company) => (
+            {scopedGeo.companies.map((company) => (
               <div key={company.id} className="border border-tavila-border rounded-xl p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div>
@@ -1790,7 +1820,7 @@ export default function ControlCenter({
                     onClick={() =>
                       updateGeo({
                         ...geo,
-                        companies: geo.companies.map((item) =>
+                        companies: scopedGeo.companies.map((item) =>
                           item.id === company.id ? { ...item, active: !item.active } : item
                         ),
                       })
@@ -1830,7 +1860,7 @@ export default function ControlCenter({
                       if (!name) return;
                       updateGeo({
                         ...geo,
-                        companies: geo.companies.map((item) =>
+                        companies: scopedGeo.companies.map((item) =>
                           item.id === company.id
                             ? {
                                 ...item,
@@ -1874,7 +1904,7 @@ export default function ControlCenter({
                   updateGeo({
                     ...geo,
                     companies: [
-                      ...geo.companies,
+                      ...scopedGeo.companies,
                       {
                         id: newId("comp"),
                         name,

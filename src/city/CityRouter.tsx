@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import "./city.css";
+import { submitServiceRequest } from "../services/serviceRequests";
 import {
   arDigits,
   cityFamilies,
@@ -644,35 +645,54 @@ function ServicesSection({
   const [workType, setWorkType] = useState("تشطيب شقة");
   const [size, setSize] = useState("حتى ١٠٠ م²");
   const [savedId, setSavedId] = useState("");
+  const [sendNote, setSendNote] = useState("");
 
   const trade = homeTradeBySlug(activeTrade) ?? trades[0];
 
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!trade) return;
     if (!name.trim() || !phone.trim() || !address.trim()) return;
     const id = `SRV-${Math.floor(1000 + Math.random() * 9000)}`;
+    const notes = trade.project ? `${workType} · ${size}` : "";
+    const record = {
+      id,
+      trade: trade.title,
+      name: name.trim(),
+      phone: phone.trim(),
+      address: address.trim(),
+      when,
+      ...(trade.project ? { workType, size } : {}),
+      createdAt: new Date().toISOString(),
+    };
+    // نسخة على الجهاز الأول، عشان لو النت قطع كلام العميل ما يضيعش.
     try {
       const raw = localStorage.getItem("tavila_service_requests_v1");
       const list = raw ? (JSON.parse(raw) as unknown[]) : [];
-      list.push({
-        id,
-        trade: trade.title,
-        name: name.trim(),
-        phone: phone.trim(),
-        address: address.trim(),
-        when,
-        ...(trade.project ? { workType, size } : {}),
-        createdAt: new Date().toISOString(),
-      });
+      list.push(record);
       localStorage.setItem("tavila_service_requests_v1", JSON.stringify(list));
     } catch {
       // لو التخزين مش متاح، الطلب يظهر على الشاشة بس
     }
     setSavedId(id);
+    setSendNote("");
     setName("");
     setPhone("");
     setAddress("");
+    const sent = await submitServiceRequest({
+      ref: record.id,
+      trade: record.trade,
+      name: record.name,
+      mobile: record.phone,
+      address: record.address,
+      preferredTime: record.when,
+      notes,
+    });
+    if (!sent.ok && sent.reason !== "not_configured") {
+      setSendNote(
+        "الطلب محفوظ على الجهاز ده، ولسه ما وصلش للسيرفر. جرّب تبعته تاني لما النت يرجع."
+      );
+    }
   };
 
   if (!trade) {
@@ -751,14 +771,14 @@ function ServicesSection({
           {trade.project ? "اطلب معاينة للمشروع" : `اطلب ${trade.title}`}
         </div>
         <div className="place-area">
-          اكتب بياناتك والمهندس بيتواصل معاك. الطلب بيتحفظ على الجهاز لحد ما
-          تُربط قاعدة البيانات.
+          اكتب بياناتك والمهندس بيتواصل معاك على الرقم اللي هتكتبه.
         </div>
         {savedId ? (
           <div className="city-done">
             تم تسجيل الطلب {savedId} — {trade.title}. هنكلمك على {phone || "الرقم اللي كتبته"}.
           </div>
         ) : null}
+        {sendNote ? <div className="city-note">{sendNote}</div> : null}
         <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 9 }}>
           <div className="form-row">
             <label className="form-label" htmlFor="srv-name">

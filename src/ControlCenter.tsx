@@ -370,12 +370,16 @@ interface ControlCenterProps {
   currentUserName?: string;
   currentRole?: UserRole;
   onExit?: () => void;
+  shopCategories?: string[];
+  shopMerchants?: Array<{ id: string; name: string }>;
 }
 
 export default function ControlCenter({
   currentUserName = "هشام رأفت",
   currentRole = "GM",
   onExit,
+  shopCategories = [],
+  shopMerchants = [],
 }: ControlCenterProps) {
   const roleCfg = ROLE_PERMISSIONS[currentRole];
 
@@ -1814,7 +1818,12 @@ export default function ControlCenter({
         )}
 
         {/* 6. أكواد التفعيل وطلبات واتساب والاشتراكات */}
-        {activeTab === "shop" && <ShopAdminPanel />}
+        {activeTab === "shop" && (
+          <ShopAdminPanel
+            categories={shopCategories}
+            merchants={shopMerchants}
+          />
+        )}
 
         {activeTab === "codes" && (
           <section className="space-y-4">

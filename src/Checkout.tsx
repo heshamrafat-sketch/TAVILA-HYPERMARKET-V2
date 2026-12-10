@@ -17,6 +17,8 @@ import {
   readSavedProfile,
   saveProfile
 } from './lib/savedProfile';
+import { checkCoupon } from './lib/offers';
+import type { OfferRecord } from './lib/offers';
 import type { SavedDeliveryProfile } from './lib/savedProfile';
 
 export type CheckoutItem = {
@@ -49,6 +51,8 @@ export type CheckoutSubmissionData = {
   subtotal: number;
   commissionTotal: number;
   deliveryFee: number;
+  discount?: number;
+  couponCode?: string;
   total: number;
 };
 
@@ -113,6 +117,12 @@ export default function Checkout({
   );
   const [editingDetails, setEditingDetails] = useState(true);
   const [rememberDetails, setRememberDetails] = useState(true);
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    offer: OfferRecord;
+    discount: number;
+  } | null>(null);
+  const [couponNote, setCouponNote] = useState('');
 
   useEffect(() => {
     const profile = readSavedProfile();
@@ -227,11 +237,13 @@ export default function Checkout({
   const isBelowMinimumOrder =
     subtotal === null ? true : subtotal < minOrderTotal;
 
+  const couponDiscount = appliedCoupon ? appliedCoupon.discount : 0;
+
   const finalTotal =
     subtotal !== null &&
     commissionTotal !== null &&
     hasValidDeliveryFee
-      ? subtotal + commissionTotal + deliveryFee
+      ? Math.max(0, subtotal + commissionTotal + deliveryFee - couponDiscount)
       : null;
     const canSubmitOrder =
     !isSubmitting &&
@@ -313,6 +325,8 @@ export default function Checkout({
         subtotal,
         commissionTotal: commissionTotal as number,
         deliveryFee,
+        discount: couponDiscount,
+        couponCode: appliedCoupon ? appliedCoupon.offer.code : '',
         total: finalTotal
       });
 
@@ -720,6 +734,141 @@ export default function Checkout({
           <p style={{ color: '#9a3412', background: '#fff7ed', padding: 11, borderRadius: 10, lineHeight: 1.7, marginTop: 13, fontSize: 13 }}>
             <AlertTriangle size={16} style={{ verticalAlign: 'middle' }} /> توجد منتجات لم يحدد سعرها نهائيًا. لا يمكن تأكيد الطلب قبل تحديد السعر.
           </p>
+        )}
+
+        <div
+          style={{
+            marginTop: 14,
+            border: '1px dashed #f1e5dc',
+            borderRadius: 12,
+            padding: '10px 11px',
+            background: '#fffdfb'
+          }}
+        >
+          <div style={{ fontSize: 12.5, fontWeight: 900, color: '#14532d' }}>
+            كوبون خصم
+          </div>
+          <div style={{ display: 'flex', gap: 6, marginTop: 7 }}>
+            <input
+              type="text"
+              value={couponInput}
+              onChange={(event) => setCouponInput(event.target.value)}
+              placeholder="اكتب كود الكوبون"
+              dir="ltr"
+              style={{
+                flex: 1,
+                minWidth: 0,
+                padding: '11px 12px',
+                borderRadius: 11,
+                border: '1px solid #e5e7eb',
+                background: '#fff',
+                color: '#252525',
+                fontSize: 13.5,
+                fontWeight: 800
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                if (subtotal === null) {
+                  setCouponNote('لازم أسعار المنتجات تتحدد الأول.');
+                  return;
+                }
+                const result = checkCoupon(couponInput, subtotal);
+                if (!result.ok) {
+                  setAppliedCoupon(null);
+                  setCouponNote(result.message);
+                  return;
+                }
+                setAppliedCoupon({
+                  offer: result.offer,
+                  discount: result.discount
+                });
+                setCouponNote(
+                  `تم تطبيق ${result.offer.label} — خصم ${money(result.discount)}`
+                );
+              }}
+              style={{
+                padding: '11px 14px',
+                borderRadius: 11,
+                border: 'none',
+                background: '#14532d',
+                color: '#fff',
+                fontSize: 12.5,
+                fontWeight: 900
+              }}
+            >
+              تطبيق
+            </button>
+          </div>
+          {appliedCoupon && (
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+                marginTop: 8,
+                fontSize: 11.5,
+                fontWeight: 800,
+                color: '#166534'
+              }}
+            >
+              <span dir="ltr">{appliedCoupon.offer.code}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setAppliedCoupon(null);
+                  setCouponInput('');
+                  setCouponNote('تم إلغاء الكوبون.');
+                }}
+                style={{
+                  padding: '5px 9px',
+                  borderRadius: 9,
+                  border: '1px solid #fca5a5',
+                  background: '#fef2f2',
+                  color: '#b91c1c',
+                  fontSize: 11,
+                  fontWeight: 800
+                }}
+              >
+                إلغاء الكوبون
+              </button>
+            </div>
+          )}
+          {couponNote && (
+            <p
+              role={appliedCoupon ? undefined : 'alert'}
+              style={{
+                margin: '7px 0 0',
+                fontSize: 11.5,
+                lineHeight: 1.7,
+                color: appliedCoupon ? '#166534' : '#b91c1c',
+                fontWeight: 700
+              }}
+            >
+              {couponNote}
+            </p>
+          )}
+        </div>
+
+        {couponDiscount > 0 && (
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              gap: 10,
+              marginTop: 14,
+              fontSize: 14,
+              color: '#166534'
+            }}
+          >
+            <span>
+              خصم الكوبون
+              {appliedCoupon ? ` (${appliedCoupon.offer.code})` : ''}
+            </span>
+            <strong>- {money(couponDiscount)}</strong>
+          </div>
         )}
 
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 14, fontSize: 14 }}>

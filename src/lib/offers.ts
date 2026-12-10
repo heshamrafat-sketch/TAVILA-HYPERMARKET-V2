@@ -76,7 +76,7 @@ const demoOffers = (): OfferRecord[] => [
     id: 'offer-demo-category',
     type: 'category',
     code: '',
-    target: 'ألبان وأجبان',
+    target: 'الماركت والاحتياجات اليومية',
     label: 'خصم ١٥٪ على الألبان والأجبان',
     discountType: 'percent',
     value: 15,
@@ -206,7 +206,9 @@ export const offerForProduct = (
   if (typeof product.price !== 'number') return null;
   const applicable = activeOffers(offers).filter((offer) => {
     if (offer.type === 'category') {
-      return Boolean(product.category) && offer.target === product.category;
+      const wanted = offer.target.trim();
+      const actual = (product.category || '').trim();
+      return wanted !== '' && wanted === actual;
     }
     if (offer.type === 'merchant') {
       return Boolean(product.merchantId) && offer.target === product.merchantId;

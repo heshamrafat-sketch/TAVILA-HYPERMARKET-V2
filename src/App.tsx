@@ -4148,6 +4148,22 @@ const availableSubcategories = useMemo(() => {
     ];
   }, [products, partnerRecords]);
 
+  // القوائم الحقيقية بتتخزن عشان اللوحة تعدّل عليها من غير ما تحتاج كود.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        'tavila-shop-categories-v1',
+        JSON.stringify(shopCategories)
+      );
+      window.localStorage.setItem(
+        'tavila-shop-merchants-v1',
+        JSON.stringify(shopMerchants)
+      );
+    } catch {
+      /* التخزين مش متاح */
+    }
+  }, [shopCategories, shopMerchants]);
+
   const allProductsFiltered = useMemo(() => {
     const needle = normalizeText(search);
     const searched = needle
@@ -4215,7 +4231,8 @@ const availableSubcategories = useMemo(() => {
     .reduce((sum, item) => sum + cart[item.id], 0);
 
   const isCartMinimumMet = knownTotal >= MIN_ORDER_TOTAL;
-  const remainingForMinimum = Math.max(0, MIN_ORDER_TOTAL - knownTotal);
+  const remainingForMinimum =
+    Math.round(Math.max(0, MIN_ORDER_TOTAL - knownTotal) * 100) / 100;
   const minimumProgressPercent = Math.min(
     100,
     Math.round((knownTotal / MIN_ORDER_TOTAL) * 100)
@@ -10109,6 +10126,64 @@ liveGeoLocation.longitude !== null ? (
                   </button>
                 </div>
               )}
+
+            <div style={{ position: 'relative', marginBottom: 10 }}>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={
+                  isArabic ? 'ابحث عن منتج أو قسم...' : 'Search products...'
+                }
+                aria-label={isArabic ? 'بحث فوري في المنتجات' : 'Search products'}
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  padding: '12px 14px',
+                  borderRadius: 12,
+                  border: '1px solid #f1e5dc',
+                  background: '#fff',
+                  color: '#252525',
+                  fontSize: 13.5,
+                  fontWeight: 700
+                }}
+              />
+              {search.trim() && (
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 8,
+                    marginTop: 6,
+                    fontSize: 11.5,
+                    fontWeight: 800,
+                    color: '#14532d'
+                  }}
+                >
+                  <span>
+                    {isArabic
+                      ? `${allProductsFiltered.length} نتيجة لـ "${search.trim()}"`
+                      : `${allProductsFiltered.length} results for "${search.trim()}"`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    style={{
+                      padding: '5px 10px',
+                      borderRadius: 9,
+                      border: '1px solid #f1e5dc',
+                      background: '#fff',
+                      color: '#777',
+                      fontSize: 11,
+                      fontWeight: 800
+                    }}
+                  >
+                    {isArabic ? 'مسح البحث' : 'Clear search'}
+                  </button>
+                </div>
+              )}
+            </div>
 
             <ShopFilterBar
               language={language}

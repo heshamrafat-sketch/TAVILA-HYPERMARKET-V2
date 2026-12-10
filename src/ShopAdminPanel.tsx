@@ -76,6 +76,10 @@ export default function ShopAdminPanel({
 
   const categories = useMemo<string[]>(() => {
     if (categoriesProp && categoriesProp.length > 0) return categoriesProp;
+    const fromStore = readStoredList<string>('tavila-shop-categories-v1')
+      .map((name) => String(name || '').trim())
+      .filter(Boolean);
+    if (fromStore.length > 0) return Array.from(new Set(fromStore));
     const custom = readStoredList<{ name?: string }>(
       'tavila-custom-categories'
     )
@@ -86,6 +90,12 @@ export default function ShopAdminPanel({
 
   const merchants = useMemo<Array<{ id: string; name: string }>>(() => {
     if (merchantsProp && merchantsProp.length > 0) return merchantsProp;
+    const fromStore = readStoredList<{ id?: string; name?: string }>(
+      'tavila-shop-merchants-v1'
+    )
+      .filter((item) => Boolean(item.id))
+      .map((item) => ({ id: String(item.id), name: String(item.name || item.id) }));
+    if (fromStore.length > 0) return fromStore;
     return readStoredList<{ id?: string; storeName?: string; name?: string }>(
       'tavila-partner-records'
     )

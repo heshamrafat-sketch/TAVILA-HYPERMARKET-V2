@@ -93,6 +93,7 @@ import {
   ensureCatalogAssignments
 } from './lib/catalogSections';
 import { consolidateDairy } from './lib/treeConsolidation';
+import { savingsBadge, unitPriceLabel } from './lib/priceExtras';
 import type { CatalogRecord } from './lib/catalogStore';
 import { profileAddressLine, readSavedProfile } from './lib/savedProfile';
 import type { SavedDeliveryProfile } from './lib/savedProfile';
@@ -151,6 +152,10 @@ type StoreProduct = {
   variant: string;
   packSize: string;
   availability: 'available' | 'out_of_stock' | 'coming_soon' | 'price_pending';
+  /** مرجع سوق مؤرخ من ملف بحث الأسعار. الشارة مش بتظهر من غيره. */
+  referencePrice?: number | null;
+  referenceSourceUrl?: string;
+  referenceDate?: string;
 };
 
 type StorefrontCampaignType = 'ad' | 'poster' | 'special_offer' | 'okazion';
@@ -1752,6 +1757,57 @@ function ProductCardDetails({
                     deal ? deal.finalPrice : item.price
                   )}
                 </strong>
+                {(() => {
+                  const unitLabel = unitPriceLabel(
+                    deal ? deal.finalPrice : item.price,
+                    item.packSize
+                  );
+                  const badge = savingsBadge({
+                    price: deal ? deal.finalPrice : item.price,
+                    referencePrice: item.referencePrice,
+                    referenceSourceUrl: item.referenceSourceUrl,
+                    referenceDate: item.referenceDate
+                  });
+                  if (!unitLabel && !badge) return null;
+                  return (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        flexWrap: 'wrap',
+                        marginTop: 1
+                      }}
+                    >
+                      {unitLabel && (
+                        <span
+                          style={{
+                            fontSize: 10.5,
+                            fontWeight: 700,
+                            color: '#777'
+                          }}
+                        >
+                          {unitLabel}
+                        </span>
+                      )}
+                      {badge && (
+                        <span
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 900,
+                            color: '#166534',
+                            background: '#dcfce7',
+                            border: '1px solid #86efac',
+                            borderRadius: 999,
+                            padding: '1px 7px'
+                          }}
+                        >
+                          {badge.text}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
                 {deal && (
                   <div
                     style={{

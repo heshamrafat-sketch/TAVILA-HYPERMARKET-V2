@@ -31,6 +31,10 @@ export type CatalogRecord = {
   priceConfidence?: 'sourced' | 'scaled' | 'catalog_existing' | 'category_estimate';
   priceNote?: string;
   priceSourceUrl?: string;
+  /** مرجع سوق مؤرخ: أرخص سعر سلسلة كبيرة، بتاريخه ومصدره. من غيرهم مفيش شارة. */
+  referencePrice?: number | null;
+  referenceSourceUrl?: string;
+  referenceDate?: string;
   /**
    * السعر ده اتعدّل بإيد من اللوحة، فمزامنة أسعار الملف مش بتلمسه.
    * بيتشال لما يلغى التثبيت من اللوحة.

@@ -198,6 +198,29 @@ export default function ShopAdminPanel({
     <section className="space-y-4">
       <CatalogAdminPanel />
 
+      {/* ترتيب المنتجات الافتراضي: بيتغير لوحده لما يبقى في مبيعات */}
+      <div className="bg-tavila-green-soft border border-tavila-green rounded-2xl p-3 space-y-1">
+        <div className="text-[11px] font-extrabold text-tavila-green">
+          {(() => {
+            let hasSales = false;
+            try {
+              const raw = window.localStorage.getItem('tavila-customer-orders');
+              const parsed = raw ? JSON.parse(raw) : [];
+              hasSales = Array.isArray(parsed) && parsed.length > 0;
+            } catch {
+              hasSales = false;
+            }
+            return hasSales
+              ? 'ترتيب المنتجات الافتراضي دلوقتي: الأكثر مبيعًا (في طلبات مسجلة).'
+              : 'ترتيب المنتجات الافتراضي دلوقتي: الأرخص أولًا، لأن مفيش مبيعات مسجلة لسه. أول ما تبقى في طلبات، الترتيب بيرجع للأكثر مبيعًا لوحده.';
+          })()}
+        </div>
+        <div className="text-[10px] text-tavila-muted leading-relaxed">
+          العميل يقدر يغيّر الترتيب بنفسه من شريط الترتيب في صفحة المنتجات؛ ده بس
+          الترتيب اللي بيلاقيه من غير ما يختار حاجة.
+        </div>
+      </div>
+
       {/* إعدادات صفحة التسوق */}
       <div className="bg-white border border-tavila-border rounded-2xl p-4 space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">

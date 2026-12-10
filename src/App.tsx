@@ -4429,6 +4429,20 @@ const availableSubcategories = useMemo(() => {
     }
   }, [shopCategories, shopMerchants]);
 
+  // مفيش سجل مبيعات يعني مفيش «الأكثر مبيعًا» نرتب بيه، فالافتراضي الأرخص أولًا.
+  // أول ما يبقى في طلبات، الافتراضي يرجع لترتيب المتجر.
+  const hasSalesHistory = customerOrders.length > 0;
+  const effectiveSort: ShopFilters['sort'] =
+    shopFilters.sort !== 'default'
+      ? shopFilters.sort
+      : hasSalesHistory
+        ? 'default'
+        : 'price_asc';
+  const effectiveShopFilters = useMemo(
+    () => ({ ...shopFilters, sort: effectiveSort }),
+    [shopFilters, effectiveSort]
+  );
+
   const allProductsFiltered = useMemo(() => {
     const needle = normalizeText(search);
     const searched = needle
@@ -4446,12 +4460,12 @@ const availableSubcategories = useMemo(() => {
           ).includes(needle)
         )
       : products;
-    return applyShopFilters(searched, shopFilters, shopBands);
-  }, [products, shopFilters, search, shopBands]);
+    return applyShopFilters(searched, effectiveShopFilters, shopBands);
+  }, [products, effectiveShopFilters, search, shopBands]);
 
   const categoryProductsFiltered = useMemo(
-    () => applyShopFilters(filteredProducts, shopFilters, shopBands),
-    [filteredProducts, shopFilters, shopBands]
+    () => applyShopFilters(filteredProducts, effectiveShopFilters, shopBands),
+    [filteredProducts, effectiveShopFilters, shopBands]
   );
 
   const activeOfferRecords = useMemo(

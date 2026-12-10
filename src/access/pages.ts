@@ -1,7 +1,7 @@
 // سجل الصفحات وصلاحيات الأدوار. كل صفحة تعرف الأدوار التي يحق لها فتحها،
 // وهذا هو مصدر الحقيقة لكل من البوابة ومصفوفة الصلاحيات.
 import type { DoorRole } from "./roles";
-import { CITY_SECTIONS } from "../city/cityData";
+import { citySections } from "../city/cityData";
 
 export type PageSurface = "storefront" | "panel" | "portal";
 export type PanelTab =
@@ -399,7 +399,7 @@ PAGES.push({
   state: "ready",
 });
 
-CITY_SECTIONS.forEach((section) => {
+citySections().forEach((section) => {
   PAGES.push({
     id: `city-${section.slug}`,
     title: section.title,

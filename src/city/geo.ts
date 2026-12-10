@@ -20,7 +20,8 @@ export type CompanyCourier = {
   id: string;
   name: string;
   phone: string;
-  district: string;
+  // معرّف المنطقة، مش اسمها: تغيير الاسم مش بيأثر على المندوب.
+  districtId: string;
   active: boolean;
 };
 
@@ -28,7 +29,7 @@ export type DeliveryCompany = {
   id: string;
   name: string;
   phone: string;
-  districts: string[];
+  districtIds: string[];
   active: boolean;
   couriers: CompanyCourier[];
 };
@@ -84,27 +85,59 @@ export const DEFAULT_GEO: GeoStore = {
       id: "comp-nile",
       name: "النيل للتوصيل السريع",
       phone: "+20663400101",
-      districts: ["الشرق", "العرب", "المناخ"],
+      districtIds: ["sharq", "arab", "manakh"],
       active: true,
       couriers: [
-        { id: "c-1", name: "كريم سمير", phone: "01111112233", district: "الشرق", active: true },
-        { id: "c-2", name: "تامر حسن", phone: "01122223344", district: "العرب", active: true },
+        { id: "c-1", name: "كريم سمير", phone: "01111112233", districtId: "sharq", active: true },
+        { id: "c-2", name: "تامر حسن", phone: "01122223344", districtId: "arab", active: true },
       ],
     },
     {
       id: "comp-port",
       name: "بورسعيد إكسبريس",
       phone: "+20663400102",
-      districts: ["بورفؤاد", "الضواحي", "الزهور"],
+      districtIds: ["portfouad", "dawahi", "zohour"],
       active: true,
       couriers: [
-        { id: "c-3", name: "يوسف عادل", phone: "01133334455", district: "بورفؤاد", active: true },
+        { id: "c-3", name: "يوسف عادل", phone: "01133334455", districtId: "portfouad", active: true },
       ],
     },
   ],
 };
 
 const clone = (value: GeoStore): GeoStore => JSON.parse(JSON.stringify(value)) as GeoStore;
+
+// نسخة أقدم كانت بتخزّن أسماء المناطق جوه الشركات والمناديب. بنحوّلها لمعرّفات
+// وقت القراءة، فالتخزين القديم بيفضل شغّال من غير ما حد يعمل حاجة.
+const migrateCompanies = (geo: GeoStore): GeoStore => {
+  const nameToId = new Map<string, string>();
+  geo.cities.forEach((city) =>
+    city.districts.forEach((district) => {
+      nameToId.set(district.id, district.id);
+      nameToId.set(district.name, district.id);
+    })
+  );
+  const toId = (value: string | undefined): string => (value ? nameToId.get(value) ?? value : "");
+  return {
+    ...geo,
+    companies: geo.companies.map((company) => {
+      const loose = company as unknown as {
+        districtIds?: string[];
+        districts?: string[];
+        couriers: Array<CompanyCourier & { district?: string }>;
+      };
+      const ids = (loose.districtIds ?? loose.districts ?? []).map(toId).filter(Boolean);
+      return {
+        ...company,
+        districtIds: ids,
+        couriers: loose.couriers.map((courier) => ({
+          ...courier,
+          districtId: toId(courier.districtId ?? courier.district),
+        })),
+      };
+    }),
+  };
+};
 
 export const readGeo = (): GeoStore => {
   try {
@@ -114,7 +147,7 @@ export const readGeo = (): GeoStore => {
     if (!parsed || !Array.isArray(parsed.cities) || !Array.isArray(parsed.companies)) {
       return clone(DEFAULT_GEO);
     }
-    return { cities: parsed.cities, companies: parsed.companies };
+    return migrateCompanies({ cities: parsed.cities, companies: parsed.companies });
   } catch {
     return clone(DEFAULT_GEO);
   }

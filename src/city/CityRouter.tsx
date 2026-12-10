@@ -1,10 +1,14 @@
 import React, { useMemo, useState } from "react";
 import "./city.css";
 import {
-  CITY_SECTIONS,
-  HOME_TRADES,
+  cityPageBySlug,
+  cityPlaces,
+  citySections,
+  homeTradeBySlug,
+  homeTrades,
   sectionBySlug,
-  type CityPlace,
+  servicesNode,
+  type CityPlaceView,
 } from "./cityData";
 import { activeCities, districtLabel, findDistrict, readGeo } from "./geo";
 
@@ -16,9 +20,9 @@ interface CityRouterProps {
 
 type Filter = "all" | "open" | "delivers";
 
-const mapsUrl = (place: CityPlace): string =>
+const mapsUrl = (place: CityPlaceView, cityName: string): string =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${place.name} بورسعيد`
+    `${place.name} ${cityName}`
   )}`;
 
 const telUrl = (phone: string): string => `tel:${phone.replace(/\s+/g, "")}`;
@@ -109,6 +113,8 @@ function CityIndex({
   onNavigate: (path: string) => void;
   onBackToStore: () => void;
 }) {
+  const sections = citySections();
+  const services = cityPageBySlug("services");
   return (
     <Shell onNavigate={onNavigate} onBackToStore={onBackToStore}>
       <div className="city-head">
@@ -121,21 +127,21 @@ function CityIndex({
       </div>
 
       <div className="city-grid">
-        <button
-          type="button"
-          className="city-tile"
-          onClick={() => onNavigate("/city/services")}
-        >
-          <span className="city-mono">مه</span>
-          <span>
-            <span className="city-tile-title">خدمات المنزل والمهن</span>
-            <span className="city-tile-sub">
-              سباك، نجار، كهربائي، فني دش، تكييف، نقاش، ألومنيوم، نقل عفش
+        {services ? (
+          <button
+            type="button"
+            className="city-tile"
+            onClick={() => onNavigate(`/city/${services.slug}`)}
+          >
+            <span className="city-mono">{services.monogram}</span>
+            <span>
+              <span className="city-tile-title">{services.title}</span>
+              <span className="city-tile-sub">{services.tagline}</span>
             </span>
-          </span>
-        </button>
+          </button>
+        ) : null}
 
-        {CITY_SECTIONS.map((section) => (
+        {sections.map((section) => (
           <button
             key={section.slug}
             type="button"
@@ -168,6 +174,7 @@ function SectionPage({
   onBackToStore: () => void;
 }) {
   const section = sectionBySlug(slug);
+  const allPlaces = useMemo(() => (section ? cityPlaces(section.nodeId) : []), [section]);
   const [filter, setFilter] = useState<Filter>("all");
   // المدن والمناطق تُقرأ من بيانات اللوحة، مش من قائمة مثبّتة في الكود.
   const geo = useMemo(() => readGeo(), []);
@@ -186,7 +193,7 @@ function SectionPage({
         .filter((item) => item.active)
         .forEach((item) => chips.push({ key: item.id, label: item.name }));
     }
-    const used = new Set(section.places.map((place) => place.districtId));
+    const used = new Set(allPlaces.map((place) => place.districtId));
     const inactiveUsed = city
       ? city.districts.filter((item) => !item.active && used.has(item.id))
       : [];
@@ -197,11 +204,11 @@ function SectionPage({
       chips.push({ key: "unknown", label: "منطقة غير معرّفة" });
     }
     return chips;
-  }, [section, city, geo]);
+  }, [allPlaces, city, geo]);
 
   const places = useMemo(() => {
     if (!section) return [];
-    let list = section.places;
+    let list = allPlaces;
     if (district === "inactive") {
       const inactiveIds = new Set(
         city ? city.districts.filter((item) => !item.active).map((item) => item.id) : []
@@ -218,7 +225,7 @@ function SectionPage({
     if (filter === "open") list = list.filter((place) => place.openNow);
     if (filter === "delivers") list = list.filter((place) => place.delivers);
     return list;
-  }, [section, filter, district, city, geo]);
+  }, [allPlaces, filter, district, city, geo]);
 
   if (!section) return null;
 
@@ -275,7 +282,7 @@ function SectionPage({
           className={filter === "all" ? "city-filter city-filter-on" : "city-filter"}
           onClick={() => setFilter("all")}
         >
-          الكل ({section.places.length})
+          الكل ({allPlaces.length})
         </button>
         <button
           type="button"
@@ -295,7 +302,7 @@ function SectionPage({
 
       <div className="city-grid">
         {places.map((place) => (
-          <div key={place.name} className="place-card">
+          <div key={place.id} className="place-card">
             <div className="place-top">
               <div>
                 <div className="place-name">{place.name}</div>
@@ -323,7 +330,12 @@ function SectionPage({
               <a className="act act-primary" href={telUrl(place.phone)}>
                 اتصل
               </a>
-              <a className="act" href={mapsUrl(place)} target="_blank" rel="noreferrer">
+              <a
+                className="act"
+                href={mapsUrl(place, city?.name ?? "")}
+                target="_blank"
+                rel="noreferrer"
+              >
                 الاتجاهات
               </a>
             </div>
@@ -351,7 +363,9 @@ function ServicesSection({
   onNavigate: (path: string) => void;
   onBackToStore: () => void;
 }) {
-  const [activeTrade, setActiveTrade] = useState<string>(tradeSlug || HOME_TRADES[0].slug);
+  const geo = useMemo(() => readGeo(), []);
+  const trades = useMemo(() => homeTrades(servicesNode()?.id), []);
+  const [activeTrade, setActiveTrade] = useState<string>(tradeSlug || trades[0]?.slug || "");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
@@ -360,10 +374,11 @@ function ServicesSection({
   const [size, setSize] = useState("حتى ١٠٠ م²");
   const [savedId, setSavedId] = useState("");
 
-  const trade = HOME_TRADES.find((item) => item.slug === activeTrade) ?? HOME_TRADES[0];
+  const trade = homeTradeBySlug(activeTrade) ?? trades[0];
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
+    if (!trade) return;
     if (!name.trim() || !phone.trim() || !address.trim()) return;
     const id = `SRV-${Math.floor(1000 + Math.random() * 9000)}`;
     try {
@@ -389,6 +404,21 @@ function ServicesSection({
     setAddress("");
   };
 
+  if (!trade) {
+    return (
+      <Shell onNavigate={onNavigate} onBackToStore={onBackToStore}>
+        <div className="city-head">
+          <span className="city-chip">TAVILA</span>
+          <div className="city-title">خدمات المنزل والمهن</div>
+          <div className="city-sub">مفيش مهن مضافة تحت قسم الخدمات دلوقتي.</div>
+        </div>
+        <div className="city-note">
+          ضيف مهن من شجرة الأقسام (عُقد من نوع «مهنة منزلية» تحت قسم الخدمات).
+        </div>
+      </Shell>
+    );
+  }
+
   return (
     <Shell onNavigate={onNavigate} onBackToStore={onBackToStore}>
       <div className="city-head">
@@ -401,7 +431,7 @@ function ServicesSection({
       </div>
 
       <div className="trades">
-        {HOME_TRADES.map((item) => (
+        {trades.map((item) => (
           <button
             key={item.slug}
             type="button"
@@ -418,12 +448,12 @@ function ServicesSection({
 
       <div className="city-grid">
         {trade.providers.map((provider) => (
-          <div key={provider.name} className="place-card">
+          <div key={provider.id} className="place-card">
             <div className="place-top">
               <div>
                 <div className="place-name">{provider.name}</div>
                 <div className="place-area">
-                  {trade.title} · {provider.area}
+                  {trade.title} · {districtLabel(geo, provider.districtId)}
                 </div>
                 <div className="place-hours">{provider.jobs}</div>
               </div>

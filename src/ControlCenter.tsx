@@ -7,7 +7,7 @@ import {
 import MobileCameraUploader from "./MobileCameraUploader";
 import { downscaleImageDataUrl } from "./lib/imageDownscale";
 import { hasConfiguredSupabase } from "./lib/supabase";
-import { newId, readGeo, writeGeo, type GeoStore } from "./city/geo";
+import { districtLabel, newId, readGeo, writeGeo, type GeoStore } from "./city/geo";
 
 export type UserRole =
   | "GM"
@@ -1588,7 +1588,8 @@ export default function ControlCenter({
                     <div className="text-sm font-extrabold">{company.name}</div>
                     <div className="text-xs text-gray-500">
                       {company.couriers.length} مندوب ·{" "}
-                      {company.districts.join(" / ") || "كل المناطق"}
+                      {company.districtIds.map((id) => districtLabel(geo, id)).join(" / ") ||
+                        "كل المناطق"}
                     </div>
                   </div>
                   <button
@@ -1618,7 +1619,7 @@ export default function ControlCenter({
                       className="text-[11px] font-bold px-2.5 py-1 rounded-lg"
                       style={{ background: "var(--background)", color: "var(--text)" }}
                     >
-                      {courier.name} · {courier.district}
+                      {courier.name} · {districtLabel(geo, courier.districtId, "كل المدينة")}
                     </span>
                   ))}
                 </div>
@@ -1646,7 +1647,7 @@ export default function ControlCenter({
                                     id: newId("cur"),
                                     name,
                                     phone: "",
-                                    district: item.districts[0] || "",
+                                    districtId: item.districtIds[0] || "",
                                     active: true,
                                   },
                                 ],
@@ -1681,7 +1682,14 @@ export default function ControlCenter({
                     ...geo,
                     companies: [
                       ...geo.companies,
-                      { id: newId("comp"), name, phone: "", districts: [], active: true, couriers: [] },
+                      {
+                        id: newId("comp"),
+                        name,
+                        phone: "",
+                        districtIds: [],
+                        active: true,
+                        couriers: [],
+                      },
                     ],
                   });
                   setNewCompanyName("");

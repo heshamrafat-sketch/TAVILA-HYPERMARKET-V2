@@ -2320,6 +2320,8 @@ function ShopFilterBar({
   showSort?: boolean;
 }) {
   const isAr = language === 'ar';
+  // الفلاتر التفصيلية مقفولة: سطر واحد فوق والمنتجات تبدأ بدري.
+  const [open, setOpen] = useState(false);
   const chipStyle = (active: boolean): React.CSSProperties => ({
     padding: '7px 11px',
     borderRadius: 999,
@@ -2390,231 +2392,307 @@ function ShopFilterBar({
     color: '#252525'
   };
 
+  const activeCount = activeFilterChips.length;
+
   return (
     <div
       dir={isAr ? 'rtl' : 'ltr'}
-      style={{
-        border: '1px solid #f1e5dc',
-        borderRadius: 14,
-        background: '#fffdfb',
-        padding: '10px 11px',
-        marginBottom: 12,
-        boxShadow: '0 6px 18px rgba(80,45,20,.05)'
-      }}
+      style={{ marginBottom: 8, maxWidth: '100%', minWidth: 0 }}
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 8,
-          marginBottom: 8
-        }}
-      >
-        <strong style={{ fontSize: 12.5, color: '#14532d' }}>
-          {isAr ? 'فلترة سهلة' : 'Quick filters'}
-        </strong>
-        <span style={{ fontSize: 11, color: '#777' }}>
-          {isAr ? `${resultCount} منتج` : `${resultCount} products`}
-        </span>
-      </div>
-
-      <div
-        style={{
-          display: 'flex',
-          gap: 6,
-          overflowX: 'auto',
-          paddingBottom: 4,
-          WebkitOverflowScrolling: 'touch'
-        }}
-      >
-        {showPrice && (
-          <button
-            type="button"
-            onClick={() =>
-              onChange({ ...filters, band: 'all', minPrice: '', maxPrice: '' })
-            }
-            aria-pressed={filters.band === 'all'}
-            style={chipStyle(filters.band === 'all')}
-          >
-            {isAr ? 'كل الأسعار' : 'Any price'}
-          </button>
-        )}
-        {showPrice &&
-          bands.map((band) => (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            flex: '1 1 auto',
+            minWidth: 0,
+            overflowX: 'auto',
+            paddingBottom: 2,
+            WebkitOverflowScrolling: 'touch'
+          }}
+        >
+        {showSort && (
+          <>
             <button
-              key={band.id}
               type="button"
               onClick={() =>
                 onChange({
                   ...filters,
-                  band: band.id,
-                  minPrice: '',
-                  maxPrice: ''
+                  sort: filters.sort === 'price_asc' ? 'default' : 'price_asc'
                 })
               }
-              aria-pressed={filters.band === band.id}
-              style={chipStyle(filters.band === band.id)}
+              style={chipStyle((activeSort ?? filters.sort) === 'price_asc')}
             >
-              {band.label}
+              {isAr ? 'الأقل سعرًا' : 'Lowest price'}
             </button>
-          ))}
-      </div>
-
-      <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-        {showCategory && (
-        <select
-          value={filters.category}
-          onChange={(event) =>
-            onChange({ ...filters, category: event.target.value })
-          }
-          style={selectStyle}
-          aria-label={isAr ? 'القسم' : 'Category'}
-        >
-          <option value="all">{isAr ? 'كل الأقسام' : 'All categories'}</option>
-          {categories.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
+            <button
+              type="button"
+              onClick={() =>
+                onChange({
+                  ...filters,
+                  sort: filters.sort === 'price_desc' ? 'default' : 'price_desc'
+                })
+              }
+              style={chipStyle((activeSort ?? filters.sort) === 'price_desc')}
+            >
+              {isAr ? 'الأعلى سعرًا' : 'Highest price'}
+            </button>
+          </>
         )}
 
-        {showMerchant && (
-        <select
-          value={filters.merchant}
-          onChange={(event) =>
-            onChange({ ...filters, merchant: event.target.value })
-          }
-          style={selectStyle}
-          aria-label={isAr ? 'التاجر' : 'Merchant'}
-        >
-            <option value="all">{isAr ? 'كل التجار' : 'All merchants'}</option>
-            <option value="tavila">{isAr ? 'تافيلا مباشر' : 'TAVILA direct'}</option>
-          {merchants.map((merchant) => (
-            <option key={merchant.id} value={merchant.id}>
-              {merchant.name}
-            </option>
-          ))}
-        </select>
-        )}
-      </div>
-
-      <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-        {showPrice && (
-        <>
-        <input
-          type="number"
-          inputMode="numeric"
-          value={filters.minPrice}
-          onChange={(event) =>
-            onChange({
-              ...filters,
-              minPrice: event.target.value,
-              band: 'all'
-            })
-          }
-          placeholder={isAr ? 'من سعر' : 'Min'}
-          style={{ ...selectStyle, flex: '1 1 80px' }}
-        />
-        <input
-          type="number"
-          inputMode="numeric"
-          value={filters.maxPrice}
-          onChange={(event) =>
-            onChange({
-              ...filters,
-              maxPrice: event.target.value,
-              band: 'all'
-            })
-          }
-          placeholder={isAr ? 'لحد سعر' : 'Max'}
-          style={{ ...selectStyle, flex: '1 1 80px' }}
-        />
-        </>
-        )}
-        {showSort && (
-        <>
         <button
           type="button"
-          onClick={() =>
-            onChange({
-              ...filters,
-              sort: filters.sort === 'price_asc' ? 'default' : 'price_asc'
-            })
-          }
-          style={chipStyle((activeSort ?? filters.sort) === 'price_asc')}
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          aria-label={isAr ? 'الفلاتر' : 'Filters'}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
+            padding: '7px 11px',
+            borderRadius: 999,
+            border:
+              open || activeCount > 0
+                ? '1px solid #14532d'
+                : '1px solid #e5e7eb',
+            background: open || activeCount > 0 ? '#f0fdf4' : '#ffffff',
+            color: open || activeCount > 0 ? '#14532d' : '#374151',
+            fontSize: 11.5,
+            fontWeight: 800,
+            whiteSpace: 'nowrap',
+            flex: '0 0 auto',
+            cursor: 'pointer'
+          }}
         >
-          {isAr ? 'الأقل سعرًا' : 'Lowest price'}
+          <Layers size={12} />
+          {isAr ? 'فلترة' : 'Filters'}
+          {activeCount > 0 ? ` (${activeCount})` : ''}
         </button>
-        <button
-          type="button"
-          onClick={() =>
-            onChange({
-              ...filters,
-              sort: filters.sort === 'price_desc' ? 'default' : 'price_desc'
-            })
-          }
-          style={chipStyle((activeSort ?? filters.sort) === 'price_desc')}
+
+        </div>
+
+        <span
+          style={{
+            flex: '0 0 auto',
+            fontSize: 11,
+            fontWeight: 800,
+            color: '#777',
+            whiteSpace: 'nowrap'
+          }}
         >
-          {isAr ? 'الأعلى سعرًا' : 'Highest price'}
-        </button>
-        </>
-        )}
+          {isAr ? `${resultCount} منتج` : `${resultCount} products`}
+        </span>
       </div>
 
-      {activeFilterChips.length > 0 && (
+      {open && (
         <div
           style={{
+            marginTop: 8,
+            border: '1px solid #f1e5dc',
+            borderRadius: 12,
+            background: '#fffdfb',
+            padding: '10px 11px',
+            boxShadow: '0 6px 18px rgba(80,45,20,.05)',
             display: 'flex',
-            gap: 6,
-            flexWrap: 'wrap',
-            marginTop: 9
+            flexDirection: 'column',
+            gap: 8,
+            minWidth: 0
           }}
         >
-          {activeFilterChips.map((chip) => (
-            <button
-              key={chip.key}
-              type="button"
-              onClick={() => onChange(chip.next)}
+          {showPrice && (
+            <div
               style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                padding: '5px 9px',
-                borderRadius: 999,
-                border: '1px solid #14532d',
-                background: '#f0fdf4',
-                color: '#14532d',
-                fontSize: 11,
-                fontWeight: 800,
-                cursor: 'pointer'
+                display: 'flex',
+                gap: 6,
+                overflowX: 'auto',
+                paddingBottom: 4,
+                minWidth: 0,
+                WebkitOverflowScrolling: 'touch'
               }}
             >
-              {chip.label}
-              <X size={11} />
-            </button>
-          ))}
-        </div>
-      )}
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...filters,
+                    band: 'all',
+                    minPrice: '',
+                    maxPrice: ''
+                  })
+                }
+                aria-pressed={filters.band === 'all'}
+                style={chipStyle(filters.band === 'all')}
+              >
+                {isAr ? 'كل الأسعار' : 'Any price'}
+              </button>
+              {bands.map((band) => (
+                <button
+                  key={band.id}
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      ...filters,
+                      band: band.id,
+                      minPrice: '',
+                      maxPrice: ''
+                    })
+                  }
+                  aria-pressed={filters.band === band.id}
+                  style={chipStyle(filters.band === band.id)}
+                >
+                  {band.label}
+                </button>
+              ))}
+            </div>
+          )}
 
-      {shopFiltersAreActive(filters) && (
-        <button
-          type="button"
-          onClick={() => onChange({ ...EMPTY_SHOP_FILTERS })}
-          style={{
-            marginTop: 9,
-            padding: '6px 10px',
-            borderRadius: 9,
-            border: '1px solid #fca5a5',
-            background: '#fef2f2',
-            color: '#b91c1c',
-            fontSize: 11.5,
-            fontWeight: 800
-          }}
-        >
-          {isAr ? 'مسح الفلاتر' : 'Clear filters'}
-        </button>
+          {(showCategory || showMerchant) && (
+            <div
+              style={{ display: 'flex', gap: 6, flexWrap: 'wrap', minWidth: 0 }}
+            >
+              {showCategory && (
+                <select
+                  value={filters.category}
+                  onChange={(event) =>
+                    onChange({ ...filters, category: event.target.value })
+                  }
+                  style={selectStyle}
+                  aria-label={isAr ? 'القسم' : 'Category'}
+                >
+                  <option value="all">
+                    {isAr ? 'كل الأقسام' : 'All categories'}
+                  </option>
+                  {categories.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {showMerchant && (
+                <select
+                  value={filters.merchant}
+                  onChange={(event) =>
+                    onChange({ ...filters, merchant: event.target.value })
+                  }
+                  style={selectStyle}
+                  aria-label={isAr ? 'التاجر' : 'Merchant'}
+                >
+                  <option value="all">
+                    {isAr ? 'كل التجار' : 'All merchants'}
+                  </option>
+                  <option value="tavila">
+                    {isAr ? 'تافيلا مباشر' : 'TAVILA direct'}
+                  </option>
+                  {merchants.map((merchant) => (
+                    <option key={merchant.id} value={merchant.id}>
+                      {merchant.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+
+          {showPrice && (
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input
+                type="number"
+                inputMode="numeric"
+                value={filters.minPrice}
+                onChange={(event) =>
+                  onChange({
+                    ...filters,
+                    minPrice: event.target.value,
+                    band: 'all'
+                  })
+                }
+                placeholder={isAr ? 'من سعر' : 'Min'}
+                style={{ ...selectStyle, flex: '1 1 80px' }}
+              />
+              <input
+                type="number"
+                inputMode="numeric"
+                value={filters.maxPrice}
+                onChange={(event) =>
+                  onChange({
+                    ...filters,
+                    maxPrice: event.target.value,
+                    band: 'all'
+                  })
+                }
+                placeholder={isAr ? 'لحد سعر' : 'Max'}
+                style={{ ...selectStyle, flex: '1 1 80px' }}
+              />
+            </div>
+          )}
+
+          {activeFilterChips.length > 0 && (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {activeFilterChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={() => onChange(chip.next)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    padding: '5px 9px',
+                    borderRadius: 999,
+                    border: '1px solid #14532d',
+                    background: '#f0fdf4',
+                    color: '#14532d',
+                    fontSize: 11,
+                    fontWeight: 800,
+                    cursor: 'pointer'
+                  }}
+                >
+                  {chip.label}
+                  <X size={11} />
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            {shopFiltersAreActive(filters) && (
+              <button
+                type="button"
+                onClick={() => onChange({ ...EMPTY_SHOP_FILTERS })}
+                style={{
+                  padding: '6px 10px',
+                  borderRadius: 9,
+                  border: '1px solid #fca5a5',
+                  background: '#fef2f2',
+                  color: '#b91c1c',
+                  fontSize: 11.5,
+                  fontWeight: 800
+                }}
+              >
+                {isAr ? 'مسح الفلاتر' : 'Clear filters'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              style={{
+                marginInlineStart: 'auto',
+                padding: '6px 16px',
+                borderRadius: 9,
+                border: '1px solid #14532d',
+                background: '#14532d',
+                color: '#ffffff',
+                fontSize: 11.5,
+                fontWeight: 800
+              }}
+            >
+              {isAr ? 'تم' : 'Done'}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

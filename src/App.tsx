@@ -448,8 +448,15 @@ const SUPER_ADMIN_OWNER_FIRST_NAME = 'هشام';
 const SUPER_ADMIN_OWNER_EMAILS = ['hesham.rafat@gmail.com', 'hesham.rafat@gmil.com'];
 const SUPER_ADMIN_OWNER_PHONES = ['01272007394', '01224966506', '01096549960'];
 
-const SUPER_ADMIN_DEFAULT_PIN = 'TAVILA-GM-2026';
-const SUPER_ADMIN_DEFAULT_GOOGLE_CODE = 'G-774920';
+// مفيش كود مدير عام مكتوب في الكود: أي حد يقرا ملف الجافاسكربت كان بياخده.
+// الكود بيتقرا من إعداد محفوظ على الجهاز، ولو مفيش كود متعين البوابة بترفض.
+const readOwnerSecret = (key: string): string => {
+  try {
+    return localStorage.getItem(key) || '';
+  } catch {
+    return '';
+  }
+};
 
 const LOGO_IMAGE = '/IMG_٢٠٢٦١١٢٩_٠٧١٧٥٨.png?v=3';
 const HERO_IMAGE = '/file_000000007f1c81f49c9c06c7c3d3cf9b.png?v=3';
@@ -3168,8 +3175,11 @@ export default function App() {
   const [showHiddenChannelsForGM, setShowHiddenChannelsForGM] =
     useState<boolean>(false);
 
-  const [activeAdminPin, setActiveAdminPin] = useState<string>(
-    SUPER_ADMIN_DEFAULT_PIN
+  const [activeAdminPin, setActiveAdminPin] = useState<string>(() =>
+    readOwnerSecret('tavila-gm-pin')
+  );
+  const [activeAdminGoogleCode, setActiveAdminGoogleCode] = useState<string>(() =>
+    readOwnerSecret('tavila-gm-google-code')
   );
   const [newAdminPinDraft, setNewAdminPinDraft] = useState<string>('');
   const [gmailApprovalChecked, setGmailApprovalChecked] = useState<boolean>(false);
@@ -6051,9 +6061,41 @@ const availableSubcategories = useMemo(() => {
       return;
     }
 
-    const validPin = adminPinInput.trim() === activeAdminPin;
+    // أول مرة على الجهاز: المدير العام بيعيّن الكود بنفسه، ومش بيتكتب في الكود
+    // المصدري ولا في الحزمة.
+    if (activeAdminPin === '') {
+      const chosen = adminPinInput.trim();
+      if (chosen.length < 6) {
+        setPanelFeedback(
+          isArabic
+            ? 'اختار كود من ٦ حروف أو أرقام على الأقل للمدير العام.'
+            : 'Choose a PIN of at least 6 characters for the General Manager.'
+        );
+        return;
+      }
+      const chosenGoogle = adminGoogleCodeInput.trim();
+      try {
+        localStorage.setItem('tavila-gm-pin', chosen);
+        if (chosenGoogle) localStorage.setItem('tavila-gm-google-code', chosenGoogle);
+      } catch {
+        /* التخزين مش متاح */
+      }
+      setActiveAdminPin(chosen);
+      if (chosenGoogle) setActiveAdminGoogleCode(chosenGoogle);
+      setSuperAdminUnlocked(true);
+      setAuthenticatedMemberRole('super_admin');
+      setActiveRoleWorkspace('super_admin');
+      setPanelFeedback('');
+      recordAuditEntry('تعيين كود المدير العام على الجهاز');
+      return;
+    }
+
+    // كود فاضي = البوابة مقفولة، مش كود افتراضي.
+    const validPin =
+      activeAdminPin !== '' && adminPinInput.trim() === activeAdminPin;
     const validGoogle =
-      adminGoogleCodeInput.trim() === SUPER_ADMIN_DEFAULT_GOOGLE_CODE;
+      activeAdminGoogleCode !== '' &&
+      adminGoogleCodeInput.trim() === activeAdminGoogleCode;
 
     if (validPin && validGoogle) {
       setSuperAdminUnlocked(true);
@@ -9199,8 +9241,8 @@ liveGeoLocation.longitude !== null ? (
                 onChange={(e) => setAdminGoogleCodeInput(e.target.value)}
                 placeholder={
                   isArabic
-                    ? 'كود جوجل للتحقق (G-774920)'
-                    : 'Google Verification Code (G-774920)'
+                    ? 'كود جوجل للتحقق'
+                    : 'Google Verification Code'
                 }
               />
               <button type="submit" className="tavila-primary">
@@ -10333,7 +10375,11 @@ liveGeoLocation.longitude !== null ? (
                         ? 'أكواد التحقق المعتمدة:'
                         : 'Authorized Verification Codes:'}
                     </strong>{' '}
-                    PIN ({activeAdminPin}) • Google ({SUPER_ADMIN_DEFAULT_GOOGLE_CODE})
+                    {activeAdminPin || activeAdminGoogleCode
+                      ? `PIN (${activeAdminPin || '—'}) • Google (${activeAdminGoogleCode || '—'})`
+                      : isArabic
+                        ? 'لسه مفيش أكواد متعينة على الجهاز ده'
+                        : 'No codes set on this device yet'}
                   </div>
 
                   <div
@@ -14107,7 +14153,7 @@ width: 124,
         </div>
       )}
 
-            {!showCart && showSearchIcon && !pageProduct && (
+            {!showCart && showSearchIcon && !currentPath.startsWith('/product/') && (
         <button
           type="button"
           className="tavila-floating-search"

@@ -22,8 +22,6 @@ export const SUPER_ADMIN_OWNER_PHONES = [
   '01096549960'
 ];
 
-export const SUPER_ADMIN_DEFAULT_PIN = 'TAVILA-GM-2026';
-export const SUPER_ADMIN_DEFAULT_GOOGLE_CODE = 'G-774920';
 
 export type HomepageContactSettings = {
   customerServicePhone: string;

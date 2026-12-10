@@ -7,7 +7,14 @@ import {
 import MobileCameraUploader from "./MobileCameraUploader";
 import { downscaleImageDataUrl } from "./lib/imageDownscale";
 import { hasConfiguredSupabase } from "./lib/supabase";
-import { districtLabel, newId, readGeo, writeGeo, type GeoStore } from "./city/geo";
+import {
+  districtLabel,
+  findGovernorate,
+  newId,
+  readGeo,
+  writeGeo,
+  type GeoStore,
+} from "./city/geo";
 import SectionTreeEditor from "./sections/SectionTreeEditor";
 
 export type UserRole =
@@ -388,7 +395,9 @@ export default function ControlCenter({
   );
   const [showLivePreview, setShowLivePreview] = useState(false);
   const [geo, setGeo] = useState<GeoStore>(() => readGeo());
+  const [newGovernorateName, setNewGovernorateName] = useState("");
   const [newCityName, setNewCityName] = useState("");
+  const [newCityGovernorateId, setNewCityGovernorateId] = useState("");
   const [newDistrictName, setNewDistrictName] = useState("");
   const [newCompanyName, setNewCompanyName] = useState("");
   const [newCourierName, setNewCourierName] = useState("");
@@ -1454,11 +1463,68 @@ export default function ControlCenter({
         {activeTab === "geo" && (
           <section className="bg-white border border-tavila-border rounded-2xl p-4 space-y-4">
             <div>
-              <h3 className="text-sm font-extrabold">المدن والمناطق</h3>
+              <h3 className="text-sm font-extrabold">المحافظات والمدن والمناطق</h3>
               <p className="text-xs text-gray-500 mt-1">
-                كل مدينة ليها مناطقها ورسوم التوصيل. المدينة المفعّلة هي اللي تظهر
-                للعميل في المتجر وأقسام المدينة.
+                المحافظة فوق المدينة، والمدينة ليها مناطقها ورسوم التوصيل. العميل
+                بيشوف محافظته بس، واللي جواها المدن والمناطق المفعّلة.
               </p>
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-xs font-extrabold text-gray-600">المحافظات</div>
+              <div className="flex flex-wrap gap-1.5">
+                {geo.governorates.map((governorate) => (
+                  <button
+                    key={governorate.id}
+                    type="button"
+                    onClick={() =>
+                      updateGeo({
+                        ...geo,
+                        governorates: geo.governorates.map((item) =>
+                          item.id === governorate.id ? { ...item, active: !item.active } : item
+                        ),
+                      })
+                    }
+                    className="text-[11px] font-bold px-2.5 py-1 rounded-lg border"
+                    style={{
+                      borderColor: governorate.active ? "var(--green)" : "var(--border)",
+                      background: governorate.active ? "var(--green-soft)" : "#fff",
+                      color: governorate.active ? "var(--green)" : "#777",
+                    }}
+                  >
+                    {governorate.name} ·{" "}
+                    {geo.cities.filter((city) => city.governorateId === governorate.id).length} مدينة ·{" "}
+                    {governorate.active ? "مفعّلة" : "موقوفة"}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  value={newGovernorateName}
+                  onChange={(e) => setNewGovernorateName(e.target.value)}
+                  placeholder="اسم محافظة جديدة"
+                  className="flex-1 border border-tavila-border rounded-lg px-2 py-1.5 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const name = newGovernorateName.trim();
+                    if (!name) return;
+                    updateGeo({
+                      ...geo,
+                      governorates: [
+                        ...geo.governorates,
+                        { id: newId("gov"), name, active: false },
+                      ],
+                    });
+                    setNewGovernorateName("");
+                  }}
+                  className="text-xs font-bold px-3 py-1.5 rounded-lg text-white"
+                  style={{ background: "var(--green)" }}
+                >
+                  إضافة محافظة
+                </button>
+              </div>
             </div>
 
             {geo.cities.map((city) => (
@@ -1467,7 +1533,8 @@ export default function ControlCenter({
                   <div>
                     <div className="text-sm font-extrabold">{city.name}</div>
                     <div className="text-xs text-gray-500">
-                      {city.governorate} · {city.districts.filter((d) => d.active).length} منطقة مفعّلة
+                      {findGovernorate(geo, city.governorateId)?.name ?? "بدون محافظة"} ·{" "}
+                      {city.districts.filter((d) => d.active).length} منطقة مفعّلة
                     </div>
                   </div>
                   <button
@@ -1558,23 +1625,35 @@ export default function ControlCenter({
               </div>
             ))}
 
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
                 value={newCityName}
                 onChange={(e) => setNewCityName(e.target.value)}
                 placeholder="اسم مدينة جديدة"
                 className="flex-1 border border-tavila-border rounded-lg px-2 py-1.5 text-xs"
               />
+              <select
+                value={newCityGovernorateId || geo.governorates[0]?.id || ""}
+                onChange={(e) => setNewCityGovernorateId(e.target.value)}
+                className="border border-tavila-border rounded-lg px-2 py-1.5 text-xs"
+              >
+                {geo.governorates.map((governorate) => (
+                  <option key={governorate.id} value={governorate.id}>
+                    {governorate.name}
+                  </option>
+                ))}
+              </select>
               <button
                 type="button"
                 onClick={() => {
                   const name = newCityName.trim();
                   if (!name) return;
+                  const governorateId = newCityGovernorateId || geo.governorates[0]?.id || "";
                   updateGeo({
                     ...geo,
                     cities: [
                       ...geo.cities,
-                      { id: newId("city"), name, governorate: name, active: false, districts: [] },
+                      { id: newId("city"), name, governorateId, active: false, districts: [] },
                     ],
                   });
                   setNewCityName("");

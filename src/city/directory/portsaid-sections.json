@@ -1,0 +1,1140 @@
+{
+  "governorate": "بورسعيد",
+  "city": "بورسعيد",
+  "cityId": "portsaid",
+  "note": "Section nodes for the city directory. existing=true means the node is already in feat/city-sections; only its demo listings should be replaced.",
+  "sections": [
+    {
+      "slug": "restaurants",
+      "title": "المطاعم",
+      "tagline": "أكل جاهز من مطاعم المدينة، مع التوصيل أو الاستلام.",
+      "mono": "مط",
+      "label": "مطعم",
+      "family": "أكل وشرب",
+      "order": 2,
+      "roles": [
+        "city_page",
+        "restaurants"
+      ],
+      "existing": true,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "pharmacies",
+      "title": "الصيدليات",
+      "tagline": "صيدلية قريبة، دواء متوفر، وتوصيل للبيت.",
+      "mono": "صي",
+      "label": "صيدلية",
+      "family": "صحة",
+      "order": 3,
+      "roles": [
+        "city_page",
+        "pharmacies"
+      ],
+      "existing": true,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "hospitals",
+      "title": "المستشفيات والعيادات",
+      "tagline": "طوارئ، عيادات خارجية، وأرقام الحجز.",
+      "mono": "مست",
+      "label": "مستشفى / عيادة",
+      "family": "صحة",
+      "order": 4,
+      "roles": [
+        "city_page"
+      ],
+      "existing": true,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "labs",
+      "title": "المعامل والتحاليل",
+      "tagline": "تحاليل من البيت أو من المعمل، والنتيجة على الموبايل.",
+      "mono": "مع",
+      "label": "معمل",
+      "family": "صحة",
+      "order": 5,
+      "roles": [
+        "city_page"
+      ],
+      "existing": true,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "bakeries",
+      "title": "المخابز",
+      "tagline": "خبز طازج كل يوم، وحلويات وفينو للمناسبات.",
+      "mono": "مخ",
+      "label": "مخبز",
+      "family": "أكل وشرب",
+      "order": 6,
+      "roles": [
+        "city_page"
+      ],
+      "existing": true,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "butchers",
+      "title": "الجزارة والدواجن",
+      "tagline": "لحمة تُقطّع على طلبك، وفراخ طازة بالكيلو.",
+      "mono": "جز",
+      "label": "جزارة",
+      "family": "أكل وشرب",
+      "order": 7,
+      "roles": [
+        "city_page"
+      ],
+      "existing": true,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "produce",
+      "title": "الخضار والفاكهة",
+      "tagline": "خضار اليوم بالكيلو، مع اختيار الجودة قبل الطلب.",
+      "mono": "خض",
+      "label": "محل خضار",
+      "family": "أكل وشرب",
+      "order": 8,
+      "roles": [
+        "city_page"
+      ],
+      "existing": true,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "gas",
+      "title": "أنابيب الغاز",
+      "tagline": "اسطوانة غاز تُطلب وتوصل للبيت في نفس اليوم.",
+      "mono": "غا",
+      "label": "موزع غاز",
+      "family": "سوق وبيت",
+      "order": 9,
+      "roles": [
+        "city_page"
+      ],
+      "existing": true,
+      "realPlaces": 0,
+      "keepsDemo": true
+    },
+    {
+      "slug": "laundry",
+      "title": "المغسلة والتنظيف الجاف",
+      "tagline": "غسيل وكوي وتنظيف جاف، مع استلام وتوصيل.",
+      "mono": "مغ",
+      "label": "مغسلة",
+      "family": "خدمات منزلية",
+      "order": 10,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": true,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "gyms",
+      "title": "الجيم والرياضة",
+      "tagline": "جيم قريب، مواعيده، والاشتراك الشهري.",
+      "mono": "جم",
+      "label": "جيم",
+      "family": "رياضة وترفيه",
+      "order": 11,
+      "roles": [
+        "city_page"
+      ],
+      "existing": true,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "stationery",
+      "title": "المكتبات ومستلزمات المدارس",
+      "tagline": "كشاكيل وأدوات مدرسية وتصوير مستندات.",
+      "mono": "مكت",
+      "label": "مكتبة",
+      "family": "تعليم وأطفال",
+      "order": 12,
+      "roles": [
+        "city_page"
+      ],
+      "existing": true,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "mobiles",
+      "title": "الموبايلات والإكسسوارات",
+      "tagline": "موبايل جديد أو مستعمل، شاشة وجراب وصيانة.",
+      "mono": "موب",
+      "label": "محل موبايلات",
+      "family": "تقنية وإصلاح",
+      "order": 13,
+      "roles": [
+        "city_page"
+      ],
+      "existing": true,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "car-service",
+      "title": "قطع غيار وخدمة السيارات",
+      "tagline": "قطع غيار، كهرباء سيارات، وبنشر وخدمة سريعة.",
+      "mono": "سي",
+      "label": "ورشة / محل",
+      "family": "عربيات ومواصلات",
+      "order": 14,
+      "roles": [
+        "city_page"
+      ],
+      "existing": true,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "hardware",
+      "title": "الأدوات المنزلية والعُدد",
+      "tagline": "عُدد وأدوات وسباكة وكهرباء منزلية.",
+      "mono": "عد",
+      "label": "محل أدوات",
+      "family": "سوق وبيت",
+      "order": 15,
+      "roles": [
+        "city_page"
+      ],
+      "existing": true,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "decor",
+      "title": "الديكور والتشطيبات",
+      "tagline": "مكاتب ديكور وورش تشطيب: تشوف شغلهم قبل ما تطلب.",
+      "mono": "ديك",
+      "label": "مكتب ديكور",
+      "family": "سوق وبيت",
+      "order": 16,
+      "roles": [
+        "city_page"
+      ],
+      "existing": true,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "curtains",
+      "title": "الستائر والأقمشة",
+      "tagline": "ستائر تفصيل، أقمشة، وتركيب على المقاس.",
+      "mono": "ست",
+      "label": "محل أقمشة",
+      "family": "سوق وبيت",
+      "order": 17,
+      "roles": [
+        "city_page"
+      ],
+      "existing": true,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "pets",
+      "title": "مستلزمات الحيوانات الأليفة",
+      "tagline": "أكل قطط وكلاب، رمل، وإكسسوارات، مع التوصيل.",
+      "mono": "حيو",
+      "label": "محل مستلزمات",
+      "family": "حيوانات",
+      "order": 18,
+      "roles": [
+        "city_page"
+      ],
+      "existing": true,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "cafes",
+      "title": "الكافيهات والقهاوي",
+      "tagline": "قهوة ومشروبات وحلويات، وقعدة برة.",
+      "mono": "كه",
+      "label": "كافيه",
+      "family": "أكل وشرب",
+      "order": 20,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "sweets",
+      "title": "الحلويات والشرقيات",
+      "tagline": "حلويات شرقية وغربية، وتورت المناسبات.",
+      "mono": "حلو",
+      "label": "محل حلويات",
+      "family": "أكل وشرب",
+      "order": 21,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "fish",
+      "title": "الأسماك والمأكولات البحرية",
+      "tagline": "سمك طازة وجمبري من البحر للبيت.",
+      "mono": "سمك",
+      "label": "محل أسماك",
+      "family": "أكل وشرب",
+      "order": 22,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "grocery",
+      "title": "البقالة والسوبرماركت",
+      "tagline": "حاجة البيت اليومية قريبة منك.",
+      "mono": "بقل",
+      "label": "سوبرماركت",
+      "family": "أكل وشرب",
+      "order": 23,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "herbs",
+      "title": "العطارة والأعشاب",
+      "tagline": "أعشاب وبهارات وخلطات، ووزن على طلبك.",
+      "mono": "عطر",
+      "label": "عطارة",
+      "family": "أكل وشرب",
+      "order": 24,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "catering",
+      "title": "الكاترينج وأكل المناسبات",
+      "tagline": "أكل بايت للعزايم والمناسبات، بالطلب.",
+      "mono": "كت",
+      "label": "مطبخ كاترينج",
+      "family": "أكل وشرب",
+      "order": 25,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 1,
+      "keepsDemo": true
+    },
+    {
+      "slug": "dentists",
+      "title": "أطباء الأسنان",
+      "tagline": "عيادات أسنان وتركيبات وتقويم.",
+      "mono": "ضرس",
+      "label": "عيادة أسنان",
+      "family": "صحة",
+      "order": 26,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "physio",
+      "title": "العلاج الطبيعي",
+      "tagline": "علاج طبيعي وتأهيل بعد الإصابات.",
+      "mono": "علج",
+      "label": "مركز علاج طبيعي",
+      "family": "صحة",
+      "order": 27,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "optics",
+      "title": "النظارات والبصريات",
+      "tagline": "نظارة طبية وشمسية وقياس نظر.",
+      "mono": "نظر",
+      "label": "محل نظارات",
+      "family": "صحة",
+      "order": 28,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "vet",
+      "title": "العيادات البيطرية",
+      "tagline": "كشف وتطعيم وعلاج للحيوانات.",
+      "mono": "بيط",
+      "label": "عيادة بيطرية",
+      "family": "حيوانات",
+      "order": 29,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "medical-supplies",
+      "title": "الأجهزة والمستلزمات الطبية",
+      "tagline": "أجهزة قياس ومستلزمات المرضى.",
+      "mono": "أجه",
+      "label": "محل مستلزمات طبية",
+      "family": "صحة",
+      "order": 30,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "furniture",
+      "title": "الأثاث والموبيليا",
+      "tagline": "أثاث جديد ومستعمل وتفصيل على المقاس.",
+      "mono": "أثث",
+      "label": "معرض أثاث",
+      "family": "سوق وبيت",
+      "order": 31,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "home-textiles",
+      "title": "المفروشات والسجاد",
+      "tagline": "سجاد ومفارش وملايات وأطقم سرير.",
+      "mono": "فرش",
+      "label": "محل مفروشات",
+      "family": "سوق وبيت",
+      "order": 32,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "kitchenware",
+      "title": "الأواني وأدوات المطبخ",
+      "tagline": "حلل وأطباق وأدوات مطبخ.",
+      "mono": "أون",
+      "label": "محل أواني",
+      "family": "سوق وبيت",
+      "order": 33,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "tiles",
+      "title": "السيراميك والرخام",
+      "tagline": "سيراميك ورخام وبورسلين للأرضيات والحوائط.",
+      "mono": "سر",
+      "label": "معرض سيراميك",
+      "family": "سوق وبيت",
+      "order": 34,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "building-materials",
+      "title": "مواد البناء والحدايد",
+      "tagline": "أسمنت وحديد وبويات ورمل.",
+      "mono": "بنا",
+      "label": "محل مواد بناء",
+      "family": "سوق وبيت",
+      "order": 35,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "electrical-supplies",
+      "title": "الكهرباء والإضاءة",
+      "tagline": "لمبات وأسلاك ولوحات كهرباء.",
+      "mono": "كهب",
+      "label": "محل أدوات كهربائية",
+      "family": "سوق وبيت",
+      "order": 36,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "cleaning-services",
+      "title": "تنظيف المنازل",
+      "tagline": "تنظيف شقة أو فيلا قبل السكن.",
+      "mono": "نظف",
+      "label": "شركة تنظيف",
+      "family": "خدمات منزلية",
+      "order": 37,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 1,
+      "keepsDemo": true
+    },
+    {
+      "slug": "detergents",
+      "title": "المنظفات ومساحيق الغسيل",
+      "tagline": "صابون ومساحيق ومنظفات بالجملة أو بالقطعة.",
+      "mono": "منظ",
+      "label": "محل منظفات",
+      "family": "سوق وبيت",
+      "order": 38,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "gifts",
+      "title": "الهدايا والتحف",
+      "tagline": "هدايا وأطقم وتحف للمناسبات.",
+      "mono": "هدي",
+      "label": "محل هدايا",
+      "family": "سوق وبيت",
+      "order": 39,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 5,
+      "keepsDemo": false
+    },
+    {
+      "slug": "car-wash",
+      "title": "مغسلة وتلميع السيارات",
+      "tagline": "غسيل وتلميع وتنظيف داخلي.",
+      "mono": "غسل",
+      "label": "مغسلة سيارات",
+      "family": "عربيات ومواصلات",
+      "order": 40,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "body-shop",
+      "title": "سمكرة ودهان",
+      "tagline": "سمكرة ودهان وإصلاح صدمات.",
+      "mono": "صدم",
+      "label": "ورشة سمكرة",
+      "family": "عربيات ومواصلات",
+      "order": 41,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "tires",
+      "title": "الكاوتش والبنشر",
+      "tagline": "كاوتش جديد وترصيص وبنشر.",
+      "mono": "كو",
+      "label": "محل كاوتش",
+      "family": "عربيات ومواصلات",
+      "order": 42,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "car-dealers",
+      "title": "معارض السيارات",
+      "tagline": "عربيات جديدة ومستعملة للبيع.",
+      "mono": "عرض",
+      "label": "معرض سيارات",
+      "family": "عربيات ومواصلات",
+      "order": 43,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "motorcycles",
+      "title": "الموتوسيكلات والتوك توك",
+      "tagline": "بيع وصيانة موتوسيكل وتوك توك.",
+      "mono": "موت",
+      "label": "محل موتوسيكلات",
+      "family": "عربيات ومواصلات",
+      "order": 44,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 5,
+      "keepsDemo": false
+    },
+    {
+      "slug": "fuel",
+      "title": "محطات الوقود",
+      "tagline": "بنزين وسولار وخدمات الطريق.",
+      "mono": "وقو",
+      "label": "محطة وقود",
+      "family": "عربيات ومواصلات",
+      "order": 45,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "car-rental",
+      "title": "تأجير السيارات",
+      "tagline": "إيجار يومي أو شهري، بسواق أو من غير.",
+      "mono": "أجر",
+      "label": "مكتب تأجير",
+      "family": "عربيات ومواصلات",
+      "order": 46,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "shipping",
+      "title": "الشحن والنقل الثقيل",
+      "tagline": "نقل بضاعة وشحن للخارج.",
+      "mono": "شحن",
+      "label": "شركة شحن",
+      "family": "فلوس وشحن",
+      "order": 47,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "schools",
+      "title": "المدارس",
+      "tagline": "خاصة ولغات وتجريبية، ومراحل من الحضانة للثانوي.",
+      "mono": "مدر",
+      "label": "مدرسة",
+      "family": "تعليم وأطفال",
+      "order": 48,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "nurseries",
+      "title": "الحضانات",
+      "tagline": "حضانة من سن شهور لأربع سنين.",
+      "mono": "حضن",
+      "label": "حضانة",
+      "family": "تعليم وأطفال",
+      "order": 49,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "tutoring",
+      "title": "السناتر والدروس",
+      "tagline": "دروس ومجموعات تقوية لكل المراحل.",
+      "mono": "درس",
+      "label": "سنتر",
+      "family": "تعليم وأطفال",
+      "order": 50,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 5,
+      "keepsDemo": false
+    },
+    {
+      "slug": "languages",
+      "title": "الكورسات واللغات",
+      "tagline": "إنجليزي وكورسات كمبيوتر وتدريب.",
+      "mono": "لغا",
+      "label": "مركز تدريب",
+      "family": "تعليم وأطفال",
+      "order": 51,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 5,
+      "keepsDemo": false
+    },
+    {
+      "slug": "kids-shops",
+      "title": "مستلزمات الأطفال والبيبي",
+      "tagline": "هدوم وألعاب ومستلزمات مواليد.",
+      "mono": "طفل",
+      "label": "محل مستلزمات أطفال",
+      "family": "تعليم وأطفال",
+      "order": 52,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "menswear",
+      "title": "ملابس رجالي",
+      "tagline": "قمصان وبناطيل وبدل.",
+      "mono": "رجل",
+      "label": "محل ملابس",
+      "family": "لبس وموضة",
+      "order": 53,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "womenswear",
+      "title": "ملابس حريمي",
+      "tagline": "فساتين وعبايات وملابس يومية.",
+      "mono": "نساء",
+      "label": "محل ملابس",
+      "family": "لبس وموضة",
+      "order": 54,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "shoes",
+      "title": "الأحذية والشنط",
+      "tagline": "جزم وشنط وإصلاح أحذية.",
+      "mono": "جزم",
+      "label": "محل أحذية",
+      "family": "لبس وموضة",
+      "order": 55,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "barbers",
+      "title": "الحلاقة الرجالي",
+      "tagline": "حلاقة وذقن وتصفيف.",
+      "mono": "حلق",
+      "label": "حلاق",
+      "family": "تجميل وعناية",
+      "order": 56,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "salons",
+      "title": "الكوافير والسيلونات",
+      "tagline": "قص وصبغة وبروتين وعناية.",
+      "mono": "كوف",
+      "label": "كوافير",
+      "family": "تجميل وعناية",
+      "order": 57,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "cosmetics",
+      "title": "العطور ومستحضرات التجميل",
+      "tagline": "عطور ومكياج ومستحضرات عناية.",
+      "mono": "عطر",
+      "label": "محل عطور",
+      "family": "تجميل وعناية",
+      "order": 58,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "wedding-halls",
+      "title": "قاعات الأفراح وتنظيم المناسبات",
+      "tagline": "قاعات أفراح وكوشة وتنظيم، والسعة والمواعيد.",
+      "mono": "قاع",
+      "label": "قاعة أفراح",
+      "family": "أفراح ومناسبات",
+      "order": 59,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "photographers",
+      "title": "التصوير والاستوديوهات",
+      "tagline": "تصوير أفراح ومناسبات واستوديو.",
+      "mono": "صور",
+      "label": "استوديو تصوير",
+      "family": "أفراح ومناسبات",
+      "order": 60,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "bridal",
+      "title": "فساتين الأفراح والبدل",
+      "tagline": "فساتين فرح وبدل، إيجار وبيع.",
+      "mono": "فرح",
+      "label": "محل فساتين",
+      "family": "أفراح ومناسبات",
+      "order": 61,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "flowers",
+      "title": "الورد والمشاتل",
+      "tagline": "ورد طبيعي وصناعي ونباتات زينة.",
+      "mono": "ورد",
+      "label": "محل ورد",
+      "family": "أفراح ومناسبات",
+      "order": 62,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 5,
+      "keepsDemo": false
+    },
+    {
+      "slug": "lawyers",
+      "title": "المحامون",
+      "tagline": "محامي مدني وجنائي وأحوال شخصية.",
+      "mono": "محا",
+      "label": "مكتب محاماة",
+      "family": "مهن ومكاتب",
+      "order": 64,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "accountants",
+      "title": "المحاسبون والمراجعون",
+      "tagline": "محاسبة وضرايب وتأسيس شركات.",
+      "mono": "حسب",
+      "label": "مكتب محاسبة",
+      "family": "مهن ومكاتب",
+      "order": 65,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "engineering-offices",
+      "title": "المكاتب الهندسية",
+      "tagline": "تصميم وإشراف ورخص بناء.",
+      "mono": "هند",
+      "label": "مكتب هندسي",
+      "family": "مهن ومكاتب",
+      "order": 66,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 4,
+      "keepsDemo": false
+    },
+    {
+      "slug": "real-estate",
+      "title": "العقارات والشقق",
+      "tagline": "بيع وإيجار شقق ومحلات.",
+      "mono": "عقر",
+      "label": "مكتب عقارات",
+      "family": "مهن ومكاتب",
+      "order": 67,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "gold",
+      "title": "الذهب والفضة",
+      "tagline": "مصوغات وسبائك، والسعر بيومه.",
+      "mono": "ذهب",
+      "label": "محل ذهب",
+      "family": "سوق وبيت",
+      "order": 68,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "money-transfer",
+      "title": "التحويلات المالية والصرافة",
+      "tagline": "تحويل فلوس ومحافظ إلكترونية.",
+      "mono": "حول",
+      "label": "محل تحويلات",
+      "family": "فلوس وشحن",
+      "order": 69,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 4,
+      "keepsDemo": false
+    },
+    {
+      "slug": "courier",
+      "title": "الشحن السريع والكورير",
+      "tagline": "شحن مستندات وطرود لباب البيت.",
+      "mono": "كور",
+      "label": "مكتب شحن",
+      "family": "فلوس وشحن",
+      "order": 70,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "insurance",
+      "title": "التأمين",
+      "tagline": "تأمين سيارات وصحي على الحياة.",
+      "mono": "أمن",
+      "label": "وكيل تأمين",
+      "family": "فلوس وشحن",
+      "order": 71,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "travel-agencies",
+      "title": "السفر والحج والعمرة",
+      "tagline": "حج وعمرة وتذاكر وفيزا.",
+      "mono": "سفر",
+      "label": "وكالة سفر",
+      "family": "فلوس وشحن",
+      "order": 72,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "computers",
+      "title": "الكمبيوتر واللابتوب",
+      "tagline": "أجهزة وقطع غيار وصيانة.",
+      "mono": "كمب",
+      "label": "محل كمبيوتر",
+      "family": "تقنية وإصلاح",
+      "order": 73,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "phone-repair",
+      "title": "صيانة الموبايلات",
+      "tagline": "شاشة وبطارية وسوفت وير.",
+      "mono": "صين",
+      "label": "مركز صيانة",
+      "family": "تقنية وإصلاح",
+      "order": 74,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "printing",
+      "title": "الطباعة والتصوير",
+      "tagline": "طباعة ورقية وكروت وبانرات.",
+      "mono": "طبع",
+      "label": "مكتبة طباعة",
+      "family": "تقنية وإصلاح",
+      "order": 75,
+      "roles": [
+        "city_page",
+        "services"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "electronics",
+      "title": "الأجهزة الكهربائية والإلكترونيات",
+      "tagline": "ثلاجات وشاشات وأجهزة صغيرة.",
+      "mono": "إلك",
+      "label": "معرض أجهزة",
+      "family": "تقنية وإصلاح",
+      "order": 76,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    },
+    {
+      "slug": "sports",
+      "title": "الأدوات والملابس الرياضية",
+      "tagline": "أدوات جيم وملابس وأحذية رياضية.",
+      "mono": "ريض",
+      "label": "محل رياضي",
+      "family": "رياضة وترفيه",
+      "order": 77,
+      "roles": [
+        "city_page"
+      ],
+      "existing": false,
+      "realPlaces": 8,
+      "keepsDemo": false
+    }
+  ]
+}

@@ -1,5 +1,11 @@
 // شجرة الأقسام: نفس الشكل ونفس الواجهة اللي اتفقنا عليها مع وكيل الكتالوج.
 import { SEED_SECTIONS, SEED_TRADES, type SeedSection } from "./sectionSeed";
+import {
+  directoryFamilyNodes,
+  directoryListings,
+  directorySectionNodes,
+  sectionsWithRealPlaces,
+} from "./directory";
 // التخزين محلي دلوقتي لحد ما تُربط قاعدة البيانات؛ التوقيعات نفسها مش هتتغير.
 
 // كل دالة قراءة أو كتابة بترجّع الشجرة كاملة، فاللوحة والصفحة بيقروا من نسخة واحدة.
@@ -52,7 +58,7 @@ type StoreShape = {
   seedVersion?: number;
 };
 
-const CURRENT_SEED_VERSION = 5;
+const CURRENT_SEED_VERSION = 6;
 
 // نصوص البذرة اللي اتغيّرت بعد ما ناس كتير فتحوا المخزن: بتتصلّح مرة واحدة،
 // ولو المستخدم عدّلها بنفسه مش بتلمس.
@@ -206,11 +212,44 @@ const buildSeed = (): StoreShape => {
     });
   });
 
-  return { nodes, listings, seedVersion: CURRENT_SEED_VERSION };
+  return applyDirectory({ nodes, listings });
 };
 
 // أقسام اتضافت للبذرة بعد ما المخزن اتعمل: بتتضاف مرة واحدة بس، ولو المستخدم
 // حذفها بعد كده مش بترجع تاني.
+const applyDirectory = (store: StoreShape): StoreShape => {
+  const t = nowIso();
+  const nodes = [...store.nodes];
+  const have = new Set(nodes.map((node) => node.id));
+
+  directoryFamilyNodes(t).forEach((family) => {
+    if (!have.has(family.id)) nodes.push(family);
+  });
+
+  directorySectionNodes(t).forEach((section) => {
+    const index = nodes.findIndex((node) => node.id === section.id || node.slug === section.slug);
+    if (index < 0) {
+      nodes.push(section);
+      return;
+    }
+    const existing = nodes[index];
+    if (existing.parentId !== section.parentId) {
+      nodes[index] = { ...existing, parentId: section.parentId, updatedAt: t };
+    }
+  });
+
+  const withRealPlaces = sectionsWithRealPlaces();
+  const listings = store.listings.filter(
+    (listing) => !(withRealPlaces.has(listing.nodeId) && !listing.attrs.verifiedFrom)
+  );
+  const listingIds = new Set(listings.map((listing) => listing.id));
+  directoryListings().forEach((listing) => {
+    if (!listingIds.has(listing.id)) listings.push(listing);
+  });
+
+  return { nodes, listings, seedVersion: CURRENT_SEED_VERSION };
+};
+
 const applySeedAdditions = (store: StoreShape): StoreShape => {
   const shortBySlug = new Map<string, string>([
     ...SEED_SECTIONS.map((section) => [section.slug, section.short] as [string, string]),
@@ -239,7 +278,7 @@ const applySeedAdditions = (store: StoreShape): StoreShape => {
   const existing = new Set(store.nodes.map((node) => node.slug));
   const missing = SEED_SECTIONS.filter((section) => !existing.has(section.slug));
   if (missing.length === 0) {
-    return { ...store, nodes: fixedNodes, seedVersion: CURRENT_SEED_VERSION };
+    return applyDirectory({ ...store, nodes: fixedNodes });
   }
   const nodes = [...fixedNodes];
   const listings = [...store.listings];
@@ -253,7 +292,7 @@ const applySeedAdditions = (store: StoreShape): StoreShape => {
     nodes.push(entry.node);
     listings.push(...entry.listings);
   });
-  return { nodes, listings, seedVersion: CURRENT_SEED_VERSION };
+  return applyDirectory({ nodes, listings });
 };
 
 const readStore = (): StoreShape => {

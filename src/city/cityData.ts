@@ -2,6 +2,7 @@
 // لشكل الشاشات بس. مفيش أي بيانات مثبّتة هنا، ومفيش أنواع بذرة تانية.
 // المصدر الوحيد هو sectionStore (اللي بيطبّق واجهة المخزن المتفق عليها مع وكيل الكتالوج).
 import type { DoorRole } from "../access/roles";
+import { SERVICES_FAMILY_ID } from "./directory";
 import {
   readCityListings,
   readSectionTree,
@@ -21,6 +22,12 @@ export type CityPlaceView = {
   openNow: boolean;
   delivers: boolean;
   phone: string;
+  // بيانات المحل الحقيقية جاية من خرائط جوجل، والسطور اللي مش موجودة بتتشال
+  // من الكارت بدل ما تطلع فاضية أو مزيّفة.
+  rating: string;
+  reviews: string;
+  mapsUrl: string;
+  demo: boolean;
   note?: string;
 };
 
@@ -83,6 +90,7 @@ const toSection = (node: SectionNode): CitySectionView => ({
 
 const toPlace = (listing: CityListing): CityPlaceView => {
   const note = text(listing.attrs, "note");
+  const verified = text(listing.attrs, "verifiedFrom");
   return {
     id: listing.id,
     nodeId: listing.nodeId,
@@ -93,6 +101,10 @@ const toPlace = (listing: CityListing): CityPlaceView => {
     openNow: flag(listing.attrs, "openNow"),
     delivers: flag(listing.attrs, "delivers"),
     phone: text(listing.attrs, "phone"),
+    rating: text(listing.attrs, "rating"),
+    reviews: text(listing.attrs, "reviews"),
+    mapsUrl: text(listing.attrs, "mapsUrl"),
+    demo: !verified,
     ...(note ? { note } : {}),
   };
 };
@@ -115,6 +127,53 @@ export const citySections = (): CitySectionView[] =>
 
 export const sectionBySlug = (slug: string): CitySectionView | undefined =>
   citySections().find((section) => section.slug === slug);
+
+// العائلات: المستوى الأول في /city. الأقسام بتتجمع تحتها، ومفيش شبكة مسطّحة.
+export type CityFamilyView = {
+  nodeId: string;
+  slug: string;
+  title: string;
+  monogram: string;
+  count: number;
+};
+
+const sectionNodesIn = (parentId: string): SectionNode[] => {
+  const nodes = activeNodes().filter(
+    (node) =>
+      node.kind === "section" && node.parentId === parentId && node.roles.includes("city_page")
+  );
+  // قسم «خدمات المنزل والمهن» بيظهر تحت عائلة الخدمات المنزلية حتى لو لسه
+  // مستقل في الشجرة، عشان مفيش قسم يفضل بره العائلات.
+  if (parentId === SERVICES_FAMILY_ID) {
+    const services = servicesNode();
+    if (services && !nodes.some((node) => node.id === services.id)) nodes.push(services);
+  }
+  return nodes;
+};
+
+export const cityFamilies = (): CityFamilyView[] =>
+  activeNodes()
+    .filter((node) => node.kind === "subdivision" && node.attrs.family === true)
+    .map((node) => ({
+      nodeId: node.id,
+      slug: node.slug,
+      title: node.title,
+      monogram: text(node.attrs, "monogram", node.title.slice(0, 2)),
+      count: sectionNodesIn(node.id).length,
+    }))
+    .filter((family) => family.count > 0);
+
+export const familyBySlug = (slug: string): CityFamilyView | undefined =>
+  cityFamilies().find((family) => family.slug === slug);
+
+export const sectionsInFamily = (familyId: string): CitySectionView[] =>
+  sectionNodesIn(familyId).sort(byOrder).map(toSection);
+
+export const familyOfSection = (nodeId: string): CityFamilyView | undefined => {
+  const node = activeNodes().find((item) => item.id === nodeId);
+  if (!node || !node.parentId) return undefined;
+  return cityFamilies().find((family) => family.nodeId === node.parentId);
+};
 
 // أي عقدة قسم ليها دور صفحة مدينة، بما فيها عقدة الخدمات نفسها.
 export const cityPageBySlug = (slug: string): CitySectionView | undefined =>

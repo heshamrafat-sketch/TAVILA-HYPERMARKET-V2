@@ -1,14 +1,18 @@
 import React, { useEffect, useMemo, useState } from "react";
 import "./city.css";
 import {
+  cityFamilies,
   cityPageBySlug,
   cityPlaces,
-  citySections,
+  familyBySlug,
+  familyOfSection,
   homeTradeBySlug,
   homeTrades,
   sectionBySlug,
+  sectionsInFamily,
   servicesNode,
   type CityPlaceView,
+  type CitySectionView,
 } from "./cityData";
 import { activeCities, districtLabel, findDistrict, readGeo } from "./geo";
 
@@ -49,6 +53,16 @@ export default function CityRouter({
     return (
       <ServicesSection
         tradeSlug={parts[2] ?? ""}
+        onNavigate={onNavigate}
+        onBackToStore={onBackToStore}
+      />
+    );
+  }
+
+  if (slug === "f") {
+    return (
+      <FamilyPage
+        familySlug={parts[2] ?? ""}
         onNavigate={onNavigate}
         onBackToStore={onBackToStore}
       />
@@ -119,54 +133,122 @@ function CityIndex({
   onNavigate: (path: string) => void;
   onBackToStore: () => void;
 }) {
-  const sections = citySections();
-  const services = cityPageBySlug("services");
+  const families = cityFamilies();
+
   return (
     <Shell onNavigate={onNavigate} onBackToStore={onBackToStore}>
       <div className="city-head">
         <span className="city-chip">TAVILA</span>
-        <div className="city-title">أقسام المدينة</div>
-        <div className="city-sub">
-          المطاعم والصيدليات والمستشفيات والمهن المنزلية وباقي اللي البيت محتاجه،
-          كل قسم في صفحته.
-        </div>
+        <div className="city-title">كل خدمات ومحلات بورسعيد</div>
+        <div className="city-sub">اختار عائلة، وبعدها القسم، وبعدها المكان.</div>
       </div>
 
       <div className="city-grid city-grid-tiles">
-        {services ? (
+        {families.map((family) => (
           <button
+            key={family.slug}
             type="button"
             className="city-tile"
-            onClick={() => onNavigate(`/city/${services.slug}`)}
+            onClick={() => onNavigate(`/city/f/${family.slug}`)}
           >
-            <span className="city-mono">{services.monogram}</span>
+            <span className="city-mono">{family.monogram}</span>
             <span>
-              <span className="city-tile-title">{services.title}</span>
-              {services.short ? <span className="city-tile-sub">{services.short}</span> : null}
-            </span>
-          </button>
-        ) : null}
-
-        {sections.map((section) => (
-          <button
-            key={section.slug}
-            type="button"
-            className="city-tile"
-            onClick={() => onNavigate(`/city/${section.slug}`)}
-          >
-            <span className="city-mono">{section.monogram}</span>
-            <span>
-              <span className="city-tile-title">{section.title}</span>
-              {section.short ? <span className="city-tile-sub">{section.short}</span> : null}
+              <span className="city-tile-title">{family.title}</span>
+              <span className="city-tile-sub">
+                {family.count === 1 ? "قسم واحد" : `${family.count} أقسام`}
+              </span>
             </span>
           </button>
         ))}
       </div>
 
+      {families.length === 0 ? (
+        <div className="city-note">
+          مفيش أقسام مفعّلة. ضيف عائلات وأقسام من لوحة الإدارة ← الأقسام.
+        </div>
+      ) : null}
+
       <div className="city-note">
-        البيانات المعروضة تجريبية للعرض فقط، لحد ما تُربط قاعدة البيانات.
+        أسماء المحلات والتقييمات من خرائط جوجل. الأرقام والمواعيد بتظهر بس لما
+        تتأكد من صاحب المكان.
       </div>
     </Shell>
+  );
+}
+
+function FamilyPage({
+  familySlug,
+  onNavigate,
+  onBackToStore,
+}: {
+  familySlug: string;
+  onNavigate: (path: string) => void;
+  onBackToStore: () => void;
+}) {
+  const family = familyBySlug(familySlug);
+  const sections = useMemo(() => (family ? sectionsInFamily(family.nodeId) : []), [family]);
+
+  if (!family) {
+    return (
+      <Shell onBackToStore={onBackToStore} onNavigate={onNavigate}>
+        <div className="city-head">
+          <span className="city-chip">TAVILA</span>
+          <div className="city-title">العائلة غير موجودة</div>
+          <div className="city-sub">المسار /city/f/{familySlug} مش عائلة معروفة.</div>
+        </div>
+        <button type="button" className="act act-primary" onClick={() => onNavigate("/city")}>
+          كل العائلات
+        </button>
+      </Shell>
+    );
+  }
+
+  return (
+    <Shell onNavigate={onNavigate} onBackToStore={onBackToStore}>
+      <div className="city-head">
+        <span className="city-chip">TAVILA</span>
+        <div className="city-title">{family.title}</div>
+        <div className="city-sub">
+          {sections.length === 1 ? "قسم واحد" : `${sections.length} أقسام`} — اختار القسم.
+        </div>
+      </div>
+
+      <div className="city-grid city-grid-tiles">
+        {sections.map((section) => (
+          <SectionTile key={section.slug} section={section} onNavigate={onNavigate} />
+        ))}
+      </div>
+
+      {sections.length === 0 ? (
+        <div className="city-note">العائلة دي مفيهاش أقسام مفعّلة دلوقتي.</div>
+      ) : null}
+
+      <button type="button" className="act" onClick={() => onNavigate("/city")}>
+        كل العائلات
+      </button>
+    </Shell>
+  );
+}
+
+function SectionTile({
+  section,
+  onNavigate,
+}: {
+  section: CitySectionView;
+  onNavigate: (path: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="city-tile"
+      onClick={() => onNavigate(`/city/${section.slug}`)}
+    >
+      <span className="city-mono">{section.monogram}</span>
+      <span>
+        <span className="city-tile-title">{section.title}</span>
+        {section.short ? <span className="city-tile-sub">{section.short}</span> : null}
+      </span>
+    </button>
   );
 }
 
@@ -199,12 +281,30 @@ function SectionPage({
       return found ? found.city.id === city.id : true;
     });
   }, [sectionPlaces, city, geo]);
+  // المدن اللي ليها عناصر في القسم ده بس، زائد المدينة الحالية عشان الزائر
+  // يشوف إن قسم مدينته لسه فاضي بدل ما يفضل يدور.
+  const cityChips = useMemo(() => {
+    const withPlaces = new Set<string>();
+    sectionPlaces.forEach((place) => {
+      if (place.cityId) {
+        withPlaces.add(place.cityId);
+        return;
+      }
+      const found = findDistrict(geo, place.districtId);
+      if (found) withPlaces.add(found.city.id);
+    });
+    const list = cities.filter((item) => withPlaces.has(item.id));
+    const active = cities.find((item) => item.id === cityId);
+    if (active && !list.some((item) => item.id === active.id)) list.unshift(active);
+    return list;
+  }, [sectionPlaces, cities, cityId, geo]);
+
   const [district, setDistrict] = useState<string>("all");
 
-  // شرائح المناطق تُبنى من مخزن المدن بالمعرّفات، ومكان بمنطقة موقوفة أو محذوفة
-  // يفضل ظاهر في شريحة خاصة بدل ما يتوه.
+  // شرائح المناطق تُبنى من مخزن المدن بالمعرّفات. أي منطقة مستخدمة في القسم
+  // ومالهاش شريحة (منطقة مدينة تانية، أو موقوفة، أو مش معرّفة) بتاخد شريحة
+  // بنفسها عشان مفيش مكان يفضل مش ممكن الوصول له.
   const districtChips = useMemo(() => {
-    if (!section) return [] as { key: string; label: string }[];
     const chips: { key: string; label: string }[] = [{ key: "all", label: "كل المناطق" }];
     if (city) {
       city.districts
@@ -212,15 +312,19 @@ function SectionPage({
         .forEach((item) => chips.push({ key: item.id, label: item.name }));
     }
     const used = new Set(allPlaces.map((place) => place.districtId));
-    const inactiveUsed = city
-      ? city.districts.filter((item) => !item.active && used.has(item.id))
-      : [];
-    if (inactiveUsed.length > 0) chips.push({ key: "inactive", label: "مناطق موقوفة" });
+    const insideCity = new Set(city ? city.districts.map((item) => item.id) : []);
+    let inactive = false;
+    let unknown = false;
+    [...used].forEach((id) => {
+      if (id === "" || insideCity.has(id)) return;
+      const found = findDistrict(geo, id);
+      if (!found) unknown = true;
+      else if (!found.district.active) inactive = true;
+      else chips.push({ key: id, label: found.district.name });
+    });
+    if (inactive) chips.push({ key: "inactive", label: "مناطق موقوفة" });
     if (used.has("")) chips.push({ key: "citywide", label: "كل المدينة" });
-    const known = new Set(geo.cities.flatMap((item) => item.districts.map((d) => d.id)));
-    if ([...used].some((id) => id !== "" && !known.has(id))) {
-      chips.push({ key: "unknown", label: "منطقة غير معرّفة" });
-    }
+    if (unknown) chips.push({ key: "unknown", label: "منطقة غير معرّفة" });
     return chips;
   }, [allPlaces, city, geo]);
 
@@ -228,24 +332,29 @@ function SectionPage({
     if (!section) return [];
     let list = allPlaces;
     if (district === "inactive") {
-      const inactiveIds = new Set(
-        city ? city.districts.filter((item) => !item.active).map((item) => item.id) : []
-      );
-      list = list.filter((place) => inactiveIds.has(place.districtId));
+      list = list.filter((place) => {
+        const found = findDistrict(geo, place.districtId);
+        return found ? !found.district.active : false;
+      });
     } else if (district === "citywide") {
       list = list.filter((place) => place.districtId === "");
     } else if (district === "unknown") {
-      const known = new Set(geo.cities.flatMap((item) => item.districts.map((d) => d.id)));
-      list = list.filter((place) => place.districtId !== "" && !known.has(place.districtId));
+      list = list.filter((place) => place.districtId !== "" && !findDistrict(geo, place.districtId));
     } else if (district !== "all") {
       list = list.filter((place) => place.districtId === district);
     }
     if (filter === "open") list = list.filter((place) => place.openNow);
     if (filter === "delivers") list = list.filter((place) => place.delivers);
     return list;
-  }, [allPlaces, filter, district, city, geo]);
+  }, [allPlaces, filter, district, geo]);
 
   if (!section) return null;
+
+  const family = familyOfSection(section.nodeId);
+  // الفلاتر اللي مالهاش بيانات متعرضش: مفيش «مفتوح الآن» من غير مواعيد، ومفيش
+  // «بيوصل» من غير شرط توصيل متسجل.
+  const hasHours = allPlaces.some((place) => place.hours);
+  const hasDelivers = allPlaces.some((place) => place.delivers);
 
   return (
     <Shell onNavigate={onNavigate} onBackToStore={onBackToStore}>
@@ -253,6 +362,15 @@ function SectionPage({
         <span className="city-chip">TAVILA</span>
         <div className="city-title">{section.title}</div>
         <div className="city-sub">{section.tagline}</div>
+        {family ? (
+          <button
+            type="button"
+            className="city-btn-ghost"
+            onClick={() => onNavigate(`/city/f/${family.slug}`)}
+          >
+            « {family.title}
+          </button>
+        ) : null}
       </div>
 
       {cities.length === 0 ? (
@@ -261,9 +379,9 @@ function SectionPage({
         </div>
       ) : null}
 
-      {cities.length > 1 ? (
+      {cityChips.length > 1 ? (
         <div className="city-filters">
-          {cities.map((item) => (
+          {cityChips.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -302,20 +420,24 @@ function SectionPage({
         >
           الكل ({allPlaces.length})
         </button>
-        <button
-          type="button"
-          className={filter === "open" ? "city-filter city-filter-on" : "city-filter"}
-          onClick={() => setFilter("open")}
-        >
-          مفتوح الآن
-        </button>
-        <button
-          type="button"
-          className={filter === "delivers" ? "city-filter city-filter-on" : "city-filter"}
-          onClick={() => setFilter("delivers")}
-        >
-          بيوصل
-        </button>
+        {hasHours ? (
+          <button
+            type="button"
+            className={filter === "open" ? "city-filter city-filter-on" : "city-filter"}
+            onClick={() => setFilter("open")}
+          >
+            مفتوح الآن
+          </button>
+        ) : null}
+        {hasDelivers ? (
+          <button
+            type="button"
+            className={filter === "delivers" ? "city-filter city-filter-on" : "city-filter"}
+            onClick={() => setFilter("delivers")}
+          >
+            بيوصل
+          </button>
+        ) : null}
       </div>
 
       <div className="city-grid">
@@ -327,7 +449,9 @@ function SectionPage({
                 <div className="place-area">
                   {section.placeLabel} · {districtLabel(geo, place.districtId)}
                 </div>
-                <div className="place-hours">المواعيد: {place.hours}</div>
+                {place.hours ? (
+                  <div className="place-hours">المواعيد: {place.hours}</div>
+                ) : null}
               </div>
               <div className="place-badges">
                 {(() => {
@@ -337,20 +461,33 @@ function SectionPage({
                   }
                   return null;
                 })()}
-                <span className={place.openNow ? "badge badge-open" : "badge badge-closed"}>
-                  {place.openNow ? "مفتوح الآن" : "مقفول"}
-                </span>
+                {place.rating ? (
+                  <span className="badge badge-open" dir="ltr">
+                    ★ {place.rating}
+                    {place.reviews
+                      ? ` · ${Number(place.reviews).toLocaleString("en-US")}`
+                      : ""}
+                  </span>
+                ) : null}
+                {place.hours ? (
+                  <span className={place.openNow ? "badge badge-open" : "badge badge-closed"}>
+                    {place.openNow ? "مفتوح الآن" : "مقفول"}
+                  </span>
+                ) : null}
                 {place.delivers ? <span className="badge badge-deliver">بيوصل</span> : null}
+                {place.demo ? <span className="badge badge-demo">بيانات تجريبية</span> : null}
               </div>
             </div>
             {place.note ? <div className="place-area">{place.note}</div> : null}
             <div className="place-actions">
-              <a className="act act-primary" href={telUrl(place.phone)}>
-                اتصل
-              </a>
+              {place.phone ? (
+                <a className="act act-primary" href={telUrl(place.phone)}>
+                  اتصل
+                </a>
+              ) : null}
               <a
-                className="act"
-                href={mapsUrl(place, city?.name ?? "")}
+                className={place.phone ? "act" : "act act-primary"}
+                href={place.mapsUrl || mapsUrl(place, city?.name ?? "")}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -366,7 +503,9 @@ function SectionPage({
       ) : null}
 
       <div className="city-note">
-        البيانات المعروضة تجريبية للعرض فقط، لحد ما تُربط قاعدة البيانات.
+        أسماء المحلات والتقييمات من خرائط جوجل. الأرقام والمواعيد بتظهر بس لما
+        تتأكد من صاحب المكان، والسطور المعلَّمة «بيانات تجريبية» للعرض لحد ما
+        توصل بياناتها.
       </div>
     </Shell>
   );

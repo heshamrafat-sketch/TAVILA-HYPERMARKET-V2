@@ -113,6 +113,8 @@ interface AuditEntry {
 const STORAGE_KEY = "tavila_unified_control_center_v1";
 // تعديلات الكتالوج محفوظة على نفس الجهاز (localStorage) لأن المشروع لا يملك
 // جدول منتجات مشتركاً بعد. نفس الشكل يصلح للتجار والمناديب والطلبات.
+import { priceResearch } from "./priceResearch";
+
 const CATALOG_OVERRIDES_KEY = "tavila_catalog_overrides_v1";
 
 export type CatalogOverride = {
@@ -120,6 +122,8 @@ export type CatalogOverride = {
   availability?: string;
   imageUrl?: string;
   updatedAt?: string;
+  // يقفل علامة "سعر تقديري" بعد ما المدير العام يراجع السعر أو يعدله.
+  priceConfirmed?: boolean;
 };
 
 type EditorFieldDef = {
@@ -504,6 +508,7 @@ export default function ControlCenter({
   const catalogRows = useMemo(() => {
     const merged = tavilaProducts.map((item) => {
       const override = catalogOverrides[item.id];
+      const research = priceResearch[item.id];
       return {
         id: item.id,
         name: item.name,
@@ -514,6 +519,13 @@ export default function ControlCenter({
         availability: override?.availability ?? item.availability,
         imageUrl: override?.imageUrl ?? item.imageUrl ?? "",
         overridden: Boolean(override),
+        priceConfidence: override?.priceConfirmed
+          ? null
+          : research?.confidence ?? null,
+        priceSourceUrl: research?.sourceUrl ?? "",
+        priceSourceDomain: research?.sourceDomain ?? "",
+        pricePackPriced: research?.packPriced ?? "",
+        priceNote: research?.note ?? "",
       };
     });
     const query = productQuery.trim();
@@ -593,6 +605,8 @@ export default function ControlCenter({
         availability: draft.availability,
         imageUrl: (draft.imageUrl ?? "").trim(),
         updatedAt: new Date().toISOString(),
+        // حفظ السعر من المحرر معناه إن المدير العام راجعه، فتتشال علامة التقدير.
+        priceConfirmed: true,
       },
     }));
     setDraftEdits((prev) => {
@@ -601,6 +615,18 @@ export default function ControlCenter({
       return next;
     });
     pushLog(`تعديل منتج: ${row.name}`);
+  };
+
+  const confirmEstimatedPrice = (row: { id: string; name: string }) => {
+    setCatalogOverrides((prev) => ({
+      ...prev,
+      [row.id]: {
+        ...(prev[row.id] || {}),
+        priceConfirmed: true,
+        updatedAt: new Date().toISOString(),
+      },
+    }));
+    pushLog(`تأكيد سعر تقديري: ${row.name}`);
   };
 
   const handlePickedImage = async (id: string, value: string) => {
@@ -1150,6 +1176,71 @@ export default function ControlCenter({
                       dirty={isDraftDirty(row)}
                       extra={
                         <div style={{ display: "grid", gap: 6 }}>
+                          {row.priceConfidence === "category_estimate" && (
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 6,
+                                flexWrap: "wrap",
+                                padding: "7px 8px",
+                                borderRadius: 9,
+                                background: "#fde9d7",
+                                border: "1px solid #f6c99a",
+                              }}
+                            >
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: 900,
+                                  color: "#b45309",
+                                  background: "#fff",
+                                  border: "1px solid #f6c99a",
+                                  borderRadius: 999,
+                                  padding: "2px 9px",
+                                }}
+                              >
+                                سعر تقديري
+                              </span>
+                              <span style={{ fontSize: 10.5, color: "#8a5a12", flex: 1, minWidth: 140 }}>
+                                تقدير من فئة القسم مش سعر من صفحة منتج.
+                                {row.pricePackPriced
+                                  ? ` السعر محسوب على ${row.pricePackPriced}.`
+                                  : ""}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => confirmEstimatedPrice(row)}
+                                style={{
+                                  fontSize: 10.5,
+                                  fontWeight: 800,
+                                  color: "#14532d",
+                                  background: "#fff",
+                                  border: "1px solid #bbf7d0",
+                                  borderRadius: 999,
+                                  padding: "3px 10px",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                تأكيد السعر
+                              </button>
+                              {row.priceSourceUrl && (
+                                <a
+                                  href={row.priceSourceUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  style={{
+                                    fontSize: 10.5,
+                                    fontWeight: 800,
+                                    color: "#14532d",
+                                    textDecoration: "underline",
+                                  }}
+                                >
+                                  {row.priceSourceDomain || "المصدر"}
+                                </a>
+                              )}
+                            </div>
+                          )}
                           <MobileCameraUploader
                             language="ar"
                             label="صورة المنتج — تصوير أو اختيار ملف"

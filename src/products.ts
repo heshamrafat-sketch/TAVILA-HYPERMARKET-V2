@@ -1,3 +1,5 @@
+import { priceResearch, type PriceConfidence } from './priceResearch';
+
 export type ProductAvailability =
   | 'available'
   | 'out_of_stock'
@@ -21,6 +23,10 @@ export type TavilaProduct = {
   isPromotion: boolean;
   manualPriceLocked: boolean;
   availability: ProductAvailability;
+  // من أين جاء السعر: تقدير من بحث السوق يحتاج تأكيد المدير العام.
+  priceConfidence?: PriceConfidence | null;
+  priceSourceUrl?: string | null;
+  pricePackPriced?: string | null;
 };
 
 export const pricingSettings = {
@@ -47,27 +53,39 @@ const p = (
   packSize = '',
   cairoPrice: number | null = null,
   isPromotion = false,
-): TavilaProduct => ({
-  id,
-  category,
-  subcategory,
-  name,
-  brand,
-  variant,
-  packSize,
-  imageUrl: productImages[id] || null,
-  cairoReferencePrice: cairoPrice,
-  retailPrice:
-    cairoPrice === null
-      ? null
-      : Number((cairoPrice + pricingSettings.cairoToPortSaidIncrease).toFixed(2)),
-  wholesalePrice: null,
-  currency: 'EGP',
-  priceUpdatedAt: null,
-  isPromotion,
-  manualPriceLocked: false,
-  availability: cairoPrice === null ? 'price_pending' : 'available',
-});
+): TavilaProduct => {
+  // A price written in this file always wins. Only products with no price fall
+  // back to the market research file, so no existing price can move.
+  const research = cairoPrice === null ? priceResearch[id] : undefined;
+  const resolvedCairoPrice = cairoPrice ?? research?.marketPrice ?? null;
+
+  return {
+    id,
+    category,
+    subcategory,
+    name,
+    brand,
+    variant,
+    packSize,
+    imageUrl: productImages[id] || null,
+    cairoReferencePrice: resolvedCairoPrice,
+    retailPrice:
+      resolvedCairoPrice === null
+        ? null
+        : Number(
+            (resolvedCairoPrice + pricingSettings.cairoToPortSaidIncrease).toFixed(2)
+          ),
+    wholesalePrice: null,
+    currency: 'EGP',
+    priceUpdatedAt: research ? '2026-12-10' : null,
+    isPromotion,
+    manualPriceLocked: false,
+    availability: resolvedCairoPrice === null ? 'price_pending' : 'available',
+    priceConfidence: research ? research.confidence : null,
+    priceSourceUrl: research ? research.sourceUrl : null,
+    pricePackPriced: research ? research.packPriced : null,
+  };
+};
 
 export const products: TavilaProduct[] = [
   // الألبان والجبن

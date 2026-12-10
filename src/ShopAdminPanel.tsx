@@ -18,11 +18,7 @@ import {
   toggleOffer
 } from './lib/offers';
 import type { OfferDiscountType, OfferRecord, OfferType } from './lib/offers';
-import {
-  clearSearchMisses,
-  readSearchMisses,
-  searchMissesAsText
-} from './lib/searchMissLog';
+import SearchMissCard from './components/SearchMissCard';
 
 const field =
   'w-full px-3 py-2 rounded-xl border border-tavila-border bg-white text-xs font-bold';
@@ -79,8 +75,6 @@ export default function ShopAdminPanel({
     toDateInput(new Date(Date.now() + 14 * 86400000).toISOString())
   );
   const [formNote, setFormNote] = useState('');
-  const [searchMisses, setSearchMisses] = useState(() => readSearchMisses());
-  const [missNote, setMissNote] = useState('');
 
   const categories = useMemo<string[]>(() => {
     if (categoriesProp && categoriesProp.length > 0) return categoriesProp;
@@ -228,92 +222,7 @@ export default function ShopAdminPanel({
         </div>
       </div>
 
-      {/* البحث اللي مالاقاش حاجة: القاموس بيكبر من هنا، مش من تخمين */}
-      <div className="bg-white border border-tavila-border rounded-2xl p-4 space-y-2">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h2 className="font-extrabold text-sm sm:text-base">
-            بحث بدون نتائج
-          </h2>
-          <span className="text-[11px] font-extrabold text-tavila-muted">
-            {searchMisses.length} كلمة
-          </span>
-        </div>
-        <p className="text-[10.5px] text-tavila-muted leading-relaxed">
-          كل كلمة كتبها عميل ومجابتش ولا منتج بتتسجل هنا، والقاموس اللي بيخلي
-          البحث يفهم العربي والإنجليزي بيتوسّع منها. السجل على الجهاز ده بس
-          (localStorage: tavila-search-misses-v1) لحد ما تبقى فيه قاعدة بيانات،
-          يعني اللي بتشوفه هو بحث الجهاز اللي انت فاتح منه اللوحة.
-        </p>
-        {searchMisses.length === 0 ? (
-          <p className="text-[11px] font-bold text-tavila-muted">
-            لسه مفيش كلمة جات من غير نتيجة.
-          </p>
-        ) : (
-          <div className="space-y-1">
-            {searchMisses.slice(0, 15).map((entry) => (
-              <div
-                key={entry.normalized}
-                className="flex items-center justify-between gap-2 text-[11.5px] font-bold bg-tavila-bg rounded-xl px-2.5 py-1.5"
-              >
-                <span className="truncate">{entry.query}</span>
-                <span className="text-tavila-muted text-[10.5px]">
-                  {entry.count} مرة • {entry.where} •{' '}
-                  {entry.lastAt.slice(0, 10)}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            className="px-3 py-1.5 rounded-xl bg-tavila-green text-white text-[11px] font-extrabold"
-            onClick={() => {
-              setSearchMisses(readSearchMisses());
-              setMissNote('اتحدّث');
-            }}
-          >
-            تحديث
-          </button>
-          <button
-            type="button"
-            className="px-3 py-1.5 rounded-xl border border-tavila-border bg-white text-[11px] font-extrabold"
-            onClick={() => {
-              const text = searchMissesAsText();
-              if (!text) {
-                setMissNote('مفيش حاجة تنسخها');
-                return;
-              }
-              if (navigator.clipboard?.writeText) {
-                void navigator.clipboard.writeText(text).then(
-                  () => setMissNote('اتنسخت'),
-                  () => setMissNote('النسخ مش متاح، خدها من السجل')
-                );
-              } else {
-                setMissNote('النسخ مش متاح، خدها من السجل');
-              }
-            }}
-          >
-            نسخ القائمة
-          </button>
-          <button
-            type="button"
-            className="px-3 py-1.5 rounded-xl border border-tavila-border bg-white text-[11px] font-extrabold text-tavila-muted"
-            onClick={() => {
-              clearSearchMisses();
-              setSearchMisses([]);
-              setMissNote('اتمسح');
-            }}
-          >
-            مسح السجل
-          </button>
-          {missNote && (
-            <span className="text-[10.5px] font-extrabold text-tavila-green">
-              {missNote}
-            </span>
-          )}
-        </div>
-      </div>
+      <SearchMissCard />
 
       {/* إعدادات صفحة التسوق */}
       <div className="bg-white border border-tavila-border rounded-2xl p-4 space-y-3">

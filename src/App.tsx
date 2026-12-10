@@ -85,6 +85,7 @@ import {
   catalogNodePaths,
   ensureCatalogAssignments
 } from './lib/catalogSections';
+import { consolidateDairy } from './lib/treeConsolidation';
 import type { CatalogRecord } from './lib/catalogStore';
 import { profileAddressLine, readSavedProfile } from './lib/savedProfile';
 import type { SavedDeliveryProfile } from './lib/savedProfile';
@@ -2528,6 +2529,17 @@ export default function App() {
     // ملف الأسعار والصور بيدخل مرة واحدة كبيانات أول تشغيل، وكل id زي ما هو.
     mergeCatalogSeed(catalogExportSeed(), EXPORT_IMPORT_FLAG);
     const exportIds = new Set(catalogExportSeed().map((item) => item.id));
+    // الترتيب مهم: الشجرة والربط الأول، وبعدين توحيد الألبان، وبعدها قراءة نهائية.
+    ensureCatalogAssignments(
+      readCatalog([
+        ...catalogExportSeed(),
+        ...(baseProducts as unknown as CatalogRecord[]).filter(
+          (item) => !exportIds.has(item.id)
+        ),
+        ...(extra as unknown as CatalogRecord[])
+      ])
+    );
+    consolidateDairy();
     return ensureCatalogAssignments(
       readCatalog([
         ...catalogExportSeed(),
@@ -2542,6 +2554,7 @@ export default function App() {
   // أي تعديل من لوحة الكتالوج (إضافة، صورة، نقل، ترتيب) بيوصل للمتجر على طول.
   useEffect(() => {
     const refreshCatalog = () => {
+      const exportIds = new Set(catalogExportSeed().map((item) => item.id));
       let extra: StoreProduct[] = [];
       try {
         const raw = safeStorageGet('tavila-custom-products');
@@ -2550,6 +2563,16 @@ export default function App() {
       } catch {
         extra = [];
       }
+      ensureCatalogAssignments(
+        readCatalog([
+          ...catalogExportSeed(),
+          ...(baseProducts as unknown as CatalogRecord[]).filter(
+            (item) => !exportIds.has(item.id)
+          ),
+          ...(extra as unknown as CatalogRecord[])
+        ])
+      );
+      consolidateDairy();
       setCatalogRecords(
         ensureCatalogAssignments(
           readCatalog([

@@ -24,6 +24,8 @@ export type OfferRecord = {
   target: string;
   /** عقدة القسم اللي العرض بيشتغل عليها. المقارنة بالـ id مش بالاسم. */
   targetNodeId?: string;
+  /** هل العرض يشمل الأقسام الفرعية تحت العقدة؟ الافتراضي: لأ. */
+  includeChildren?: boolean;
   label: string;
   discountType: OfferDiscountType;
   /** نسبة مئوية (1-100) أو مبلغ بالجنيه. */
@@ -246,14 +248,17 @@ export const offerForProduct = (
   },
   offers = readOffers()
 ): { offer: OfferRecord; finalPrice: number; discount: number } | null => {
-  if (typeof product.price !== 'number') return null;
+  // عرض على منتج من غير سعر (اسم تصفح) مش بيتطبق عليه أي خصم.
+  if (typeof product.price !== 'number' || !(product.price > 0)) return null;
   const applicable = activeOffers(offers).filter((offer) => {
     if (offer.type === 'category') {
-      // بالعقدة الأول: تغيير اسم القسم أو نقل المنتج مش بيقطع الخصم.
+      // العرض بيطابق العقدة اللي بيسميها بالظبط، والأبناء اختيار صريح.
       if (offer.targetNodeId) {
-        const chain = nodeChainIds(product.sectionId);
-        if (chain.includes(offer.targetNodeId)) return true;
-        if (product.sectionId) return false;
+        if (product.sectionId === offer.targetNodeId) return true;
+        if (offer.includeChildren) {
+          return nodeChainIds(product.sectionId).includes(offer.targetNodeId);
+        }
+        return false;
       }
       const wanted = offer.target.trim();
       const actual = (product.category || '').trim();

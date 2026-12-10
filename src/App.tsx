@@ -31,6 +31,7 @@ import {
   Package,
   Check,
   ArrowRight,
+  Star,
 } from 'lucide-react';
 import GlobalProductSearch from './GlobalProductSearch';
 import { searchProducts } from './lib/productSearch';
@@ -159,6 +160,21 @@ import {
   CustomerNotificationsPage,
   CustomerOrderNotificationItem
 } from './components/CustomerNotificationsPage';
+import RewardsHomeSection from './points/RewardsHomeSection';
+import InlineAdStripView from './ads/InlineAdStripView';
+import {
+  AD_DESTINATIONS_STORAGE_KEY,
+  AD_EVERY_N_PRODUCTS,
+  MAX_ADS_PER_PAGE,
+  INLINE_ADS_UPDATED_EVENT,
+  readInlineAds,
+  renderableAds,
+  trackAdTap,
+  type CategorySignal,
+  type InlineAdStrip
+} from './ads/inlineAds';
+import './ads/inlineAds.css';
+import PointsPage from './points/PointsPage';
 
 type Language = 'ar' | 'en';
 type BeforeInstallPromptEvent = Event & {
@@ -231,6 +247,7 @@ type ShowcaseValueItem = {
     | 'banner'
     | 'partner_cta'
     | 'main_cats'
+    | 'rewards'
     | 'featured_products'
     | 'interesting_cats'
     | 'opening_soon';
@@ -778,11 +795,11 @@ const initialShowcaseValues: ShowcaseValueItem[] = [
     visible: true
   },
   {
-    id: 'SV-2',
-    labelAr: 'إعلان انضمام الشركاء',
-    labelEn: 'Partner Join Banner',
-    valueText: 'قيمة 2',
-    sectionKey: 'partner_cta',
+    id: 'SV-7',
+    labelAr: 'قسم النقاط والاستقطاب (نقاط • دعوة صديق • أول طلب)',
+    labelEn: 'Points & Acquisition Section',
+    valueText: 'قيمة 4',
+    sectionKey: 'rewards',
     visible: true
   },
   {
@@ -799,6 +816,14 @@ const initialShowcaseValues: ShowcaseValueItem[] = [
     labelEn: 'Featured Products Strip',
     valueText: 'قيمة 4',
     sectionKey: 'featured_products',
+    visible: true
+  },
+  {
+    id: 'SV-2',
+    labelAr: 'إعلان انضمام الشركاء',
+    labelEn: 'Partner Join Banner',
+    valueText: 'قيمة 2',
+    sectionKey: 'partner_cta',
     visible: true
   },
   {
@@ -2876,32 +2901,60 @@ export default function App() {
     try {
       const raw = safeStorageGet('tavila-showcase-values');
       const parsed = raw ? JSON.parse(raw) : null;
-      return Array.isArray(parsed) && parsed.length > 0
-        ? parsed
-        : initialShowcaseValues;
+      if (!Array.isArray(parsed) || parsed.length === 0) {
+        return initialShowcaseValues;
+      }
+      // ترتيب الصفحة الرئيسية اتظبط مرة واحدة: النقاط شريط، وإعلان الشركاء تحت الأقسام.
+      let items = parsed as ShowcaseValueItem[];
+      if (!safeStorageGet('tavila-showcase-order-v2')) {
+        const rank = new Map(
+          initialShowcaseValues.map((item, index) => [item.sectionKey, index])
+        );
+        items = [...items].sort(
+          (a, b) =>
+            (rank.get(a.sectionKey) ?? 99) - (rank.get(b.sectionKey) ?? 99)
+        );
+        safeStorageSet('tavila-showcase-order-v2', '1');
+      }
+      // أي قسم جديد يتضاف للكود بيظهر عند الزوار القدامى كمان، مش بس عند الجداد.
+      const knownKeys = new Set(
+        items.map((item: ShowcaseValueItem) => item.sectionKey)
+      );
+      const missing = initialShowcaseValues.filter(
+        (item) => !knownKeys.has(item.sectionKey)
+      );
+      return missing.length > 0 ? [...items, ...missing] : items;
     } catch {
       return initialShowcaseValues;
     }
   });
+  const [inlineAds, setInlineAds] = useState<InlineAdStrip[]>(() => readInlineAds());
+
+  useEffect(() => {
+    const refresh = () => setInlineAds(readInlineAds());
+    window.addEventListener(INLINE_ADS_UPDATED_EVENT, refresh);
+    return () => window.removeEventListener(INLINE_ADS_UPDATED_EVENT, refresh);
+  }, []);
+
   const [campaigns, setCampaigns] = useState<StorefrontCampaign[]>(() => {
     try {
       const raw = safeStorageGet('tavila-campaigns');
       const parsed = raw ? JSON.parse(raw) : null;
-      if (!Array.isArray(parsed) || parsed.length === 0) return initialCampaigns;
-      // نسبة خصم اتكتبت في نسخة قديمة من غير ما حد يحددها: بتتشال مرة واحدة.
-      // النسب اللي هو بيدخلها من اللوحة بتفضل زي ما هي.
-      const seededDiscounts: Record<string, string> = {
-        'CMP-1': 'وفر حتى 15%',
-        'CMP-2': 'خصم حتى 30%'
-      };
-      return parsed.map((campaign: StorefrontCampaign) => {
-        const seeded = seededDiscounts[campaign.id];
-        if (seeded && campaign.discountLabel === seeded) {
-          const { discountLabel, ...rest } = campaign;
-          return rest;
-        }
-        return campaign;
-      });
+      const items: StorefrontCampaign[] =
+        Array.isArray(parsed) && parsed.length > 0 ? parsed : initialCampaigns;
+      // شيل أي نسبة خصم كانت مخترعة في البذرة. النسبة بتتكتب من استوديو الإعلانات بس.
+      if (!safeStorageGet('tavila-campaigns-invented-discount-v1')) {
+        const invented = new Set(['وفر حتى 15%', 'خصم حتى 30%']);
+        const cleaned = items.map((cmp) =>
+          cmp.discountLabel && invented.has(cmp.discountLabel)
+            ? { ...cmp, discountLabel: '' }
+            : cmp
+        );
+        safeStorageSet('tavila-campaigns', JSON.stringify(cleaned));
+        safeStorageSet('tavila-campaigns-invented-discount-v1', '1');
+        return cleaned;
+      }
+      return items;
     } catch {
       return initialCampaigns;
     }
@@ -5260,6 +5313,117 @@ const availableSubcategories = useMemo(() => {
       lastVisitedSection: `قسم: ${getDisplayCategoryName(targetName)}`
     }));
   };
+  // فهرس وجهات الشرايط: كل قسم، وحداته المباعة، وآخر طلب عليه.
+  useEffect(() => {
+    try {
+      const now = Date.now();
+      const byCategory = new Map<
+        string,
+        { units: number; orders: number; last: number | null }
+      >();
+      activeCategories.forEach((cat) => {
+        byCategory.set(cat.name, { units: 0, orders: 0, last: null });
+      });
+      customerOrders.forEach((order) => {
+        const seen = new Set<string>();
+        order.items.forEach((item) => {
+          if (!item.category) return;
+          const name = normalizeMergedCategory(item.category);
+          const record =
+            byCategory.get(name) ?? { units: 0, orders: 0, last: null };
+          record.units += item.quantity;
+          if (!seen.has(name)) {
+            record.orders += 1;
+            seen.add(name);
+          }
+          const stamp =
+            order.createdAtMs ??
+            new Date(order.createdAt).getTime();
+          if (Number.isFinite(stamp) && (record.last === null || stamp > record.last)) {
+            record.last = stamp;
+          }
+          byCategory.set(name, record);
+        });
+      });
+      const categories: CategorySignal[] = Array.from(byCategory.entries()).map(
+        ([name, record]) => ({
+          name,
+          units: record.units,
+          orders: record.orders,
+          daysSinceLastOrder:
+            record.last === null
+              ? null
+              : Math.floor((now - record.last) / 86400000),
+          hasHistory: record.units > 0
+        })
+      );
+      localStorage.setItem(
+        AD_DESTINATIONS_STORAGE_KEY,
+        JSON.stringify({
+          categories,
+          hasSalesHistory: customerOrders.length > 0,
+          updatedAt: new Date().toISOString()
+        })
+      );
+    } catch {
+      // تجاهل أخطاء التخزين
+    }
+  }, [activeCategories, customerOrders]);
+
+  // ضغطة على شريط إعلاني: تتحسب، وبعدين تودّي على وجهتها.
+  const openAdDestination = (strip: InlineAdStrip) => {
+    setInlineAds(trackAdTap(strip.id));
+    if (strip.destinationType === 'offers') {
+      if (currentPath !== '/') navigateToPath('/');
+      window.setTimeout(() => {
+        const target = document.getElementById('tavila-offers');
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+      return;
+    }
+    if (strip.destinationType === 'category' && strip.destinationValue) {
+      openCategory(strip.destinationValue);
+    }
+  };
+
+  // شبكة المنتجات بشرايط إعلانية بعد كل ٣ صفوف (٦ منتجات على شاشة ٣٩٠).
+  const renderProductGridItems = (items: StoreProduct[]) => {
+    const ads = renderableAds(inlineAds);
+    const nodes: React.ReactNode[] = [];
+    let adsPlaced = 0;
+    items.forEach((item, index) => {
+      nodes.push(
+        <ProductCardDetails
+          key={item.id}
+          item={item}
+          language={language}
+          onAdd={addToCart}
+          onDetails={openProductDetails}
+        />
+      );
+      const position = index + 1;
+      const isRowBoundary = position % AD_EVERY_N_PRODUCTS === 0;
+      if (
+        ads.length > 0 &&
+        isRowBoundary &&
+        position < items.length &&
+        adsPlaced < MAX_ADS_PER_PAGE
+      ) {
+        const strip = ads[(position / AD_EVERY_N_PRODUCTS - 1) % ads.length];
+        adsPlaced += 1;
+        nodes.push(
+          <InlineAdStripView
+            key={`inline-ad-${strip.id}-${position}`}
+            strip={strip}
+            language={language}
+            onTap={openAdDestination}
+          />
+        );
+      }
+    });
+    return nodes;
+  };
+
   const openCampaign = (campaign: StorefrontCampaign) => {
     setSelectedCampaign(campaign);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -7104,6 +7268,17 @@ const availableSubcategories = useMemo(() => {
     );
   }
 
+  if (currentPath === '/points') {
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        <PointsPage
+          language={language}
+          onBack={() => navigateToPath('/')}
+        />
+      </div>
+    );
+  }
+
   if (currentPath === '/checkout') {
     return (
       <div className="app tavila-app" dir={direction} lang={language}>
@@ -7323,6 +7498,16 @@ const availableSubcategories = useMemo(() => {
             />
           </picture>
         </button>
+      );
+    }
+
+    if (key === 'rewards') {
+      return (
+        <RewardsHomeSection
+          key="sec-rewards"
+          language={language}
+          onOpenPoints={() => navigateToPath('/points')}
+        />
       );
     }
 
@@ -7760,8 +7945,8 @@ const availableSubcategories = useMemo(() => {
         .tavila-partner-ad-banner { margin:4px 3%; padding:0; border-radius:14px; background:#fffaf5; color:#fff; border:1px solid #fed7aa; box-shadow:0 4px 14px #ea580c29; cursor:pointer; display:block; text-align:start; width:calc(100% - 6%); overflow:hidden; }
         .tavila-partner-ad-banner img { display:block; width:100%; height:auto; aspect-ratio:2400/584; object-fit:cover; }
         .tavila-partner-ad-banner:hover { filter:brightness(1.03); }
-        .tavila-partner-ad-badge { display:inline-flex; align-items:center; gap:4px; background:#fff7ed; color:#14532d; font-size:9.5px; font-weight:900; padding:2px 8px; border-radius:999px; }
-        .tavila-partner-ad-title { margin:4px 0 2px; font-size:14px; font-weight:900; color:#fff; line-height:1.25; }
+        .tavila-partner-ad-badge { display:inline-flex; align-items:center; gap:4px; background:#fff7ed; color:#14532d; font-size:9px; font-weight:900; padding:2px 7px; border-radius:999px; flex-shrink:0; }
+        .tavila-partner-ad-title { font-size:10.5px; font-weight:800; color:#fff; line-height:1.3; flex:1 1 auto; min-width:0; }
         .tavila-partner-ad-sub { margin:0; font-size:10.5px; font-weight:700; color:#ffedd5; line-height:1.35; }
         .tavila-partner-ad-cta { background:#fff; color:#ea580c; border-radius:10px; padding:7px 11px; font-size:11px; font-weight:900; white-space:nowrap; flex-shrink:0; box-shadow:0 2px 6px #0002; }
         .tavila-opening-soon-card { margin:6px 3%; padding:14px 14px; border-radius:15px; background:linear-gradient(125deg,#14532d 0%,#166534 58%,#ea580c 100%); color:#fff; border:1.5px solid #fed7aa; box-shadow:0 6px 18px #14532d2b; display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:start; }
@@ -8020,7 +8205,7 @@ const availableSubcategories = useMemo(() => {
         .tavila-product-grid .tavila-product-square { width:auto; min-width:0; }
         .tavila-top-cta-wrap { margin:6px 3% 8px; display:flex; justify-content:center; }
         .tavila-top-cta-btn { width:100%; max-width:420px; padding:8px 14px; border-radius:10px; font-size:12.5px; }
-        .tavila-bottom-nav { position:fixed; bottom:0; inset-inline:0; z-index:10020; display:grid; grid-template-columns:repeat(4,1fr); gap:2px; padding:4px 4px calc(4px + env(safe-area-inset-bottom)); background:linear-gradient(90deg,#fffaf5 0%,#ffffff 50%,#fff7ed 100%); border-top:2px solid #fed7aa; box-shadow:0 -3px 12px #00000008; }
+        .tavila-bottom-nav { position:fixed; bottom:0; inset-inline:0; z-index:10020; display:grid; grid-template-columns:repeat(5,1fr); gap:2px; padding:4px 4px calc(4px + env(safe-area-inset-bottom)); background:linear-gradient(90deg,#fffaf5 0%,#ffffff 50%,#fff7ed 100%); border-top:2px solid #fed7aa; box-shadow:0 -3px 12px #00000008; }
         .tavila-nav-item { position:relative; border:0; background:transparent; color:#777; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:42px; font-size:9.5px; font-weight:700; cursor:pointer; }
         .tavila-nav-item.active { color:var(--tavila-green); }
         .tavila-nav-item.cart-nav svg { color:var(--tavila-orange); }
@@ -10772,6 +10957,7 @@ liveGeoLocation.longitude !== null ? (
         <>
           {activeCampaigns.length > 0 && (
             <section
+              id="tavila-offers"
               className="tavila-campaigns-strip"
               aria-label="Campaigns & Offers"
             >

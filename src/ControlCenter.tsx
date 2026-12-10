@@ -6,6 +6,8 @@ import {
   readPlatformSettings,
 } from "./platformSettings";
 import MobileCameraUploader from "./MobileCameraUploader";
+import PointsAdminPanel from "./points/PointsAdminPanel";
+import InlineAdsPanel from "./ads/InlineAdsPanel";
 import { downscaleImageDataUrl } from "./lib/imageDownscale";
 import { hasConfiguredSupabase } from "./lib/supabase";
 import {
@@ -424,11 +426,11 @@ const INITIAL_ORDERS: OrderRecord[] = [
 ];
 
 const INITIAL_PARTNERS: PartnerAccount[] = [
-  { id: "PRT-1", name: "سوق الضواحي", kind: "تاجر", governorateId: "gov-portsaid", zone: "الضواحي", commissionOrFee: "عمولة 8%", active: true },
-  { id: "PRT-2", name: "ماركت بورفؤاد", kind: "تاجر", governorateId: "gov-portsaid", zone: "بورفؤاد", commissionOrFee: "عمولة 10%", active: true },
+  { id: "PRT-1", name: "سوق الضواحي", kind: "تاجر", governorateId: "gov-portsaid", zone: "الضواحي", commissionOrFee: "بدون عمولة", active: true },
+  { id: "PRT-2", name: "ماركت بورفؤاد", kind: "تاجر", governorateId: "gov-portsaid", zone: "بورفؤاد", commissionOrFee: "بدون عمولة", active: true },
   { id: "PRT-3", name: "كريم سمير", kind: "مندوب", governorateId: "gov-portsaid", zone: "الضواحي / العرب", commissionOrFee: "توصيل 25 ج", active: true },
   { id: "PRT-4", name: "تامر حسن", kind: "مندوب", governorateId: "gov-portsaid", zone: "بورفؤاد", commissionOrFee: "توصيل 30 ج", active: true },
-  { id: "PRT-5", name: "ماركت الإسماعيلية", kind: "تاجر", governorateId: "gov-ismailia", zone: "الشيخ زايد", commissionOrFee: "عمولة 9%", active: true },
+  { id: "PRT-5", name: "ماركت الإسماعيلية", kind: "تاجر", governorateId: "gov-ismailia", zone: "الشيخ زايد", commissionOrFee: "بدون عمولة", active: true },
   { id: "PRT-6", name: "حسن فتحي", kind: "مندوب", governorateId: "gov-ismailia", zone: "حي الأمل", commissionOrFee: "توصيل 25 ج", active: true },
 ];
 
@@ -1412,7 +1414,7 @@ export default function ControlCenter({
         </section>
 
         {/* شريط التبويبات */}
-        <nav className="bg-white border border-tavila-border rounded-2xl p-2 flex gap-2 overflow-x-auto">
+        <nav className="bg-white border border-tavila-border rounded-2xl p-2 flex flex-wrap gap-2">
           {roleCfg.allowedTabs.map((tab) => (
             <button
               key={tab}
@@ -1971,6 +1973,9 @@ export default function ControlCenter({
                 </div>
               ))}
             </div>
+
+            <PointsAdminPanel canEdit={roleCfg.canViewFinance} />
+            <InlineAdsPanel canEdit={roleCfg.canViewFinance} />
           </section>
         )}
 
@@ -3001,14 +3006,50 @@ export default function ControlCenter({
           <section className="space-y-4">
             <div className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-3">
               <h2 className="font-extrabold text-base sm:text-lg">إدارة التجار والمناديب</h2>
-              <div className="overflow-x-auto">
+              {/* على الموبايل الجدول بيتحوّل لكروت مكدّسة، من غير سحب أفقي */}
+              <div className="space-y-2 sm:hidden">
+                {partners.map((p) => (
+                  <div
+                    key={p.id}
+                    className="border border-tavila-border rounded-xl p-3 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-sm">{p.name}</span>
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
+                          p.active
+                            ? "bg-tavila-green-soft text-tavila-green"
+                            : "bg-tavila-orange-light text-tavila-orange-dark"
+                        }`}
+                      >
+                        {p.active ? "نشط" : "موقوف"}
+                      </span>
+                    </div>
+                    <div className="text-xs text-tavila-muted">
+                      {p.kind} · {p.zone}
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-bold">{p.commissionOrFee}</span>
+                      <button
+                        type="button"
+                        onClick={() => togglePartnerActive(p.id)}
+                        className="px-3 py-1 rounded-lg border border-tavila-border bg-white hover:bg-tavila-bg text-xs font-bold whitespace-nowrap"
+                      >
+                        {p.active ? "إيقاف" : "تفعيل"}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="overflow-x-auto hidden sm:block">
                 <table className="w-full text-xs sm:text-sm text-right border-collapse min-w-[580px]">
                   <thead>
                     <tr className="bg-tavila-bg text-tavila-muted border-b border-tavila-border">
                       <th className="p-3">الاسم</th>
                       <th className="p-3">النوع</th>
                       <th className="p-3">المنطقة</th>
-                      <th className="p-3">العمولة / التوصيل</th>
+                      <th className="p-3">الاشتراك / التوصيل</th>
                       <th className="p-3">الحالة</th>
                       <th className="p-3">إجراء</th>
                     </tr>

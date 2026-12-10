@@ -3,6 +3,9 @@
 import type { DoorRole } from "./roles";
 import type { PanelRole } from "./roles";
 import { citySections } from "../city/cityData";
+import type { AccountingScreen } from "../accounting/types";
+import { DEMO_TODAY } from "../accounting/demoData";
+import { buildCourierDay, buildMerchantPeriod, count, egp } from "../accounting/settlement";
 
 export type PageSurface = "storefront" | "panel" | "portal";
 export type PanelTab =
@@ -30,6 +33,8 @@ export interface PageDef {
   state: "ready" | "soon";
   table?: PageTable;
   matrix?: boolean;
+  /** شاشة الحسابات التي تفتحها الصفحة بدل الجدول التوضيحي */
+  accounting?: AccountingScreen;
 }
 
 const ALL_STAFF: DoorRole[] = ["GM", "ADMIN", "MERCHANT", "PARTNER", "COURIER", "SERVICE"];
@@ -127,17 +132,20 @@ export const PAGES: PageDef[] = [
   {
     id: "merchant-settlement",
     title: "التسويات والمدفوعات",
-    description: "مبيعاتك والعمولة المستحقة وموعد التحويل.",
-    roles: ["MERCHANT", "GM"],
+    description: "البضاعة المباعة والمدفوع والباقي لك، يوم بيوم.",
+    roles: ["MERCHANT", "ADMIN", "GM"],
     surface: "portal",
     state: "ready",
-    table: {
-      columns: ["الفترة", "المبيعات", "العمولة", "الصافي"],
-      rows: [
-        ["١ – ٧ ديسمبر", "١٢٤٨٠ ج", "٩٩٨ ج", "١١٤٨٢ ج"],
-        ["٨ – ١٠ ديسمبر", "٤٧٣٠ ج", "٣٧٨ ج", "٤٣٥٢ ج"],
-      ],
-    },
+    accounting: "merchant",
+  },
+  {
+    id: "merchant-invoices",
+    title: "فواتيري والمستحقات",
+    description: "كل فاتورة باسم متجرك ومبلغها والمتبقي عليها.",
+    roles: ["MERCHANT", "ADMIN", "GM"],
+    surface: "portal",
+    state: "ready",
+    accounting: "invoices",
   },
 
   // ===== الشركاء =====
@@ -216,18 +224,12 @@ export const PAGES: PageDef[] = [
   },
   {
     id: "courier-earnings",
-    title: "أرباح التوصيل",
-    description: "قيمة التوصيلات والبدلات المستحقة.",
-    roles: ["COURIER", "GM"],
+    title: "تسوية اليوم",
+    description: "توصيلاتك وكاش البضاعة الذي في يدك وأجرك والصافي عليه أو لك.",
+    roles: ["COURIER", "ADMIN", "GM"],
     surface: "portal",
     state: "ready",
-    table: {
-      columns: ["اليوم", "عدد التوصيلات", "قيمة التوصيل", "الإكراميات"],
-      rows: [
-        ["اليوم", "٧", "١٨٠ ج", "٢٥ ج"],
-        ["أمس", "١١", "٢٨٥ ج", "٤٠ ج"],
-      ],
-    },
+    accounting: "courier-daily",
   },
   {
     id: "courier-ops",
@@ -400,6 +402,45 @@ PAGES.push({
   panelTab: "sections",
   state: "ready",
 });
+// شاشات الحسابات والتسويات: كل شاشة صفحتها المستقلة، والصلاحية من نفس سجل الصفحات.
+PAGES.push(
+  {
+    id: "admin-cashbox",
+    title: "الخزنة اليومية",
+    description: "الرصيد الافتتاحي ودخل المناديب والمصروفات والإيداع والإقفال والفرق.",
+    roles: ["ADMIN", "GM"],
+    surface: "portal",
+    state: "ready",
+    accounting: "cashbox",
+  },
+  {
+    id: "admin-delivery-companies",
+    title: "حساب شركات التوصيل",
+    description: "رحلات كل شركة وأجر الرحلة والمستحق والمدفوع والباقي.",
+    roles: ["ADMIN", "GM"],
+    surface: "portal",
+    state: "ready",
+    accounting: "companies",
+  },
+  {
+    id: "gm-profit",
+    title: "الأرباح والتقارير",
+    description: "رسوم الخدمة والإعلانات والتكاليف والمصروفات وصافي اليوم والشهر.",
+    roles: ["ADMIN", "GM"],
+    surface: "portal",
+    state: "ready",
+    accounting: "profit",
+  },
+  {
+    id: "admin-invoices",
+    title: "الفواتير",
+    description: "كل فاتورة وطرفها ومبلغها والمتبقي عليها.",
+    roles: ["ADMIN", "GM"],
+    surface: "portal",
+    state: "ready",
+    accounting: "invoices",
+  }
+);
 
 // أقسام المدينة: كل قسم صفحة مستقلة للعميل، وقسم المهن مشترك مع بوابة الخدمات.
 PAGES.push({
@@ -469,7 +510,9 @@ export interface RoleKpi {
   hint: string;
 }
 
-export const kpisForRole = (role: DoorRole): RoleKpi[] => {
+// شرائط الأرقام في بوابة كل دور. أرقام التاجر والمندوب بتتحسب من نفس تسويته
+// في وحدة الحسابات، عشان مايبقاش في شاشة بتقول رقم وشاشة بتقول غيره.
+export const kpisForRole = (role: DoorRole, accountName?: string): RoleKpi[] => {
   switch (role) {
     case "CUSTOMER":
       return [
@@ -477,24 +520,55 @@ export const kpisForRole = (role: DoorRole): RoleKpi[] => {
         { label: "طلبات مكتملة", value: "٢", hint: "آخر ٣٠ يوم" },
         { label: "نقاط الولاء", value: "١٤٠", hint: "تُستخدم على أي طلب" },
       ];
-    case "MERCHANT":
+    case "MERCHANT": {
+      const soldToday = accountName
+        ? buildMerchantPeriod(accountName, DEMO_TODAY, DEMO_TODAY).goodsSold
+        : 0;
       return [
         { label: "طلبات جديدة", value: "٢", hint: "بانتظار التأكيد" },
         { label: "منتجات بسعر معلّق", value: "٤", hint: "تحتاج تسعير" },
-        { label: "مبيعات اليوم", value: "٤٧٣٠ ج", hint: "قبل العمولة" },
+        soldToday > 0
+          ? {
+              label: "مبيعات اليوم",
+              value: egp(soldToday),
+              hint: "كلها لك، مفيش عمولة",
+            }
+          : {
+              label: "مبيعات اليوم",
+              value: "—",
+              hint: "لسه مفيش طلبات مسلّمة النهاردة",
+            },
       ];
+    }
     case "PARTNER":
       return [
         { label: "عروض نشطة", value: "٢", hint: "داخل صفحة المنتج" },
         { label: "عمولة الشهر", value: "٥٨٩٢ ج", hint: "ديسمبر" },
         { label: "مستحق", value: "٤١٢٠ ج", hint: "تحويل يوم ١٥" },
       ];
-    case "COURIER":
+    case "COURIER": {
+      const day = accountName ? buildCourierDay(accountName, DEMO_TODAY) : null;
       return [
         { label: "متاح الآن", value: "٣", hint: "في منطقتك" },
-        { label: "توصيلات اليوم", value: "٧", hint: "٣ مكتملة" },
-        { label: "أرباح اليوم", value: "١٨٠ ج", hint: "+ ٢٥ إكرامية" },
+        {
+          label: "توصيلات اليوم",
+          value: day ? count(day.deliveredCount) : "—",
+          hint: day && day.returnedCount > 0
+            ? `مرتجع: ${count(day.returnedCount)}`
+            : "كلها مسلّمة",
+        },
+        {
+          label: "أجر التوصيل اليوم",
+          value: day ? egp(day.earning) : "—",
+          hint: "رسم التوصيل كامل لك",
+        },
+        {
+          label: "كاش في يدك",
+          value: day ? egp(day.cashHanded) : "—",
+          hint: "بضاعة وخدمة، تتسلّم في إقفال اليوم",
+        },
       ];
+    }
     case "SERVICE":
       return [
         { label: "طلبات جديدة", value: "١", hint: "سباكة — الضواحي" },
@@ -509,7 +583,7 @@ export const kpisForRole = (role: DoorRole): RoleKpi[] => {
       ];
     default:
       return [
-        { label: "مبيعات اليوم", value: "٢٤٬٨٩٠ ج", hint: "صافي بعد العمولة" },
+        { label: "مبيعات اليوم", value: "٢٤٬٨٩٠ ج", hint: "قيمة البضاعة، بدون عمولة" },
         { label: "طلبات اليوم", value: "١٨", hint: "٢ مرتجع" },
         { label: "شركاء نشطون", value: "٤", hint: "تاجر ومناديب" },
         { label: "حسابات معلّقة", value: "١", hint: "بانتظار الاعتماد" },

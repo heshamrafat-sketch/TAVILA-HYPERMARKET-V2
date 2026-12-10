@@ -18,11 +18,7 @@ import {
   saveProfile
 } from './lib/savedProfile';
 import { MIN_ORDER_TOTAL } from './platformSettings';
-import {
-  FREE_DELIVERY_THRESHOLD,
-  deliveryFeeFor,
-  readDeliveryAreas
-} from './lib/deliveryAreas';
+import { deliveryFeeFor, readDeliveryAreas } from './lib/deliveryAreas';
 import type { DeliveryArea } from './lib/deliveryAreas';
 import { checkCoupon } from './lib/offers';
 import type { OfferRecord } from './lib/offers';
@@ -256,9 +252,7 @@ export default function Checkout({
 
   // الرسوم بتيجي من منطقة التوصيل اللي العميل اختارها، أو مجاناً فوق الحد.
   const selectedArea = areas.find((area) => area.id === areaId) ?? null;
-  const goodsTotalAfterDiscount =
-    subtotal === null ? null : Math.max(0, subtotal - couponDiscount);
-  const feePlan = deliveryFeeFor(selectedArea, goodsTotalAfterDiscount);
+  const feePlan = deliveryFeeFor(selectedArea);
   const deliveryFee =
     typeof deliveryFeeOverride === 'number' ? deliveryFeeOverride : feePlan.fee;
 
@@ -608,9 +602,7 @@ export default function Checkout({
             {areas.length === 0
               ? 'الإدارة لسه مضافتش مناطق التوصيل، فمش ممكن نحسب الرسوم دلوقتي.'
               : selectedArea
-                ? feePlan.free
-                  ? 'التوصيل مجاني على الطلب ده.'
-                  : `رسوم التوصيل ${money(deliveryFee as number)}.`
+                ? `رسوم التوصيل ${money(deliveryFee as number)}.`
                 : 'الرسوم بتتحدد من المنطقة، عشان كده لازم تختارها قبل التأكيد.'}
             {areas.length > 0 && !selectedArea
               ? ' لو منطقتك مش موجودة، اكتب اسمها في علامة مميزة والفريق هيتواصل معاك.'
@@ -955,14 +947,12 @@ export default function Checkout({
 
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 14, fontSize: 14 }}>
           <span><Truck size={16} style={{ verticalAlign: 'middle' }} /> رسوم التوصيل</span>
-          <strong style={{ textAlign: 'left', maxWidth: '60%', color: feePlan.free ? '#166534' : undefined }}>
-            {feePlan.free
-              ? `مجاني (الطلب ${FREE_DELIVERY_THRESHOLD} جنيه أو أكتر)`
-              : hasValidDeliveryFee
-                ? money(deliveryFee as number)
-                : areas.length === 0
-                  ? 'هتتأكد من الفريق — لسه مفيش مناطق متسجلة'
-                  : 'اختر منطقة التوصيل'}
+          <strong style={{ textAlign: 'left', maxWidth: '60%' }}>
+            {hasValidDeliveryFee
+              ? money(deliveryFee as number)
+              : areas.length === 0
+                ? 'هتتأكد من الفريق — لسه مفيش مناطق متسجلة'
+                : 'اختر منطقة التوصيل'}
           </strong>
         </div>
 

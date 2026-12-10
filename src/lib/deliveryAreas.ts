@@ -16,9 +16,6 @@ export const DELIVERY_FEE_MIN = 35;
 export const DELIVERY_FEE_MAX = 55;
 export const DELIVERY_FEE_DEFAULT = 45;
 
-/** فوق الرقم ده التوصيل مجاني. الرقم على إجمالي البضاعة بعد الخصم. */
-export const FREE_DELIVERY_THRESHOLD = 1000;
-
 export const normalizeAreaFee = (value: unknown): number => {
   const parsed = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(parsed)) return DELIVERY_FEE_DEFAULT;
@@ -77,14 +74,13 @@ export const writeDeliveryAreas = (areas: DeliveryArea[]): DeliveryArea[] => {
 export const makeDeliveryAreaId = (): string =>
   `area-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
-/** رسوم التوصيل الفعلية: صفر لو الطلب وصل حد التوصيل المجاني. */
+/**
+ * رسوم التوصيل بتتحصل على كل طلب. مفيش توصيل مجاني على أي مبلغ، ومفيش
+ * استثناء: الحافز بيكو�� نقاط، ومش هنا.
+ */
 export const deliveryFeeFor = (
-  area: DeliveryArea | null,
-  goodsTotalAfterDiscount: number | null
-): { fee: number | null; free: boolean } => {
-  if (goodsTotalAfterDiscount !== null && goodsTotalAfterDiscount >= FREE_DELIVERY_THRESHOLD) {
-    return { fee: 0, free: true };
-  }
-  if (!area) return { fee: null, free: false };
-  return { fee: normalizeAreaFee(area.fee), free: false };
+  area: DeliveryArea | null
+): { fee: number | null } => {
+  if (!area) return { fee: null };
+  return { fee: normalizeAreaFee(area.fee) };
 };

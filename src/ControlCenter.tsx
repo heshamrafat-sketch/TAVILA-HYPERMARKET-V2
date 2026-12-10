@@ -171,7 +171,6 @@ import { priceResearch } from "./priceResearch";
 import {
   DELIVERY_FEE_MAX,
   DELIVERY_FEE_MIN,
-  FREE_DELIVERY_THRESHOLD,
   makeDeliveryAreaId,
   normalizeAreaFee,
   readDeliveryAreas,
@@ -1071,7 +1070,7 @@ export default function ControlCenter({
     },
     areas: {
       label: "المناطق",
-      hint: "مناطق التوصيل ورسوم كل منطقة والتوصيل المجاني",
+      hint: "مناطق التوصيل ورسوم كل منطقة",
     },
   };
 
@@ -1890,7 +1889,8 @@ export default function ControlCenter({
                 كل منطقة ليها رسوم توصيل من {DELIVERY_FEE_MIN} لـ {DELIVERY_FEE_MAX} جنيه،
                 والافتراضي {45} جنيه. العميل بيختار منطقته في صفحة الطلب، والرسوم
                 بتتسجل مع الطلب وقتها، فتغيير الرسوم بعد كده مش بيغيّر طلب قديم.
-                التوصيل مجاني على الطلبات من {FREE_DELIVERY_THRESHOLD} جنيه وأكتر.
+                رسوم التوصيل بتتحصل على كل طلب، ومفيش توصيل مجاني على أي مبلغ —
+                الحافز على الطلبات الكبيرة نقاط، مش إلغاء للرسوم.
               </p>
               {deliveryAreas.length === 0 ? (
                 <p className="text-xs font-bold text-tavila-orange-dark">

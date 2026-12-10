@@ -8,6 +8,7 @@ import MobileCameraUploader from "./MobileCameraUploader";
 import { downscaleImageDataUrl } from "./lib/imageDownscale";
 import { hasConfiguredSupabase } from "./lib/supabase";
 import { districtLabel, newId, readGeo, writeGeo, type GeoStore } from "./city/geo";
+import SectionTreeEditor from "./sections/SectionTreeEditor";
 
 export type UserRole =
   | "GM"
@@ -21,6 +22,7 @@ export type UserRole =
 export type TabKey =
   | "operations"
   | "catalog"
+  | "sections"
   | "marketing"
   | "finance"
   | "admin"
@@ -39,7 +41,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   GM: {
     label: "المدير العام",
     badgeStyle: "bg-tavila-orange-light text-tavila-text border-tavila-orange",
-    allowedTabs: ["operations", "catalog", "marketing", "finance", "admin", "geo"],
+    allowedTabs: ["operations", "catalog", "sections", "marketing", "finance", "admin", "geo"],
     canManageUsersAndRoles: true,
     canViewFinance: true,
     canEditCatalog: true,
@@ -47,7 +49,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   ADMIN: {
     label: "أدمن التشغيل",
     badgeStyle: "bg-tavila-green-soft text-tavila-green border-tavila-green-soft",
-    allowedTabs: ["operations", "catalog", "marketing", "admin", "geo"],
+    allowedTabs: ["operations", "catalog", "sections", "marketing", "admin", "geo"],
     canManageUsersAndRoles: false,
     canViewFinance: false,
     canEditCatalog: true,
@@ -355,6 +357,7 @@ export default function ControlCenter({
 }: ControlCenterProps) {
   const roleCfg = ROLE_PERMISSIONS[currentRole];
 
+  const activeTabRef = React.useRef<HTMLButtonElement | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>(
     initialTab && roleCfg.allowedTabs.includes(initialTab)
       ? initialTab
@@ -417,6 +420,11 @@ export default function ControlCenter({
       setActiveTab(roleCfg.allowedTabs[0]);
     }
   }, [currentRole, roleCfg.allowedTabs, activeTab]);
+
+  // على شاشة الموبايل شريط التبويبات بيتزحلق، فالتبويب المفتوح لازم يبان.
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [activeTab]);
 
   useEffect(() => {
     try {
@@ -785,6 +793,7 @@ export default function ControlCenter({
   const tabMeta: Record<TabKey, { label: string; hint: string }> = {
     operations: { label: "التشغيل والطلبات", hint: "الطلبات، المرتجعات، والتواصل" },
     catalog: { label: "الواجهة والأقسام", hint: "ترتيب العناصر والأقسام" },
+    sections: { label: "الأقسام", hint: "شجرة الأقسام: إضافة، ترتيب، نقل، أدوار، وحذف" },
     marketing: { label: "الإعلانات والعروض", hint: "البوسترات والحملات النشطة" },
     finance: { label: "الأرباح والحسابات", hint: "المبيعات وصافي الربح" },
     admin: { label: "الشركاء والصلاحيات", hint: "التجار، المناديب، وسجل الرقابة" },
@@ -992,6 +1001,7 @@ export default function ControlCenter({
             <button
               key={tab}
               type="button"
+              ref={tab === activeTab ? activeTabRef : undefined}
               onClick={() => setActiveTab(tab)}
               className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition ${
                 activeTab === tab
@@ -1439,6 +1449,8 @@ export default function ControlCenter({
         )}
 
         {/* 4. الأرباح والحسابات (للمدير العام فقط) */}
+        {activeTab === "sections" && <SectionTreeEditor />}
+
         {activeTab === "geo" && (
           <section className="bg-white border border-tavila-border rounded-2xl p-4 space-y-4">
             <div>

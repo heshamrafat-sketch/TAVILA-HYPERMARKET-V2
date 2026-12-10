@@ -262,6 +262,29 @@ export const renameSectionNode = (id: string, title: string): SectionNode[] => {
   }).nodes;
 };
 
+export const setSectionNodeRoles = (
+  id: string,
+  roles: SectionNodeRole[]
+): SectionNode[] => {
+  const store = readStore();
+  return writeStore({
+    ...store,
+    nodes: store.nodes.map((node) =>
+      node.id === id ? { ...node, roles, updatedAt: nowIso() } : node
+    ),
+  }).nodes;
+};
+
+export const setSectionNodeActive = (id: string, active: boolean): SectionNode[] => {
+  const store = readStore();
+  return writeStore({
+    ...store,
+    nodes: store.nodes.map((node) =>
+      node.id === id ? { ...node, active, updatedAt: nowIso() } : node
+    ),
+  }).nodes;
+};
+
 export const reorderSectionNode = (
   id: string,
   direction: "up" | "down" | "top"

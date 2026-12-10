@@ -7,6 +7,7 @@ export type PageSurface = "storefront" | "panel" | "portal";
 export type PanelTab =
   | "operations"
   | "catalog"
+  | "sections"
   | "marketing"
   | "finance"
   | "admin"
@@ -387,6 +388,17 @@ export const PAGES: PageDef[] = [
     },
   },
 ];
+
+// شجرة الأقسام: مكان واحد لتعديل الأقسام، وبيقرأ منها كل السطحين.
+PAGES.push({
+  id: "panel-sections",
+  title: "شجرة الأقسام",
+  description: "إضافة الأقسام وترتيبها ونقلها وضبط أدوارها من مكان واحد.",
+  roles: ["ADMIN", "GM"],
+  surface: "panel",
+  panelTab: "sections",
+  state: "ready",
+});
 
 // أقسام المدينة: كل قسم صفحة مستقلة للعميل، وقسم المهن مشترك مع بوابة الخدمات.
 PAGES.push({

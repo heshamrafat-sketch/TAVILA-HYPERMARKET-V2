@@ -1644,11 +1644,13 @@ function ProductCardDetails({
   onDetails,
   onOpenPage,
   quantityInCart = 0,
+  onDecrease,
   deal = null
 }: {
   item: StoreProduct;
   language: Language;
   onAdd: (id: string) => void;
+  onDecrease?: (id: string) => void;
   onDetails: (item: StoreProduct) => void;
   onOpenPage?: (id: string) => void;
   quantityInCart?: number;
@@ -1946,7 +1948,76 @@ function ProductCardDetails({
       </div>
 
       <div className="tavila-product-square-actions">
-        {canAddToCart(item) ? (
+        {canAddToCart(item) && quantityInCart > 0 && onDecrease ? (
+          // الكمية بتتعدل في نفس الكارت: مفيش تنقّل ومفيش حركة للكارت.
+          <div
+            className="tavila-card-stepper"
+            dir="ltr"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 4,
+              minHeight: 40,
+              width: '100%',
+              border: '1px solid #ea580c',
+              borderRadius: 10,
+              background: '#fff7ed',
+              padding: '2px 4px'
+            }}
+          >
+            <button
+              type="button"
+              aria-label={isAr ? `قلل ${item.name}` : `Decrease ${item.name}`}
+              onClick={() => onDecrease(item.id)}
+              style={{
+                width: 32,
+                height: 34,
+                border: 'none',
+                borderRadius: 8,
+                background: '#ffffff',
+                color: '#ea580c',
+                fontSize: 18,
+                fontWeight: 900,
+                lineHeight: 1,
+                cursor: 'pointer'
+              }}
+            >
+              −
+            </button>
+            <strong
+              aria-live="polite"
+              style={{
+                fontSize: 14,
+                fontWeight: 900,
+                color: '#14532d',
+                minWidth: 22,
+                textAlign: 'center'
+              }}
+            >
+              {quantityInCart}
+            </strong>
+            <button
+              type="button"
+              aria-label={isAr ? `زيد ${item.name}` : `Increase ${item.name}`}
+              onClick={() => onAdd(item.id)}
+              style={{
+                width: 32,
+                height: 34,
+                border: 'none',
+                borderRadius: 8,
+                background: '#ea580c',
+                color: '#ffffff',
+                fontSize: 18,
+                fontWeight: 900,
+                lineHeight: 1,
+                cursor: 'pointer'
+              }}
+            >
+              +
+            </button>
+          </div>
+        ) : canAddToCart(item) ? (
           <button
             type="button"
             aria-label={isAr ? `أضف ${item.name} للسلة` : `Add ${item.name} to cart`}
@@ -4243,7 +4314,20 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
       return;
     }
 
-    const hasItemsInCart = Object.values(cart).some(
+    // بنقرا السلة المحفوظة، مش الحالة اللحظية: الكارت ميفتحش أبداً في نفس
+    // اللحظة اللي العميل بيدوس فيها «أضف»، عشان ما يغطّيش المنتج اللي تحته.
+    let persisted: Record<string, number> = {};
+    try {
+      const raw = safeStorageGet('tavila-cart');
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && typeof parsed === 'object') {
+        persisted = parsed as Record<string, number>;
+      }
+    } catch {
+      persisted = {};
+    }
+
+    const hasItemsInCart = Object.values(persisted).some(
       (quantity) => Number(quantity) > 0
     );
 
@@ -4251,7 +4335,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
 
     safeStorageSet('tavila-install-card-offered', 'true');
     setShowInstallCard(true);
-  }, [cart, showInstallCard]);
+  }, [showInstallCard]);
 
     
   useEffect(() => {
@@ -4905,17 +4989,46 @@ const availableSubcategories = useMemo(() => {
       ...prev,
       lastVisitedSection: `اتضاف للسلة: ${item.name}`
     }));
-    pushCartToast({
-      kind: 'add',
-      title: isArabic ? 'اتضاف للسلة' : 'Added to cart',
-      detail:
-        safeQuantity > 1 ? `${item.name} × ${safeQuantity}` : item.name,
-      actionLabel: isArabic ? 'عرض السلة' : 'View cart'
-    });
+    // التغذية الراجعة تحت الإبهام، جنب التاب بار، مش فوق الصفحة.
+    showCartBar();
   };
 
   // Quick add from a card plus or the product page: the page never moves and
   // the confirmation sits above the bottom bar with a way into the cart.
+  // شريط السلة: بيظهر بعد الإضافة، بيفضل شوية، وبيروح لوحده.
+  const [cartBarVisible, setCartBarVisible] = useState(false);
+  const cartBarTimer = useRef<number | null>(null);
+  const showCartBar = () => {
+    if (cartBarTimer.current !== null) {
+      window.clearTimeout(cartBarTimer.current);
+    }
+    setCartBarVisible(true);
+    cartBarTimer.current = window.setTimeout(() => {
+      cartBarTimer.current = null;
+      setCartBarVisible(false);
+    }, 4500);
+  };
+  useEffect(
+    () => () => {
+      if (cartBarTimer.current !== null) {
+        window.clearTimeout(cartBarTimer.current);
+      }
+    },
+    []
+  );
+
+  const decreaseCartQuantity = (id: string) => {
+    setCart((old) => {
+      const current = Math.max(0, Number(old[id]) || 0);
+      if (current <= 1) {
+        const next = { ...old };
+        delete next[id];
+        return next;
+      }
+      return { ...old, [id]: current - 1 };
+    });
+  };
+
   const addToCartQuick = (id: string, quantity = 1) => {
     const item = products.find((product) => product.id === id);
     if (!item || !canAddToCart(item)) return;
@@ -4931,13 +5044,8 @@ const availableSubcategories = useMemo(() => {
       ...prev,
       lastVisitedSection: `اتضاف للسلة: ${item.name}`
     }));
-    pushCartToast({
-      kind: 'add',
-      title: isArabic ? 'اتضاف للسلة' : 'Added to cart',
-      detail:
-        safeQuantity > 1 ? `${item.name} × ${safeQuantity}` : item.name,
-      actionLabel: isArabic ? 'عرض السلة' : 'View cart'
-    });
+    // التغذية الراجعة تحت الإبهام، جنب التاب بار، مش فوق الصفحة.
+    showCartBar();
   };
 
   // Remember where the shopper came from so رجوع returns there, not to the browser
@@ -7167,6 +7275,7 @@ const availableSubcategories = useMemo(() => {
                 onDetails={openProductDetails}
                 onOpenPage={openProductPage}
                 quantityInCart={cart[item.id] || 0}
+                      onDecrease={decreaseCartQuantity}
               />
             ))}
           </div>
@@ -10900,6 +11009,7 @@ liveGeoLocation.longitude !== null ? (
                         onDetails={openProductDetails}
                         onOpenPage={openProductPage}
                         quantityInCart={cart[item.id] || 0}
+                      onDecrease={decreaseCartQuantity}
                         deal={
                           deal
                             ? { label: deal.offer.label, finalPrice: deal.finalPrice }
@@ -11182,6 +11292,7 @@ width: 124,
                       onDetails={openProductDetails}
                       onOpenPage={openProductPage}
                       quantityInCart={cart[item.id] || 0}
+                      onDecrease={decreaseCartQuantity}
                     />
                     {idx === 3 && renderInlineAdCard(item.id + '-ad')}
                   </React.Fragment>
@@ -13614,6 +13725,55 @@ width: 124,
         {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN} •{' '}
         {translate(language, 'allRightsReserved')}
       </footer>
+
+      {cartBarVisible && !showCart && cartCount > 0 && (
+        <div
+          className="tavila-cart-bar"
+          role="status"
+          aria-live="polite"
+          dir={direction}
+          style={{
+            position: 'fixed',
+            insetInline: 10,
+            bottom: 'calc(66px + env(safe-area-inset-bottom))',
+            marginInline: 'auto',
+            maxWidth: 420,
+            zIndex: 10050,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            padding: '9px 12px',
+            borderRadius: 14,
+            background: '#14532d',
+            color: '#ffffff',
+            boxShadow: '0 10px 26px #0000002e'
+          }}
+        >
+          <strong style={{ fontSize: 12.5, fontWeight: 900 }}>
+            {isArabic ? `السلة (${cartCount})` : `Cart (${cartCount})`}
+          </strong>
+          <button
+            type="button"
+            onClick={() => {
+              setCartBarVisible(false);
+              setShowCart(true);
+            }}
+            style={{
+              border: 'none',
+              borderRadius: 10,
+              padding: '7px 12px',
+              background: '#f97316',
+              color: '#ffffff',
+              fontSize: 12,
+              fontWeight: 900,
+              cursor: 'pointer'
+            }}
+          >
+            {isArabic ? 'اذهب للسلة' : 'Go to cart'}
+          </button>
+        </div>
+      )}
 
       {cartToast && !showCart && (
         <CartToast

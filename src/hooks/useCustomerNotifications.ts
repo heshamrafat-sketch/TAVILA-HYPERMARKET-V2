@@ -14,7 +14,7 @@ const INITIAL_NOTIFICATIONS: CustomerNotification[] = [
     message:
       'توقفت عملية الدفع قبل التأكيد. يمكنك إعادة تنشيط الطلب ومتابعة إتمامه بضغطة واحدة.',
     category: 'abandoned_cart',
-    createdAt: 'منذ 15 دقيقة',
+    createdAt: 'منذ ١٥ دقيقة',
     isRead: false,
     canReactivatePurchase: true,
     purchaseData: {
@@ -23,7 +23,7 @@ const INITIAL_NOTIFICATIONS: CustomerNotification[] = [
       items: [
         {
           id: 'p-1',
-          name: 'باقة قهوة مختصة (500 جم)',
+          name: 'باقة قهوة مختصة (٥٠٠ جم)',
           quantity: 2,
           unitPrice: 320,
           inStock: true,
@@ -44,7 +44,7 @@ const INITIAL_NOTIFICATIONS: CustomerNotification[] = [
     message:
       'تم إيقاف طلبك السابق لانتهاء وقت الدفع، ولا تزال المنتجات متاحة لإعادة التنشيط.',
     category: 'order_expired',
-    createdAt: 'أمس • 08:30 م',
+    createdAt: 'أمس • ٠٨:٣٠ م',
     isRead: false,
     canReactivatePurchase: true,
     purchaseData: {
@@ -74,7 +74,7 @@ const INITIAL_NOTIFICATIONS: CustomerNotification[] = [
     message:
       'تم إصدار الفاتورة الضريبية لطلبك الأخير وهي متاحة للمراجعة في سجل الحساب.',
     category: 'system',
-    createdAt: 'قبل 3 أيام',
+    createdAt: 'قبل ٣ أيام',
     isRead: true,
     canReactivatePurchase: false,
   },

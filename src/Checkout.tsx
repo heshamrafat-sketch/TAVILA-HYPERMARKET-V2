@@ -80,7 +80,8 @@ type CheckoutProps = {
   ) => Promise<CheckoutOrderResult | void> | CheckoutOrderResult | void;
 };
 
-const money = (value: number) => `${formatDigits(value, 'ar')} جنيه`;
+// السعر دايمًا منزلتين، عشان ٩٩٫٩ ما تظهرش مكان ٩٩٫٩٠.
+const money = (value: number) => `${formatDigits(value.toFixed(2), 'ar')} جنيه`;
 
 const isValidPositivePrice = (price: number | null): price is number =>
   typeof price === 'number' && Number.isFinite(price) && price > 0;
@@ -349,7 +350,7 @@ export default function Checkout({
       return;
     }
     if (!/^01[0125][0-9]{8}$/.test(cleanPhone)) {
-      setError('من فضلك اكتب رقم هاتف مصري صحيح مكونًا من 11 رقمًا.');
+      setError('من فضلك اكتب رقم هاتف مصري صحيح مكونًا من ١١ رقمًا.');
       return;
     }
     if (!addressParts.city.trim() || !addressParts.street.trim() ||

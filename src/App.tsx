@@ -3463,7 +3463,7 @@ export default function App() {
     if (!canCancelOrderWithin5Mins(target)) {
       setCancelNoticeMsg(
         isArabic
-          ? 'انتهت مهلة الـ 5 دقائق المسموحة لإلغاء الطلب.'
+          ? 'انتهت مهلة الـ ٥ دقائق المسموحة لإلغاء الطلب.'
           : 'The 5-minute cancellation window has expired.'
       );
       return;
@@ -3480,7 +3480,7 @@ export default function App() {
               ...o,
               status: 'cancelled',
               failureReason: isArabic
-                ? `تم إلغاء الطلب بواسطة العميل خلال أول 5 دقائق (${cancelledTime})`
+                ? `تم إلغاء الطلب بواسطة العميل خلال أول ٥ دقائق (${cancelledTime})`
                 : `Cancelled by customer within 5 minutes (${cancelledTime})`
             }
           : o
@@ -3492,7 +3492,7 @@ export default function App() {
         ...activeOrderInvoice,
         status: 'cancelled',
         failureReason: isArabic
-          ? `تم إلغاء الطلب بواسطة العميل خلال أول 5 دقائق (${cancelledTime})`
+          ? `تم إلغاء الطلب بواسطة العميل خلال أول ٥ دقائق (${cancelledTime})`
           : `Cancelled by customer within 5 minutes (${cancelledTime})`
       });
     }
@@ -3513,7 +3513,7 @@ export default function App() {
       actorRole: 'customer_cancel_5m',
       orderId,
       actionType: isArabic
-        ? 'إلغاء الطلب خلال أول 5 دقائق'
+        ? 'إلغاء الطلب خلال أول ٥ دقائق'
         : 'Order Cancelled Within 5 Minutes',
       actionResult: isArabic ? 'تم الإلغاء بنجاح' : 'Cancelled Successfully',
       notes: orderId
@@ -3747,7 +3747,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   const [newProdImage, setNewProdImage] = useState('');
 
   const [pnlPeriodLabel, setPnlPeriodLabel] = useState(
-    'ديسمبر 2026 - الفترة الحالية'
+    'ديسمبر ٢٠٢٦ - الفترة الحالية'
   );
   const [pnlRevenues, setPnlRevenues] = useState(48500);
   const [pnlExpenses, setPnlExpenses] = useState(19200);
@@ -13004,7 +13004,7 @@ width: 124,
                       <div>
                         <strong style={{ color: '#9a3412' }}>
                           {isArabic
-                            ? 'إلغاء الطلب متاح خلال أول 5 دقائق من تأكيد الطلب'
+                            ? 'إلغاء الطلب متاح خلال أول ٥ دقائق من تأكيد الطلب'
                             : 'Order cancellation available within first 5 minutes'}
                         </strong>
                         <div style={{ fontSize: 11, color: '#7c2d12' }}>

@@ -26,10 +26,10 @@ export const formatPoints = (value: number, language: 'ar' | 'en' = 'ar'): strin
  */
 export const formatMoney = (value: number, language: 'ar' | 'en' = 'ar'): string => {
   const rounded = roundMoney(value);
-  const hasFraction = Math.abs(rounded - Math.round(rounded)) >= 0.005;
+  // السعر دايمًا منزلتين: 99.9 بتتعرض 99.90، ومش بنشيل الصفر.
   return rounded.toLocaleString(language === 'ar' ? 'ar-EG' : 'en-US', {
-    minimumFractionDigits: hasFraction ? 2 : 0,
-    maximumFractionDigits: hasFraction ? 2 : 0
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
   });
 };
 

@@ -96,7 +96,7 @@ export const translations = {
     browserNoGeolocation: 'المتصفح لا يدعم تحديد الموقع. اكتب عنوانك يدويًا.',
     enterAddressFirst: 'اكتب عنوان التوصيل أولًا.',
     enterRecipientName: 'من فضلك اكتب اسم المستلم.',
-    enterValidEgyptianPhone: 'من فضلك اكتب رقم هاتف مصري صحيح مكونًا من 11 رقمًا.',
+    enterValidEgyptianPhone: 'من فضلك اكتب رقم هاتف مصري صحيح مكونًا من ١١ رقمًا.',
     enterDeliveryAddress: 'من فضلك اكتب عنوان التوصيل بالتفصيل.',
     useCurrentOrManual: 'استخدم موقعك الحالي أو اكتب عنوانك يدويًا. لن يتم طلب موقعك إلا بعد الضغط على الزر والسماح من المتصفح.',
     locationSavedSessionOnly: 'تم تحديد الموقع لهذه الجلسة، لكن تعذر حفظه على الجهاز.',

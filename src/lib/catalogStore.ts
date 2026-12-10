@@ -385,6 +385,7 @@ export type CatalogPriceMap = Record<
     referencePrice?: number | null;
     referenceSourceUrl?: string;
     referenceDate?: string;
+    image?: string | null;
   }
 >;
 
@@ -435,6 +436,17 @@ export const syncCatalogPrices = (
       overrides[item.id] = { ...override, price: entry.price };
       overridesChanged = true;
     }
+    // الصورة بتتزامن لوحدها: لو الملف شالها، بتتشال حتى لو السعر مثبّت من اللوحة.
+    const entryImage =
+      entry.image === undefined ? undefined : entry.image ?? '';
+    const imageChanged =
+      entryImage !== undefined && (item.image || '') !== entryImage;
+    if (pinned) {
+      skippedPinned += 1;
+      if (!imageChanged) return item;
+      changed += 1;
+      return { ...item, image: entryImage as string, updatedAt: now };
+    }
     const samePrice = item.price === entry.price;
     const sameNote = (item.priceNote || '') === (entry.priceNote || '');
     const sameSource =
@@ -443,10 +455,13 @@ export const syncCatalogPrices = (
       (item.referencePrice ?? null) === (entry.referencePrice ?? null) &&
       (item.referenceSourceUrl || '') === (entry.referenceSourceUrl || '') &&
       (item.referenceDate || '') === (entry.referenceDate || '');
-    if (samePrice && sameNote && sameSource && sameRef) return item;
+    if (samePrice && sameNote && sameSource && sameRef && !imageChanged) {
+      return item;
+    }
     changed += 1;
     return {
       ...item,
+      ...(entryImage !== undefined ? { image: entryImage } : {}),
       price: entry.price,
       priceNote: entry.priceNote || '',
       priceSourceUrl: entry.priceSourceUrl || '',

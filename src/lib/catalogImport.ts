@@ -106,6 +106,11 @@ export type CatalogFilePrice = {
   referencePrice?: number | null;
   referenceSourceUrl?: string;
   referenceDate?: string;
+  /**
+   * صورة الملف. null معناها إن الصورة اتشالت من الملف (صورة منتج تاني)،
+   * فالمزامنة لازم تنزّل الصورة من المتصفح اللي عنده الكتالوج قديم.
+   */
+  image?: string | null;
 };
 
 /**
@@ -125,7 +130,8 @@ export const catalogFilePrices = (): Record<string, CatalogFilePrice> => {
           ? row.referencePrice
           : null,
       referenceSourceUrl: row.referenceSourceUrl || '',
-      referenceDate: row.referenceDate || ''
+      referenceDate: row.referenceDate || '',
+      image: row.image ?? null
     };
   });
   return out;
@@ -145,7 +151,7 @@ export const CATALOG_PRICE_STAMP = (() => {
         entry.priceSourceUrl || ''
       }|${entry.referencePrice || ''}|${entry.referenceSourceUrl || ''}|${
         entry.referenceDate || ''
-      }`;
+      }|${entry.image || ''}`;
     })
     .join('\n');
   return fnv1a(fingerprint);

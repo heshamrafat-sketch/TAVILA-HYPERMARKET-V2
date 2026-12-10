@@ -2606,12 +2606,9 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
       ) as PaymentMethodOption | null;
       return saved || 'visa';
     });
-  const [paymentCardNumber, setPaymentCardNumber] = useState<string>(
-    () => safeStorageGet('tavila-card-number') || ''
-  );
-  const [paymentCardExpiry, setPaymentCardExpiry] = useState<string>(
-    () => safeStorageGet('tavila-card-expiry') || ''
-  );
+  // رقم البطاقة وتاريخها بيفضلوا في الذاكرة بس. ممنوع يتخزنوا في المتصفح.
+  const [paymentCardNumber, setPaymentCardNumber] = useState<string>('');
+  const [paymentCardExpiry, setPaymentCardExpiry] = useState<string>('');
   const [walletOrInstapayPhone, setWalletOrInstapayPhone] = useState<string>(
     () => safeStorageGet('tavila-wallet-instapay-phone') || ''
   );
@@ -3326,8 +3323,9 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
 
   useEffect(() => {
     safeStorageSet('tavila-payment-method', selectedPaymentMethod);
-    safeStorageSet('tavila-card-number', paymentCardNumber);
-    safeStorageSet('tavila-card-expiry', paymentCardExpiry);
+    // تنضيف أي رقم بطاقة اتحفظ قبل كده من إصدار قديم.
+    safeStorageRemove('tavila-card-number');
+    safeStorageRemove('tavila-card-expiry');
     safeStorageSet('tavila-wallet-instapay-phone', walletOrInstapayPhone);
     safeStorageSet('tavila-other-payment-text', otherPaymentOptionText);
     safeStorageSet('tavila-card-enabled-later', String(cardEnabledForLater));
@@ -11107,13 +11105,13 @@ width: 124,
       <section className="tavila-benefits">
         <div>
           <Truck size={20} style={{ color: '#ea580c' }} />
-          <div>{translate(language, 'benefitsDelivery')}</div>
-          <p>{translate(language, 'benefitsDeliveryNote')}</p>
+          <div>{translate(language, 'easyDelivery')}</div>
+          <p>{translate(language, 'toYourAddress')}</p>
         </div>
         <div>
           <ShieldCheck size={20} style={{ color: '#16a34a' }} />
-          <div>{translate(language, 'benefitsConfidence')}</div>
-          <p>{translate(language, 'benefitsConfidenceNote')}</p>
+          <div>{translate(language, 'shopWithConfidence')}</div>
+          <p>{translate(language, 'moreChoices')}</p>
         </div>
         {hasRealCustomerServicePhone && (
           <a
@@ -11121,7 +11119,7 @@ width: 124,
             className="tavila-care-tile"
           >
             <Headset size={20} style={{ color: '#ea580c' }} />
-            <div>{translate(language, 'benefitsCare')}</div>
+            <div>{translate(language, 'customerService')}</div>
             <p style={{ direction: 'ltr', unicodeBidi: 'plaintext' }}>
               {customerServicePhone}
             </p>
@@ -11266,7 +11264,7 @@ width: 124,
       )}
       <footer className="tavila-footer">
         <strong>TAVILA</strong> •{' '}
-        {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN} •{' '}
+        {translate(language, 'footerTagline')} •{' '}
         {translate(language, 'allRightsReserved')}
       </footer>
 

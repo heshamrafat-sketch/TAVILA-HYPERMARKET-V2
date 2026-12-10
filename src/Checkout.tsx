@@ -17,6 +17,7 @@ import {
   readSavedProfile,
   saveProfile
 } from './lib/savedProfile';
+import { MIN_ORDER_TOTAL } from './platformSettings';
 import { checkCoupon } from './lib/offers';
 import type { OfferRecord } from './lib/offers';
 import type { SavedDeliveryProfile } from './lib/savedProfile';
@@ -100,7 +101,7 @@ const emptyAddress: AddressParts = {
 
 export default function Checkout({
   items,
-  minOrderTotal = 100,
+  minOrderTotal = MIN_ORDER_TOTAL,
   deliveryFee = 20,
   onBackToCart,
   onSubmitOrder

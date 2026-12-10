@@ -185,3 +185,12 @@ create index if not exists service_requests_created_at_idx
 
 create index if not exists service_requests_governorate_idx
   on public.service_requests (governorate_id, created_at desc);
+
+-- orders: نفس قاعدة المحافظة. الجدول فاضي في المشروع دلوقتي (٠ صفوف)،
+-- فالإضافة مش بتلمس أي بيانات. لو بقى فيه صفوف، القيد NOT NULL يتضاف بعد
+-- تعبئة القيم مش قبلها.
+alter table public.orders
+  add column if not exists governorate_id text references public.governorates (id);
+
+alter table public.orders
+  alter column governorate_id set not null;

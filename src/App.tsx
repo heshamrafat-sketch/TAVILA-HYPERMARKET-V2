@@ -41,6 +41,7 @@ const RolePortal = React.lazy(() => import('./access/RolePortal'));
 const CityRouter = React.lazy(() => import('./city/CityRouter'));
 import { translate, translateCategory, formatMoney } from './translations';
 import MobileCameraUploader from './MobileCameraUploader';
+import { resolveOrderGovernorateId, submitOrder } from './services/orders';
 import {
   hasConfiguredSupabase,
   normalizeInternationalPhone,
@@ -276,6 +277,11 @@ type CustomerOrderRecord = {
 customerLongitude?: number | null;
   status: CustomerOrderStatus;
   failureReason?: string;
+  // نسخة السيرفر: رقم الطلب عنده والتوكن اللي العميل بيشوف بيه طلبه.
+  serverOrderId?: string;
+  customerToken?: string;
+  serverStatus?: 'saved' | 'failed';
+  serverError?: string;
   steps: CustomerOrderStep[];
   lastSectionBeforeOrder: string;
 };
@@ -5130,7 +5136,7 @@ const availableSubcategories = useMemo(() => {
     </div>
   );
 
-  const handleCompleteOrderSubmission = (checkoutPayload?: {
+  const handleCompleteOrderSubmission = async (checkoutPayload?: {
     customerName?: string;
     customerPhone?: string;
     customerAddress?: string;
@@ -5275,7 +5281,55 @@ const availableSubcategories = useMemo(() => {
       ]
     };
 
-    setCustomerOrders((prev) => [newOrder, ...prev]);
+    // الطلب بيتسجل على السيرفر قبل ما يظهر في الواجهة كطلب مؤكد.
+    let serverOrderId: string | undefined;
+    let customerToken: string | undefined;
+    let serverStatus: 'saved' | 'failed' | undefined;
+    let serverError: string | undefined;
+
+    if (!isFailed) {
+      const governorateId = await resolveOrderGovernorateId(
+        checkoutPayload?.location?.address || liveGeoLocation.city
+      );
+      if (!governorateId) {
+        serverStatus = 'failed';
+        serverError = 'governorate_unresolved';
+      } else {
+        const submitted = await submitOrder({
+          customerName: resolvedCustomerName,
+          customerPhone: resolvedPhone,
+          deliveryAddress: resolvedAddress,
+          governorateId,
+          deliveryFee,
+          paymentMethod: newOrder.paymentMethod,
+          latitude: checkoutPayload?.location?.latitude ?? null,
+          longitude: checkoutPayload?.location?.longitude ?? null,
+          items: orderItems.map((item) => ({
+            product_name: item.name,
+            unit_price: typeof item.price === 'number' ? item.price : 0,
+            quantity: item.quantity
+          }))
+        });
+        if (submitted.ok) {
+          serverStatus = 'saved';
+          serverOrderId = submitted.orderId;
+          customerToken = submitted.token;
+        } else {
+          serverStatus = 'failed';
+          serverError = submitted.reason;
+        }
+      }
+    }
+
+    const finalOrder: CustomerOrderRecord = {
+      ...newOrder,
+      serverOrderId,
+      customerToken,
+      serverStatus,
+      serverError
+    };
+
+    setCustomerOrders((prev) => [finalOrder, ...prev]);
 
     if (!isFailed) {
       const deliveryRecord: DeliveryOrderRecord = {
@@ -5319,8 +5373,8 @@ const availableSubcategories = useMemo(() => {
       safeStorageRemove('tavila-cart');
     }
 
-    setActiveOrderInvoice(newOrder);
-    setShowOrderSuccessModal(Boolean(customerSub.isVerified));
+    setActiveOrderInvoice(finalOrder);
+    setShowOrderSuccessModal(Boolean(customerSub.isVerified) && serverStatus === 'saved');
     navigateToPath('/');
   };
 
@@ -9954,6 +10008,17 @@ width: 124,
                   {activeOrderInvoice.createdAt}
                 </p>
               </div>
+              {activeOrderInvoice.serverStatus === 'failed' ? (
+                <p style={{ color: '#b91c1c', fontWeight: 800 }}>
+                  {isArabic
+                    ? `الطلب لسه ما وصلش للسيرفر (${activeOrderInvoice.serverError || 'خطأ'}). جرّب تبعته تاني.`
+                    : `The order has not reached the server yet (${activeOrderInvoice.serverError || 'error'}). Try again.`}
+                </p>
+              ) : activeOrderInvoice.serverStatus === 'saved' ? (
+                <p style={{ color: '#166534', fontWeight: 800 }}>
+                  {isArabic ? 'الطلب متسجل على السيرفر ومحفوظ.' : 'Order saved on the server.'}
+                </p>
+              ) : null}
               <button
                 type="button"
                 className="tavila-view-all"

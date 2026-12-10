@@ -78,7 +78,6 @@ type MerchantOffer = {
     | 'price_pending';
 };
 
-
 type StoreProduct = {
   id: string;       
   merchantId?: string;
@@ -1114,7 +1113,6 @@ const subcategoryImages: Record<string, string> = {
   'النباتات المنزلية': 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&w=600&q=85'
 };
 
-
 const requestedSectionProducts: StoreProduct[] = [
   {
     id: 'mkt-top-1',
@@ -1252,7 +1250,6 @@ const buildInitialCatalogMap = (): Map<string, CatalogCategoryDef> => {
     }
     return map.get(targetName)!;
   };
-
 
   for (const rawCat of rawCombinedCategories) {
     const targetCat = ensureCat(rawCat.name);
@@ -1452,7 +1449,6 @@ const mapDeliveryStageToCustomerStatus = (
   }
   return 'confirmed';
 };
-
 
 function ProductCardDetails({
   item,
@@ -1703,7 +1699,6 @@ function ProductCardDetails({
   );
 }
 
-
 export default function App() {
   const [language, setLanguage] = useState<Language>(() =>
     safeStorageGet('tavila-language') === 'en' ? 'en' : 'ar'
@@ -1896,7 +1891,7 @@ export default function App() {
   const [cmpImageUrl, setCmpImageUrl] = useState('');
 
   const [removedProductIds] = useState<string[]>([]);
-  const [productOverrides] = useState<
+  const [productOverrides, setProductOverrides] = useState<
     Record<
       string,
       {
@@ -1906,9 +1901,11 @@ export default function App() {
         image?: string;
         category?: string;
         subcategory?: string;
+        availability?: string;
       }
     >
   >({});
+
 
   const [liveClock, setLiveClock] = useState<string>(() =>
     new Date().toLocaleTimeString('ar-EG', {
@@ -2695,6 +2692,39 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   const [currentPath, setCurrentPath] = useState<string>(() =>
     normalizeRoutePath(window.location.pathname)
   );
+
+  // تعديلات لوحة الإدارة على المنتجات (السعر/الصورة/التوفر) تُقرأ من نفس المخزن
+  // الذي يكتب فيه محرر المنتجات، وتُحدَّث عند كل تغيير في المسار.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('tavila_catalog_overrides_v1');
+      if (!raw) {
+        setProductOverrides({});
+        return;
+      }
+      const parsed = JSON.parse(raw) as Record<
+        string,
+        { price?: number | null; availability?: string; imageUrl?: string }
+      >;
+      const mapped: Record<string, {
+        price?: number | null;
+        image?: string;
+        availability?: string;
+      }> = {};
+      Object.entries(parsed || {}).forEach(([id, ov]) => {
+        if (!ov) return;
+        mapped[id] = {
+          price: ov.price === undefined ? undefined : ov.price,
+          image: ov.imageUrl ? ov.imageUrl : undefined,
+          availability: ov.availability
+        };
+      });
+      setProductOverrides(mapped);
+    } catch {
+      setProductOverrides({});
+    }
+  }, [currentPath]);
+
   const handleTavilaInstall = async () => {
     if (!installPromptEvent) {
       setShowInstallHelp(true);
@@ -3116,9 +3146,11 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
           price: resolvedPrice,
           description: ov.description ?? item.description,
           variant: ov.description ?? item.variant,
-          image: safeImg,
+          image: ov.image ?? safeImg,
           category: resolvedCat,
-          subcategory: ov.subcategory ?? item.subcategory
+          subcategory: ov.subcategory ?? item.subcategory,
+          availability:
+            (ov.availability as typeof item.availability) ?? item.availability
         };
       });
   }, [
@@ -3129,7 +3161,6 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     productOverrides,
     customCategoryImages
   ]);
-
 
   const isAuthorizedOwner = useMemo(() => {
     const subMatch = isOwnerIdentityMatch({
@@ -3340,7 +3371,6 @@ const availableSubcategories = useMemo(() => {
 
   return Array.from(grouped.values());
 }, [selectedCategory, selectedCatalogCategory, products]);
-
 
   const merchantSubcategories = useMemo(() => {
     const targetCat = normalizeMergedCategory(newProdCategory);
@@ -4551,7 +4581,6 @@ const availableSubcategories = useMemo(() => {
     );
   };
 
-
   const handleDeleteMerchantDraft = (draftId: string) => {
     const targetDraft = merchantDrafts.find(
       (draft) => draft.id === draftId
@@ -4575,7 +4604,6 @@ const availableSubcategories = useMemo(() => {
       setEditingDraftId(null);
     }
   };
-
 
   const deliveredOrders = deliveryOrders.filter(
     (o) =>
@@ -9078,7 +9106,6 @@ width: 124
   </strong>
 </button>
 
-
   {availableSubcategories
     .filter((subName) =>
       normalizeSubcategoryKey(subName).includes(
@@ -9828,7 +9855,6 @@ width: 124,
                 })}
                 </div>
               )}
-
 
             <div
               style={{

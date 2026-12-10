@@ -4,6 +4,9 @@ import {
   normalizeCommissionRate,
   readPlatformSettings,
 } from "./platformSettings";
+import MobileCameraUploader from "./MobileCameraUploader";
+import { downscaleImageDataUrl } from "./lib/imageDownscale";
+import { hasConfiguredSupabase } from "./lib/supabase";
 
 export type UserRole = "GM" | "ADMIN" | "CALL_CENTER" | "MERCHANT" | "COURIER";
 
@@ -145,6 +148,7 @@ function RecordEditorCard({
   onSave,
   onReset,
   dirty,
+  extra,
 }: {
   title: string;
   subtitle?: string;
@@ -154,6 +158,7 @@ function RecordEditorCard({
   onSave: () => void;
   onReset: () => void;
   dirty: boolean;
+  extra?: React.ReactNode;
 }) {
   const labelStyle: React.CSSProperties = {
     display: "block",
@@ -227,6 +232,7 @@ function RecordEditorCard({
           </label>
         ))}
       </div>
+      {extra}
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         <button
           type="button"
@@ -595,6 +601,16 @@ export default function ControlCenter({
       return next;
     });
     pushLog(`تعديل منتج: ${row.name}`);
+  };
+
+  const handlePickedImage = async (id: string, value: string) => {
+    if (!value) return;
+    if (value.startsWith("data:image/")) {
+      const smaller = await downscaleImageDataUrl(value);
+      setDraftValue(id, "imageUrl", smaller);
+      return;
+    }
+    setDraftValue(id, "imageUrl", value);
   };
 
   const resetCatalogRow = (id: string) => {
@@ -1058,6 +1074,20 @@ export default function ControlCenter({
                   {tavilaProducts.length} منتج في الكتالوج — {catalogOverrideCount} معدّل يدوياً.
                   ابحث بالاسم أو القسم ثم عدّل واحفظ.
                 </p>
+                {!hasConfiguredSupabase && (
+                  <p
+                    style={{
+                      margin: "4px 0 0",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: "var(--orange-dark)",
+                    }}
+                  >
+                    Supabase غير مربوط بعد: الصور التي تلتقطها أو تختارها تُحفظ على
+                    هذا الجهاز فقط. بعد الربط تُرفع تلقائياً إلى مخزن الصور ويُحفظ
+                    رابطها العام للعميل.
+                  </p>
+                )}
               </div>
               <input
                 type="text"
@@ -1108,11 +1138,60 @@ export default function ControlCenter({
                           placeholder: "https://...",
                         },
                       ]}
-                      values={draft}
+                      values={{
+                        ...draft,
+                        imageUrl: (draft.imageUrl ?? "").startsWith("data:")
+                          ? ""
+                          : draft.imageUrl ?? "",
+                      }}
                       onChange={(key, value) => setDraftValue(row.id, key, value)}
                       onSave={() => saveCatalogRow(row)}
                       onReset={() => resetCatalogRow(row.id)}
                       dirty={isDraftDirty(row)}
+                      extra={
+                        <div style={{ display: "grid", gap: 6 }}>
+                          <MobileCameraUploader
+                            language="ar"
+                            label="صورة المنتج — تصوير أو اختيار ملف"
+                            folder="product-images"
+                            allowLocalFallback
+                            value=""
+                            onChange={(value) =>
+                              void handlePickedImage(row.id, value)
+                            }
+                          />
+                          {(draft.imageUrl ?? "").startsWith("data:") && (
+                            <div
+                              style={{
+                                fontSize: 10.5,
+                                fontWeight: 700,
+                                color: "var(--orange-dark)",
+                                background: "var(--orange-light)",
+                                border: "1px solid var(--orange)",
+                                borderRadius: 8,
+                                padding: "5px 7px",
+                              }}
+                            >
+                              صورة محفوظة على هذا الجهاز فقط — لا يراها العميل حتى
+                              يتم ربط Supabase.
+                            </div>
+                          )}
+                          {draft.imageUrl && (
+                            <img
+                              src={draft.imageUrl}
+                              alt={row.name}
+                              style={{
+                                width: "100%",
+                                maxHeight: 130,
+                                objectFit: "contain",
+                                background: "var(--background)",
+                                border: "1px solid var(--border)",
+                                borderRadius: 10,
+                              }}
+                            />
+                          )}
+                        </div>
+                      }
                     />
                   );
                 })}

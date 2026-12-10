@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import "./city.css";
-import { submitServiceRequest } from "../services/serviceRequests";
+import { fetchActiveGovernorates, submitServiceRequest } from "../services/serviceRequests";
 import {
   arDigits,
   cityFamilies,
@@ -647,10 +647,26 @@ function ServicesSection({
   const [size, setSize] = useState("حتى ١٠٠ م²");
   const [savedId, setSavedId] = useState("");
   const [sendNote, setSendNote] = useState("");
-  // المحافظة بتتاخد من المحافظات الشغالة في المتجر، وبتتبعت مع الطلب.
+  // المحافظات الشغالة بتيجي من قاعدة البيانات (القراءة عامة)، فاللي السيرفر
+  // بيرفضه ما بيتعرضش أصلاً. لو القاعدة مش متاحة، نرجع لقائمة المتجر.
+  const [dbGovernorates, setDbGovernorates] = useState<Array<{ id: string; name: string }>>([]);
+  useEffect(() => {
+    let alive = true;
+    fetchActiveGovernorates().then((rows) => {
+      if (alive && rows.length > 0) setDbGovernorates(rows);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const activeGovernorates = useMemo(
-    () => geo.governorates.filter((governorate) => governorate.active),
-    [geo]
+    () =>
+      dbGovernorates.length > 0
+        ? dbGovernorates
+        : geo.governorates
+            .filter((governorate) => governorate.active)
+            .map((governorate) => ({ id: governorate.id, name: governorate.name })),
+    [dbGovernorates, geo]
   );
   // المحافظة بتتاخد من المحافظة اللي العميل اختارها، وإلا أول محافظة شغالة.
   const [governorateId, setGovernorateId] = useState(
@@ -680,20 +696,8 @@ function ServicesSection({
       ...(trade.project ? { workType, size } : {}),
       createdAt: new Date().toISOString(),
     };
-    // نسخة على الجهاز الأول، عشان لو النت قطع كلام العميل ما يضيعش.
-    try {
-      const raw = localStorage.getItem("tavila_service_requests_v1");
-      const list = raw ? (JSON.parse(raw) as unknown[]) : [];
-      list.push(record);
-      localStorage.setItem("tavila_service_requests_v1", JSON.stringify(list));
-    } catch {
-      // لو التخزين مش متاح، الطلب يظهر على الشاشة بس
-    }
-    setSavedId(id);
-    setSendNote("");
-    setName("");
-    setPhone("");
-    setAddress("");
+    // مفيش نسخة محلية من الطلب: الاسم والرقم والعنوان مش بيتخزنوا على جهاز
+    // العميل. الطلب مصدره السيرفر، ولو مش وصل يبقى العميل يعيد الإرسال.
     const sent = await submitServiceRequest({
       ref: record.id,
       trade: record.trade,
@@ -704,9 +708,27 @@ function ServicesSection({
       preferredTime: record.when,
       notes,
     });
-    if (!sent.ok && sent.reason !== "not_configured") {
+    if (sent.ok) {
+      setSavedId(id);
+      setSendNote("");
+      setName("");
+      setPhone("");
+      setAddress("");
+      return;
+    }
+    setSavedId("");
+    if ((sent.reason || "").includes("governorate_unresolved")) {
+      // السيرفر رفض المحافظة بدل ما يحوّل الطلب لمحافظة تانية من نفسه.
       setSendNote(
-        "الطلب محفوظ على الجهاز ده، ولسه ما وصلش للسيرفر. جرّب تبعته تاني لما النت يرجع."
+        "المحافظة اللي اختارتها مش مفتوحة للخدمة دلوقتي. اختار محافظة تانية، أو كلّمنا ونوصلك."
+      );
+    } else if (sent.reason === "not_configured") {
+      setSendNote(
+        "الطلبات مش متوصلة بقاعدة البيانات دلوقتي، فطلبك ما اتسجلش. بياناتك مش متخزنة على جهازك، فكلّمنا ونوصلك."
+      );
+    } else {
+      setSendNote(
+        "الطلب ما وصلش للسيرفر. بياناتك مش متخزنة على الجهاز، فجرّب تبعته تاني قبل ما تقفل الصفحة."
       );
     }
   };

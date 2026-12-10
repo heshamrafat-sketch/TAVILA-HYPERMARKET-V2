@@ -12,6 +12,34 @@ export { hasConfiguredSupabase } from './supabaseEnv';
 export { normalizeInternationalPhone } from './phone';
 export type { NormalizedPhoneResult } from './phone';
 
+// جلسة الدخول بتتحفظ في sessionStorage بتاع التاب، مش في localStorage.
+// التوكن في localStorage بيفضل على الجهاز بعد ما الصفحة تتقفل، ومعه إيميل
+// صاحب الحساب، وأي حد يفتح المتصفح ده بيقدر يستخدمه. في sessionStorage
+// الجلسة بتخلص مع التاب، وإيميل الموظف مش بيفضل متخزن على الجهاز.
+const tabSessionStorage = {
+  getItem: (key: string): string | null => {
+    try {
+      return window.sessionStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  setItem: (key: string, value: string): void => {
+    try {
+      window.sessionStorage.setItem(key, value);
+    } catch {
+      // التخزين مقفول: الجلسة بتفضل في الذاكرة
+    }
+  },
+  removeItem: (key: string): void => {
+    try {
+      window.sessionStorage.removeItem(key);
+    } catch {
+      // التخزين مقفول
+    }
+  }
+};
+
 const createSafeClient = (): SupabaseClient | null => {
   if (!hasConfiguredSupabase) return null;
   try {
@@ -19,7 +47,8 @@ const createSafeClient = (): SupabaseClient | null => {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: true
+        detectSessionInUrl: true,
+        storage: tabSessionStorage
       }
     });
   } catch {

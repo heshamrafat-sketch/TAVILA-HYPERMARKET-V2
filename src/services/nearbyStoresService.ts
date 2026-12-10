@@ -1,5 +1,6 @@
 
 import { supabase } from '../lib/supabase';
+import { sessionOnlyGet, sessionOnlySet } from '../lib/sessionOnlyStorage';
 
 const CUSTOMER_LOCATION_KEY = 'tavila-customer-location';
 const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as
@@ -79,7 +80,7 @@ let googleMapsLoadPromise: Promise<GooglePlacesLibrary | null> | null =
 
 function getCustomerCoordinates(): CustomerCoordinates | null {
   try {
-    const saved = localStorage.getItem(CUSTOMER_LOCATION_KEY);
+    const saved = sessionOnlyGet(CUSTOMER_LOCATION_KEY);
 
     if (!saved) return null;
 
@@ -107,9 +108,7 @@ function saveCustomerCoordinates(
   coordinates: CustomerCoordinates
 ): void {
   try {
-    const previousValue = localStorage.getItem(
-      CUSTOMER_LOCATION_KEY
-    );
+    const previousValue = sessionOnlyGet(CUSTOMER_LOCATION_KEY);
 
     let previousLocation: Record<string, unknown> = {};
 
@@ -131,7 +130,7 @@ function saveCustomerCoordinates(
       method: 'gps'
     };
 
-    localStorage.setItem(
+    sessionOnlySet(
       CUSTOMER_LOCATION_KEY,
       JSON.stringify(updatedLocation)
     );

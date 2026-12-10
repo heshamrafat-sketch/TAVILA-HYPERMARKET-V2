@@ -56,6 +56,8 @@ import { arDigits } from "./lib/digits";
 import SectionTreeEditor from "./sections/SectionTreeEditor";
 import ServiceRequestsCard from "./operations/ServiceRequestsCard";
 import { scopeAllows, scopeLabel, scopedRows } from "./access/scope";
+import StaffAccessCard from "./operations/StaffAccessCard";
+
 
 export type UserRole =
   | "GM"
@@ -625,26 +627,9 @@ export default function ControlCenter({
       if (parsed.sections) setSections(parsed.sections);
       if (parsed.categories) setCategories(parsed.categories);
       if (parsed.promos) setPromos(parsed.promos);
-      if (parsed.orders) setOrders(parsed.orders);
-      if (parsed.partners) setPartners(parsed.partners);
-      if (parsed.whatsappNumber) setWhatsappNumber(parsed.whatsappNumber);
-      if (parsed.welcomeMsg) setWelcomeMsg(parsed.welcomeMsg);
-      // بيانات قديمة اتخزنت قبل ما نضيف المحافظة: كلها بورسعيد، فبنثبتها مرة واحدة
-      // بدل ما تختفي من الحسابات المقيّدة.
-      if (parsed.orders)
-        setOrders(
-          (parsed.orders as OrderRecord[]).map((order) => ({
-            ...order,
-            governorateId: order.governorateId || "gov-portsaid",
-          }))
-        );
-      if (parsed.partners)
-        setPartners(
-          (parsed.partners as PartnerAccount[]).map((partner) => ({
-            ...partner,
-            governorateId: partner.governorateId || "gov-portsaid",
-          }))
-        );
+      // الطلبات والشركاء في اللوحة بيانات فيها أسماء عملاء، فمش بتتخزن على
+      // الجهاز: بترجع للبيانات التجريبية كل ما الصفحة تفتح.
+
       if (typeof parsed.platformCommissionRate === "number") {
         setPlatformCommissionRate(parsed.platformCommissionRate);
         setCommissionDraft(String(parsed.platformCommissionRate));
@@ -682,10 +667,7 @@ export default function ControlCenter({
           sections,
           categories,
           promos,
-          orders,
-          partners,
-          whatsappNumber,
-          welcomeMsg,
+
           platformCommissionRate,
         })
       );
@@ -696,10 +678,7 @@ export default function ControlCenter({
     sections,
     categories,
     promos,
-    orders,
-    partners,
-    whatsappNumber,
-    welcomeMsg,
+
     platformCommissionRate,
   ]);
 
@@ -3059,6 +3038,8 @@ export default function ControlCenter({
                 </table>
               </div>
             </div>
+
+            {currentRole === "GM" && <StaffAccessCard />}
 
             <div className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-2">
               <h3 className="font-extrabold text-sm sm:text-base">سجل الرقابة والتعديلات الأخيرة</h3>

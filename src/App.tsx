@@ -5682,15 +5682,27 @@ const availableSubcategories = useMemo(() => {
 
     if (key === 'banner') {
       return (
-        <div key="sec-banner" className="tavila-attached-banner-card">
-          <img
-            src={resolveSafeImage(ATTACHED_BRAND_BANNER, HERO_IMAGE)}
-            alt="TAVILA"
-            loading="lazy"
-            onError={(e) => {
-              e.currentTarget.src = HERO_IMAGE;
-            }}
-          />
+        <div key="sec-banner" className="tavila-brand-band">
+          <picture>
+            <source
+              media="(max-width: 640px)"
+              srcSet="/banners/brand-band-phone.png"
+            />
+            <img
+              src="/banners/brand-band-desktop.png"
+              alt={
+                isArabic
+                  ? 'TAVILA تافيلا - منصة بيع وشراء من بورسعيد'
+                  : 'TAVILA - a buying and selling platform from Port Said'
+              }
+              width={2400}
+              height={600}
+              loading="lazy"
+              onError={(e) => {
+                e.currentTarget.src = HERO_IMAGE;
+              }}
+            />
+          </picture>
         </div>
       );
     }
@@ -5708,25 +5720,23 @@ const availableSubcategories = useMemo(() => {
               : 'Join TAVILA as a Partner'
           }
         >
-          <div>
-            <span className="tavila-partner-ad-badge">
-              <Handshake size={12} />{' '}
-              {isArabic ? PARTNER_SLOGAN_AR : PARTNER_SLOGAN_EN}
-            </span>
-            <h2 className="tavila-partner-ad-title">
-              {isArabic
-                ? 'انضم كشريك نجاح في TAVILA (تاجر • مندوب • شركة توصيل • كول سنتر)'
-                : 'Join TAVILA as a Partner (Merchant • Courier • Delivery • Call Center)'}
-            </h2>
-            <p className="tavila-partner-ad-sub">
-              {isArabic
-                ? 'سجّل بياناتك الآن وابدأ استقبال الطلبات والتشغيل مباشرة عبر TAVILA'
-                : 'Register your business, delivery service, or call center and start via TAVILA'}
-            </p>
-          </div>
-          <span className="tavila-partner-ad-cta">
-            {isArabic ? 'سجّل كشريك الآن ←' : 'Join Now →'}
-          </span>
+          <picture>
+            <source
+              media="(max-width: 640px)"
+              srcSet="/banners/partners-phone.png"
+            />
+            <img
+              src="/banners/partners-desktop.png"
+              alt={
+                isArabic
+                  ? 'انضمام الشركاء والتجار بدون عمولة على البيع - سجّل كشريك الآن'
+                  : 'Join TAVILA as a partner or merchant - register now'
+              }
+              width={2400}
+              height={720}
+              loading="lazy"
+            />
+          </picture>
         </button>
       );
     }
@@ -5794,8 +5804,8 @@ const availableSubcategories = useMemo(() => {
             <div>
               <h2>
                 {isArabic
-                  ? `المنتجات (${BRAND_SLOGAN_AR})`
-                  : `Products (${BRAND_SLOGAN_EN})`}
+                  ? 'المنتجات'
+                  : 'Products'}
               </h2>
               <p>
                 {isArabic
@@ -5929,8 +5939,8 @@ const availableSubcategories = useMemo(() => {
           </h2>
           <p className="tavila-opening-line">
             {isArabic
-              ? 'التوصيل السريع لكل احتياجاتك اليومية والأسرية والشخصية بكل سهولة وأمان.'
-              : 'Fast delivery for all your daily, family, and personal needs with ease and security.'}
+              ? 'منصة بيع وشراء لكل احتياجاتك اليومية والأسرية والشخصية من تجار موثوقين بكل سهولة وأمان.'
+              : 'A buying and selling platform for your daily, family, and personal needs, from trusted merchants.'}
           </p>
           <p className="tavila-opening-subline">
             {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
@@ -6128,6 +6138,7 @@ const availableSubcategories = useMemo(() => {
     padding: 0 8px;
     flex: 0 0 auto;
   }
+      }
         .tavila-mini-cats-bar { padding:5px 3%; background:#fff; border-bottom:1px solid #fed7aa; display:flex; align-items:center; justify-content:center; gap:4px; }
         .tavila-mini-cats-scroll { display:flex; justify-content:flex-start; gap:5px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; flex:1; padding:1px 0; scrollbar-width:none; }
         .tavila-mini-cats-scroll::-webkit-scrollbar { display:none; }
@@ -6138,13 +6149,28 @@ const availableSubcategories = useMemo(() => {
         .tavila-mini-nav-arrow { width:24px; height:24px; border:1px solid var(--tavila-border); border-radius:7px; background:#fff; color:var(--tavila-green); display:grid; place-items:center; cursor:pointer; flex-shrink:0; }
         .tavila-attached-banner-card { margin:5px 3%; padding:7px; border-radius:12px; background:linear-gradient(125deg,#fff7ed,#fffaf5); border:1px solid var(--tavila-border); box-shadow:0 2px 8px #f9731612; display:flex; flex-direction:column; align-items:center; justify-content:center; }
         .tavila-attached-banner-card img { width:100%; max-width:calc(420px * var(--tavila-zoom)); max-height:calc(112px * var(--tavila-zoom)); object-fit:contain; border-radius:9px; background:#fff; padding:2px; }
+        .tavila-brand-band { margin:6px 3%; border-radius:12px; overflow:hidden; border:1px solid var(--tavila-border); background:#fffaf5; box-shadow:0 2px 8px #f9731612; }
+        .tavila-brand-band img { display:block; width:100%; height:auto; aspect-ratio:2400/600; object-fit:cover; }
+        .tavila-partner-cards { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:2px 0 4px; }
+        .tavila-partner-card { padding:0; border:2px solid #ece6da; border-radius:12px; overflow:hidden; background:#fff; cursor:pointer; display:flex; flex-direction:column; }
+        .tavila-partner-card img { display:block; width:100%; height:auto; aspect-ratio:780/560; object-fit:cover; }
+        .tavila-partner-card span { display:block; padding:4px 2px; background:#fffaf5; border-top:1px solid #f1e5dc; color:#14532d; font-size:10.5px; font-weight:800; }
+        .tavila-partner-card.active { border-color:#14532d; box-shadow:0 0 0 2px #14532d22; }
+        @media (max-width:640px) {
+          .tavila-brand-band picture img { aspect-ratio:780/400; }
+          .tavila-partner-ad-banner picture img { aspect-ratio:780/560; }
+        }
+        .tavila-couriers-strip { display:none; }
+        .tavila-couriers-strip img { display:block; width:100%; height:auto; aspect-ratio:1600/400; object-fit:cover; border-radius:14px; border:1px solid var(--tavila-border); }
+        @media (min-width:768px) { .tavila-couriers-strip { display:block; margin:16px auto 4px; max-width:800px; } }
         .tavila-banner-slogan-pill { display:inline-flex; align-items:center; gap:5px; padding:3px 12px; border-radius:999px; background:linear-gradient(90deg,#14532d,#ea580c); color:#fff; font-size:11px; font-weight:900; box-shadow:0 2px 6px #ea580c26; }
         .tavila-campaigns-strip { margin:8px 3%; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:8px; }
         .tavila-campaign-card { border:1.5px solid var(--tavila-border); border-radius:13px; background:#fff; padding:8px; display:flex; align-items:center; gap:9px; box-shadow:0 3px 10px #f9731614; text-align:start; }
         .tavila-campaign-card img { width:68px; height:68px; border-radius:9px; object-fit:cover; flex-shrink:0; border:1px solid #fed7aa; }
         .tavila-campaign-badge { display:inline-flex; align-items:center; gap:3px; padding:1px 8px; border-radius:999px; font-size:9px; font-weight:900; background:#fff7ed; color:#ea580c; border:1px solid #fed7aa; }
         .tavila-campaign-discount { display:inline-block; margin-inline-start:5px; padding:1px 7px; border-radius:999px; font-size:9px; font-weight:900; background:#14532d; color:#fff; }
-        .tavila-partner-ad-banner { margin:8px 3%; padding:10px 12px; border-radius:14px; background:linear-gradient(120deg,#14532d 0%,#166534 52%,#f97316 100%); color:#fff; border:1px solid #fed7aa; box-shadow:0 4px 14px #ea580c29; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:start; width:calc(100% - 6%); }
+        .tavila-partner-ad-banner { margin:8px 3%; padding:0; border-radius:14px; background:#fffaf5; color:#fff; border:1px solid #fed7aa; box-shadow:0 4px 14px #ea580c29; cursor:pointer; display:block; text-align:start; width:calc(100% - 6%); overflow:hidden; }
+        .tavila-partner-ad-banner img { display:block; width:100%; height:auto; aspect-ratio:2400/720; object-fit:cover; }
         .tavila-partner-ad-banner:hover { filter:brightness(1.03); }
         .tavila-partner-ad-badge { display:inline-flex; align-items:center; gap:4px; background:#fff7ed; color:#14532d; font-size:9.5px; font-weight:900; padding:2px 8px; border-radius:999px; }
         .tavila-partner-ad-title { margin:4px 0 2px; font-size:14px; font-weight:900; color:#fff; line-height:1.25; }
@@ -6483,7 +6509,7 @@ const availableSubcategories = useMemo(() => {
         .tavila-whatsapp-tile { background:linear-gradient(180deg,#f0fdf4,#dcfce7) !important; border-color:#86efac !important; color:#14532d !important; font-weight:800; }
         .tavila-footer { text-align:center; padding:10px 8px; color:#888; font-size:10.5px; background:linear-gradient(90deg,#fff7ed 0%,#fffaf5 100%); border-top:1px solid #fed7aa; }
         @media(max-width:650px) { .tavila-live-clock { display:none; } .tavila-opening-soon-card { flex-direction:column; align-items:flex-start; } }
-        @media(min-width:700px) { .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-attached-banner-card,.tavila-workspace-box,.tavila-partner-ad-banner,.tavila-opening-soon-card,.tavila-campaigns-strip { max-width:1040px; margin:7px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:10px auto; } }
+        @media(min-width:700px) { .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-attached-banner-card,.tavila-brand-band,.tavila-workspace-box,.tavila-partner-ad-banner,.tavila-opening-soon-card,.tavila-campaigns-strip { max-width:1040px; margin:7px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:10px auto; } }
       `}</style>
 
       {showSessionSplash && (
@@ -9227,8 +9253,8 @@ liveGeoLocation.longitude !== null ? (
               <div>
                 <h2>
                   {isArabic
-                    ? `كل المنتجات (${BRAND_SLOGAN_AR})`
-                    : `All Products (${BRAND_SLOGAN_EN})`}
+                    ? 'كل المنتجات'
+                    : 'All Products'}
                 </h2>
                 <p>
                   {products.length} {isArabic ? 'منتج متاح' : 'products'}
@@ -9492,8 +9518,27 @@ width: 124,
               ))}
             </div>
           )}
+
         </section>
       )}
+
+      {!activeRoleWorkspace &&
+        !showOwnerRoleConfirmation &&
+        currentPath === '/products' && (
+          <div className="tavila-couriers-strip">
+            <img
+              src="/banners/couriers-strip.png"
+              alt={
+                isArabic
+                  ? 'انضمام شركات التوصيل - القبض يومي مع تافيلا TAVILA'
+                  : 'Join TAVILA delivery companies - daily payout'
+              }
+              width={1600}
+              height={400}
+              loading="lazy"
+            />
+          </div>
+        )}
 
       {panelFeedback && (
         <div
@@ -11041,7 +11086,50 @@ width: 124,
                 onSubmit={handlePartnerSubmit}
                 style={{ display: 'grid', gap: 6 }}
               >
-                
+                <div className="tavila-partner-cards">
+                  <button
+                    type="button"
+                    className={`tavila-partner-card${
+                      partnerRole === 'merchant' ? ' active' : ''
+                    }`}
+                    aria-pressed={partnerRole === 'merchant'}
+                    onClick={() => setPartnerRole('merchant')}
+                  >
+                    <img
+                      src="/banners/partners-phone.png"
+                      alt=""
+                      width={780}
+                      height={560}
+                      loading="lazy"
+                    />
+                    <span>
+                      {isArabic ? 'تاجر / بيّاع' : 'Merchant'}
+                      {partnerRole === 'merchant' ? ' ✓' : ''}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`tavila-partner-card${
+                      partnerRole === 'delivery_company' ? ' active' : ''
+                    }`}
+                    aria-pressed={partnerRole === 'delivery_company'}
+                    onClick={() => setPartnerRole('delivery_company')}
+                  >
+                    <img
+                      src="/banners/couriers-phone.png"
+                      alt=""
+                      width={780}
+                      height={560}
+                      loading="lazy"
+                    />
+                    <span>
+                      {isArabic ? 'شركة توصيل' : 'Delivery company'}
+                      {partnerRole === 'delivery_company' ? ' ✓' : ''}
+                    </span>
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   className="tavila-role-chip"

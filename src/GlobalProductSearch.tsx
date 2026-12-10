@@ -207,7 +207,7 @@ export default function GlobalProductSearch({
           placeholder={
             placeholder ||
             (isArabic
-              ? 'ابحث عن أي منتج في تافيلا...'
+              ? 'ابحث عن أي منتج في تافيلا TAVILA...'
               : 'Search for any product at TAVILA...')
           }
           aria-label={isArabic ? 'البحث عن المنتجات' : 'Search products'}

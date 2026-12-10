@@ -1026,7 +1026,7 @@ function InvoicesScreen({ viewer }: { viewer: AccountingViewer }) {
                               : "acc-badge-part"
                         }`}
                       >
-                        {invoice.status}
+                        {invoice.status === "مدفوعة جزئيًا" ? "جزئيًا" : invoice.status}
                       </span>
                     </span>
                     <span className="acc-cell-sub">

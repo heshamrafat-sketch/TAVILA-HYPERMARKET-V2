@@ -591,6 +591,15 @@ const initialDeliveryOrders: DeliveryOrderRecord[] = [
   }
 ];
 
+// اسم المندوب في سجل البيع بيتشال قبل أي تخزين: ده اسم موظف، مش بيانات
+// منتج. باقي المسودة (اسم المنتج والسعر والصورة والمخزون) بتفضل زي ما هي.
+const withoutCourierName = (
+  draft: MerchantProductDraft
+): MerchantProductDraft =>
+  draft.soldLog
+    ? { ...draft, soldLog: { ...draft.soldLog, courierName: '' } }
+    : draft;
+
 const initialMerchantDrafts: MerchantProductDraft[] = [
   {
     id: 'MP-1',
@@ -2522,7 +2531,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
         const raw = safeStorageGet('tavila-merchant-drafts');
         const saved = raw ? JSON.parse(raw) : null;
         return Array.isArray(saved) && saved.length > 0
-          ? saved
+          ? (saved as MerchantProductDraft[]).map(withoutCourierName)
           : initialMerchantDrafts;
       } catch {
         return initialMerchantDrafts;
@@ -3258,7 +3267,12 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   }, [partnerRecords]);
 
   useEffect(() => {
-    safeStorageSet('tavila-merchant-drafts', JSON.stringify(merchantDrafts));
+    // مسودة المنتج بتفضل متخزنة (شغل التاجر نفسه)، لكن من غير اسم المندوب
+    // اللي جوه سجل البيع: ده اسم موظف مش بيانات منتج.
+    safeStorageSet(
+      'tavila-merchant-drafts',
+      JSON.stringify(merchantDrafts.map(withoutCourierName))
+    );
   }, [merchantDrafts]);
 
   useEffect(() => {

@@ -25,6 +25,13 @@ export type CatalogRecord = {
   stockCount?: number;
   /** ترتيب المنتج داخل قسمه. رقم صريح محفوظ، مش ترتيب الليستة. */
   position?: number;
+  /** عقدة الشجرة اللي المنتج فيها (تقسيم فرعي). القسم الرئيسي بيتحسب من الشجرة. */
+  sectionId?: string;
+  /** من ملف الأسعار: درجة الثقة في السعر ومصدره. */
+  priceConfidence?: 'sourced' | 'scaled' | 'catalog_existing' | 'category_estimate';
+  priceNote?: string;
+  priceSourceUrl?: string;
+  imageSourceUrl?: string;
   merchantId?: string;
   isDemo?: boolean;
   createdAt?: string;
@@ -191,7 +198,12 @@ export const catalogSeedCount = (): number => (readRaw() || []).length;
 export const moveCatalogProduct = (
   records: CatalogRecord[],
   id: string,
-  target: { category: string; subcategory: string; place?: 'top' | 'end' }
+  target: {
+    category: string;
+    subcategory: string;
+    sectionId?: string;
+    place?: 'top' | 'end';
+  }
 ): CatalogRecord[] => {
   const sorted = sortCatalog(records);
   const item = sorted.find((entry) => entry.id === id);
@@ -222,7 +234,14 @@ export const moveCatalogProduct = (
       const position = positionById.get(entry.id);
       if (position === undefined) return entry;
       if (entry.id === id) {
-        return { ...entry, category, subcategory, position, updatedAt: now };
+        return {
+          ...entry,
+          category,
+          subcategory,
+          sectionId: target.sectionId ?? entry.sectionId,
+          position,
+          updatedAt: now
+        };
       }
       return { ...entry, position, updatedAt: now };
     })
@@ -266,4 +285,40 @@ export const reorderCatalogProduct = (
         : { ...entry, position, updatedAt: now };
     })
   );
+};
+
+/**
+ * استيراد ملف الأسعار والصور مرة واحدة: بيحدّث السعر والصورة والثقة لكل منتج
+ * بنفس الـ id، وبيضيف اللي مش موجود، وبيسيب ترتيب اللوحة زي ما هو.
+ */
+export const mergeCatalogSeed = (
+  incoming: CatalogRecord[],
+  flagKey: string
+): CatalogRecord[] => {
+  const current = readRaw() || [];
+  let already = false;
+  try {
+    already = window.localStorage.getItem(flagKey) === '1';
+  } catch {
+    already = false;
+  }
+  if (already) return sortCatalog(current);
+  const byId = new Map<string, CatalogRecord>();
+  current.forEach((item) => byId.set(item.id, item));
+  incoming.forEach((item) => {
+    const existing = byId.get(item.id);
+    byId.set(
+      item.id,
+      existing
+        ? { ...existing, ...item, position: existing.position ?? item.position }
+        : item
+    );
+  });
+  const next = writeRaw(Array.from(byId.values()));
+  try {
+    window.localStorage.setItem(flagKey, '1');
+  } catch {
+    /* التخزين مش متاح */
+  }
+  return sortCatalog(next);
 };

@@ -73,9 +73,14 @@ import type { OfferRecord } from './lib/offers';
 import {
   CATALOG_UPDATED_EVENT,
   PRODUCT_IMAGE_PLACEHOLDER,
+  mergeCatalogSeed,
   readCatalog,
   upsertCatalogProduct
 } from './lib/catalogStore';
+import {
+  EXPORT_IMPORT_FLAG,
+  catalogExportSeed
+} from './lib/catalogImport';
 import type { CatalogRecord } from './lib/catalogStore';
 import { profileAddressLine, readSavedProfile } from './lib/savedProfile';
 import type { SavedDeliveryProfile } from './lib/savedProfile';
@@ -2514,8 +2519,14 @@ export default function App() {
     } catch {
       extra = [];
     }
+    // ملف الأسعار والصور بيدخل مرة واحدة كبيانات أول تشغيل، وكل id زي ما هو.
+    mergeCatalogSeed(catalogExportSeed(), EXPORT_IMPORT_FLAG);
+    const exportIds = new Set(catalogExportSeed().map((item) => item.id));
     return readCatalog([
-      ...(baseProducts as unknown as CatalogRecord[]),
+      ...catalogExportSeed(),
+      ...(baseProducts as unknown as CatalogRecord[]).filter(
+        (item) => !exportIds.has(item.id)
+      ),
       ...(extra as unknown as CatalogRecord[])
     ]);
   });

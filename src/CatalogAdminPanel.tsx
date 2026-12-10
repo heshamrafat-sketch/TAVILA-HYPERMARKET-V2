@@ -14,6 +14,7 @@ import {
 } from './lib/catalogStore';
 import type { CatalogAvailability, CatalogRecord } from './lib/catalogStore';
 import { offerForProduct } from './lib/offers';
+import { PRICE_CONFIDENCE_LABELS } from './lib/catalogImport';
 
 const field =
   'w-full px-3 py-2 rounded-xl border border-tavila-border bg-white text-xs font-bold';
@@ -687,6 +688,12 @@ export default function CatalogAdminPanel() {
                   {CATALOG_AVAILABILITY_LABELS[item.availability]} • ترتيب{' '}
                   {place.index} من {place.size}
                 </div>
+                {item.priceConfidence && (
+                  <div className="text-[10px] font-extrabold text-tavila-orange-dark">
+                    {PRICE_CONFIDENCE_LABELS[item.priceConfidence]}
+                    {item.priceNote ? ` — ${item.priceNote.slice(0, 90)}` : ''}
+                  </div>
+                )}
                 <div className="flex items-center gap-2 flex-wrap">
                   <label className="text-[10px] font-extrabold text-tavila-muted">
                     السعر

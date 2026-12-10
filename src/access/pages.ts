@@ -1,7 +1,7 @@
 // سجل الصفحات وصلاحيات الأدوار. كل صفحة تعرف الأدوار التي يحق لها فتحها،
 // وهذا هو مصدر الحقيقة لكل من البوابة ومصفوفة الصلاحيات.
 import type { DoorRole } from "./roles";
-import type { PanelRole } from "./accounts";
+import type { PanelRole } from "./roles";
 import { citySections } from "../city/cityData";
 
 export type PageSurface = "storefront" | "panel" | "portal";

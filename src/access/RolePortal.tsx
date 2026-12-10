@@ -3,14 +3,16 @@ import "./access.css";
 // لوحة التحكم تستخدم أصناف Tailwind الموجودة في staff.css، فتُحمَّل مع البوابة.
 import "../staff.css";
 import { DOORS, doorByRole, doorBySlug, type DoorDef, type DoorRole } from "./roles";
-import type { AccessAccount } from "./accounts";
 import {
   clearSession,
-  createSession,
+  createSessionFromProfile,
   formatRemaining,
+  mapStaffRole,
   readSession,
   type DoorSession,
 } from "./session";
+import { readStaffProfile, signOutStaff } from "./staffAuth";
+import { watchStaffAuth } from "../services/serviceRequests";
 import {
   PAGES,
   kpisForRole,
@@ -19,7 +21,7 @@ import {
   type PageDef,
 } from "./pages";
 import ControlCenter, { type UserRole } from "../ControlCenter";
-import DoorScreen from "./DoorScreen";
+import StaffSignIn from "./StaffSignIn";
 import AccountsPage from "./AccountsPage";
 
 interface RolePortalProps {
@@ -178,27 +180,127 @@ function DoorGate({
   onNavigate: (path: string) => void;
   onBackToStore: () => void;
 }) {
+  const isCustomerDoor = door.role === "CUSTOMER";
   const [session, setSession] = useState<DoorSession | null>(() =>
-    readSession(door.role)
+    isCustomerDoor ? null : readSession(door.role)
   );
+  const [checking, setChecking] = useState(!isCustomerDoor);
+  const [signInError, setSignInError] = useState("");
 
-  const handleSignedIn = (account: AccessAccount) => {
-    setSession(createSession(account));
+  // الجلسة المحلية مجرد تذكير؛ الحقيقة هي جلسة Supabase وملف الموظف.
+  // كل فتح للباب بيعيد القراءة، فالحساب الموقوف أو الدور المتغيّر يتقفل فورًا.
+  useEffect(() => {
+    if (isCustomerDoor) return;
+    let alive = true;
+    const refresh = async () => {
+      const profile = await readStaffProfile();
+      if (!alive) return;
+      const mapped = profile ? mapStaffRole(profile.role) : null;
+      if (profile && mapped && mapped.role === door.role && profile.active) {
+        setSession(createSessionFromProfile(profile, mapped.jobTitle));
+        setSignInError("");
+      } else {
+        clearSession(door.role);
+        setSession(null);
+      }
+      setChecking(false);
+    };
+    void refresh();
+    // رابط الدخول اللي بييجي على الإيميل بيفتح جلسة بعد تحميل الصفحة، فالمراقبة دي
+    // هي اللي بتدخّله من غير ما يعمل حاجة تانية.
+    const unsubscribe = watchStaffAuth(() => {
+      void refresh();
+    });
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, [door.role, isCustomerDoor]);
+
+  const handleSignedIn = async () => {
+    setSignInError("");
+    const profile = await readStaffProfile();
+    if (!profile) {
+      setSignInError("الحساب ده مش حساب طاقم على النظام.");
+      await signOutStaff();
+      return;
+    }
+    if (!profile.active) {
+      setSignInError("الحساب موقوف. كلّم المدير العام.");
+      await signOutStaff();
+      return;
+    }
+    const mapped = mapStaffRole(profile.role);
+    if (!mapped || mapped.role !== door.role) {
+      setSignInError("الحساب ده مش من طاقم الباب ده. ادخل من بابك.");
+      await signOutStaff();
+      return;
+    }
+    setSession(createSessionFromProfile(profile, mapped.jobTitle));
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     clearSession(door.role);
     setSession(null);
+    await signOutStaff();
     onNavigate(`/enter/${door.slug}`);
   };
 
+  if (isCustomerDoor) {
+    return (
+      <div dir="rtl" lang="ar" className="door-shell">
+        <div className="door-wrap">
+          <div className="door-card">
+            <div className="door-band">
+              <span className="door-chip">TAVILA</span>
+              <div className="door-title">{door.title}</div>
+              <div className="door-subtitle">{door.subtitle}</div>
+            </div>
+            <div className="door-body">
+              <div className="door-note">
+                حساب العميل بيتعمل وبيتدخل عليه من المتجر نفسه (الحساب والعناوين
+                والطلبات)، مفيش كود دخول هنا.
+              </div>
+              <button type="button" className="door-btn" onClick={onBackToStore}>
+                الدخول من المتجر
+              </button>
+              <button
+                type="button"
+                className="door-btn door-btn-ghost"
+                onClick={() => onNavigate("/enter")}
+              >
+                كل أبواب الدخول
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (checking) {
+    return (
+      <div dir="rtl" lang="ar" className="door-shell">
+        <div className="door-wrap">
+          <div className="door-card">
+            <div className="door-body">
+              <div className="door-note">جارٍ التحقق من الجلسة…</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!session) {
     return (
-      <DoorScreen
+      <StaffSignIn
+        key={`${door.role}:${signInError}`}
         door={door}
         onSignedIn={handleSignedIn}
         onBackToStore={onBackToStore}
         onOpenIndex={() => onNavigate("/enter")}
+        initialError={signInError}
       />
     );
   }

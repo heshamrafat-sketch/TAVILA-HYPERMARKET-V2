@@ -1,7 +1,8 @@
-// إدارة جلسة الدخول وقفل المحاولات. الجلسة لكل دور على حدة:
-// دخول المدير لا يفتح بوابة التجار، والعكس.
-import type { AccessAccount, PanelRole } from "./accounts";
-import type { DoorRole } from "./roles";
+// جلسة الدخول: بتتبني من حساب Supabase الحقيقي بعد الدخول، ومفيش أي كود أو
+// بصمة محفوظة في المتصفح. لو الجلسة انتهت، أو الحساب اتوقف، أو دوره اتغيّر،
+// البوابة بترجع تطلب الدخول.
+import type { DoorRole, PanelRole } from "./roles";
+import type { StaffProfile, StaffRole } from "./staffAuth";
 
 export interface DoorSession {
   accountId: string;
@@ -15,27 +16,8 @@ export interface DoorSession {
 }
 
 export const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 ساعات
-export const MAX_ATTEMPTS = 5;
-export const LOCK_MS = 60 * 1000; // دقيقة واحدة بعد خمس محاولات خاطئة
 
-const sessionKey = (role: DoorRole) => `tavila_door_session_v1:${role}`;
-const attemptsKey = (accountId: string) => `tavila_door_attempts_v1:${accountId}`;
-
-export interface AttemptState {
-  count: number;
-  lockedUntil: number;
-}
-
-const readJson = <T,>(storage: Storage | null, key: string): T | null => {
-  if (!storage) return null;
-  try {
-    const raw = storage.getItem(key);
-    if (!raw) return null;
-    return JSON.parse(raw) as T;
-  } catch {
-    return null;
-  }
-};
+const sessionKey = (role: DoorRole) => `tavila_door_session_v2:${role}`;
 
 const safeStorage = (kind: "session" | "local"): Storage | null => {
   try {
@@ -45,76 +27,75 @@ const safeStorage = (kind: "session" | "local"): Storage | null => {
   }
 };
 
-export const createSession = (account: AccessAccount): DoorSession => {
+// دور الحساب على السيرفر ← دور البوابة + الدور اللي بيشوفه جوه اللوحة.
+export const mapStaffRole = (
+  role: StaffRole
+): { role: DoorRole; panelRole?: PanelRole; jobTitle: string } | null => {
+  switch (role) {
+    case "GM":
+      return { role: "GM", jobTitle: "المدير العام" };
+    case "ADMIN":
+      return { role: "ADMIN", jobTitle: "أدمن محافظة" };
+    case "CALL_CENTER":
+      return { role: "ADMIN", panelRole: "CALL_CENTER", jobTitle: "الكول سنتر وخدمة العملاء" };
+    case "MERCHANT":
+      return { role: "MERCHANT", jobTitle: "تاجر / شريك" };
+    case "PARTNER":
+      return { role: "PARTNER", jobTitle: "شريك توزيع" };
+    case "COURIER":
+      return { role: "COURIER", jobTitle: "مندوب توصيل" };
+    case "SERVICE":
+      return { role: "SERVICE", jobTitle: "مزوّد خدمة" };
+    default:
+      return null;
+  }
+};
+
+export const createSessionFromProfile = (
+  profile: StaffProfile,
+  jobTitle: string
+): DoorSession | null => {
+  const mapped = mapStaffRole(profile.role);
+  if (!mapped) return null;
   const now = Date.now();
   const session: DoorSession = {
-    accountId: account.id,
-    name: account.name,
-    jobTitle: account.jobTitle,
-    role: account.role,
-    panelRole: account.panelRole,
-    governorateIds: account.governorateIds ?? [],
+    accountId: profile.userId,
+    name: profile.email,
+    jobTitle,
+    role: mapped.role,
+    panelRole: mapped.panelRole,
+    governorateIds: profile.governorateIds ?? [],
     issuedAt: now,
     expiresAt: now + SESSION_TTL_MS,
   };
   try {
-    safeStorage("session")?.setItem(sessionKey(account.role), JSON.stringify(session));
+    safeStorage("session")?.setItem(sessionKey(mapped.role), JSON.stringify(session));
   } catch {
-    // تجاهل أخطاء التخزين
+    // التخزين مش متاح: الجلسة تكمل في الذاكرة بس
   }
   return session;
 };
 
 export const readSession = (role: DoorRole): DoorSession | null => {
-  const parsed = readJson<DoorSession>(safeStorage("session"), sessionKey(role));
-  if (!parsed) return null;
-  if (!Array.isArray(parsed.governorateIds)) parsed.governorateIds = [];
-  if (typeof parsed.expiresAt !== "number" || parsed.expiresAt <= Date.now()) {
-    clearSession(role);
+  try {
+    const raw = safeStorage("session")?.getItem(sessionKey(role));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as DoorSession;
+    if (!parsed || typeof parsed.expiresAt !== "number" || parsed.expiresAt <= Date.now()) {
+      clearSession(role);
+      return null;
+    }
+    if (parsed.role !== role) return null;
+    if (!Array.isArray(parsed.governorateIds)) parsed.governorateIds = [];
+    return parsed;
+  } catch {
     return null;
   }
-  if (parsed.role !== role) return null;
-  return parsed;
 };
 
 export const clearSession = (role: DoorRole): void => {
   try {
     safeStorage("session")?.removeItem(sessionKey(role));
-  } catch {
-    // تجاهل أخطاء التخزين
-  }
-};
-
-export const readAttempts = (accountId: string): AttemptState => {
-  const parsed = readJson<AttemptState>(
-    safeStorage("local"),
-    attemptsKey(accountId)
-  );
-  if (!parsed || typeof parsed.count !== "number") {
-    return { count: 0, lockedUntil: 0 };
-  }
-  return { count: parsed.count, lockedUntil: parsed.lockedUntil || 0 };
-};
-
-export const registerFailure = (accountId: string): AttemptState => {
-  const current = readAttempts(accountId);
-  const count = current.count + 1;
-  const lockedUntil = count >= MAX_ATTEMPTS ? Date.now() + LOCK_MS : 0;
-  const next: AttemptState = {
-    count: lockedUntil ? 0 : count,
-    lockedUntil,
-  };
-  try {
-    safeStorage("local")?.setItem(attemptsKey(accountId), JSON.stringify(next));
-  } catch {
-    // تجاهل أخطاء التخزين
-  }
-  return lockedUntil ? { count, lockedUntil } : next;
-};
-
-export const resetAttempts = (accountId: string): void => {
-  try {
-    safeStorage("local")?.removeItem(attemptsKey(accountId));
   } catch {
     // تجاهل أخطاء التخزين
   }

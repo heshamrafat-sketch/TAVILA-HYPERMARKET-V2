@@ -1,8 +1,7 @@
 // نطاق الحساب: مجموعة محافظات يشتغل فيها. المجموعة الفاضية = كل المحافظات،
 // وده للمدير العام وحده. القاعدة دي هي نفسها اللي هتتنفذ على السيرفر في
 // عمود governorate_id مع RLS، فالاسم والمعنى ما يتغيّروش لما ننتقل للسيرفر.
-import type { DoorRole } from "./roles";
-import type { PanelRole } from "./accounts";
+import type { DoorRole, PanelRole } from "./roles";
 import type { GeoStore } from "../city/geo";
 
 export type GovernorateScope = string[];

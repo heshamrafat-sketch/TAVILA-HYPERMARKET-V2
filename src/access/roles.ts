@@ -10,6 +10,10 @@ export type DoorRole =
   | "ADMIN"
   | "GM";
 
+// دور جوه اللوحة مختلف عن دور البوابة: حساب الكول سنتر بيدخل من باب الأدمن،
+// لكن جوه اللوحة بيشوف التشغيل والطلبات بس.
+export type PanelRole = "CALL_CENTER";
+
 export interface DoorDef {
   role: DoorRole;
   slug: string;

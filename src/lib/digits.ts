@@ -19,12 +19,20 @@ export const arNumber = (value: string | number, maxFractionDigits = 2): string 
   return arDigits(formatted).replace(/,/g, "\u066C").replace(/\./g, "\u066B");
 };
 
+/**
+ * الرقم حسب لغة الواجهة: هندي في العربي ولاتيني في الإنجليزي.
+ * دي الدالة اللي أي شاشة جديدة تستخدمها بدل ما تكتب رقم خام.
+ */
 export const formatDigits = (
   value: string | number,
   language: "ar" | "en",
   maxFractionDigits = 2
 ): string => (language === "ar" ? arNumber(value, maxFractionDigits) : String(value));
 
+/**
+ * أرقام جوه نص جاهز (اسم عبوة، سعر وحدة، «600 مل»): بنحوّل الأرقام والعلامة
+ * العشرية اللي بين رقمين بس، عشان نقط آخر الجملة ما تتحوّلش لـ ٫.
+ */
 export const formatTextDigits = (text: string, language: "ar" | "en"): string => {
   if (language !== "ar") return text;
   return text

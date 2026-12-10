@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import ShopAdminPanel from "./ShopAdminPanel";
 import { products as tavilaProducts } from "./products";
 import {
@@ -220,14 +220,14 @@ import {
 } from "./lib/catalogStore";
 import { catalogFilePrices } from "./lib/catalogImport";
 import {
-  DELIVERY_FEE_MAX,
-  DELIVERY_FEE_MIN,
   makeDeliveryAreaId,
-  normalizeAreaFee,
+  parseAreaFee,
   readDeliveryAreas,
   writeDeliveryAreas
 } from "./lib/deliveryAreas";
 import type { DeliveryArea } from "./lib/deliveryAreas";
+import { CoverageEditor } from "./location/CoverageEditor";
+import { coverageLabel, readCoverageMap } from "./location/merchantCoverage";
 
 const CATALOG_OVERRIDES_KEY = CATALOG_PANEL_OVERRIDES_KEY;
 
@@ -472,7 +472,8 @@ export default function ControlCenter({
     persistAreas(
       [
         ...deliveryAreas,
-        { id: makeDeliveryAreaId(), name: "منطقة جديدة", fee: normalizeAreaFee(45) }
+        // منطقة جديدة بتبدأ من غير رسوم: الرقم بيتكتب بإيد الإدارة، مش من الكود.
+        { id: makeDeliveryAreaId(), name: "منطقة جديدة", fee: null }
       ],
       "تمت إضافة منطقة — غيّر اسمها ورسومها."
     );
@@ -507,6 +508,8 @@ export default function ControlCenter({
   const [promos, setPromos] = useState<PromoBanner[]>(INITIAL_PROMOS);
   const [orders, setOrders] = useState<OrderRecord[]>(INITIAL_ORDERS);
   const [partners, setPartners] = useState<PartnerAccount[]>(INITIAL_PARTNERS);
+  // التاجر اللي محرّر التغطية مفتوح تحته
+  const [coveragePartnerId, setCoveragePartnerId] = useState<string | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([
     {
       id: "LOG-1",
@@ -1448,6 +1451,7 @@ export default function ControlCenter({
                       <th className="p-3">التاجر</th>
                       <th className="p-3">المندوب</th>
                       <th className="p-3">القيمة</th>
+                      <th className="p-3">التغطية</th>
                       <th className="p-3">الحالة</th>
                       <th className="p-3">إجراء</th>
                     </tr>
@@ -2417,11 +2421,12 @@ export default function ControlCenter({
                 </button>
               </div>
               <p className="text-xs text-tavila-text leading-relaxed">
-                كل منطقة ليها رسوم توصيل من {DELIVERY_FEE_MIN} لـ {DELIVERY_FEE_MAX} جنيه،
-                والافتراضي {45} جنيه. العميل بيختار منطقته في صفحة الطلب، والرسوم
-                بتتسجل مع الطلب وقتها، فتغيير الرسوم بعد كده مش بيغيّر طلب قديم.
-                رسوم التوصيل بتتحصل على كل طلب، ومفيش توصيل مجاني على أي مبلغ —
-                الحافز على الطلبات الكبيرة نقاط، مش إلغاء للرسوم.
+                رسوم التوصيل هي اللي بتتكتب هنا وبس، بالرقم اللي تحبه. مفيش رقم
+                افتراضي ومفيش حد أدنى أو أقصى من الكود. المنطقة اللي من غير رسوم
+                مش بتظهر كاختيار في صفحة الطلب لحد ما تحددلها رسوم، والعميل
+                بيشوف سطر واضح إن الرسوم لسه متحددتش. العميل بيختار منطقته في
+                صفحة الطلب، والرسوم بتتسجل مع الطلب وقتها، فتغيير الرسوم بعد
+                كده مش بيغيّر طلب قديم.
               </p>
               {deliveryAreas.length === 0 ? (
                 <p className="text-xs font-bold text-tavila-orange-dark">
@@ -2445,20 +2450,25 @@ export default function ControlCenter({
                       />
                       <input
                         type="number"
-                        min={DELIVERY_FEE_MIN}
-                        max={DELIVERY_FEE_MAX}
+                        min={0}
                         step={0.5}
-                        value={area.fee}
+                        value={area.fee ?? ""}
                         onChange={(e) =>
                           updateDeliveryArea(area.id, {
-                            fee: normalizeAreaFee(e.target.value)
+                            fee: parseAreaFee(e.target.value)
                           })
                         }
+                        placeholder="الرسوم"
                         className="w-24 px-3 py-2 rounded-lg border border-tavila-border text-xs font-bold"
                       />
                       <span className="text-[11px] font-bold text-tavila-text">
                         جنيه
                       </span>
+                      {area.fee === null && (
+                        <span className="px-2 py-1 rounded-full bg-tavila-orange-light text-tavila-orange-dark text-[10px] font-extrabold">
+                          بحاجة لرسوم
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => removeDeliveryArea(area.id)}
@@ -3038,6 +3048,22 @@ export default function ControlCenter({
                         {p.active ? "إيقاف" : "تفعيل"}
                       </button>
                     </div>
+                    {p.kind === "تاجر" && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCoveragePartnerId(coveragePartnerId === p.id ? null : p.id)
+                          }
+                          className="w-full text-right px-3 py-1.5 rounded-lg border border-tavila-border bg-white text-[11px] font-bold"
+                        >
+                          التغطية: {coverageLabel(readCoverageMap(), p.id)}
+                        </button>
+                        {coveragePartnerId === p.id && (
+                          <CoverageEditor merchantId={p.id} merchantName={p.name} />
+                        )}
+                      </>
+                    )}
                   </div>
                 ))}
               </div>
@@ -3056,11 +3082,27 @@ export default function ControlCenter({
                   </thead>
                   <tbody>
                     {visiblePartners.map((p) => (
-                      <tr key={p.id} className="border-b border-tavila-bg">
+                      <Fragment key={p.id}>
+                      <tr className="border-b border-tavila-bg">
                         <td className="p-3 font-bold">{p.name}</td>
                         <td className="p-3">{p.kind}</td>
                         <td className="p-3">{p.zone}</td>
                         <td className="p-3">{p.commissionOrFee}</td>
+                        <td className="p-3">
+                          {p.kind === "تاجر" ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCoveragePartnerId(coveragePartnerId === p.id ? null : p.id)
+                              }
+                              className="px-2.5 py-1 rounded-lg border border-tavila-border bg-white hover:bg-tavila-bg text-[11px] font-bold whitespace-nowrap"
+                            >
+                              {coverageLabel(readCoverageMap(), p.id)}
+                            </button>
+                          ) : (
+                            <span className="text-tavila-muted text-[11px]">—</span>
+                          )}
+                        </td>
                         <td className="p-3">
                           <span
                             className={`px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap ${
@@ -3082,6 +3124,14 @@ export default function ControlCenter({
                           </button>
                         </td>
                       </tr>
+                      {p.kind === "تاجر" && coveragePartnerId === p.id && (
+                        <tr>
+                          <td colSpan={7} className="p-3">
+                            <CoverageEditor merchantId={p.id} merchantName={p.name} />
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>

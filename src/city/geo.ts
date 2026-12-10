@@ -317,13 +317,30 @@ const CUSTOMER_GEO_KEY = "tavila_customer_geo_v1";
 
 export type CustomerGeo = { governorateId: string; cityId: string };
 
+// اختيار العميل من شاشة المكان (tavila-customer-area-v1) هو المصدر الأول
+// لأقسام المدينة: نفس الاختيار اللي بيفلتر الكتالوج والرسوم. المفتاح القديم
+// بيفضل كاحتياطي لو الاختيار الجديد مش موجود في الجلسة.
+const CUSTOMER_AREA_KEY = "tavila-customer-area-v1";
+
 export const readCustomerGeo = (): CustomerGeo | null => {
   try {
     const raw = localStorage.getItem(CUSTOMER_GEO_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<CustomerGeo>;
-    if (!parsed || typeof parsed.governorateId !== "string" || !parsed.governorateId) return null;
-    return { governorateId: parsed.governorateId, cityId: parsed.cityId ?? "" };
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<CustomerGeo>;
+      if (parsed && typeof parsed.governorateId === "string" && parsed.governorateId) {
+        return { governorateId: parsed.governorateId, cityId: parsed.cityId ?? "" };
+      }
+    }
+  } catch {
+    // نكمل على اختيار الجلسة
+  }
+  try {
+    const rawArea = window.sessionStorage.getItem(CUSTOMER_AREA_KEY);
+    if (!rawArea) return null;
+    const area = JSON.parse(rawArea) as { governorateId?: string; cityId?: string };
+    if (!area || typeof area.governorateId !== "string" || !area.governorateId) return null;
+    if (typeof area.cityId !== "string" || !area.cityId) return null;
+    return { governorateId: area.governorateId, cityId: area.cityId };
   } catch {
     return null;
   }

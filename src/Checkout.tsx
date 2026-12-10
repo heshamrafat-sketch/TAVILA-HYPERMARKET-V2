@@ -26,6 +26,7 @@ import type { OfferRecord } from './lib/offers';
 import type { SavedDeliveryProfile } from './lib/savedProfile';
 import { matchGovernorateByName, readGeo, writeCustomerGeo } from './city/geo';
 import { sessionOnlyGet } from './lib/sessionOnlyStorage';
+import { readCustomerArea } from './location/customerArea';
 
 
 export type CheckoutItem = {
@@ -118,7 +119,16 @@ export default function Checkout({
   const [phone, setPhone] = useState('');
   const [addressParts, setAddressParts] = useState<AddressParts>(emptyAddress);
   const [areas, setAreas] = useState<DeliveryArea[]>(() => readDeliveryAreas());
-  const [areaId, setAreaId] = useState('');
+  // منطقة التوصيل بتبدأ من المكان اللي العميل اختاره من الشريط، لو موجود.
+  const [areaId, setAreaId] = useState<string>(() => {
+    const chosen = readCustomerArea();
+    if (!chosen) return '';
+    const geo = readGeo();
+    const city = geo.cities.find((item) => item.id === chosen.cityId);
+    const district = city?.districts.find((item) => item.id === chosen.districtId);
+    // اسم المنطقة مؤقتاً: بيتحوّل لمعرّف منطقة توصيل أول ما القايمة تتحمّل.
+    return district ? `name:${district.name}` : '';
+  });
   const [location, setLocation] = useState<CustomerLocation | null>(null);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -150,8 +160,9 @@ export default function Checkout({
         landmark: profile.landmark
       });
       // عنوان محفوظ بمنطقة موجودة في القائمة: نختارها لوحدنا بدل ما نطلب منه يعيد الاختيار.
+      // بس منطقة رسومها متحددة: منطقة من غير رسوم مش بتتختار لوحدها.
       const matchedArea = readDeliveryAreas().find(
-        (area) => area.name.trim() === profile.district.trim()
+        (area) => area.name.trim() === profile.district.trim() && area.fee !== null
       );
       if (matchedArea) setAreaId(matchedArea.id);
       if (profile.latitude !== null && profile.longitude !== null) {
@@ -256,6 +267,23 @@ export default function Checkout({
   const couponDiscount = appliedCoupon ? appliedCoupon.discount : 0;
 
   // الرسوم بتيجي من منطقة التوصيل اللي العميل اختارها، أو مجاناً فوق الحد.
+  // لو الاختيار جاي من شريط المكان، بنطابق اسم المنطقة مع منطقة توصيل حقيقية
+  // مرة واحدة بعد ما القايمة تتحمّل، وبعدها المعرّف هو اللي بيمشي.
+  useEffect(() => {
+    if (!areaId.startsWith('name:')) return;
+    const norm = (value: string) =>
+      value.replace(/\s+/g, ' ').replace(/^حي\s+/, '').trim();
+    const wanted = norm(areaId.slice(5));
+    const match =
+      areas.find((area) => norm(area.name) === wanted) ??
+      areas.find((area) => {
+        const name = norm(area.name);
+        return name.includes(wanted) || wanted.includes(name);
+      });
+    setAreaId(match ? match.id : '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [areas]);
+
   const selectedArea = areas.find((area) => area.id === areaId) ?? null;
   const feePlan = deliveryFeeFor(selectedArea);
   const deliveryFee =
@@ -309,7 +337,9 @@ export default function Checkout({
       setError(
         areas.length === 0
           ? 'لسه مفيش مناطق توصيل متسجلة في اللوحة، فمش ممكن نحسب رسوم التوصيل. تواصل مع الإدارة.'
-          : 'اختر منطقة التوصيل عشان نحسب رسوم التوصيل قبل تأكيد الطلب.'
+          : selectedArea && selectedArea.fee === null
+            ? 'الإدارة لسه ما حددتش رسوم التوصيل للمنطقة دي، فمش ممكن نأكد الطلب عليها.'
+            : 'اختر منطقة التوصيل عشان نحسب رسوم التوصيل قبل تأكيد الطلب.'
       );
       return;
     }
@@ -426,6 +456,41 @@ export default function Checkout({
     fontWeight: 800,
     margin: '0 0 8px'
   };
+
+  // المحافظة والمدينة مش حقول كتابة: بييجوا من اختيار المكان نفسه، عشان ما
+  // يتعارضوش مع منطقة التوصيل اللي تحتهم.
+  const areaChoice = readCustomerArea();
+  const areaGeo = readGeo();
+  const areaCity = areaChoice ? areaGeo.cities.find((item) => item.id === areaChoice.cityId) : null;
+  const areaGovernorate = areaChoice
+    ? areaGeo.governorates.find((item) => item.id === areaChoice.governorateId)
+    : null;
+
+  const derivedField = (label: string, value: string, icon?: React.ReactNode) => (
+    <label style={labelStyle}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 7 }}>
+        {icon}
+        {label}
+      </span>
+      <input
+        value={value}
+        readOnly
+        disabled
+        style={{ ...fieldStyle, background: '#f8f5f1', color: '#57534e' }}
+      />
+    </label>
+  );
+
+  // نفس الاختيار بيملأ بيانات العنوان اللي الطلب بيتسجل بيها، فالتحقق ما يفشلش
+  // بسبب حقل بقى مش للكتابة.
+  useEffect(() => {
+    if (!areaChoice) return;
+    const govName = areaGovernorate?.name ?? '';
+    const cityName = areaCity?.name ?? '';
+    if (govName && addressParts.governorate !== govName) updateAddress('governorate', govName);
+    if (cityName && addressParts.city !== cityName) updateAddress('city', cityName);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [areaChoice?.governorateId, areaChoice?.cityId, areaGovernorate?.name, areaCity?.name]);
 
   const addressField = (
     field: keyof AddressParts,
@@ -576,8 +641,17 @@ export default function Checkout({
         <p style={{ color: '#777', fontSize: 13, lineHeight: 1.7, margin: '0 0 7px' }}>
           أدخل تفاصيل العنوان لتسهيل وصول الطلب إليك.
         </p>
-        {addressField('governorate', 'المحافظة', 'مثال: بورسعيد', <MapPin size={15} color="#66806d" />)}
-        {addressField('city', 'المدينة أو المركز', 'مثال: مدينة بورسعيد', <Building2 size={15} color="#66806d" />)}
+        {areaChoice ? (
+          <>
+            {derivedField('المحافظة', areaGovernorate?.name ?? '', <MapPin size={15} color="#66806d" />)}
+            {derivedField('المدينة أو المركز', areaCity?.name ?? '', <Building2 size={15} color="#66806d" />)}
+          </>
+        ) : (
+          <>
+            {addressField('governorate', 'المحافظة', 'مثال: بورسعيد', <MapPin size={15} color="#66806d" />)}
+            {addressField('city', 'المدينة أو المركز', 'مثال: مدينة بورسعيد', <Building2 size={15} color="#66806d" />)}
+          </>
+        )}
         <label style={labelStyle}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 7 }}>
             <MapPin size={15} color="#66806d" />
@@ -598,17 +672,21 @@ export default function Checkout({
               {areas.length === 0 ? 'لسه مفيش مناطق متسجلة' : 'اختر منطقتك'}
             </option>
             {areas.map((area) => (
-              <option key={area.id} value={area.id}>
-                {area.name} — {money(area.fee)}
+              <option key={area.id} value={area.id} disabled={area.fee === null}>
+                {area.fee === null
+                  ? `${area.name} — الرسوم لسه متحددتش`
+                  : `${area.name} — ${money(area.fee)}`}
               </option>
             ))}
           </select>
           <span style={{ display: 'block', marginTop: 6, fontSize: 12, lineHeight: 1.7, color: '#8a6a3f' }}>
             {areas.length === 0
               ? 'الإدارة لسه مضافتش مناطق التوصيل، فمش ممكن نحسب الرسوم دلوقتي.'
-              : selectedArea
-                ? `رسوم التوصيل ${money(deliveryFee as number)}.`
-                : 'الرسوم بتتحدد من المنطقة، عشان كده لازم تختارها قبل التأكيد.'}
+              : selectedArea && selectedArea.fee === null
+                ? 'الإدارة لسه ما حددتش رسوم التوصيل للمنطقة دي، فمش ممكن نأكد الطلب عليها. اختار منطقة تانية أو كلّم الإدارة.'
+                : selectedArea
+                  ? `رسوم التوصيل ${money(deliveryFee as number)}.`
+                  : 'الرسوم بتتحدد من المنطقة، عشان كده لازم تختارها قبل التأكيد.'}
             {areas.length > 0 && !selectedArea
               ? ' لو منطقتك مش موجودة، اكتب اسمها في علامة مميزة والفريق هيتواصل معاك.'
               : ''}
@@ -957,7 +1035,9 @@ export default function Checkout({
               ? money(deliveryFee as number)
               : areas.length === 0
                 ? 'هتتأكد من الفريق — لسه مفيش مناطق متسجلة'
-                : 'اختر منطقة التوصيل'}
+                : selectedArea && selectedArea.fee === null
+                  ? 'لسه متحددتش للمنطقة دي'
+                  : 'اختر منطقة التوصيل'}
           </strong>
         </div>
 

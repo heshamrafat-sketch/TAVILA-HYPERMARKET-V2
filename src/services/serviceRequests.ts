@@ -9,6 +9,8 @@ export type ServiceRequestInput = {
   name: string;
   mobile: string;
   address: string;
+  // المحافظة اللي الطلب جاي منها، بتتكتب وقت الإرسال ومش بتتغيّر بعد كده.
+  governorateId: string;
   preferredTime: string;
   notes?: string;
 };
@@ -20,6 +22,7 @@ export type ServiceRequestRow = {
   customer_name: string;
   mobile: string;
   address: string;
+  governorate_id: string;
   preferred_time: string | null;
   notes: string | null;
   status: string;
@@ -35,14 +38,17 @@ export const submitServiceRequest = async (
 ): Promise<SendResult> => {
   if (!hasConfiguredSupabase) return { ok: false, reason: 'not_configured' };
   try {
-    const { error } = await supabase.from('tavila_service_requests').insert({
-      ref: input.ref,
-      trade: input.trade,
-      customer_name: input.name,
-      mobile: input.mobile,
-      address: input.address,
-      preferred_time: input.preferredTime,
-      notes: input.notes || null,
+    // السيرفر هو اللي بيحدد المحافظة ويتحقق منها؛ لو مش قادر، الطلب يفشل
+    // وما بيتحفظش بمحافظة تخمين.
+    const { error } = await supabase.rpc('create_service_request', {
+      p_ref: input.ref,
+      p_trade: input.trade,
+      p_name: input.name,
+      p_mobile: input.mobile,
+      p_address: input.address,
+      p_governorate_id: input.governorateId,
+      p_preferred_time: input.preferredTime,
+      p_notes: input.notes || '',
     });
     if (error) return { ok: false, reason: error.message };
     return { ok: true };
@@ -58,7 +64,7 @@ export const fetchServiceRequests = async (): Promise<{
   if (!hasConfiguredSupabase) return { rows: [], error: 'not_configured' };
   try {
     const { data, error } = await supabase
-      .from('tavila_service_requests')
+      .from('service_requests')
       .select('*')
       .order('created_at', { ascending: false })
       .limit(200);

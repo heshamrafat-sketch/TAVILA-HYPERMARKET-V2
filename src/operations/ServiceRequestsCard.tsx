@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { findGovernorate, readGeo } from "../city/geo";
 import {
   fetchServiceRequests,
   isDatabaseConfigured,
@@ -53,6 +54,10 @@ export default function ServiceRequestsCard() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const governorateNames = useMemo(() => {
+    const geo = readGeo();
+    return (id: string) => findGovernorate(geo, id)?.name || id;
+  }, []);
 
   const loadRows = useCallback(async () => {
     const result = await fetchServiceRequests();
@@ -203,6 +208,7 @@ export default function ServiceRequestsCard() {
                   <th className="p-2">العميل</th>
                   <th className="p-2">الموبايل</th>
                   <th className="p-2">العنوان</th>
+                  <th className="p-2">المحافظة</th>
                   <th className="p-2">الميعاد</th>
                   <th className="p-2">وصل إمتى</th>
                   <th className="p-2">الحالة</th>
@@ -218,6 +224,7 @@ export default function ServiceRequestsCard() {
                       {row.mobile}
                     </td>
                     <td className="p-2">{row.address}</td>
+                    <td className="p-2 whitespace-nowrap">{governorateNames(row.governorate_id)}</td>
                     <td className="p-2 whitespace-nowrap">{row.preferred_time || "—"}</td>
                     <td className="p-2 whitespace-nowrap">{formatWhen(row.created_at)}</td>
                     <td className="p-2 whitespace-nowrap">{row.status}</td>

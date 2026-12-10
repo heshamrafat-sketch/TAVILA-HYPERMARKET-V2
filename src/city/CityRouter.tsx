@@ -646,6 +646,12 @@ function ServicesSection({
   const [size, setSize] = useState("حتى ١٠٠ م²");
   const [savedId, setSavedId] = useState("");
   const [sendNote, setSendNote] = useState("");
+  // المحافظة بتتاخد من المحافظات الشغالة في المتجر، وبتتبعت مع الطلب.
+  const activeGovernorates = useMemo(
+    () => geo.governorates.filter((governorate) => governorate.active),
+    [geo]
+  );
+  const [governorateId, setGovernorateId] = useState("");
 
   const trade = homeTradeBySlug(activeTrade) ?? trades[0];
 
@@ -653,6 +659,10 @@ function ServicesSection({
     event.preventDefault();
     if (!trade) return;
     if (!name.trim() || !phone.trim() || !address.trim()) return;
+    if (!governorateId) {
+      setSendNote("اختار المحافظة الأول، عشان الطلب يوصل للمكتب اللي بيخدمها.");
+      return;
+    }
     const id = `SRV-${Math.floor(1000 + Math.random() * 9000)}`;
     const notes = trade.project ? `${workType} · ${size}` : "";
     const record = {
@@ -661,6 +671,7 @@ function ServicesSection({
       name: name.trim(),
       phone: phone.trim(),
       address: address.trim(),
+      governorateId,
       when,
       ...(trade.project ? { workType, size } : {}),
       createdAt: new Date().toISOString(),
@@ -685,6 +696,7 @@ function ServicesSection({
       name: record.name,
       mobile: record.phone,
       address: record.address,
+      governorateId: record.governorateId,
       preferredTime: record.when,
       notes,
     });
@@ -857,6 +869,25 @@ function ServicesSection({
               </div>
             </>
           ) : null}
+          <div className="form-row">
+            <label className="form-label" htmlFor="srv-gov">
+              المحافظة
+            </label>
+            <select
+              id="srv-gov"
+              className="form-input"
+              value={governorateId}
+              onChange={(event) => setGovernorateId(event.target.value)}
+              required
+            >
+              <option value="">اختار المحافظة</option>
+              {activeGovernorates.map((governorate) => (
+                <option key={governorate.id} value={governorate.id}>
+                  {governorate.name}
+                </option>
+              ))}
+            </select>
+          </div>
           <div className="form-row">
             <label className="form-label" htmlFor="srv-when">
               الميعاد

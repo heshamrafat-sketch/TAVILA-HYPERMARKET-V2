@@ -34,6 +34,7 @@ import GlobalProductSearch from './GlobalProductSearch';
 import { catalog, categoryMergeMap } from './catalog';
 import { products as catalogProducts } from './products';
 import { getPlatformCommissionRate } from './platformSettings';
+import { isPlaceholderPhoneNumber } from './services/tavilaService';
 import CustomerLocation from './CustomerLocation';
 import Checkout from './Checkout';
 const RolePortal = React.lazy(() => import('./access/RolePortal'));
@@ -1713,10 +1714,10 @@ export default function App() {
   const [whatsappSupportNumber, setWhatsappSupportNumber] = useState<string>(
     () => safeStorageGet('tavila-wa-number') || ''
   );
+  // رسالة الترحيب بتتحفظ بس لو هشام كتبها بنفسه.
+  // لو فاضية، الواجهة بتستخدم النص الافتراضي بلغة الزائر.
   const [whatsappWelcomeMessage, setWhatsappWelcomeMessage] = useState<string>(
-    () =>
-      safeStorageGet('tavila-wa-greeting') ||
-      'مرحباً، أتواصل مع خدمة عملاء TAVILA وأحتاج إلى المساعدة.'
+    () => safeStorageGet('tavila-wa-greeting') || ''
   );
   const [csPhoneDraft, setCsPhoneDraft] = useState<string>(
     () => safeStorageGet('tavila-cs-phone') || ''
@@ -1726,8 +1727,7 @@ export default function App() {
   );
   const [waGreetingDraft, setWaGreetingDraft] = useState<string>(
     () =>
-      safeStorageGet('tavila-wa-greeting') ||
-      'مرحباً، أتواصل مع خدمة عملاء TAVILA وأحتاج إلى المساعدة.'
+      safeStorageGet('tavila-wa-greeting') || ''
   );
   const [showNearbyStoresSection, setShowNearbyStoresSection] = useState<boolean>(
     () => safeStorageGet('tavila-nearby-stores') !== 'false'
@@ -2778,10 +2778,33 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     [customerServicePhone]
   );
 
+  // من غير رقم حقيقي، الزرار مبيتصلش بأي رقم (ومش بيروح لرقم شخصي).
+  const hasRealCustomerServicePhone = useMemo(
+    () =>
+      parsedCustomerServicePhone.isValid &&
+      !isPlaceholderPhoneNumber(customerServicePhone),
+    [parsedCustomerServicePhone.isValid, customerServicePhone]
+  );
+
   const parsedWhatsappSupport = useMemo(
     () => normalizeInternationalPhone(whatsappSupportNumber),
     [whatsappSupportNumber]
   );
+
+  // زرار واتساب في الواجهة بيظهر بس لما يكون فيه رقم حقيقي.
+  // الرقم الشكلي (+201000000000) مش رقم، فبنتعامل معاه كأنه مش موجود.
+  const hasRealWhatsappSupport = useMemo(
+    () =>
+      parsedWhatsappSupport.isValid &&
+      !isPlaceholderPhoneNumber(whatsappSupportNumber),
+    [parsedWhatsappSupport.isValid, whatsappSupportNumber]
+  );
+
+  const effectiveWhatsappGreeting = useMemo(() => {
+    const custom = whatsappWelcomeMessage.trim();
+    if (custom) return custom;
+    return translate(language, 'whatsappDefaultGreeting');
+  }, [whatsappWelcomeMessage, language]);
 
   const [cmsSearchFilter, setCmsSearchFilter] = useState<string>('');
   const [newQuickItemTitle, setNewQuickItemTitle] = useState<string>('');
@@ -2837,18 +2860,18 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     setEditingItemTitle('');
   };
 
-  const DEFAULT_SUPPORT_HOTLINE = '01272007394';
-
   const handleCustomerCallButtonClick = () => {
     setPanelFeedback('');
-    const effectivePhone = parsedCustomerServicePhone.isValid
-      ? customerServicePhone
-      : DEFAULT_SUPPORT_HOTLINE;
-    const telTarget = parsedCustomerServicePhone.isValid
-      ? parsedCustomerServicePhone.telHref
-      : `tel:${
-          normalizeInternationalPhone(effectivePhone).telHref || effectivePhone
-        }`;
+    if (!hasRealCustomerServicePhone) {
+      setPanelFeedback(
+        isArabic
+          ? 'رقم خدمة العملاء لسه مش متحدد. الإدارة بتحطه من لوحة التحكم.'
+          : 'The customer service number is not set yet. An admin sets it from the control panel.'
+      );
+      return;
+    }
+    const effectivePhone = customerServicePhone;
+    const telTarget = parsedCustomerServicePhone.telHref;
 
     appendCallCenterLog({
       actorName:
@@ -6374,7 +6397,7 @@ const availableSubcategories = useMemo(() => {
               isArabic ? 'الاتصال بخدمة العملاء' : 'Call Customer Service'
             }
             title={
-              parsedCustomerServicePhone.isValid
+              hasRealCustomerServicePhone
                 ? `${
                     isArabic
                       ? 'اتصال بخدمة العملاء:'
@@ -7220,7 +7243,11 @@ liveGeoLocation.longitude !== null ? (
                             className="tavila-input"
                             value={waNumberDraft}
                             onChange={(e) => setWaNumberDraft(e.target.value)}
-                            placeholder="+201000000000"
+                            placeholder={
+                              language === 'ar'
+                                ? 'اكتب رقم واتساب الشغل هنا'
+                                : 'Enter the business WhatsApp number'
+                            }
                           />
                         </div>
                       </div>
@@ -7235,9 +7262,9 @@ liveGeoLocation.longitude !== null ? (
                         >
                           {translate(language, 'whatsappMessageLabel')}
                         </label>
-                        <input
-                          type="text"
+                        <textarea
                           className="tavila-input"
+                          rows={2}
                           value={waGreetingDraft}
                           onChange={(e) => setWaGreetingDraft(e.target.value)}
                           placeholder={translate(
@@ -7245,6 +7272,18 @@ liveGeoLocation.longitude !== null ? (
                             'whatsappDefaultGreeting'
                           )}
                         />
+                        <p
+                          style={{
+                            fontSize: 10,
+                            color: '#777',
+                            marginTop: 4,
+                            lineHeight: 1.5
+                          }}
+                        >
+                          {language === 'ar'
+                            ? 'سيبها فاضية لو عايز الزائر يبعت النص الافتراضي بلغته.'
+                            : 'Leave empty to prefill the default message in the visitor\u2019s language.'}
+                        </p>
                       </div>
 
                       <div className="tavila-role-row">
@@ -11097,9 +11136,9 @@ width: 124,
           <div>{translate(language, 'support247')}</div>
           <p>{translate(language, 'support247Desc')}</p>
         </div>
-        {parsedWhatsappSupport.isValid && (
+        {hasRealWhatsappSupport && (
           <a
-            href={`https://wa.me/${parsedWhatsappSupport.e164.replace('+', '')}?text=${encodeURIComponent(whatsappWelcomeMessage)}`}
+            href={`https://wa.me/${parsedWhatsappSupport.e164.replace('+', '')}?text=${encodeURIComponent(effectiveWhatsappGreeting)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="tavila-whatsapp-tile"

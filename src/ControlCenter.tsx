@@ -5,6 +5,11 @@ import {
   normalizeCommissionRate,
   readPlatformSettings,
 } from "./platformSettings";
+import {
+  isPlaceholderPhoneNumber,
+  loadLocalHomepageSettings,
+  saveHomepageSettingsEverywhere,
+} from "./services/tavilaService";
 import MobileCameraUploader from "./MobileCameraUploader";
 import { downscaleImageDataUrl } from "./lib/imageDownscale";
 import { hasConfiguredSupabase } from "./lib/supabase";
@@ -412,9 +417,13 @@ export default function ControlCenter({
   const [newCategoryName, setNewCategoryName] = useState("");
   const [promoBadge, setPromoBadge] = useState("عرض خاص");
   const [promoTitle, setPromoTitle] = useState("");
-  const [whatsappNumber, setWhatsappNumber] = useState("+201000000000");
+  // إعدادات التواصل بتتقرأ من نفس المكان اللي الواجهة بتقرأ منه،
+  // مفيش رقم شكلي محفوظ في مكان لوحده.
+  const [whatsappNumber, setWhatsappNumber] = useState(
+    () => loadLocalHomepageSettings().whatsappSupportNumber
+  );
   const [welcomeMsg, setWelcomeMsg] = useState(
-    "مرحباً، أتواصل مع خدمة عملاء TAVILA وأحتاج إلى المساعدة."
+    () => loadLocalHomepageSettings().whatsappWelcomeMessage
   );
   const [showLivePreview, setShowLivePreview] = useState(false);
   const [geo, setGeo] = useState<GeoStore>(() => readGeo());
@@ -468,8 +477,6 @@ export default function ControlCenter({
       if (parsed.promos) setPromos(parsed.promos);
       if (parsed.orders) setOrders(parsed.orders);
       if (parsed.partners) setPartners(parsed.partners);
-      if (parsed.whatsappNumber) setWhatsappNumber(parsed.whatsappNumber);
-      if (parsed.welcomeMsg) setWelcomeMsg(parsed.welcomeMsg);
       if (typeof parsed.platformCommissionRate === "number") {
         setPlatformCommissionRate(parsed.platformCommissionRate);
         setCommissionDraft(String(parsed.platformCommissionRate));
@@ -509,8 +516,6 @@ export default function ControlCenter({
           promos,
           orders,
           partners,
-          whatsappNumber,
-          welcomeMsg,
           platformCommissionRate,
         })
       );
@@ -523,8 +528,6 @@ export default function ControlCenter({
     promos,
     orders,
     partners,
-    whatsappNumber,
-    welcomeMsg,
     platformCommissionRate,
   ]);
 
@@ -1158,24 +1161,52 @@ export default function ControlCenter({
                       type="text"
                       value={whatsappNumber}
                       onChange={(e) => setWhatsappNumber(e.target.value)}
+                      placeholder="اكتب رقم واتساب الشغل هنا"
                       className="w-full border border-tavila-border rounded-xl px-3 py-2 text-sm"
                     />
+                    <p className="text-[11px] text-tavila-muted mt-1 leading-relaxed">
+                      {whatsappNumber.trim() && isPlaceholderPhoneNumber(whatsappNumber)
+                        ? "الرقم ده شكلي. زرار واتساب في الواجهة مخفي لحد ما تحط رقم حقيقي."
+                        : whatsappNumber.trim()
+                          ? "زرار واتساب في الواجهة ظاهر للعميل بالرقم ده."
+                          : "مفيش رقم متسجل، فزرار واتساب مش ظاهر في الواجهة خالص."}
+                    </p>
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-tavila-muted mb-1">
                       رسالة الترحيب التلقائية
                     </label>
-                    <input
-                      type="text"
+                    <textarea
+                      rows={2}
                       value={welcomeMsg}
                       onChange={(e) => setWelcomeMsg(e.target.value)}
-                      className="w-full border border-tavila-border rounded-xl px-3 py-2 text-sm"
+                      placeholder="اكتب رسالة الترحيب هنا (اختياري)"
+                      className="w-full border border-tavila-border rounded-xl px-3 py-2 text-sm leading-relaxed"
                     />
+                    <p className="text-[11px] text-tavila-muted mt-1 leading-relaxed">
+                      النص الافتراضي: «مرحباً، أتواصل مع خدمة عملاء TAVILA وأحتاج
+                      إلى المساعدة.» — وبيوصل للعميل بلغته (عربي أو إنجليزي) لو
+                      سبت الخانة فاضية.
+                    </p>
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => pushLog("حفظ إعدادات التواصل وخدمة العملاء")}
+                  onClick={async () => {
+                    const current = loadLocalHomepageSettings();
+                    const res = await saveHomepageSettingsEverywhere({
+                      customerServicePhone: current.customerServicePhone,
+                      whatsappSupportNumber: whatsappNumber,
+                      whatsappWelcomeMessage: welcomeMsg,
+                      showNearbyStoresSection: current.showNearbyStoresSection,
+                    });
+                    if (res.invalidPhone) {
+                      notify("الرقم غير صحيح. اكتبه بصيغة دولية أو محلية واضحة.");
+                      return;
+                    }
+                    pushLog("حفظ إعدادات التواصل وخدمة العملاء");
+                    notify("تم حفظ إعدادات التواصل، والواجهة اتحدّثت.");
+                  }}
                   className="bg-tavila-orange hover:bg-tavila-orange-dark text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition"
                 >
                   حفظ إعدادات التواصل

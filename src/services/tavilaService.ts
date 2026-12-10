@@ -32,12 +32,22 @@ export type HomepageContactSettings = {
   showNearbyStoresSection: boolean;
 };
 
+// الرسالة الافتراضية بتتحدد وقت العرض بلغة الزائر (translations.ts)،
+// فالمخزون بيفضل فاضي لحد ما هشام يكتب رسالة بنفسه.
 export const DEFAULT_HOMEPAGE_CONTACT_SETTINGS: HomepageContactSettings = {
   customerServicePhone: '',
   whatsappSupportNumber: '',
-  whatsappWelcomeMessage:
-    'مرحباً، أتواصل مع خدمة عملاء TAVILA وأحتاج إلى المساعدة.',
+  whatsappWelcomeMessage: '',
   showNearbyStoresSection: true
+};
+
+// رقم شكلي (مثال +201000000000) مينفعش يبقى رقم حقيقي للتواصل.
+// بنعتبره غير مضبوط لحد ما هشام يحط رقم الشغل الفعلي.
+export const isPlaceholderPhoneNumber = (val: string): boolean => {
+  const digits = (val || '').replace(/\D/g, '');
+  if (!digits) return true;
+  const national = digits.replace(/^00/, '').replace(/^20/, '');
+  return /^0*$/.test(national) || /0{6,}/.test(national);
 };
 
 export const sanitizeInput = (val: string): string =>

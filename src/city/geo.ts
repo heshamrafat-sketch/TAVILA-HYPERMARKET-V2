@@ -134,5 +134,27 @@ export const activeCities = (geo: GeoStore): City[] =>
 export const activeDistrictNames = (city: City | undefined): string[] =>
   city ? city.districts.filter((district) => district.active).map((district) => district.name) : [];
 
+export const findDistrict = (
+  geo: GeoStore,
+  districtId: string
+): { city: City; district: District } | null => {
+  if (!districtId) return null;
+  for (const city of geo.cities) {
+    const district = city.districts.find((item) => item.id === districtId);
+    if (district) return { city, district };
+  }
+  return null;
+};
+
+// اسم المنطقة يُقرأ من مخزن المدن، فلو اتغيّر الاسم بيتغيّر معاه كل مكان فيها.
+export const districtLabel = (
+  geo: GeoStore,
+  districtId: string,
+  fallback = "كل المدينة"
+): string => {
+  const found = findDistrict(geo, districtId);
+  return found ? found.district.name : fallback;
+};
+
 export const newId = (prefix: string): string =>
   `${prefix}-${Date.now().toString(36).slice(-5)}`;

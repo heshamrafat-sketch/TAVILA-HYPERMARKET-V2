@@ -6,7 +6,7 @@ import {
   sectionBySlug,
   type CityPlace,
 } from "./cityData";
-import { activeCities, activeDistrictNames, readGeo } from "./geo";
+import { activeCities, districtLabel, findDistrict, readGeo } from "./geo";
 
 interface CityRouterProps {
   path: string;
@@ -174,17 +174,51 @@ function SectionPage({
   const cities = activeCities(geo);
   const [cityId, setCityId] = useState<string>(cities[0]?.id ?? "");
   const city = cities.find((item) => item.id === cityId) ?? cities[0];
-  const districts = activeDistrictNames(city);
   const [district, setDistrict] = useState<string>("all");
+
+  // شرائح المناطق تُبنى من مخزن المدن بالمعرّفات، ومكان بمنطقة موقوفة أو محذوفة
+  // يفضل ظاهر في شريحة خاصة بدل ما يتوه.
+  const districtChips = useMemo(() => {
+    if (!section) return [] as { key: string; label: string }[];
+    const chips: { key: string; label: string }[] = [{ key: "all", label: "كل المناطق" }];
+    if (city) {
+      city.districts
+        .filter((item) => item.active)
+        .forEach((item) => chips.push({ key: item.id, label: item.name }));
+    }
+    const used = new Set(section.places.map((place) => place.districtId));
+    const inactiveUsed = city
+      ? city.districts.filter((item) => !item.active && used.has(item.id))
+      : [];
+    if (inactiveUsed.length > 0) chips.push({ key: "inactive", label: "مناطق موقوفة" });
+    if (used.has("")) chips.push({ key: "citywide", label: "كل المدينة" });
+    const known = new Set(geo.cities.flatMap((item) => item.districts.map((d) => d.id)));
+    if ([...used].some((id) => id !== "" && !known.has(id))) {
+      chips.push({ key: "unknown", label: "منطقة غير معرّفة" });
+    }
+    return chips;
+  }, [section, city, geo]);
 
   const places = useMemo(() => {
     if (!section) return [];
     let list = section.places;
-    if (district !== "all") list = list.filter((place) => place.area === district);
+    if (district === "inactive") {
+      const inactiveIds = new Set(
+        city ? city.districts.filter((item) => !item.active).map((item) => item.id) : []
+      );
+      list = list.filter((place) => inactiveIds.has(place.districtId));
+    } else if (district === "citywide") {
+      list = list.filter((place) => place.districtId === "");
+    } else if (district === "unknown") {
+      const known = new Set(geo.cities.flatMap((item) => item.districts.map((d) => d.id)));
+      list = list.filter((place) => place.districtId !== "" && !known.has(place.districtId));
+    } else if (district !== "all") {
+      list = list.filter((place) => place.districtId === district);
+    }
     if (filter === "open") list = list.filter((place) => place.openNow);
     if (filter === "delivers") list = list.filter((place) => place.delivers);
     return list;
-  }, [section, filter, district]);
+  }, [section, filter, district, city, geo]);
 
   if (!section) return null;
 
@@ -220,23 +254,16 @@ function SectionPage({
         </div>
       ) : null}
 
-      {districts.length > 0 ? (
+      {districtChips.length > 1 ? (
         <div className="city-filters">
-          <button
-            type="button"
-            className={district === "all" ? "city-filter city-filter-on" : "city-filter"}
-            onClick={() => setDistrict("all")}
-          >
-            كل المناطق
-          </button>
-          {districts.map((name) => (
+          {districtChips.map((chip) => (
             <button
-              key={name}
+              key={chip.key}
               type="button"
-              className={district === name ? "city-filter city-filter-on" : "city-filter"}
-              onClick={() => setDistrict(name)}
+              className={district === chip.key ? "city-filter city-filter-on" : "city-filter"}
+              onClick={() => setDistrict(chip.key)}
             >
-              {name}
+              {chip.label}
             </button>
           ))}
         </div>
@@ -273,11 +300,18 @@ function SectionPage({
               <div>
                 <div className="place-name">{place.name}</div>
                 <div className="place-area">
-                  {section.placeLabel} · {place.area}
+                  {section.placeLabel} · {districtLabel(geo, place.districtId)}
                 </div>
                 <div className="place-hours">المواعيد: {place.hours}</div>
               </div>
               <div className="place-badges">
+                {(() => {
+                  const info = findDistrict(geo, place.districtId);
+                  if (place.districtId && (!info || !info.district.active)) {
+                    return <span className="badge badge-closed">منطقة موقوفة</span>;
+                  }
+                  return null;
+                })()}
                 <span className={place.openNow ? "badge badge-open" : "badge badge-closed"}>
                   {place.openNow ? "مفتوح الآن" : "مقفول"}
                 </span>

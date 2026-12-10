@@ -10421,9 +10421,31 @@ liveGeoLocation.longitude !== null ? (
             </section>
           )}
 
-       {showcaseValues
-  .filter((sv) => sv.sectionKey !== 'banner')
-  .map((sv) => renderShowcaseSectionByKey(sv.sectionKey))}
+       {(() => {
+         const visible = showcaseValues.filter(
+           (sv) => sv.sectionKey !== 'banner'
+         );
+         const partner = visible.filter(
+           (sv) => sv.sectionKey === 'partner_cta'
+         );
+         const rest = visible.filter((sv) => sv.sectionKey !== 'partner_cta');
+         const out: React.ReactNode[] = [];
+         rest.forEach((sv) => {
+           out.push(renderShowcaseSectionByKey(sv.sectionKey));
+           // بانر الشركاء بيتعرض بعد شبكة الأقسام، مش قبل الرفوف.
+           if (sv.sectionKey === 'main_cats') {
+             partner.forEach((pv) =>
+               out.push(renderShowcaseSectionByKey(pv.sectionKey))
+             );
+           }
+         });
+         if (!rest.some((sv) => sv.sectionKey === 'main_cats')) {
+           partner.forEach((pv) =>
+             out.push(renderShowcaseSectionByKey(pv.sectionKey))
+           );
+         }
+         return out;
+       })()}
         </>
       )}
 
@@ -10729,8 +10751,23 @@ liveGeoLocation.longitude !== null ? (
                           type="button"
                           className="tavila-inline-ad"
                           onClick={() => {
-                            // البانر بيفتح على كل المنتجات، و«وفّر» بس لما يكون فيه خصم حقيقي.
-                            setSavingsOnly(anyRealSaving);
+                            // فيه خصم حقيقي؟ نضيّق على «وفّر». مفيش؟ نروح لصف العروض في الرئيسية.
+                            if (anyRealSaving) {
+                              setSavingsOnly(true);
+                              return;
+                            }
+                            navigateToPath('/');
+                            window.setTimeout(() => {
+                              const row = document.querySelector(
+                                '.tavila-campaigns-strip'
+                              );
+                              if (row) {
+                                row.scrollIntoView({
+                                  block: 'center',
+                                  behavior: 'smooth'
+                                });
+                              }
+                            }, 500);
                           }}
                           aria-label={
                             isArabic
@@ -10776,9 +10813,9 @@ liveGeoLocation.longitude !== null ? (
                           <span
                             style={{
                               display: 'block',
-                              fontSize: 10.5,
+                              fontSize: 12,
                               color: '#8a8a8a',
-                              padding: '5px 0 7px'
+                              padding: '2px 0 4px'
                             }}
                           >
                             عبر Tavila إليك
@@ -11117,9 +11154,9 @@ width: 124,
                         <span
                           style={{
                             display: 'block',
-                            fontSize: 10.5,
+                            fontSize: 12,
                             color: '#8a8a8a',
-                            padding: '5px 0 7px'
+                            padding: '2px 0 4px'
                           }}
                         >
                           عبر Tavila إليك

@@ -74,36 +74,35 @@ export const catalogExportSeed = (): CatalogRecord[] =>
   CATALOG_EXPORT_ROWS.map(exportRowToRecord);
 
 /**
- * أسعار السوق اللي اترفعت بعد أول استيراد للكتالوج. المتصفح اللي استورد نسخة
- * قديمة مش هيشوفها من غير ترحيل، لأن الاستيراد بيحصل مرة واحدة بس.
+ * مفتاح بصمة الأسعار المحفوظة على المتصفح. الاستيراد بيحصل مرة واحدة بس، فأي
+ * متصفح فتح الموقع قبل ملف أسعار جديد محتفظ بالأسعار القديمة. المزامنة بتقارن
+ * البصمة: لو الملف اتغير بتحدّث السعر وملاحظته ومصدره بس.
  */
-export const MARKET_PRICE_FLAG = 'tavila-catalog-market-prices-v1';
+export const PRICE_SYNC_STAMP_KEY = 'tavila-catalog-price-stamp-v1';
 
-export const MARKET_PRICE_IDS = [
-  'beef-steak-500',
-  'butter-almarai',
-  'cheese-domty-feta',
-  'cheese-mozzarella',
-  'chicken-fillet-koki-900',
-  'chicken-shahd-whole',
-  'milk-juhayna-lactose',
-  'ostrich-meat-500',
-  'yogurt-almarai-greek',
-  'yogurt-almarai-natural'
-];
+const fnv1a = (input: string): string => {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+};
 
-/** الأسعار من ملف التصدير نفسه، مش أرقام مكتوبة هنا. */
-export const marketPriceOverrides = (): Record<
-  string,
-  { price: number; priceNote?: string; priceSourceUrl?: string }
-> => {
-  const wanted = new Set(MARKET_PRICE_IDS);
-  const out: Record<
-    string,
-    { price: number; priceNote?: string; priceSourceUrl?: string }
-  > = {};
+export type CatalogFilePrice = {
+  price: number;
+  priceNote?: string;
+  priceSourceUrl?: string;
+};
+
+/**
+ * أسعار الملف نفسه: id ← السعر وملاحظته ومصدره. مفيش قايمة ids مكتوبة بإيد،
+ * فأي ملف أسعار جديد بيشتغل من غير تعديل كود.
+ */
+export const catalogFilePrices = (): Record<string, CatalogFilePrice> => {
+  const out: Record<string, CatalogFilePrice> = {};
   CATALOG_EXPORT_ROWS.forEach((row) => {
-    if (!wanted.has(row.id) || typeof row.price !== 'number') return;
+    if (typeof row.price !== 'number' || !(row.price > 0)) return;
     out[row.id] = {
       price: row.price,
       priceNote: row.price_note || undefined,
@@ -112,3 +111,21 @@ export const marketPriceOverrides = (): Record<
   });
   return out;
 };
+
+/**
+ * بصمة بتتحسب وقت البناء من السعر وملاحظته ومصدره لكل منتج. بتتغير بس لما
+ * بيانات السعر في الملف تتغير، وهي اللي بتخلي المزامنة تشتغل مرة واحدة لكل ملف.
+ */
+export const CATALOG_PRICE_STAMP = (() => {
+  const prices = catalogFilePrices();
+  const fingerprint = Object.keys(prices)
+    .sort()
+    .map((id) => {
+      const entry = prices[id];
+      return `${id}=${entry.price}|${entry.priceNote || ''}|${
+        entry.priceSourceUrl || ''
+      }`;
+    })
+    .join('\n');
+  return fnv1a(fingerprint);
+})();

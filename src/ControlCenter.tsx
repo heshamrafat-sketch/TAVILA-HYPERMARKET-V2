@@ -169,6 +169,11 @@ const STORAGE_KEY = "tavila_unified_control_center_v1";
 // جدول منتجات مشتركاً بعد. نفس الشكل يصلح للتجار والمناديب والطلبات.
 import { priceResearch } from "./priceResearch";
 import {
+  CATALOG_PANEL_OVERRIDES_KEY,
+  unpinCatalogPrice,
+} from "./lib/catalogStore";
+import { catalogFilePrices } from "./lib/catalogImport";
+import {
   DELIVERY_FEE_MAX,
   DELIVERY_FEE_MIN,
   makeDeliveryAreaId,
@@ -178,13 +183,15 @@ import {
 } from "./lib/deliveryAreas";
 import type { DeliveryArea } from "./lib/deliveryAreas";
 
-const CATALOG_OVERRIDES_KEY = "tavila_catalog_overrides_v1";
+const CATALOG_OVERRIDES_KEY = CATALOG_PANEL_OVERRIDES_KEY;
 
 export type CatalogOverride = {
   price?: number | null;
   availability?: string;
   imageUrl?: string;
   updatedAt?: string;
+  // السعر اتغيّر بإيد من المحرر: مثبّت، وملف الأسعار بعد كده مش بيغيّره.
+  pricePinned?: boolean;
   // يقفل علامة "سعر تقديري" بعد ما المدير العام يراجع السعر أو يعدله.
   priceConfirmed?: boolean;
 };
@@ -812,6 +819,7 @@ export default function ControlCenter({
         availability: override?.availability ?? item.availability,
         imageUrl: override?.imageUrl ?? item.imageUrl ?? "",
         overridden: Boolean(override),
+        pricePinned: override?.pricePinned === true,
         priceConfidence: override?.priceConfirmed
           ? null
           : research?.confidence ?? null,
@@ -900,6 +908,8 @@ export default function ControlCenter({
         updatedAt: new Date().toISOString(),
         // حفظ السعر من المحرر معناه إن المدير العام راجعه، فتتشال علامة التقدير.
         priceConfirmed: true,
+        // ولو السعر نفسه اتغيّر، بيتثبّت: ملف الأسعار مش هيغيّره بعد كده.
+        pricePinned: parsedPrice !== row.price,
       },
     }));
     setDraftEdits((prev) => {
@@ -908,6 +918,37 @@ export default function ControlCenter({
       return next;
     });
     pushLog(`تعديل منتج: ${row.name}`);
+  };
+
+  // إلغاء تثبيت سعر: بيمشي سعر الملف على المنتج فورًا، في المنتج وفي تعديلات
+  // اللوحة، عشان العميل يشوف سعر الملف مش سعر قديم متخلف.
+  const unpinCatalogRowPrice = (row: {
+    id: string;
+    name: string;
+    price: number | null;
+  }) => {
+    if (!roleCfg.canEditCatalog) return;
+    const filePrices = catalogFilePrices();
+    const entry = filePrices[row.id];
+    unpinCatalogPrice(row.id, filePrices);
+    setCatalogOverrides((prev) => {
+      const current = prev[row.id];
+      if (!current) return prev;
+      return {
+        ...prev,
+        [row.id]: {
+          ...current,
+          pricePinned: false,
+          ...(entry ? { price: entry.price } : {}),
+        },
+      };
+    });
+    pushLog(`إلغاء تثبيت سعر: ${row.name}`);
+    notify(
+      entry
+        ? `اتلغى التثبيت ورجع سعر الملف: ${entry.price} جنيه`
+        : "اتلغى التثبيت"
+    );
   };
 
   const confirmEstimatedPrice = (row: { id: string; name: string }) => {
@@ -1545,6 +1586,49 @@ export default function ControlCenter({
                                   {row.priceSourceDomain || "المصدر"}
                                 </a>
                               )}
+                            </div>
+                          )}
+                          {row.pricePinned && (
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 6,
+                                flexWrap: "wrap",
+                                padding: "7px 8px",
+                                borderRadius: 9,
+                                background: "#dcfce7",
+                                border: "1px solid #14532d",
+                              }}
+                            >
+                              <span
+                                style={{
+                                  fontSize: 10.5,
+                                  fontWeight: 800,
+                                  color: "#14532d",
+                                  flex: 1,
+                                  minWidth: 150,
+                                }}
+                              >
+                                السعر ده معدّل بإيدك، فهو مثبّت: التحديث التلقائي
+                                من ملف الأسعار مش هيغيّره.
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => unpinCatalogRowPrice(row)}
+                                style={{
+                                  fontSize: 10.5,
+                                  fontWeight: 800,
+                                  color: "#14532d",
+                                  background: "#fff",
+                                  border: "1px solid #14532d",
+                                  borderRadius: 999,
+                                  padding: "3px 10px",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                إلغاء التثبيت (الملف ياخد باله)
+                              </button>
                             </div>
                           )}
                           <MobileCameraUploader

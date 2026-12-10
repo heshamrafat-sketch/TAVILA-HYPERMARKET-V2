@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   CATALOG_AVAILABILITY_LABELS,
   PRODUCT_IMAGE_PLACEHOLDER,
+  unpinCatalogPrice,
   deleteCatalogProduct,
   groupCatalogKey,
   makeCatalogId,
@@ -14,7 +15,7 @@ import {
 } from './lib/catalogStore';
 import type { CatalogAvailability, CatalogRecord } from './lib/catalogStore';
 import { offerForProduct } from './lib/offers';
-import { PRICE_CONFIDENCE_LABELS } from './lib/catalogImport';
+import { PRICE_CONFIDENCE_LABELS, catalogFilePrices } from './lib/catalogImport';
 import {
   catalogSectionOptions,
   leafIdFor,
@@ -689,6 +690,32 @@ export default function CatalogAdminPanel() {
                     {item.priceNote ? ` — ${item.priceNote.slice(0, 90)}` : ''}
                   </div>
                 )}
+                {item.pricePinned && (
+                  <div className="flex items-center justify-between gap-2 flex-wrap rounded-lg border border-tavila-green bg-tavila-green-soft px-2 py-1.5">
+                    <span className="text-[10px] font-extrabold text-tavila-green leading-relaxed">
+                      السعر ده معدّل بإيدك، فهو مثبّت: التحديث التلقائي من ملف
+                      الأسعار مش هيغيّره.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const filePrices = catalogFilePrices();
+                        const entry = filePrices[item.id];
+                        setRecords(
+                          sortCatalog(unpinCatalogPrice(item.id, filePrices))
+                        );
+                        setNote(
+                          entry
+                            ? `اتلغى تثبيت سعر «${item.name}»، ورجع لسعر الملف: ${money(entry.price)} جنيه.`
+                            : `اتلغى تثبيت سعر «${item.name}». المنتج ده مش في ملف الأسعار، فسعره اللي كتبته هو اللي هيفضل.`
+                        );
+                      }}
+                      className={chipBtn}
+                    >
+                      إلغاء التثبيت (الملف ياخد باله)
+                    </button>
+                  </div>
+                )}
                 <div className="flex items-center gap-2 flex-wrap">
                   <label className="text-[10px] font-extrabold text-tavila-muted">
                     السعر
@@ -702,6 +729,8 @@ export default function CatalogAdminPanel() {
                             event.target.value === ''
                               ? null
                               : Number(event.target.value),
+                          // سعر بإيد اللوحة: بيتثبّت، وملف الأسعار بعد كده مش بيغيّره.
+                          pricePinned: true,
                           availability:
                             event.target.value === ''
                               ? 'price_pending'

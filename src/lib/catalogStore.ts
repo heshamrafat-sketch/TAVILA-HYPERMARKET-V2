@@ -31,6 +31,11 @@ export type CatalogRecord = {
   priceConfidence?: 'sourced' | 'scaled' | 'catalog_existing' | 'category_estimate';
   priceNote?: string;
   priceSourceUrl?: string;
+  /**
+   * السعر ده اتعدّل بإيد من اللوحة، فمزامنة أسعار الملف مش بتلمسه.
+   * بيتشال لما يلغى التثبيت من اللوحة.
+   */
+  pricePinned?: boolean;
   imageSourceUrl?: string;
   merchantId?: string;
   isDemo?: boolean;
@@ -323,45 +328,163 @@ export const mergeCatalogSeed = (
   return sortCatalog(next);
 };
 
-/**
- * ترحيل أسعار السوق على متصفح استورد نسخة قديمة من ملف الأسعار.
- * الاستيراد نفسه بيحصل مرة واحدة (mergeCatalogSeed)، فأي متصفح فتح الموقع قبل
- * كده محتفظ بالأسعار القديمة ومش هيشوف الملف الجديد. الترحيل ده بيغيّر سعر
- * المنتجات المذكورة وبس، وبيسيب الصور وأي تعديل تاني من اللوحة زي ما هو.
- */
-export const applyPriceOverrides = (
-  overrides: Record<string, { price: number; priceNote?: string; priceSourceUrl?: string }>,
-  flagKey: string
-): boolean => {
+/** مخزن تعديلات اللوحة على المنتج (سعر/توفر/صورة). نفس المفتاح اللي محرر
+ * المنتجات في مركز التحكم بيكتب فيه، والعميل بيقراه وبيغلب سعر الكتالوج. */
+export const CATALOG_PANEL_OVERRIDES_KEY = 'tavila_catalog_overrides_v1';
+
+type PanelPriceOverride = {
+  price?: number | null;
+  pricePinned?: boolean;
+  [key: string]: unknown;
+};
+
+const readPanelOverrides = (): Record<string, PanelPriceOverride> => {
   try {
-    if (window.localStorage.getItem(flagKey) === '1') return false;
+    const raw = window.localStorage.getItem(CATALOG_PANEL_OVERRIDES_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object'
+      ? (parsed as Record<string, PanelPriceOverride>)
+      : {};
   } catch {
-    return false;
+    return {};
+  }
+};
+
+const writePanelOverrides = (
+  overrides: Record<string, PanelPriceOverride>
+): void => {
+  try {
+    window.localStorage.setItem(
+      CATALOG_PANEL_OVERRIDES_KEY,
+      JSON.stringify(overrides)
+    );
+  } catch {
+    /* التخزين مش متاح */
+  }
+};
+
+/**
+ * مزامنة أسعار الملف على المتصفح اللي استورد نسخة قديمة من الكتالوج.
+ * بتشتغل لما بصمة الملف تتغير، وبتحدّث السعر وملاحظته ومصدره بس: الصور
+ * والترتيب والأقسام وأي تعديل تاني من اللوحة بيفضلوا زي ما هم، والمزامنة
+ * التانية على نفس الملف مفيش عندها حاجة تعملها.
+ * السعر اللي اتعدّل بإيد (pricePinned، سواء على المنتج أو في تعديلات اللوحة)
+ * مش بتلمسه؛ ولو السعر في اللوحة مش مثبّت، بتحدّثه هو كمان عشان العميل يشوف
+ * سعر الملف مش سعر قديم متخلف في تعديلات اللوحة.
+ */
+export type CatalogPriceMap = Record<
+  string,
+  { price: number; priceNote?: string; priceSourceUrl?: string }
+>;
+
+export type PriceSyncResult = {
+  applied: boolean;
+  changed: number;
+  skippedPinned: number;
+};
+
+export const syncCatalogPrices = (
+  prices: CatalogPriceMap,
+  stampKey: string,
+  stamp: string
+): PriceSyncResult => {
+  const nothing: PriceSyncResult = {
+    applied: false,
+    changed: 0,
+    skippedPinned: 0
+  };
+  try {
+    if (window.localStorage.getItem(stampKey) === stamp) return nothing;
+  } catch {
+    return nothing;
   }
   const current = readRaw();
-  if (!current || current.length === 0) return false;
+  if (!current || current.length === 0) return nothing;
 
+  const overrides = readPanelOverrides();
+  let overridesChanged = false;
   let changed = 0;
+  let skippedPinned = 0;
+  const now = new Date().toISOString();
+
   const next = current.map((item) => {
+    const entry = prices[item.id];
+    if (!entry || typeof entry.price !== 'number') return item;
     const override = overrides[item.id];
-    if (!override || typeof override.price !== 'number') return item;
-    if (item.price === override.price) return item;
+    const pinned = item.pricePinned === true || override?.pricePinned === true;
+    if (pinned) {
+      skippedPinned += 1;
+      return item;
+    }
+    if (
+      override &&
+      override.price !== undefined &&
+      override.price !== entry.price
+    ) {
+      overrides[item.id] = { ...override, price: entry.price };
+      overridesChanged = true;
+    }
+    const samePrice = item.price === entry.price;
+    const sameNote = (item.priceNote || '') === (entry.priceNote || '');
+    const sameSource =
+      (item.priceSourceUrl || '') === (entry.priceSourceUrl || '');
+    if (samePrice && sameNote && sameSource) return item;
     changed += 1;
     return {
       ...item,
-      price: override.price,
-      priceNote: override.priceNote ?? item.priceNote,
-      priceSourceUrl: override.priceSourceUrl ?? item.priceSourceUrl,
-      availability: override.price > 0 ? 'available' : item.availability,
-      updatedAt: new Date().toISOString()
+      price: entry.price,
+      priceNote: entry.priceNote || '',
+      priceSourceUrl: entry.priceSourceUrl || '',
+      availability:
+        item.availability === 'price_pending' ? 'available' : item.availability,
+      updatedAt: now
     };
   });
 
   if (changed > 0) writeRaw(next);
+  if (overridesChanged) writePanelOverrides(overrides);
   try {
-    window.localStorage.setItem(flagKey, '1');
+    window.localStorage.setItem(stampKey, stamp);
   } catch {
     /* التخزين مش متاح */
   }
-  return changed > 0;
+  return { applied: changed > 0, changed, skippedPinned };
+};
+
+/**
+ * إلغاء تثبيت سعر: بيمشي سعر الملف على المنتج فورًا في الاتنين، المنتج نفسه
+ * وتعديلات اللوحة، من غير ما يستنى ملف جديد.
+ */
+export const unpinCatalogPrice = (
+  id: string,
+  prices: CatalogPriceMap
+): CatalogRecord[] => {
+  const records = readRaw() || [];
+  const entry = prices[id];
+  const now = new Date().toISOString();
+  const next = writeRaw(
+    records.map((item) => {
+      if (item.id !== id) return item;
+      if (!entry) return { ...item, pricePinned: false };
+      return {
+        ...item,
+        pricePinned: false,
+        price: entry.price,
+        priceNote: entry.priceNote || '',
+        priceSourceUrl: entry.priceSourceUrl || '',
+        availability:
+          item.availability === 'price_pending' ? 'available' : item.availability,
+        updatedAt: now
+      };
+    })
+  );
+  const overrides = readPanelOverrides();
+  const override = overrides[id];
+  if (override) {
+    overrides[id] = entry
+      ? { ...override, pricePinned: false, price: entry.price }
+      : { ...override, pricePinned: false };
+    writePanelOverrides(overrides);
+  }
+  return next;
 };

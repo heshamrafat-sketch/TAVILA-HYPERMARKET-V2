@@ -76,16 +76,17 @@ import type { OfferRecord } from './lib/offers';
 import {
   CATALOG_UPDATED_EVENT,
   PRODUCT_IMAGE_PLACEHOLDER,
-  applyPriceOverrides,
   mergeCatalogSeed,
+  syncCatalogPrices,
   readCatalog,
   upsertCatalogProduct
 } from './lib/catalogStore';
 import {
+  CATALOG_PRICE_STAMP,
   EXPORT_IMPORT_FLAG,
-  MARKET_PRICE_FLAG,
+  PRICE_SYNC_STAMP_KEY,
   catalogExportSeed,
-  marketPriceOverrides
+  catalogFilePrices
 } from './lib/catalogImport';
 import {
   catalogNodePaths,
@@ -2614,8 +2615,9 @@ export default function App() {
     }
     // ملف الأسعار والصور بيدخل مرة واحدة كبيانات أول تشغيل، وكل id زي ما هو.
     mergeCatalogSeed(catalogExportSeed(), EXPORT_IMPORT_FLAG);
-    // وبعدين أسعار السوق الجديدة على المتصفحات اللي استوردت نسخة قديمة.
-    applyPriceOverrides(marketPriceOverrides(), MARKET_PRICE_FLAG);
+    // وبعدين مزامنة أسعار الملف لو بصمته اتغيرت: السعر وملاحظته ومصدره بس،
+    // والصور والترتيب وتعديلات اللوحة زي ما هم، والسعر المثبّت بإيد مش بتلمسه.
+    syncCatalogPrices(catalogFilePrices(), PRICE_SYNC_STAMP_KEY, CATALOG_PRICE_STAMP);
     const exportIds = new Set(catalogExportSeed().map((item) => item.id));
     // الترتيب مهم: الشجرة والربط الأول، وبعدين توحيد الألبان، وبعدها قراءة نهائية.
     ensureCatalogAssignments(

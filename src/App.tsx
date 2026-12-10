@@ -99,6 +99,7 @@ import {
 } from './lib/catalogSections';
 import { consolidateDairy } from './lib/treeConsolidation';
 import { savingsBadge, unitPriceLabel } from './lib/priceExtras';
+import { isShelfVisible } from './lib/shelfVisibility';
 import type { CatalogRecord } from './lib/catalogStore';
 import { profileAddressLine, readSavedProfile } from './lib/savedProfile';
 import type { SavedDeliveryProfile } from './lib/savedProfile';
@@ -3971,6 +3972,18 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
       catalogSourceProducts.map((item) => item.id)
     );
 
+    // الحقول الخام للرف: السعر والصورة اللي جايين من السجل نفسه، قبل أي صورة بديلة.
+    const rawShelfFields = new Map<
+      string,
+      { price: number | null | undefined; image: string }
+    >();
+    catalogSourceProducts.forEach((item) => {
+      rawShelfFields.set(item.id, {
+        price: item.price,
+        image: (item.image || '').trim()
+      });
+    });
+
     const offersByProductId = new Map<string, MerchantOffer[]>();
 
     approvedMerchantDrafts.forEach((d) => {
@@ -4031,6 +4044,11 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
       )
       .map((d) => {
         const mappedCat = normalizeMergedCategory(d.category);
+        rawShelfFields.set(`merchant-approved-${d.id}`, {
+          price:
+            d.price.trim() !== '' && Number(d.price) > 0 ? Number(d.price) : null,
+          image: (d.imageUrl || '').trim()
+        });
         const mappedSub =
           mappedCat === 'الماركت' && d.category !== 'الماركت'
             ? `${d.category} - ${d.subcategory || 'عام'}`
@@ -4126,6 +4144,15 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
           availability:
             (ov.availability as typeof item.availability) ?? item.availability
         };
+      })
+      // بوابة العرض: من غير سعر أو من غير صورة مش بيتعرض ومش بيتحسب.
+      .filter((item) => {
+        const ov = productOverrides[item.id];
+        const raw = rawShelfFields.get(item.id);
+        return isShelfVisible({
+          price: ov?.price !== undefined ? ov.price : raw ? raw.price : item.price,
+          image: ov?.image ?? (raw ? raw.image : item.image)
+        });
       });
   }, [
     customCatalogProducts,
@@ -6852,6 +6879,120 @@ const availableSubcategories = useMemo(() => {
     !activeRoleWorkspace && !showOwnerRoleConfirmation;
 
   const activeCampaigns = campaigns.filter((c) => c.active);
+
+  // شريط إعلاني مصمّم في الصفحة (مش صورة) عشان العربي يطلع نضيف وحدّ.
+  const renderInlineAdCard = (key: string) => (
+    <button
+      key={key}
+      type="button"
+      className="tavila-inline-ad"
+      onClick={() => {
+        // فيه خصم حقيقي؟ نضيّق على «وفّر». مفيش؟ نروح لصف العروض في الرئيسية.
+        if (anyRealSaving) {
+          setSavingsOnly(true);
+          return;
+        }
+        navigateToPath('/');
+        window.setTimeout(() => {
+          const row = document.querySelector('.tavila-campaigns-strip');
+          if (row) {
+            row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          }
+        }, 500);
+      }}
+      aria-label={
+        isArabic
+          ? 'إعلان - اضغط ووفّر مع تافيلا، شوف العروض'
+          : 'Advertisement - tap to save with TAVILA, see the offers'
+      }
+      style={{
+        gridColumn: '1 / -1',
+        position: 'relative',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 10,
+        width: '100%',
+        minHeight: 110,
+        padding: '10px 12px',
+        border: '1px solid #fed7aa',
+        borderRadius: 12,
+        background:
+          'linear-gradient(90deg, #fffaf5 0%, #fff0e5 55%, #ffe2ca 100%)',
+        cursor: 'pointer',
+        textAlign: 'start',
+        overflow: 'hidden',
+        fontFamily: 'inherit'
+      }}
+    >
+      <span
+        style={{
+          position: 'absolute',
+          top: 6,
+          left: 8,
+          fontSize: 9.5,
+          fontWeight: 700,
+          color: '#8a6a4f',
+          background: '#fffdf9',
+          border: '1px solid #f3dcc6',
+          borderRadius: 6,
+          padding: '1px 6px'
+        }}
+      >
+        {translate(language, 'adLabel')}
+      </span>
+      <img
+        src="/tavila-strip.png"
+        alt="TAVILA"
+        loading="lazy"
+        style={{
+          width: 132,
+          height: 'auto',
+          flex: '0 0 auto'
+        }}
+      />
+      <span
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'flex-start',
+          gap: 2,
+          flex: '1 1 auto',
+          minWidth: 0,
+          paddingTop: 6
+        }}
+      >
+        <span
+          style={{
+            fontSize: 13.5,
+            fontWeight: 800,
+            color: '#14532d',
+            lineHeight: 1.3
+          }}
+        >
+          {translate(language, 'adHeadline')}
+        </span>
+        <span style={{ fontSize: 10.5, color: '#7a6a5c' }}>
+          {translate(language, 'adSubline')}
+        </span>
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 2,
+            marginTop: 3,
+            background: '#f97316',
+            color: '#fff',
+            fontSize: 10.5,
+            fontWeight: 700,
+            borderRadius: 999,
+            padding: '4px 10px'
+          }}
+        >
+          {translate(language, 'adCta')} <ChevronLeft size={11} />
+        </span>
+      </span>
+    </button>
+  );
 
   const renderShowcaseSectionByKey = (
     key?: ShowcaseValueItem['sectionKey']
@@ -10677,9 +10818,11 @@ liveGeoLocation.longitude !== null ? (
                 }}
               >
                 <p style={{ color: '#666', fontSize: 12.5, lineHeight: 1.8, margin: 0 }}>
-                  {isArabic
-                    ? 'مفيش منتج مطابق للفلتر الحالي. جرّب توسّع نطاق السعر أو امسح الفلاتر.'
-                    : 'No products match these filters. Try a wider price range or clear the filters.'}
+                  {savingsOnly
+                    ? translate(language, 'savingsEmpty')
+                    : isArabic
+                      ? 'مفيش منتج مطابق للفلتر الحالي. جرّب توسّع نطاق السعر أو امسح الفلاتر.'
+                      : 'No products match these filters. Try a wider price range or clear the filters.'}
                 </p>
                 <button
                   type="button"
@@ -10716,7 +10859,7 @@ liveGeoLocation.longitude !== null ? (
                     color: savingsOnly ? '#ea580c' : '#555'
                   }}
                 >
-                  {isArabic ? 'وفّر' : 'Savings'}
+                  {translate(language, 'savingsFilter')}
                 </button>
               )}
               <div className="tavila-product-grid">
@@ -10746,82 +10889,7 @@ liveGeoLocation.longitude !== null ? (
                             : null
                         }
                       />
-                      {idx === 3 && (
-                        <button
-                          type="button"
-                          className="tavila-inline-ad"
-                          onClick={() => {
-                            // فيه خصم حقيقي؟ نضيّق على «وفّر». مفيش؟ نروح لصف العروض في الرئيسية.
-                            if (anyRealSaving) {
-                              setSavingsOnly(true);
-                              return;
-                            }
-                            navigateToPath('/');
-                            window.setTimeout(() => {
-                              const row = document.querySelector(
-                                '.tavila-campaigns-strip'
-                              );
-                              if (row) {
-                                row.scrollIntoView({
-                                  block: 'center',
-                                  behavior: 'smooth'
-                                });
-                              }
-                            }, 500);
-                          }}
-                          aria-label={
-                            isArabic
-                              ? 'إعلان - TAVILA، عبر Tavila إليك'
-                              : 'Advertisement - TAVILA, through Tavila to you'
-                          }
-                          style={{
-                            gridColumn: '1 / -1',
-                            position: 'relative',
-                            display: 'block',
-                            width: '100%',
-                            padding: 0,
-                            border: '1px solid #f1e5dc',
-                            borderRadius: 12,
-                            background: '#fff',
-                            cursor: 'pointer',
-                            textAlign: 'center',
-                            overflow: 'hidden'
-                          }}
-                        >
-                          <span
-                            style={{
-                              position: 'absolute',
-                              top: 6,
-                              insetInlineStart: 8,
-                              fontSize: 9.5,
-                              fontWeight: 700,
-                              color: '#8a6a4f',
-                              background: '#fffaf5',
-                              border: '1px solid #f1e5dc',
-                              borderRadius: 6,
-                              padding: '1px 6px'
-                            }}
-                          >
-                            {isArabic ? 'إعلان' : 'Ad'}
-                          </span>
-                          <img
-                            src="/tavila-strip.png"
-                            alt="TAVILA"
-                            loading="lazy"
-                            style={{ display: 'block', width: '100%', height: 'auto' }}
-                          />
-                          <span
-                            style={{
-                              display: 'block',
-                              fontSize: 12,
-                              color: '#8a8a8a',
-                              padding: '2px 0 4px'
-                            }}
-                          >
-                            عبر Tavila إليك
-                          </span>
-                        </button>
-                      )}
+                      {idx === 3 && renderInlineAdCard(item.id + '-ad')}
                     </React.Fragment>
                   );
                 })}
@@ -11084,7 +11152,7 @@ width: 124,
                     color: savingsOnly ? '#ea580c' : '#555'
                   }}
                 >
-                  {isArabic ? 'وفّر' : 'Savings'}
+                  {translate(language, 'savingsFilter')}
                 </button>
               )}
               <div className="tavila-product-grid">
@@ -11098,71 +11166,7 @@ width: 124,
                       onOpenPage={openProductPage}
                       quantityInCart={cart[item.id] || 0}
                     />
-                    {idx === 3 && (
-                      <button
-                        type="button"
-                        className="tavila-inline-ad"
-                        onClick={() => {
-                          // البانر بيفتح على المنتجات؛ ولو فيه خصم حقيقي بس بيضيّق على «وفّر».
-                          setSavingsOnly(anyRealSaving);
-                          goToProducts();
-                        }}
-                        aria-label={
-                          isArabic
-                            ? 'إعلان - TAVILA، عبر Tavila إليك'
-                            : 'Advertisement - TAVILA, through Tavila to you'
-                        }
-                        style={{
-                          gridColumn: '1 / -1',
-                          display: 'block',
-                          width: '100%',
-                          padding: 0,
-                          border: '1px solid #f1e5dc',
-                          borderRadius: 12,
-                          background: '#fff',
-                          cursor: 'pointer',
-                          textAlign: 'center',
-                          overflow: 'hidden'
-                        }}
-                      >
-                        <span
-                          style={{
-                            position: 'absolute',
-                            marginTop: 6,
-                            marginInlineStart: 8,
-                            fontSize: 9.5,
-                            fontWeight: 700,
-                            color: '#8a6a4f',
-                            background: '#fffaf5',
-                            border: '1px solid #f1e5dc',
-                            borderRadius: 6,
-                            padding: '1px 6px'
-                          }}
-                        >
-                          {isArabic ? 'إعلان' : 'Ad'}
-                        </span>
-                        <img
-                          src="/tavila-strip.png"
-                          alt="TAVILA"
-                          loading="lazy"
-                          style={{
-                            display: 'block',
-                            width: '100%',
-                            height: 'auto'
-                          }}
-                        />
-                        <span
-                          style={{
-                            display: 'block',
-                            fontSize: 12,
-                            color: '#8a8a8a',
-                            padding: '2px 0 4px'
-                          }}
-                        >
-                          عبر Tavila إليك
-                        </span>
-                      </button>
-                    )}
+                    {idx === 3 && renderInlineAdCard(item.id + '-ad')}
                   </React.Fragment>
                 ))}
               </div>

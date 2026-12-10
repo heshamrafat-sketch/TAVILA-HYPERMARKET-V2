@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import "./city.css";
 import {
+  arDigits,
   cityFamilies,
   cityPageBySlug,
   cityPlaces,
@@ -10,6 +11,7 @@ import {
   homeTrades,
   sectionBySlug,
   sectionsInFamily,
+  sectionsLabel,
   servicesNode,
   type CityPlaceView,
   type CitySectionView,
@@ -154,9 +156,7 @@ function CityIndex({
             <span className="city-mono">{family.monogram}</span>
             <span>
               <span className="city-tile-title">{family.title}</span>
-              <span className="city-tile-sub">
-                {family.count === 1 ? "قسم واحد" : `${family.count} أقسام`}
-              </span>
+              <span className="city-tile-sub">{sectionsLabel(family.count)}</span>
             </span>
           </button>
         ))}
@@ -208,9 +208,7 @@ function FamilyPage({
       <div className="city-head">
         <span className="city-chip">TAVILA</span>
         <div className="city-title">{family.title}</div>
-        <div className="city-sub">
-          {sections.length === 1 ? "قسم واحد" : `${sections.length} أقسام`} — اختار القسم.
-        </div>
+        <div className="city-sub">{sectionsLabel(sections.length)} — اختار القسم.</div>
       </div>
 
       <div className="city-grid city-grid-tiles">
@@ -293,6 +291,8 @@ function SectionPage({
       const found = findDistrict(geo, place.districtId);
       if (found) withPlaces.add(found.city.id);
     });
+    // مفيش مبدّل مدينة غير لما القسم فيه عناصر في أكتر من مدينة فعلاً.
+    if (withPlaces.size <= 1) return [] as typeof cities;
     const list = cities.filter((item) => withPlaces.has(item.id));
     const active = cities.find((item) => item.id === cityId);
     if (active && !list.some((item) => item.id === active.id)) list.unshift(active);
@@ -418,7 +418,7 @@ function SectionPage({
           className={filter === "all" ? "city-filter city-filter-on" : "city-filter"}
           onClick={() => setFilter("all")}
         >
-          الكل ({allPlaces.length})
+          الكل ({arDigits(allPlaces.length)})
         </button>
         {hasHours ? (
           <button
@@ -461,12 +461,10 @@ function SectionPage({
                   }
                   return null;
                 })()}
-                {place.rating ? (
+                {place.rated ? (
                   <span className="badge badge-open" dir="ltr">
                     ★ {place.rating}
-                    {place.reviews
-                      ? ` · ${Number(place.reviews).toLocaleString("en-US")}`
-                      : ""}
+                    {place.reviews ? ` · ${place.reviews}` : ""}
                   </span>
                 ) : null}
                 {place.hours ? (
@@ -479,21 +477,25 @@ function SectionPage({
               </div>
             </div>
             {place.note ? <div className="place-area">{place.note}</div> : null}
-            <div className="place-actions">
-              {place.phone ? (
-                <a className="act act-primary" href={telUrl(place.phone)}>
-                  اتصل
+            {/* سطور البيانات التجريبية مالهاش أي زر: لا اتصال برقم مش حقيقي ولا
+                اتجاهات لاسم مش موجود. */}
+            {place.demo ? null : (
+              <div className="place-actions">
+                {place.phone ? (
+                  <a className="act act-primary" href={telUrl(place.phone)}>
+                    اتصل
+                  </a>
+                ) : null}
+                <a
+                  className={place.phone ? "act" : "act act-primary"}
+                  href={place.mapsUrl || mapsUrl(place, city?.name ?? "")}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  الاتجاهات
                 </a>
-              ) : null}
-              <a
-                className={place.phone ? "act" : "act act-primary"}
-                href={place.mapsUrl || mapsUrl(place, city?.name ?? "")}
-                target="_blank"
-                rel="noreferrer"
-              >
-                الاتجاهات
-              </a>
-            </div>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -615,7 +617,7 @@ function ServicesSection({
                 <div className="place-hours">{provider.jobs}</div>
               </div>
               <div className="place-badges">
-                <span className="badge badge-open">★ {provider.rating}</span>
+                <span className="badge badge-open">★ {arDigits(provider.rating)}</span>
                 <span className="badge badge-deliver">{trade.priceFrom}</span>
               </div>
             </div>

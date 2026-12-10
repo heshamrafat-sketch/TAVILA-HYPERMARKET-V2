@@ -58,7 +58,7 @@ type StoreShape = {
   seedVersion?: number;
 };
 
-const CURRENT_SEED_VERSION = 6;
+const CURRENT_SEED_VERSION = 7;
 
 // نصوص البذرة اللي اتغيّرت بعد ما ناس كتير فتحوا المخزن: بتتصلّح مرة واحدة،
 // ولو المستخدم عدّلها بنفسه مش بتلمس.
@@ -95,6 +95,7 @@ const SEED_TITLE_FIXES: Array<{ from: string; to: string }> = [
   { from: "قطع غيار وخدمة السيارات", to: "قطع غيار سيارات" },
   { from: "الأدوات المنزلية والعُدد", to: "أدوات وعُدد" },
   { from: "مستلزمات الحيوانات الأليفة", to: "مستلزمات الحيوانات" },
+  { from: "الكافيهات والقهاوي", to: "الكافيهات والقهوة" },
 ];
 
 const KEY = "tavila_sections_v1";
@@ -233,8 +234,14 @@ const applyDirectory = (store: StoreShape): StoreShape => {
       return;
     }
     const existing = nodes[index];
-    if (existing.parentId !== section.parentId) {
-      nodes[index] = { ...existing, parentId: section.parentId, updatedAt: t };
+    const fixedTitle = SEED_TITLE_FIXES.find((fix) => fix.from === existing.title)?.to;
+    if (existing.parentId !== section.parentId || fixedTitle) {
+      nodes[index] = {
+        ...existing,
+        parentId: section.parentId,
+        ...(fixedTitle ? { title: fixedTitle } : {}),
+        updatedAt: t,
+      };
     }
   });
 

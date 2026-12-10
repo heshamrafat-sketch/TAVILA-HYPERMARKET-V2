@@ -26,6 +26,8 @@ export type CityPlaceView = {
   // من الكارت بدل ما تطلع فاضية أو مزيّفة.
   rating: string;
   reviews: string;
+  // تقييم صفر أو فاضي مش بيتعرض: نجمة بـ ٠٫٠ مش معلومة.
+  rated: boolean;
   mapsUrl: string;
   demo: boolean;
   note?: string;
@@ -61,6 +63,32 @@ export type HomeTradeView = {
   providers: TradeProviderView[];
 };
 
+// أرقام الواجهة العربية كلها هندية (١٢٣)، والفاصلة العشرية ٫ والآلاف ٬.
+const AR_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+
+export const arDigits = (value: string | number): string =>
+  String(value).replace(/[0-9]/g, (digit) => AR_DIGITS[Number(digit)]);
+
+const arDecimal = (value: string): string => {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return arDigits(value);
+  return arDigits(num.toFixed(1)).replace(".", "٫");
+};
+
+const arCount = (value: string): string => {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return arDigits(value);
+  return arDigits(num.toLocaleString("en-US")).replace(/,/g, "٬");
+};
+
+// العربية: واحد «قسم واحد»، اتنين «قسمين»، ٣–١٠ «أقسام»، وأكتر «قسم».
+export const sectionsLabel = (count: number): string => {
+  if (count === 1) return "قسم واحد";
+  if (count === 2) return "قسمين";
+  if (count >= 3 && count <= 10) return `${arDigits(count)} أقسام`;
+  return `${arDigits(count)} قسم`;
+};
+
 const text = (attrs: NodeAttrs, key: string, fallback = ""): string => {
   const value = attrs[key];
   return typeof value === "string" ? value : value === null || value === undefined ? fallback : String(value);
@@ -91,6 +119,7 @@ const toSection = (node: SectionNode): CitySectionView => ({
 const toPlace = (listing: CityListing): CityPlaceView => {
   const note = text(listing.attrs, "note");
   const verified = text(listing.attrs, "verifiedFrom");
+  const rawRating = text(listing.attrs, "rating");
   return {
     id: listing.id,
     nodeId: listing.nodeId,
@@ -101,8 +130,9 @@ const toPlace = (listing: CityListing): CityPlaceView => {
     openNow: flag(listing.attrs, "openNow"),
     delivers: flag(listing.attrs, "delivers"),
     phone: text(listing.attrs, "phone"),
-    rating: text(listing.attrs, "rating"),
-    reviews: text(listing.attrs, "reviews"),
+    rating: arDecimal(rawRating),
+    reviews: arCount(text(listing.attrs, "reviews")),
+    rated: Number(rawRating) > 0,
     mapsUrl: text(listing.attrs, "mapsUrl"),
     demo: !verified,
     ...(note ? { note } : {}),

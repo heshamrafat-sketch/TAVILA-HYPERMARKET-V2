@@ -1005,14 +1005,14 @@ export default function ControlCenter({
         </section>
 
         {/* شريط التبويبات */}
-        <nav className="bg-white border border-tavila-border rounded-2xl p-2 flex gap-2 overflow-x-auto">
+        <nav className="bg-white border border-tavila-border rounded-2xl p-2 flex flex-wrap gap-1.5">
           {roleCfg.allowedTabs.map((tab) => (
             <button
               key={tab}
               type="button"
               ref={tab === activeTab ? activeTabRef : undefined}
               onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition ${
+              className={`px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-extrabold whitespace-nowrap transition ${
                 activeTab === tab
                   ? "bg-tavila-green text-white shadow-tavila"
                   : "bg-tavila-bg text-tavila-text hover:bg-tavila-border"

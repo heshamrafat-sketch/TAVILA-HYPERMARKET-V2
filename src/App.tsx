@@ -70,6 +70,11 @@ import {
 import type { ShopPageSettings, ShopPriceBand } from './lib/shopSettings';
 import { offerForProduct, offerStatus, readOffers } from './lib/offers';
 import type { OfferRecord } from './lib/offers';
+import {
+  readCatalog,
+  upsertCatalogProduct
+} from './lib/catalogStore';
+import type { CatalogRecord } from './lib/catalogStore';
 import { profileAddressLine, readSavedProfile } from './lib/savedProfile';
 import type { SavedDeliveryProfile } from './lib/savedProfile';
 
@@ -2509,6 +2514,22 @@ export default function App() {
       return {};
     }
   });
+  // الكتالوج بقى بيانات محفوظة: ملف المنتجات بيانات أول تشغيل بس.
+  const [catalogRecords, setCatalogRecords] = useState<CatalogRecord[]>(() => {
+    let extra: StoreProduct[] = [];
+    try {
+      const raw = safeStorageGet('tavila-custom-products');
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) extra = parsed as StoreProduct[];
+    } catch {
+      extra = [];
+    }
+    return readCatalog([
+      ...(baseProducts as unknown as CatalogRecord[]),
+      ...(extra as unknown as CatalogRecord[])
+    ]);
+  });
+
   const [customCatalogProducts, setCustomCatalogProducts] = useState<
     StoreProduct[]
   >(() => {
@@ -3691,10 +3712,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
         !isIsisItem(d.name, d.details, d.category, d.subcategory)
     );
 
-    const catalogSourceProducts = [
-      ...customCatalogProducts,
-      ...baseProducts
-    ];
+    const catalogSourceProducts = catalogRecords as unknown as StoreProduct[];
 
     const catalogProductIds = new Set(
       catalogSourceProducts.map((item) => item.id)
@@ -5493,6 +5511,9 @@ const availableSubcategories = useMemo(() => {
               : 'price_pending'
         };
         setCustomCatalogProducts((prev) => [directProduct, ...prev]);
+        setCatalogRecords(
+          upsertCatalogProduct(directProduct as unknown as CatalogRecord)
+        );
       }
 
       setPanelFeedback(

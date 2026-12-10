@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import CatalogAdminPanel from './CatalogAdminPanel';
 import {
   DEFAULT_SHOP_PAGE_SETTINGS,
   describeBand,
@@ -195,6 +196,8 @@ export default function ShopAdminPanel({
 
   return (
     <section className="space-y-4">
+      <CatalogAdminPanel />
+
       {/* إعدادات صفحة التسوق */}
       <div className="bg-white border border-tavila-border rounded-2xl p-4 space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">

@@ -1,0 +1,80 @@
+/* شريط إعلاني جوّه شبكة المنتجات */
+.tavila-inline-ad {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 82px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid #e6e0d6;
+  background-color: #dfe3e6;
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+  text-align: start;
+  cursor: pointer;
+  margin: 2px 0;
+}
+
+.tavila-inline-ad-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(9, 32, 18, 0.82), rgba(9, 32, 18, 0.45));
+}
+
+.tavila-inline-ad-label {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 10px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #14532d;
+  font-size: 8.5px;
+  font-weight: 900;
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+
+.tavila-inline-ad-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+  padding-top: 14px;
+}
+
+.tavila-inline-ad-copy strong {
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+.tavila-inline-ad-copy span {
+  color: #e7f3ea;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.tavila-inline-ad-go {
+  position: relative;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}

@@ -2,8 +2,12 @@
 // النقاط على حساب تافيلا وليست على حساب التاجر: مفيش أي خصم بيتحمّله تاجر،
 // ومفيش عمولة بتتخصم منه بسبب النقاط. كل رقم هنا يتعدّل من لوحة الإدارة
 // (تبويب التسويق) بدون لمس الكود، والأرقام دي هي القيم الافتراضية.
+//
+// المعدل الحالي: كل ١ جنيه في الطلب المسلّم = نقطة، و٥٠ نقطة = ١ جنيه خصم،
+// يعني ٢٪ رجوع للعميل. ده اللي هامش التاجر (١٠–١٢٪ إجمالي) بيستحمّله،
+// والتوصيل بيتحسب على العميل في كل الحالات.
 
-export const POINTS_SETTINGS_STORAGE_KEY = 'tavila_points_settings_v1';
+export const POINTS_SETTINGS_STORAGE_KEY = 'tavila_points_settings_v2';
 
 export type PointsSettings = {
   enabled: boolean;
@@ -11,49 +15,34 @@ export type PointsSettings = {
   egpPerPoint: number;
   /** قيمة النقطة الواحدة بالجنيه عند الاستبدال */
   pointValueEgp: number;
-  /** نسبة هامش الطلب. قيمة مبدئية لحد ما تتأكد من حسابه. */
-  orderMarginPercent: number;
-  /** حصة الخصم من هامش الطلب. القاعدة: نص الهامش، وقابلة للتغيير. */
-  firstOrderMarginSharePercent: number;
-  /** الحد اللي فوقه التوصيل مجاني لأي طلب. التوصيل مش عرض أول طلب. */
-  freeDeliveryThresholdEgp: number;
-  /** مضاعف نقاط أول طلب */
-  firstOrderPointsMultiplier: number;
-  /** أقل رسم توصيل بيوصل للمندوب، حسب المنطقة */
-  deliveryFeeMinEgp: number;
-  /** أعلى رسم توصيل بيوصل للمندوب، حسب المنطقة */
-  deliveryFeeMaxEgp: number;
+  /** أقل عدد نقاط يقدر العميل يستبدله */
+  minRedeemPoints: number;
+  /** أقصى نسبة من قيمة الطلب تقدر النقاط تغطيها */
+  maxRedeemShareOfOrder: number;
+  /** مكافأة أول طلب: نقاط ثابتة، مش نسبة خصم */
+  firstOrderBonusPoints: number;
   /** مكافأة تقييم الطلب */
   reviewBonus: number;
   /** مكافأة اللي دعا صديق، بعد أول طلب للصديق */
   inviteFriendBonus: number;
   /** مكافأة الصديق المدعو على أول طلب */
   inviteeWelcomeBonus: number;
-  /** أقل عدد نقاط يقدر العميل يستبدله */
-  minRedeemPoints: number;
-  /** عدد النقاط اللي تساوي توصيل مجاني */
-  freeDeliveryPoints: number;
-  /** أقصى نسبة من قيمة الطلب تقدر النقاط تغطيها */
-  maxRedeemShareOfOrder: number;
+  /** الأقسام اللي العروض بتشتغل عليها. فاضية = كل الأقسام. */
+  rewardCategoryScope: string[];
   updatedAt: string | null;
 };
 
 export const DEFAULT_POINTS_SETTINGS: PointsSettings = {
   enabled: true,
-  egpPerPoint: 10,
-  pointValueEgp: 0.05,
-  orderMarginPercent: 15,
-  firstOrderMarginSharePercent: 50,
-  freeDeliveryThresholdEgp: 1000,
-  firstOrderPointsMultiplier: 2,
-  deliveryFeeMinEgp: 35,
-  deliveryFeeMaxEgp: 55,
-  reviewBonus: 10,
-  inviteFriendBonus: 50,
-  inviteeWelcomeBonus: 25,
-  minRedeemPoints: 100,
-  freeDeliveryPoints: 150,
+  egpPerPoint: 1,
+  pointValueEgp: 0.02,
+  minRedeemPoints: 250,
   maxRedeemShareOfOrder: 50,
+  firstOrderBonusPoints: 250,
+  reviewBonus: 50,
+  inviteFriendBonus: 250,
+  inviteeWelcomeBonus: 250,
+  rewardCategoryScope: [],
   updatedAt: null
 };
 
@@ -70,6 +59,22 @@ const clampNumber = (
   return Number(clamped.toFixed(decimals));
 };
 
+const normalizeScope = (value: unknown): string[] => {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  value.forEach((item) => {
+    if (typeof item !== 'string') return;
+    const name = item.trim();
+    if (!name) return;
+    const key = name.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(name);
+  });
+  return out;
+};
+
 export const normalizePointsSettings = (
   input?: Partial<PointsSettings> | null
 ): PointsSettings => {
@@ -79,92 +84,22 @@ export const normalizePointsSettings = (
     egpPerPoint: clampNumber(
       source.egpPerPoint,
       DEFAULT_POINTS_SETTINGS.egpPerPoint,
-      1,
+      0.1,
       1000,
-      0
+      2
     ),
     pointValueEgp: clampNumber(
       source.pointValueEgp,
       DEFAULT_POINTS_SETTINGS.pointValueEgp,
-      0.01,
+      0.001,
       10,
       3
-    ),
-    orderMarginPercent: clampNumber(
-      source.orderMarginPercent,
-      DEFAULT_POINTS_SETTINGS.orderMarginPercent,
-      0,
-      100,
-      0
-    ),
-    firstOrderMarginSharePercent: clampNumber(
-      source.firstOrderMarginSharePercent,
-      DEFAULT_POINTS_SETTINGS.firstOrderMarginSharePercent,
-      0,
-      100,
-      0
-    ),
-    freeDeliveryThresholdEgp: clampNumber(
-      source.freeDeliveryThresholdEgp,
-      DEFAULT_POINTS_SETTINGS.freeDeliveryThresholdEgp,
-      0,
-      100000,
-      0
-    ),
-    firstOrderPointsMultiplier: clampNumber(
-      source.firstOrderPointsMultiplier,
-      DEFAULT_POINTS_SETTINGS.firstOrderPointsMultiplier,
-      1,
-      10,
-      1
-    ),
-    deliveryFeeMinEgp: clampNumber(
-      source.deliveryFeeMinEgp,
-      DEFAULT_POINTS_SETTINGS.deliveryFeeMinEgp,
-      0,
-      1000,
-      0
-    ),
-    deliveryFeeMaxEgp: clampNumber(
-      source.deliveryFeeMaxEgp,
-      DEFAULT_POINTS_SETTINGS.deliveryFeeMaxEgp,
-      0,
-      1000,
-      0
-    ),
-    reviewBonus: clampNumber(
-      source.reviewBonus,
-      DEFAULT_POINTS_SETTINGS.reviewBonus,
-      0,
-      100000,
-      0
-    ),
-    inviteFriendBonus: clampNumber(
-      source.inviteFriendBonus,
-      DEFAULT_POINTS_SETTINGS.inviteFriendBonus,
-      0,
-      100000,
-      0
-    ),
-    inviteeWelcomeBonus: clampNumber(
-      source.inviteeWelcomeBonus,
-      DEFAULT_POINTS_SETTINGS.inviteeWelcomeBonus,
-      0,
-      100000,
-      0
     ),
     minRedeemPoints: clampNumber(
       source.minRedeemPoints,
       DEFAULT_POINTS_SETTINGS.minRedeemPoints,
       1,
-      100000,
-      0
-    ),
-    freeDeliveryPoints: clampNumber(
-      source.freeDeliveryPoints,
-      DEFAULT_POINTS_SETTINGS.freeDeliveryPoints,
-      0,
-      100000,
+      1000000,
       0
     ),
     maxRedeemShareOfOrder: clampNumber(
@@ -174,6 +109,35 @@ export const normalizePointsSettings = (
       100,
       0
     ),
+    firstOrderBonusPoints: clampNumber(
+      source.firstOrderBonusPoints,
+      DEFAULT_POINTS_SETTINGS.firstOrderBonusPoints,
+      0,
+      1000000,
+      0
+    ),
+    reviewBonus: clampNumber(
+      source.reviewBonus,
+      DEFAULT_POINTS_SETTINGS.reviewBonus,
+      0,
+      1000000,
+      0
+    ),
+    inviteFriendBonus: clampNumber(
+      source.inviteFriendBonus,
+      DEFAULT_POINTS_SETTINGS.inviteFriendBonus,
+      0,
+      1000000,
+      0
+    ),
+    inviteeWelcomeBonus: clampNumber(
+      source.inviteeWelcomeBonus,
+      DEFAULT_POINTS_SETTINGS.inviteeWelcomeBonus,
+      0,
+      1000000,
+      0
+    ),
+    rewardCategoryScope: normalizeScope(source.rewardCategoryScope),
     updatedAt: typeof source.updatedAt === 'string' ? source.updatedAt : null
   };
 };

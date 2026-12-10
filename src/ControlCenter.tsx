@@ -6,6 +6,7 @@ import {
 } from "./platformSettings";
 import MobileCameraUploader from "./MobileCameraUploader";
 import PointsAdminPanel from "./points/PointsAdminPanel";
+import InlineAdsPanel from "./ads/InlineAdsPanel";
 import { downscaleImageDataUrl } from "./lib/imageDownscale";
 import { hasConfiguredSupabase } from "./lib/supabase";
 
@@ -1419,6 +1420,7 @@ export default function ControlCenter({
             </div>
 
             <PointsAdminPanel canEdit={roleCfg.canViewFinance} />
+            <InlineAdsPanel canEdit={roleCfg.canViewFinance} />
           </section>
         )}
 

@@ -1,6 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./src/StaffGate.tsx', './src/ControlCenter.tsx', './src/points/*.tsx'],
+  content: ['./src/StaffGate.tsx', './src/ControlCenter.tsx', './src/points/*.tsx',
+    './src/ads/*.tsx'],
   corePlugins: { preflight: false },
   theme: {
     extend: {

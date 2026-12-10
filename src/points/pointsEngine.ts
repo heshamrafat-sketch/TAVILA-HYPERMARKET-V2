@@ -1,5 +1,6 @@
 // محرك حساب النقاط: كل الحسابات هنا، ومفيش أي رقم محسوب في الكومبوننتس.
 // النقاط بتتولد من الطلب المسلّم بس، وبتتصرف على حساب تافيلا.
+// المعدل: كل ١ جنيه = نقطة، والنقطة = ٠٫٠٢ جنيه عند الاستبدال، يعني ٢٪ رجوع.
 import type { PointsSettings } from './pointsSettings';
 import { roundMoney } from './pointsFormat';
 
@@ -12,8 +13,7 @@ export type PointsReason =
   | 'review'
   | 'invite'
   | 'invitee'
-  | 'redeem_discount'
-  | 'redeem_delivery';
+  | 'redeem_discount';
 
 export type PointsLedgerEntry = {
   id: string;
@@ -49,20 +49,92 @@ export const egpValueOfPoints = (
 };
 
 /** كام نقطة محتاجة عشان تغطي مبلغ معين. */
-export const pointsForEgp = (
-  egp: number,
-  settings: PointsSettings
-): number => {
+export const pointsForEgp = (egp: number, settings: PointsSettings): number => {
   if (!Number.isFinite(egp) || egp <= 0 || settings.pointValueEgp <= 0) return 0;
   return Math.ceil(egp / settings.pointValueEgp);
 };
 
-export const pointsBalance = (entries: PointsLedgerEntry[]): number =>
-  entries.reduce(
-    (total, entry) =>
-      entry.kind === 'earn' ? total + entry.points : total - entry.points,
-    0
+/** نسبة الرجوع الفعلية للعميل: قيمة النقطة ÷ الجنيه المطلوب للنقطة. */
+export const effectiveCashbackPercent = (settings: PointsSettings): number => {
+  if (settings.egpPerPoint <= 0) return 0;
+  return Number(
+    ((settings.pointValueEgp / settings.egpPerPoint) * 100).toFixed(2)
   );
+};
+
+/** كام نقطة بتطلع من طلب مسلّم، وكام بتساوي بالجنيه. */
+export type OrderPointsReward = {
+  orderTotal: number;
+  points: number;
+  valueEgp: number;
+  /** قيمة النقاط كنسبة من الطلب */
+  percentOfOrder: number;
+};
+
+export const orderPointsReward = (
+  orderTotal: number,
+  settings: PointsSettings
+): OrderPointsReward => {
+  const safeTotal = Number.isFinite(orderTotal) && orderTotal > 0 ? orderTotal : 0;
+  const points = pointsForOrderTotal(safeTotal, settings);
+  const valueEgp = egpValueOfPoints(points, settings);
+  return {
+    orderTotal: safeTotal,
+    points,
+    valueEgp,
+    percentOfOrder:
+      safeTotal > 0 ? Number(((valueEgp / safeTotal) * 100).toFixed(2)) : 0
+  };
+};
+
+/** مكافأة أول طلب: نقاط ثابتة، مش نسبة خصم. */
+export type FirstOrderBonus = {
+  points: number;
+  valueEgp: number;
+  /** نقاط الطلب نفسه (من غير الهدية) */
+  orderPoints: number;
+  /** إجمالي النقاط اللي بتطلع من أول طلب */
+  totalPoints: number;
+  totalValueEgp: number;
+};
+
+export const firstOrderBonusFor = (
+  orderTotal: number,
+  settings: PointsSettings
+): FirstOrderBonus => {
+  const orderPoints = pointsForOrderTotal(orderTotal, settings);
+  const points = Math.max(0, settings.firstOrderBonusPoints);
+  const totalPoints = orderPoints + points;
+  return {
+    points,
+    valueEgp: egpValueOfPoints(points, settings),
+    orderPoints,
+    totalPoints,
+    totalValueEgp: egpValueOfPoints(totalPoints, settings)
+  };
+};
+
+/** تكلفة استبدال بالنقاط: كام بتطلع من جيب تافيلا. */
+export type RedemptionCost = {
+  points: number;
+  valueEgp: number;
+  /** قيمة الاستبدال كنسبة من متوسط طلب، للعرض في لوحة الإدارة */
+  percentOfOrder: number;
+};
+
+export const redemptionCost = (
+  points: number,
+  orderTotal: number,
+  settings: PointsSettings
+): RedemptionCost => {
+  const valueEgp = egpValueOfPoints(points, settings);
+  return {
+    points,
+    valueEgp,
+    percentOfOrder:
+      orderTotal > 0 ? Number(((valueEgp / orderTotal) * 100).toFixed(2)) : 0
+  };
+};
 
 export type PointsSummary = {
   earned: number;
@@ -96,172 +168,31 @@ export const summarizePoints = (
   };
 };
 
-export type FirstOrderReward = {
-  /** قيمة الطلب اللي بنحسب عليه */
-  orderTotal: number;
-  /** هامش الطلب بالجنيه */
-  marginEgp: number;
-  /** حصة الخصم من الهامش كنسبة */
-  marginSharePercent: number;
-  /** الخصم الفعلي بالجنيه = هامش الطلب × حصة الخصم */
-  discountEgp: number;
-  /** نسبة الخصم من قيمة الطلب، محسوبة من الهامش، للعرض للعميل */
-  discountPercentOfOrder: number;
-  /** الطلب فوق حد التوصيل المجاني، فالتوصيل مجاني زي أي طلب */
-  freeDelivery: boolean;
-  /** الحد اللي فوقه التوصيل مجاني، من الإعدادات */
-  freeDeliveryThresholdEgp: number;
-  /** العميل بيدفع التوصيل في الحالة دي (الطلب تحت الحد) */
-  customerPaysDelivery: boolean;
-  /** تكلفة التوصيل اللي تافيلا بتتحمّلها لو التوصيل مجاني، من أرخص منطقة */
-  deliveryCostMinEgp: number;
-  /** نفس التكلفة من أغلى منطقة */
-  deliveryCostMaxEgp: number;
-  /** نقاط الطلب قبل المضاعفة */
-  basePoints: number;
-  /** نقاط الطلب بعد المضاعفة */
-  earnedPoints: number;
-  /** النقاط الزيادة اللي جت من المضاعفة */
-  bonusPoints: number;
-  /** قيمة النقاط الزيادة بالجنيه */
-  bonusPointsValueEgp: number;
-  /** إجمالي اللي بيتحمّله تافيلا على أول طلب (بأغلى رسم توصيل) */
-  costToTavilaEgp: number;
-  /** نفس الإجمالي بأرخص رسم توصيل */
-  costToTavilaMinEgp: number;
-  /** نص الهامش اللي بيفضل لتافيلا بعد الخصم */
-  keptMarginEgp: number;
-  /** الهامش الباقي فعليًا بعد الخصم والتوصيل والنقاط */
-  marginAfterCostEgp: number;
-  /** هل تكلفة أول طلب عدّت هامش الطلب */
-  exceedsMargin: boolean;
-};
-
-/** التوصيل مجاني لأي طلب فوق الحد، وده مش عرض خاص بأول طلب. */
-export const qualifiesForFreeDelivery = (
-  orderTotal: number,
-  settings: PointsSettings
-): boolean => {
-  const threshold = settings.freeDeliveryThresholdEgp;
-  if (!Number.isFinite(threshold) || threshold <= 0) return true;
-  return orderTotal >= threshold;
-};
+export const pointsBalance = (entries: PointsLedgerEntry[]): number =>
+  entries.reduce(
+    (total, entry) =>
+      entry.kind === 'earn' ? total + entry.points : total - entry.points,
+    0
+  );
 
 /**
- * عرض أول طلب: الخصم = نص هامش الطلب (٥٠٪ من الهامش، والنسبة دي إعداد)،
- * والنص التاني بيفضل لتافيلا. ومعاه نقاط مضاعفة بس.
- * التوصيل مش جزء من عرض أول طلب: أي طلب فوق حد التوصيل المجاني بيتوصّل مجانًا،
- * وأول طلب تحت الحد بيدفع التوصيل زي أي طلب.
+ * هل العرض بيتطبق على القسم ده؟
+ * القايمة فاضية = كل الأقسام. القايمة نفسها بتتكتب من لوحة الإدارة،
+ * ومفيش أقسام متحددة في الكود.
  */
-export const firstOrderRewardFor = (
-  orderTotal: number,
+export const rewardAppliesToCategory = (
+  category: string | null | undefined,
   settings: PointsSettings
-): FirstOrderReward => {
-  const safeTotal = Number.isFinite(orderTotal) && orderTotal > 0 ? orderTotal : 0;
-  const marginEgp = roundEgp((safeTotal * settings.orderMarginPercent) / 100);
-  const sharePercent = Math.min(
-    Math.max(settings.firstOrderMarginSharePercent, 0),
-    100
-  );
-  const discountEgp = roundEgp((marginEgp * sharePercent) / 100);
-  const basePoints = pointsForOrderTotal(safeTotal, settings);
-  const multiplier = Math.max(1, settings.firstOrderPointsMultiplier);
-  const earnedPoints = Math.round(basePoints * multiplier);
-  const bonusPoints = earnedPoints - basePoints;
-  const bonusPointsValueEgp = egpValueOfPoints(bonusPoints, settings);
-  const freeDelivery = qualifiesForFreeDelivery(safeTotal, settings);
-  const feeMin = Math.min(settings.deliveryFeeMinEgp, settings.deliveryFeeMaxEgp);
-  const feeMax = Math.max(settings.deliveryFeeMinEgp, settings.deliveryFeeMaxEgp);
-  const deliveryCostMinEgp = freeDelivery ? feeMin : 0;
-  const deliveryCostMaxEgp = freeDelivery ? feeMax : 0;
-  const costToTavilaMinEgp = roundEgp(
-    discountEgp + deliveryCostMinEgp + bonusPointsValueEgp
-  );
-  const costToTavilaEgp = roundEgp(
-    discountEgp + deliveryCostMaxEgp + bonusPointsValueEgp
-  );
-  return {
-    orderTotal: safeTotal,
-    marginEgp,
-    marginSharePercent: sharePercent,
-    discountEgp,
-    discountPercentOfOrder:
-      safeTotal > 0 ? Number(((discountEgp / safeTotal) * 100).toFixed(1)) : 0,
-    freeDelivery,
-    freeDeliveryThresholdEgp: settings.freeDeliveryThresholdEgp,
-    customerPaysDelivery: !freeDelivery,
-    deliveryCostMinEgp,
-    deliveryCostMaxEgp,
-    basePoints,
-    earnedPoints,
-    bonusPoints,
-    bonusPointsValueEgp,
-    costToTavilaEgp,
-    costToTavilaMinEgp,
-    keptMarginEgp: roundEgp(marginEgp - discountEgp),
-    marginAfterCostEgp: roundEgp(marginEgp - costToTavilaEgp),
-    exceedsMargin: costToTavilaEgp > marginEgp
-  };
+): boolean => {
+  const scope = settings.rewardCategoryScope;
+  if (!scope.length) return true;
+  if (!category) return false;
+  const key = category.trim().toLowerCase();
+  return scope.some((item) => item.trim().toLowerCase() === key);
 };
 
-export type DeliveryRewardEconomics = {
-  /** عدد النقاط اللي بتتشال مقابل توصيل مجاني */
-  points: number;
-  /** قيمة النقاط دي بالجنيه */
-  pointsValueEgp: number;
-  /** اللي التوصيل بيكلفه فعلاً، حسب المنطقة */
-  feeMinEgp: number;
-  feeMaxEgp: number;
-  /** عدد النقاط العادل لو الرس = أرخص/أغلى منطقة */
-  fairPointsMin: number;
-  fairPointsMax: number;
-  /** الفرق بين اللي بيتحمّله تافيلا وقيمة النقاط المخصومة */
-  gapMinEgp: number;
-  gapMaxEgp: number;
-};
-
-/** اقتصاد مكافأة التوصيل المجاني: بتكلف تافيلا رسم المندوب، وبتوفر للعميل نفس الرسم. */
-export const deliveryRewardEconomics = (
-  settings: PointsSettings
-): DeliveryRewardEconomics => {
-  const points = Math.max(0, settings.freeDeliveryPoints);
-  const feeMin = Math.min(settings.deliveryFeeMinEgp, settings.deliveryFeeMaxEgp);
-  const feeMax = Math.max(settings.deliveryFeeMinEgp, settings.deliveryFeeMaxEgp);
-  const pointsValueEgp = egpValueOfPoints(points, settings);
-  return {
-    points,
-    pointsValueEgp,
-    feeMinEgp: feeMin,
-    feeMaxEgp: feeMax,
-    fairPointsMin: pointsForEgp(feeMin, settings),
-    fairPointsMax: pointsForEgp(feeMax, settings),
-    gapMinEgp: roundEgp(feeMin - pointsValueEgp),
-    gapMaxEgp: roundEgp(feeMax - pointsValueEgp)
-  };
-};
-
-/** نسبة الخصم من قيمة أول طلب، محسوبة من هامش الطلب وحصته، للعرض للعميل. */
-export const firstOrderDiscountPercentOfOrder = (
-  settings: PointsSettings
-): number => {
-  const sharePercent = Math.min(
-    Math.max(settings.firstOrderMarginSharePercent, 0),
-    100
-  );
-  const percent =
-    (Math.max(settings.orderMarginPercent, 0) * sharePercent) / 100;
-  return Number(percent.toFixed(1));
-};
-
-/** النقاط اللي بياخدها العميل على طلب مسلّم، ومضاعفتها لو ده أول طلب. */
-export const pointsForDeliveredOrder = (
-  orderTotal: number,
-  isFirstOrder: boolean,
-  settings: PointsSettings
-): { base: number; multiplier: number; total: number } => {
-  const base = pointsForOrderTotal(orderTotal, settings);
-  const multiplier = isFirstOrder
-    ? Math.max(1, settings.firstOrderPointsMultiplier)
-    : 1;
-  return { base, multiplier, total: Math.round(base * multiplier) };
+/** كل الأقسام اللي العرض شغال عليها، للعرض في لوحة الإدارة. */
+export const rewardScopeLabel = (settings: PointsSettings): string => {
+  if (!settings.rewardCategoryScope.length) return 'كل الأقسام';
+  return settings.rewardCategoryScope.join(' · ');
 };

@@ -60,6 +60,19 @@ import {
   CustomerOrderNotificationItem
 } from './components/CustomerNotificationsPage';
 import RewardsHomeSection from './points/RewardsHomeSection';
+import InlineAdStripView from './ads/InlineAdStripView';
+import {
+  AD_DESTINATIONS_STORAGE_KEY,
+  AD_EVERY_N_PRODUCTS,
+  MAX_ADS_PER_PAGE,
+  INLINE_ADS_UPDATED_EVENT,
+  readInlineAds,
+  renderableAds,
+  trackAdTap,
+  type CategorySignal,
+  type InlineAdStrip
+} from './ads/inlineAds';
+import './ads/inlineAds.css';
 import PointsPage from './points/PointsPage';
 
 type Language = 'ar' | 'en';
@@ -650,14 +663,6 @@ const initialShowcaseValues: ShowcaseValueItem[] = [
     visible: true
   },
   {
-    id: 'SV-2',
-    labelAr: 'إعلان انضمام الشركاء',
-    labelEn: 'Partner Join Banner',
-    valueText: 'قيمة 2',
-    sectionKey: 'partner_cta',
-    visible: true
-  },
-  {
     id: 'SV-7',
     labelAr: 'قسم النقاط والاستقطاب (نقاط • دعوة صديق • أول طلب)',
     labelEn: 'Points & Acquisition Section',
@@ -679,6 +684,14 @@ const initialShowcaseValues: ShowcaseValueItem[] = [
     labelEn: 'Featured Products Strip',
     valueText: 'قيمة 4',
     sectionKey: 'featured_products',
+    visible: true
+  },
+  {
+    id: 'SV-2',
+    labelAr: 'إعلان انضمام الشركاء',
+    labelEn: 'Partner Join Banner',
+    valueText: 'قيمة 2',
+    sectionKey: 'partner_cta',
     visible: true
   },
   {
@@ -1873,18 +1886,38 @@ export default function App() {
       if (!Array.isArray(parsed) || parsed.length === 0) {
         return initialShowcaseValues;
       }
+      // ترتيب الصفحة الرئيسية اتظبط مرة واحدة: النقاط شريط، وإعلان الشركاء تحت الأقسام.
+      let items = parsed as ShowcaseValueItem[];
+      if (!safeStorageGet('tavila-showcase-order-v2')) {
+        const rank = new Map(
+          initialShowcaseValues.map((item, index) => [item.sectionKey, index])
+        );
+        items = [...items].sort(
+          (a, b) =>
+            (rank.get(a.sectionKey) ?? 99) - (rank.get(b.sectionKey) ?? 99)
+        );
+        safeStorageSet('tavila-showcase-order-v2', '1');
+      }
       // أي قسم جديد يتضاف للكود بيظهر عند الزوار القدامى كمان، مش بس عند الجداد.
       const knownKeys = new Set(
-        parsed.map((item: ShowcaseValueItem) => item.sectionKey)
+        items.map((item: ShowcaseValueItem) => item.sectionKey)
       );
       const missing = initialShowcaseValues.filter(
         (item) => !knownKeys.has(item.sectionKey)
       );
-      return missing.length > 0 ? [...parsed, ...missing] : parsed;
+      return missing.length > 0 ? [...items, ...missing] : items;
     } catch {
       return initialShowcaseValues;
     }
   });
+  const [inlineAds, setInlineAds] = useState<InlineAdStrip[]>(() => readInlineAds());
+
+  useEffect(() => {
+    const refresh = () => setInlineAds(readInlineAds());
+    window.addEventListener(INLINE_ADS_UPDATED_EVENT, refresh);
+    return () => window.removeEventListener(INLINE_ADS_UPDATED_EVENT, refresh);
+  }, []);
+
   const [campaigns, setCampaigns] = useState<StorefrontCampaign[]>(() => {
     try {
       const raw = safeStorageGet('tavila-campaigns');
@@ -3830,6 +3863,117 @@ const availableSubcategories = useMemo(() => {
       lastVisitedSection: `قسم: ${getDisplayCategoryName(targetName)}`
     }));
   };
+  // فهرس وجهات الشرايط: كل قسم، وحداته المباعة، وآخر طلب عليه.
+  useEffect(() => {
+    try {
+      const now = Date.now();
+      const byCategory = new Map<
+        string,
+        { units: number; orders: number; last: number | null }
+      >();
+      activeCategories.forEach((cat) => {
+        byCategory.set(cat.name, { units: 0, orders: 0, last: null });
+      });
+      customerOrders.forEach((order) => {
+        const seen = new Set<string>();
+        order.items.forEach((item) => {
+          if (!item.category) return;
+          const name = normalizeMergedCategory(item.category);
+          const record =
+            byCategory.get(name) ?? { units: 0, orders: 0, last: null };
+          record.units += item.quantity;
+          if (!seen.has(name)) {
+            record.orders += 1;
+            seen.add(name);
+          }
+          const stamp =
+            order.createdAtMs ??
+            new Date(order.createdAt).getTime();
+          if (Number.isFinite(stamp) && (record.last === null || stamp > record.last)) {
+            record.last = stamp;
+          }
+          byCategory.set(name, record);
+        });
+      });
+      const categories: CategorySignal[] = Array.from(byCategory.entries()).map(
+        ([name, record]) => ({
+          name,
+          units: record.units,
+          orders: record.orders,
+          daysSinceLastOrder:
+            record.last === null
+              ? null
+              : Math.floor((now - record.last) / 86400000),
+          hasHistory: record.units > 0
+        })
+      );
+      localStorage.setItem(
+        AD_DESTINATIONS_STORAGE_KEY,
+        JSON.stringify({
+          categories,
+          hasSalesHistory: customerOrders.length > 0,
+          updatedAt: new Date().toISOString()
+        })
+      );
+    } catch {
+      // تجاهل أخطاء التخزين
+    }
+  }, [activeCategories, customerOrders]);
+
+  // ضغطة على شريط إعلاني: تتحسب، وبعدين تودّي على وجهتها.
+  const openAdDestination = (strip: InlineAdStrip) => {
+    setInlineAds(trackAdTap(strip.id));
+    if (strip.destinationType === 'offers') {
+      if (currentPath !== '/') navigateToPath('/');
+      window.setTimeout(() => {
+        const target = document.getElementById('tavila-offers');
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+      return;
+    }
+    if (strip.destinationType === 'category' && strip.destinationValue) {
+      openCategory(strip.destinationValue);
+    }
+  };
+
+  // شبكة المنتجات بشرايط إعلانية بعد كل ٣ صفوف (٦ منتجات على شاشة ٣٩٠).
+  const renderProductGridItems = (items: StoreProduct[]) => {
+    const ads = renderableAds(inlineAds);
+    const nodes: React.ReactNode[] = [];
+    let adsPlaced = 0;
+    items.forEach((item, index) => {
+      nodes.push(
+        <ProductCardDetails
+          key={item.id}
+          item={item}
+          language={language}
+          onAdd={addToCart}
+          onDetails={openProductDetails}
+        />
+      );
+      const position = index + 1;
+      const isRowBoundary = position % AD_EVERY_N_PRODUCTS === 0;
+      if (
+        ads.length > 0 &&
+        isRowBoundary &&
+        position < items.length &&
+        adsPlaced < MAX_ADS_PER_PAGE
+      ) {
+        const strip = ads[(position / AD_EVERY_N_PRODUCTS - 1) % ads.length];
+        adsPlaced += 1;
+        nodes.push(
+          <InlineAdStripView
+            key={`inline-ad-${strip.id}-${position}`}
+            strip={strip}
+            language={language}
+            onTap={openAdDestination}
+          />
+        );
+      }
+    });
+    return nodes;
+  };
+
   const openCampaign = (campaign: StorefrontCampaign) => {
     setSelectedCampaign(campaign);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -5519,24 +5663,17 @@ const availableSubcategories = useMemo(() => {
               : 'Join TAVILA as a Partner'
           }
         >
-          <div>
-            <span className="tavila-partner-ad-badge">
-              <Handshake size={12} />{' '}
-              {isArabic ? PARTNER_SLOGAN_AR : PARTNER_SLOGAN_EN}
-            </span>
-            <h2 className="tavila-partner-ad-title">
-              {isArabic
-                ? 'انضم كشريك نجاح في TAVILA (تاجر • مندوب • شركة توصيل • كول سنتر)'
-                : 'Join TAVILA as a Partner (Merchant • Courier • Delivery • Call Center)'}
-            </h2>
-            <p className="tavila-partner-ad-sub">
-              {isArabic
-                ? 'سجّل بياناتك الآن وابدأ استقبال الطلبات والتشغيل مباشرة عبر TAVILA'
-                : 'Register your business, delivery service, or call center and start via TAVILA'}
-            </p>
-          </div>
+          <span className="tavila-partner-ad-badge">
+            <Handshake size={11} />{' '}
+            {isArabic ? PARTNER_SLOGAN_AR : PARTNER_SLOGAN_EN}
+          </span>
+          <span className="tavila-partner-ad-title">
+            {isArabic
+              ? 'انضم كشريك نجاح (تاجر • مندوب • شركة توصيل • كول سنتر)'
+              : 'Join TAVILA as a partner (merchant • courier • delivery • call center)'}
+          </span>
           <span className="tavila-partner-ad-cta">
-            {isArabic ? 'سجّل كشريك الآن ←' : 'Join Now →'}
+            {isArabic ? 'سجّل ←' : 'Join →'}
           </span>
         </button>
       );
@@ -5963,12 +6100,12 @@ const availableSubcategories = useMemo(() => {
         .tavila-campaign-card img { width:68px; height:68px; border-radius:9px; object-fit:cover; flex-shrink:0; border:1px solid #fed7aa; }
         .tavila-campaign-badge { display:inline-flex; align-items:center; gap:3px; padding:1px 8px; border-radius:999px; font-size:9px; font-weight:900; background:#fff7ed; color:#ea580c; border:1px solid #fed7aa; }
         .tavila-campaign-discount { display:inline-block; margin-inline-start:5px; padding:1px 7px; border-radius:999px; font-size:9px; font-weight:900; background:#14532d; color:#fff; }
-        .tavila-partner-ad-banner { margin:8px 3%; padding:10px 12px; border-radius:14px; background:linear-gradient(120deg,#14532d 0%,#166534 52%,#f97316 100%); color:#fff; border:1px solid #fed7aa; box-shadow:0 4px 14px #ea580c29; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:start; width:calc(100% - 6%); }
+        .tavila-partner-ad-banner { margin:8px 3%; padding:7px 10px; border-radius:12px; background:linear-gradient(120deg,#14532d 0%,#166534 62%,#f97316 100%); color:#fff; border:1px solid #fed7aa; box-shadow:0 2px 8px #ea580c1f; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:start; width:calc(100% - 6%); }
         .tavila-partner-ad-banner:hover { filter:brightness(1.03); }
-        .tavila-partner-ad-badge { display:inline-flex; align-items:center; gap:4px; background:#fff7ed; color:#14532d; font-size:9.5px; font-weight:900; padding:2px 8px; border-radius:999px; }
-        .tavila-partner-ad-title { margin:4px 0 2px; font-size:14px; font-weight:900; color:#fff; line-height:1.25; }
+        .tavila-partner-ad-badge { display:inline-flex; align-items:center; gap:4px; background:#fff7ed; color:#14532d; font-size:9px; font-weight:900; padding:2px 7px; border-radius:999px; flex-shrink:0; }
+        .tavila-partner-ad-title { font-size:10.5px; font-weight:800; color:#fff; line-height:1.3; flex:1 1 auto; min-width:0; }
         .tavila-partner-ad-sub { margin:0; font-size:10.5px; font-weight:700; color:#ffedd5; line-height:1.35; }
-        .tavila-partner-ad-cta { background:#fff; color:#ea580c; border-radius:10px; padding:7px 11px; font-size:11px; font-weight:900; white-space:nowrap; flex-shrink:0; box-shadow:0 2px 6px #0002; }
+        .tavila-partner-ad-cta { background:#fff; color:#ea580c; border-radius:9px; padding:5px 9px; font-size:10px; font-weight:900; white-space:nowrap; flex-shrink:0; box-shadow:0 1px 4px #0002; }
         .tavila-opening-soon-card { margin:10px 3%; padding:14px 14px; border-radius:15px; background:linear-gradient(125deg,#14532d 0%,#166534 58%,#ea580c 100%); color:#fff; border:1.5px solid #fed7aa; box-shadow:0 6px 18px #14532d2b; display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:start; }
         .tavila-opening-tag { display:inline-flex; align-items:center; gap:4px; background:#fff7ed; color:#ea580c; padding:2px 9px; border-radius:999px; font-size:10px; font-weight:900; }
         .tavila-opening-heading { margin:5px 0 3px; font-size:16px; font-weight:900; color:#fff; line-height:1.25; }
@@ -8973,6 +9110,7 @@ liveGeoLocation.longitude !== null ? (
          {renderShowcaseSectionByKey('banner')} 
           {activeCampaigns.length > 0 && (
             <section
+              id="tavila-offers"
               className="tavila-campaigns-strip"
               aria-label="Campaigns & Offers"
             >
@@ -9061,15 +9199,7 @@ liveGeoLocation.longitude !== null ? (
               </button>
             </div>
             <div className="tavila-product-grid">
-              {products.map((item) => (
-                <ProductCardDetails
-                  key={item.id}
-                  item={item}
-                  language={language}
-                  onAdd={addToCart}
-                  onDetails={openProductDetails}
-                />
-              ))}
+              {renderProductGridItems(products)}
             </div>
           </section>
         )}
@@ -9295,15 +9425,7 @@ width: 124,
             </p>
           ) : (
             <div className="tavila-product-grid">
-              {filteredProducts.map((item) => (
-                <ProductCardDetails
-                  key={item.id}
-                  item={item}
-                  language={language}
-                  onAdd={addToCart}
-                  onDetails={openProductDetails}
-                />
-              ))}
+              {renderProductGridItems(filteredProducts)}
             </div>
           )}
         </section>

@@ -6,6 +6,7 @@ import {
   pointsBalance
 } from './pointsEngine';
 import { DEMO_POINTS_LEDGER } from './demoPoints';
+import { formatMoney, formatPoints } from './pointsFormat';
 import './points.css';
 
 type PointsLanguage = 'ar' | 'en';
@@ -29,8 +30,7 @@ export default function RewardsHomeSection({
   const balanceEgp = egpValueOfPoints(balance, settings);
   const firstOrderPercent = firstOrderDiscountPercentOfOrder(settings);
 
-  const number = (value: number): string =>
-    value.toLocaleString(isArabic ? 'ar-EG' : 'en-US');
+  const number = (value: number): string => formatPoints(value, language);
 
   if (!settings.enabled) return null;
 
@@ -51,10 +51,10 @@ export default function RewardsHomeSection({
         </h2>
         <p className="pts-home-sub">
           {isArabic
-            ? `و${number(settings.minRedeemPoints)} نقطة = ${number(
+            ? `و${number(settings.minRedeemPoints)} نقطة = ${formatMoney(
                 egpValueOfPoints(settings.minRedeemPoints, settings)
               )} ج خصم. النقاط على حساب تافيلا، مش على حساب التاجر.`
-            : `${number(settings.minRedeemPoints)} points = ${number(
+            : `${number(settings.minRedeemPoints)} points = ${formatMoney(
                 egpValueOfPoints(settings.minRedeemPoints, settings)
               )} EGP off. Funded by TAVILA, never by the merchant.`}
         </p>
@@ -65,7 +65,9 @@ export default function RewardsHomeSection({
             <span>{isArabic ? 'نقطة في رصيدك' : 'points in your balance'}</span>
           </div>
           <div className="pts-home-balance-eq">
-            {isArabic ? `= ${number(balanceEgp)} ج خصم` : `= ${number(balanceEgp)} EGP off`}
+            {isArabic
+              ? `= ${formatMoney(balanceEgp)} ج خصم`
+              : `= ${formatMoney(balanceEgp)} EGP off`}
           </div>
         </div>
 
@@ -102,9 +104,18 @@ export default function RewardsHomeSection({
         </div>
       </div>
 
+      <div className="pts-home-delivery">
+        <Truck size={12} />
+        <span>
+          {isArabic
+            ? `توصيل مجاني لكل طلب فوق ${formatMoney(settings.freeDeliveryThresholdEgp)} ج`
+            : `Free delivery on every order above ${formatMoney(settings.freeDeliveryThresholdEgp)} EGP`}
+        </span>
+      </div>
+
       <div className="pts-first-order">
         <span className="pts-first-order-icon">
-          <Truck size={16} />
+          <Ticket size={16} />
         </span>
         <div className="pts-first-order-text">
           <strong>{isArabic ? 'أول طلب: بتكسب من أول مرة' : 'First order: you win from the start'}</strong>
@@ -115,12 +126,6 @@ export default function RewardsHomeSection({
                 ? `خصم ${number(firstOrderPercent)}% على أول طلب`
                 : `${number(firstOrderPercent)}% off your first order`}
             </span>
-            {settings.firstOrderFreeDelivery && (
-              <span className="pts-chip">
-                <Truck size={10} />
-                {isArabic ? 'توصيل مجاني' : 'free delivery'}
-              </span>
-            )}
             <span className="pts-chip">
               <Star size={10} />
               {isArabic
@@ -130,8 +135,12 @@ export default function RewardsHomeSection({
           </div>
           <span className="pts-first-order-note">
             {isArabic
-              ? 'التلاتة على حساب تافيلا، ومش بيتخصم من التاجر ولا من المندوب.'
-              : 'All three funded by TAVILA, not deducted from the merchant or courier.'}
+              ? `الاتنين على حساب تافيلا، ومش بيتخصم من التاجر. والتوصيل مش جزء من عرض أول طلب: أي طلب فوق ${formatMoney(
+                  settings.freeDeliveryThresholdEgp
+                )} ج توصيله مجاني، وأول طلب تحت الحد ده بيدفع التوصيل زي أي طلب.`
+              : `Both funded by TAVILA, never the merchant. Delivery is not part of the first-order offer: any order above ${formatMoney(
+                  settings.freeDeliveryThresholdEgp
+                )} EGP ships free, so a first order under that pays delivery like any other.`}
           </span>
         </div>
       </div>

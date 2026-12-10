@@ -1,6 +1,7 @@
 // محرك حساب النقاط: كل الحسابات هنا، ومفيش أي رقم محسوب في الكومبوننتس.
 // النقاط بتتولد من الطلب المسلّم بس، وبتتصرف على حساب تافيلا.
 import type { PointsSettings } from './pointsSettings';
+import { roundMoney } from './pointsFormat';
 
 export type PointsEntryKind = 'earn' | 'redeem';
 
@@ -26,8 +27,7 @@ export type PointsLedgerEntry = {
   demo?: boolean;
 };
 
-export const roundEgp = (value: number): number =>
-  Math.round((Number.isFinite(value) ? value : 0) * 100) / 100;
+export const roundEgp = roundMoney;
 
 /** نقاط الطلب = قيمة الطلب ÷ كل كام جنيه للنقطة، لأقل عدد صحيح. */
 export const pointsForOrderTotal = (
@@ -107,7 +107,12 @@ export type FirstOrderReward = {
   discountEgp: number;
   /** نسبة الخصم من قيمة الطلب، محسوبة من الهامش، للعرض للعميل */
   discountPercentOfOrder: number;
+  /** الطلب فوق حد التوصيل المجاني، فالتوصيل مجاني زي أي طلب */
   freeDelivery: boolean;
+  /** الحد اللي فوقه التوصيل مجاني، من الإعدادات */
+  freeDeliveryThresholdEgp: number;
+  /** العميل بيدفع التوصيل في الحالة دي (الطلب تحت الحد) */
+  customerPaysDelivery: boolean;
   /** تكلفة التوصيل اللي تافيلا بتتحمّلها لو التوصيل مجاني */
   deliveryCostEgp: number;
   /** نقاط الطلب قبل المضاعفة */
@@ -128,10 +133,21 @@ export type FirstOrderReward = {
   exceedsMargin: boolean;
 };
 
+/** التوصيل مجاني لأي طلب فوق الحد، وده مش عرض خاص بأول طلب. */
+export const qualifiesForFreeDelivery = (
+  orderTotal: number,
+  settings: PointsSettings
+): boolean => {
+  const threshold = settings.freeDeliveryThresholdEgp;
+  if (!Number.isFinite(threshold) || threshold <= 0) return true;
+  return orderTotal >= threshold;
+};
+
 /**
  * عرض أول طلب: الخصم = نص هامش الطلب (٥٠٪ من الهامش، والنسبة دي إعداد)،
- * والنص التاني بيفضل لتافيلا. ومعاه توصيل مجاني ونقاط مضاعفة،
- * والتلاتة من الإعدادات وكلها على حساب تافيلا.
+ * والنص التاني بيفضل لتافيلا. ومعاه نقاط مضاعفة بس.
+ * التوصيل مش جزء من عرض أول طلب: أي طلب فوق حد التوصيل المجاني بيتوصّل مجانًا،
+ * وأول طلب تحت الحد بيدفع التوصيل زي أي طلب.
  */
 export const firstOrderRewardFor = (
   orderTotal: number,
@@ -149,9 +165,8 @@ export const firstOrderRewardFor = (
   const earnedPoints = Math.round(basePoints * multiplier);
   const bonusPoints = earnedPoints - basePoints;
   const bonusPointsValueEgp = egpValueOfPoints(bonusPoints, settings);
-  const deliveryCostEgp = settings.firstOrderFreeDelivery
-    ? settings.firstOrderDeliveryCostEgp
-    : 0;
+  const freeDelivery = qualifiesForFreeDelivery(safeTotal, settings);
+  const deliveryCostEgp = freeDelivery ? settings.firstOrderDeliveryCostEgp : 0;
   const costToTavilaEgp = roundEgp(
     discountEgp + deliveryCostEgp + bonusPointsValueEgp
   );
@@ -162,7 +177,9 @@ export const firstOrderRewardFor = (
     discountEgp,
     discountPercentOfOrder:
       safeTotal > 0 ? Number(((discountEgp / safeTotal) * 100).toFixed(1)) : 0,
-    freeDelivery: settings.firstOrderFreeDelivery,
+    freeDelivery,
+    freeDeliveryThresholdEgp: settings.freeDeliveryThresholdEgp,
+    customerPaysDelivery: !freeDelivery,
     deliveryCostEgp,
     basePoints,
     earnedPoints,

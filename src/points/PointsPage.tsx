@@ -9,6 +9,7 @@ import {
   pointsForOrderTotal
 } from './pointsEngine';
 import { DEMO_CUSTOMER, DEMO_POINTS_LEDGER } from './demoPoints';
+import { formatMoney, formatPoints } from './pointsFormat';
 import './points.css';
 
 type PointsLanguage = 'ar' | 'en';
@@ -31,8 +32,7 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
   const [notice, setNotice] = useState('');
   const [copied, setCopied] = useState(false);
 
-  const number = (value: number): string =>
-    value.toLocaleString(isArabic ? 'ar-EG' : 'en-US');
+  const number = (value: number): string => formatPoints(value, language);
 
   const minRedeemValue = egpValueOfPoints(settings.minRedeemPoints, settings);
   const deliveryValue = egpValueOfPoints(settings.freeDeliveryPoints, settings);
@@ -51,10 +51,10 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
     setNotice(
       isArabic
         ? kind === 'discount'
-          ? `خصم ${number(minRedeemValue)} ج بيتحسب في صفحة الدفع. النسخة دي ديمو، فمفيش خصم بيتسجل فعليًا.`
+          ? `خصم ${formatMoney(minRedeemValue)} ج بيتحسب في صفحة الدفع. النسخة دي ديمو، فمفيش خصم بيتسجل فعليًا.`
           : 'التوصيل المجاني بيتحسب في صفحة الدفع. النسخة دي ديمو، فمفيش استبدال بيتسجل فعليًا.'
         : kind === 'discount'
-          ? `${number(minRedeemValue)} EGP off is applied at checkout. This is a demo, so no redemption is recorded.`
+          ? `${formatMoney(minRedeemValue)} EGP off is applied at checkout. This is a demo, so no redemption is recorded.`
           : 'Free delivery is applied at checkout. This is a demo, so no redemption is recorded.'
     );
   };
@@ -123,7 +123,7 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
             <span>{isArabic ? 'نقطة' : 'points'}</span>
           </div>
           <div className="pts-balance-eq">
-            {isArabic ? `تساوي ${number(balanceEgp)} ج خصم` : `worth ${number(balanceEgp)} EGP off`}
+            {isArabic ? `تساوي ${formatMoney(balanceEgp)} ج خصم` : `worth ${formatMoney(balanceEgp)} EGP off`}
           </div>
 
           <div className="pts-progress">
@@ -170,27 +170,10 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
             </div>
             <span className="pts-perk-value">
               {isArabic
-                ? `${number(exampleReward.discountEgp)} ج`
-                : `${number(exampleReward.discountEgp)} EGP`}
+                ? `${formatMoney(exampleReward.discountEgp)} ج`
+                : `${formatMoney(exampleReward.discountEgp)} EGP`}
             </span>
           </div>
-
-          {settings.firstOrderFreeDelivery && (
-            <div className="pts-perk-row">
-              <span className="pts-perk-icon">
-                <Truck size={13} />
-              </span>
-              <div className="pts-perk-text">
-                <strong>{isArabic ? 'توصيل مجاني' : 'Free delivery'}</strong>
-                <span>
-                  {isArabic
-                    ? 'تافيلا بتدفع للمندوب رسم التوصيل كامل'
-                    : 'TAVILA pays the courier the full delivery fee'}
-                </span>
-              </div>
-              <span className="pts-perk-value">{isArabic ? 'مجاني' : 'Free'}</span>
-            </div>
-          )}
 
           <div className="pts-perk-row">
             <span className="pts-perk-icon">
@@ -217,16 +200,35 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
 
           <div className="pts-example">
             {isArabic
-              ? `مثال: أول طلب ${number(exampleOrder)} ج = خصم ${number(
+              ? `مثال: أول طلب ${formatMoney(exampleOrder)} ج = خصم ${formatMoney(
                   exampleReward.discountEgp
-                )} ج + توصيل مجاني + ${number(exampleReward.earnedPoints)} نقطة بدل ${number(
+                )} ج + ${number(exampleReward.earnedPoints)} نقطة بدل ${number(
                   exampleReward.basePoints
-                )}.`
-              : `Example: a ${number(exampleOrder)} EGP first order = ${number(
+                )}، والتوصيل عليه لأنه تحت ${formatMoney(
+                  settings.freeDeliveryThresholdEgp
+                )} ج.`
+              : `Example: a ${formatMoney(exampleOrder)} EGP first order = ${formatMoney(
                   exampleReward.discountEgp
-                )} EGP off + free delivery + ${number(
+                )} EGP off + ${number(
                   exampleReward.earnedPoints
-                )} points instead of ${number(exampleReward.basePoints)}.`}
+                )} points instead of ${number(
+                  exampleReward.basePoints
+                )}, and delivery is paid because it is under ${formatMoney(
+                  settings.freeDeliveryThresholdEgp
+                )} EGP.`}
+          </div>
+
+          <div className="pts-delivery-note">
+            <Truck size={12} />
+            <span>
+              {isArabic
+                ? `التوصيل مجاني لأي طلب فوق ${formatMoney(
+                    settings.freeDeliveryThresholdEgp
+                  )} ج، وأول طلب تحت الحد ده بيدفع التوصيل زي أي طلب.`
+                : `Delivery is free on any order above ${formatMoney(
+                    settings.freeDeliveryThresholdEgp
+                  )} EGP. A first order under that pays delivery like any other.`}
+            </span>
           </div>
         </div>
 
@@ -239,23 +241,23 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
             <div className="pts-earn-row-text">
               <strong>
                 {isArabic
-                  ? `كل ${number(settings.egpPerPoint)} جنيه في الطلب المسلّم`
-                  : `Every ${number(settings.egpPerPoint)} EGP delivered`}
+                  ? `كل ${formatMoney(settings.egpPerPoint)} جنيه في الطلب المسلّم`
+                  : `Every ${formatMoney(settings.egpPerPoint)} EGP delivered`}
               </strong>
               <span>
                 {isArabic
-                  ? `مثال: طلب ${number(355)} ج = ${number(
+                  ? `مثال: طلب ${formatMoney(355)} ج = ${number(
                       pointsForOrderTotal(355, settings)
                     )} نقطة`
-                  : `Example: a 355 EGP order = ${number(
+                  : `Example: a ${formatMoney(355)} EGP order = ${number(
                       pointsForOrderTotal(355, settings)
                     )} points`}
               </span>
             </div>
             <span className="pts-earn-row-value">
               {isArabic
-                ? `${number(1)} لكل ${number(settings.egpPerPoint)} ج`
-                : `${number(1)} per ${number(settings.egpPerPoint)} EGP`}
+                ? `${number(1)} لكل ${formatMoney(settings.egpPerPoint)} ج`
+                : `${number(1)} per ${formatMoney(settings.egpPerPoint)} EGP`}
             </span>
           </div>
 
@@ -264,8 +266,8 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
               <strong>{isArabic ? 'أول طلب مسلّم' : 'First delivered order'}</strong>
               <span>
                 {isArabic
-                  ? 'خصم وتوصيل مجاني ونقاط مضاعفة'
-                  : 'discount, free delivery and multiplied points'}
+                  ? 'خصم ونقاط مضاعفة'
+                  : 'discount and multiplied points'}
               </span>
             </div>
             <span className="pts-earn-row-value">
@@ -311,12 +313,8 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
                 <strong>{isArabic ? 'خصم على الطلب' : 'Order discount'}</strong>
                 <span>
                   {isArabic
-                    ? `${number(settings.minRedeemPoints)} نقطة = ${number(
-                        minRedeemValue
-                      )} ج · أقصى ${number(settings.maxRedeemShareOfOrder)}% من الطلب`
-                    : `${number(settings.minRedeemPoints)} pts = ${number(
-                        minRedeemValue
-                      )} EGP · up to ${number(settings.maxRedeemShareOfOrder)}% of the order`}
+                    ? `${number(settings.minRedeemPoints)} نقطة = ${formatMoney(minRedeemValue)} ج · أقصى ${number(settings.maxRedeemShareOfOrder)}% من الطلب`
+                    : `${number(settings.minRedeemPoints)} pts = ${formatMoney(minRedeemValue)} EGP · up to ${number(settings.maxRedeemShareOfOrder)}% of the order`}
                 </span>
               </div>
               <button
@@ -344,12 +342,8 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
                 <strong>{isArabic ? 'توصيل مجاني' : 'Free delivery'}</strong>
                 <span>
                   {isArabic
-                    ? `${number(settings.freeDeliveryPoints)} نقطة = ${number(
-                        deliveryValue
-                      )} ج · على حساب تافيلا`
-                    : `${number(settings.freeDeliveryPoints)} pts = ${number(
-                        deliveryValue
-                      )} EGP · funded by TAVILA`}
+                    ? `${number(settings.freeDeliveryPoints)} نقطة = ${formatMoney(deliveryValue)} ج · على حساب تافيلا`
+                    : `${number(settings.freeDeliveryPoints)} pts = ${formatMoney(deliveryValue)} EGP · funded by TAVILA`}
                 </span>
               </div>
               <button
@@ -432,12 +426,8 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
 
         <p className="pts-footnote">
           {isArabic
-            ? `الاستبدال بيبدأ من ${number(settings.minRedeemPoints)} نقطة = ${number(
-                minRedeemValue
-              )} ج خصم.`
-            : `Redemption starts at ${number(settings.minRedeemPoints)} points = ${number(
-                minRedeemValue
-              )} EGP off.`}
+            ? `الاستبدال بيبدأ من ${number(settings.minRedeemPoints)} نقطة = ${formatMoney(minRedeemValue)} ج خصم.`
+            : `Redemption starts at ${number(settings.minRedeemPoints)} points = ${formatMoney(minRedeemValue)} EGP off.`}
         </p>
       </div>
     </div>

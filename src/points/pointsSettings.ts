@@ -15,11 +15,11 @@ export type PointsSettings = {
   orderMarginPercent: number;
   /** حصة الخصم من هامش الطلب. القاعدة: نص الهامش، وقابلة للتغيير. */
   firstOrderMarginSharePercent: number;
-  /** توصيل مجاني على أول طلب */
-  firstOrderFreeDelivery: boolean;
+  /** الحد اللي فوقه التوصيل مجاني لأي طلب. التوصيل مش عرض أول طلب. */
+  freeDeliveryThresholdEgp: number;
   /** مضاعف نقاط أول طلب */
   firstOrderPointsMultiplier: number;
-  /** تكلفة التوصيل اللي تافيلا بتدفعها للمندوب، للعرض في تكلفة أول طلب */
+  /** رسم التوصيل اللي تافيلا بتدفعه للمندوب لما الطلب يبقى فوق حد التوصيل المجاني */
   firstOrderDeliveryCostEgp: number;
   /** مكافأة تقييم الطلب */
   reviewBonus: number;
@@ -42,7 +42,7 @@ export const DEFAULT_POINTS_SETTINGS: PointsSettings = {
   pointValueEgp: 0.05,
   orderMarginPercent: 15,
   firstOrderMarginSharePercent: 50,
-  firstOrderFreeDelivery: true,
+  freeDeliveryThresholdEgp: 400,
   firstOrderPointsMultiplier: 2,
   firstOrderDeliveryCostEgp: 25,
   reviewBonus: 10,
@@ -101,7 +101,13 @@ export const normalizePointsSettings = (
       100,
       0
     ),
-    firstOrderFreeDelivery: source.firstOrderFreeDelivery !== false,
+    freeDeliveryThresholdEgp: clampNumber(
+      source.freeDeliveryThresholdEgp,
+      DEFAULT_POINTS_SETTINGS.freeDeliveryThresholdEgp,
+      0,
+      100000,
+      0
+    ),
     firstOrderPointsMultiplier: clampNumber(
       source.firstOrderPointsMultiplier,
       DEFAULT_POINTS_SETTINGS.firstOrderPointsMultiplier,

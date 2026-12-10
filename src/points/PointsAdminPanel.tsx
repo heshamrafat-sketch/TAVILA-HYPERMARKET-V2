@@ -14,6 +14,7 @@ import {
   summarizePoints,
 } from "./pointsEngine";
 import { DEMO_POINTS_LEDGER, DEMO_POINTS_STATS } from "./demoPoints";
+import { formatMoney } from "./pointsFormat";
 
 interface PointsAdminPanelProps {
   /** تعديل الأرقام للمدير العام بس، الأدمن بيشوفها للقراءة */
@@ -27,6 +28,7 @@ type Draft = {
   firstOrderMarginSharePercent: string;
   firstOrderPointsMultiplier: string;
   firstOrderDeliveryCostEgp: string;
+  freeDeliveryThresholdEgp: string;
   reviewBonus: string;
   inviteFriendBonus: string;
   inviteeWelcomeBonus: string;
@@ -42,6 +44,7 @@ const toDraft = (settings: PointsSettings): Draft => ({
   firstOrderMarginSharePercent: String(settings.firstOrderMarginSharePercent),
   firstOrderPointsMultiplier: String(settings.firstOrderPointsMultiplier),
   firstOrderDeliveryCostEgp: String(settings.firstOrderDeliveryCostEgp),
+  freeDeliveryThresholdEgp: String(settings.freeDeliveryThresholdEgp),
   reviewBonus: String(settings.reviewBonus),
   inviteFriendBonus: String(settings.inviteFriendBonus),
   inviteeWelcomeBonus: String(settings.inviteeWelcomeBonus),
@@ -61,7 +64,8 @@ const FIELDS: Array<{
   { key: "orderMarginPercent", label: "هامش الطلب", hint: "قيمة مبدئية لحد ما تتأكد من حسابه", suffix: "%" },
   { key: "firstOrderMarginSharePercent", label: "خصم أول طلب من الهامش", hint: "نص الهامش = ٥٠٪", suffix: "%" },
   { key: "firstOrderPointsMultiplier", label: "مضاعف نقاط أول طلب", hint: "النقاط بتتضرب في الرقم ده", suffix: "×" },
-  { key: "firstOrderDeliveryCostEgp", label: "تكلفة التوصيل على تافيلا", hint: "رسم المندوب في أول طلب", suffix: "ج" },
+  { key: "firstOrderDeliveryCostEgp", label: "رسم التوصيل", hint: "تافيلا بتدفعه لما التوصيل يبقى مجاني", suffix: "ج" },
+  { key: "freeDeliveryThresholdEgp", label: "حد التوصيل المجاني", hint: "أي طلب فوق الرقم ده توصيله مجاني", suffix: "ج" },
   { key: "reviewBonus", label: "مكافأة التقييم", hint: "لكل طلب مسلّم", suffix: "نقطة" },
   { key: "inviteFriendBonus", label: "مكافأة الداعي", hint: "بعد أول طلب للصديق", suffix: "نقطة" },
   { key: "inviteeWelcomeBonus", label: "مكافأة الصديق", hint: "على أول طلب له", suffix: "نقطة" },
@@ -88,6 +92,7 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
       firstOrderMarginSharePercent: Number(draft.firstOrderMarginSharePercent) || 0,
       firstOrderPointsMultiplier: Number(draft.firstOrderPointsMultiplier) || 1,
       firstOrderDeliveryCostEgp: Number(draft.firstOrderDeliveryCostEgp) || 0,
+      freeDeliveryThresholdEgp: Number(draft.freeDeliveryThresholdEgp) || 0,
       reviewBonus: Number(draft.reviewBonus) || 0,
       inviteFriendBonus: Number(draft.inviteFriendBonus) || 0,
       inviteeWelcomeBonus: Number(draft.inviteeWelcomeBonus) || 0,
@@ -111,6 +116,20 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
     DEMO_POINTS_STATS.averageFirstOrderValue,
     draftSettings
   );
+  const aboveThresholdOrder =
+    draftSettings.freeDeliveryThresholdEgp > 0
+      ? draftSettings.freeDeliveryThresholdEgp
+      : DEMO_POINTS_STATS.averageFirstOrderValue;
+  const aboveThresholdCost = firstOrderRewardFor(aboveThresholdOrder, draftSettings);
+  const aboveThresholdRows: Array<[string, number]> = [
+    ["هامش الطلب", aboveThresholdCost.marginEgp],
+    ["خصم أول طلب", aboveThresholdCost.discountEgp],
+    ["توصيل مجاني على تافيلا", aboveThresholdCost.deliveryCostEgp],
+    ["نقاط مضاعفة", aboveThresholdCost.bonusPointsValueEgp],
+    ["إجمالي على تافيلا", aboveThresholdCost.costToTavilaEgp],
+    ["صافي بعد التوصيل والنقاط", aboveThresholdCost.marginAfterCostEgp],
+    ["على التاجر", 0],
+  ];
 
   const handleSave = () => {
     if (!canEdit) return;
@@ -125,7 +144,7 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
     const reset = resetPointsSettings();
     setSettings(reset);
     setDraft(toDraft(reset));
-    setNotice("رجعت الأرقام للافتراضي: ١٠ جنيه للنقطة، و١٠٠ نقطة = ٥ جنيه، وأول طلب نص الهامش + توصيل مجاني + نقاط مضاعفة.");
+    setNotice("رجعت الأرقام للافتراضي: ١٠ جنيه للنقطة، و١٠٠ نقطة = ٥ جنيه، وأول طلب نص الهامش + نقاط مضاعفة، والتوصيل مجاني فوق ٤٠٠ ج.");
   };
 
   return (
@@ -172,35 +191,17 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
         ))}
       </div>
 
-      <label className="flex items-center justify-between gap-2 border border-tavila-border rounded-xl bg-tavila-bg px-3 py-2.5">
-        <span className="flex flex-col gap-0.5">
-          <span className="text-[11.5px] font-bold text-tavila-text">توصيل مجاني على أول طلب</span>
-          <span className="text-[9.5px] text-tavila-muted">
-            تافيلا بتدفع رسم التوصيل كامل للمندوب
-          </span>
-        </span>
-        <input
-          type="checkbox"
-          checked={draftSettings.firstOrderFreeDelivery}
-          disabled={!canEdit}
-          onChange={(e) =>
-            setSettings((prev) => ({ ...prev, firstOrderFreeDelivery: e.target.checked }))
-          }
-          className="w-4 h-4 accent-tavila-orange"
-        />
-      </label>
-
       <div className="bg-tavila-bg border border-tavila-border rounded-xl p-3 text-xs space-y-1">
         <div className="font-extrabold text-tavila-green">مثال فوري على الأرقام اللي فوق</div>
         <div>
-          طلب {exampleOrder} ج مسلّم = <strong>{examplePoints}</strong> نقطة
+          طلب {formatMoney(exampleOrder)} ج مسلّم = <strong>{examplePoints}</strong> نقطة
         </div>
         <div>
           {draftSettings.minRedeemPoints} نقطة = <strong>{minRedeemValue}</strong> ج خصم
         </div>
         <div>
           {draftSettings.freeDeliveryPoints} نقطة = توصيل مجاني (
-          {egpValueOfPoints(draftSettings.freeDeliveryPoints, draftSettings)} ج)
+          {formatMoney(egpValueOfPoints(draftSettings.freeDeliveryPoints, draftSettings))} ج)
         </div>
       </div>
 
@@ -235,7 +236,7 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
             تكلفة أول طلب على تافيلا
           </div>
           <span className="text-[10px] text-tavila-muted">
-            على متوسط أول طلب {DEMO_POINTS_STATS.averageFirstOrderValue} ج
+            طلب {formatMoney(firstOrderCost.orderTotal)} ج، تحت حد التوصيل المجاني
           </span>
         </div>
         <div className="border border-tavila-border rounded-xl divide-y divide-tavila-border text-xs bg-white">
@@ -244,7 +245,7 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
               هامش الطلب ({draftSettings.orderMarginPercent}% من {firstOrderCost.orderTotal})
             </span>
             <span className="font-extrabold whitespace-nowrap shrink-0">
-              {firstOrderCost.marginEgp} ج
+              {formatMoney(firstOrderCost.marginEgp)} ج
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 p-2.5">
@@ -252,15 +253,19 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
               خصم أول طلب ({firstOrderCost.marginSharePercent}% من الهامش)
             </span>
             <span className="font-extrabold whitespace-nowrap shrink-0">
-              {firstOrderCost.discountEgp} ج
+              {formatMoney(firstOrderCost.discountEgp)} ج
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 p-2.5">
             <span className="text-tavila-muted">
-              توصيل مجاني ({draftSettings.firstOrderFreeDelivery ? "تافيلا" : "متوقف"})
+              {firstOrderCost.freeDelivery
+                ? `توصيل مجاني على تافيلا (الطلب فوق ${formatMoney(
+                    draftSettings.freeDeliveryThresholdEgp
+                  )} ج)`
+                : "توصيل (العميل بيدفعه، الطلب تحت الحد)"}
             </span>
             <span className="font-extrabold whitespace-nowrap shrink-0">
-              {firstOrderCost.deliveryCostEgp} ج
+              {formatMoney(firstOrderCost.deliveryCostEgp)} ج
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 p-2.5">
@@ -268,19 +273,19 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
               نقاط مضاعفة ×{draftSettings.firstOrderPointsMultiplier} ({firstOrderCost.bonusPoints} نقطة)
             </span>
             <span className="font-extrabold whitespace-nowrap shrink-0">
-              {firstOrderCost.bonusPointsValueEgp} ج
+              {formatMoney(firstOrderCost.bonusPointsValueEgp)} ج
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 p-2.5 bg-tavila-orange-light">
             <span className="font-extrabold text-tavila-text">إجمالي أول طلب</span>
             <span className="font-extrabold text-tavila-orange-dark whitespace-nowrap shrink-0">
-              {firstOrderCost.costToTavilaEgp} ج
+              {formatMoney(firstOrderCost.costToTavilaEgp)} ج
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 p-2.5">
             <span className="text-tavila-muted">نص الهامش الباقي لتافيلا</span>
             <span className="font-extrabold text-tavila-green whitespace-nowrap shrink-0">
-              {firstOrderCost.keptMarginEgp} ج
+              {formatMoney(firstOrderCost.keptMarginEgp)} ج
             </span>
           </div>
           <div
@@ -302,7 +307,7 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
                 firstOrderCost.exceedsMargin ? "text-amber-800" : "text-tavila-green"
               }`}
             >
-              {firstOrderCost.marginAfterCostEgp} ج
+              {formatMoney(firstOrderCost.marginAfterCostEgp)} ج
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 p-2.5 bg-tavila-green-soft">
@@ -312,18 +317,50 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
         </div>
         <div className="text-[10px] text-tavila-muted leading-relaxed">
           الخصم = {firstOrderCost.marginSharePercent}% من هامش الطلب ({firstOrderCost.discountPercentOfOrder}% من
-          قيمة الطلب)، والنص التاني بيفضل لتافيلا. العميل بيكسب {firstOrderCost.discountEgp} ج خصم
-          {draftSettings.firstOrderFreeDelivery ? " وتوصيل مجاني" : ""} و
-          {firstOrderCost.earnedPoints} نقطة بدل {firstOrderCost.basePoints}.
+          قيمة الطلب)، والنص التاني بيفضل لتافيلا. العميل بيكسب {formatMoney(firstOrderCost.discountEgp)} ج خصم
+          و{firstOrderCost.earnedPoints} نقطة بدل {firstOrderCost.basePoints}. والتوصيل مش جزء من العرض:
+          الطلب فوق {formatMoney(draftSettings.freeDeliveryThresholdEgp)} ج توصيله مجاني زي أي طلب، والطلب
+          اللي تحته بيدفع التوصيل.
         </div>
         {firstOrderCost.exceedsMargin && (
           <div className="text-[10.5px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 leading-relaxed">
-            الخصم لوحده محكوم بنص الهامش، لكن التوصيل المجاني والنقاط المضاعفة بياكلوا النص
-            التاني. بالأرقام دي أول طلب بيكلف تافيلا {firstOrderCost.costToTavilaEgp} ج مقابل هامش{" "}
-            {firstOrderCost.marginEgp} ج. قلل مضاعف النقاط أو شيل التوصيل المجاني، أو ارفع نسبة
-            الهامش لو الحقيقي أعلى.
+            الخصم لوحده محكوم بنص الهامش، لكن التوصيل المجاني على الطلبات الكبيرة والنقاط
+            المضاعفة بياكلوا النص التاني. بالأرقام دي أول طلب فوق الحد بيكلف تافيلا{" "}
+            {formatMoney(aboveThresholdCost.costToTavilaEgp)} ج مقابل هامش{" "}
+            {formatMoney(aboveThresholdCost.marginEgp)} ج. قلل مضاعف النقاط أو ارفع حد التوصيل المجاني، أو
+            ارفع نسبة الهامش لو الحقيقي أعلى.
           </div>
         )}
+      </div>
+
+      <div className="border border-tavila-border rounded-xl p-3 space-y-2 bg-white">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="font-extrabold text-xs text-tavila-green">
+            أول طلب فوق حد التوصيل المجاني
+          </div>
+          <span className="text-[10px] text-tavila-muted">
+            على طلب {formatMoney(aboveThresholdCost.orderTotal)} ج، توصيله مجاني
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-1 text-[11px]">
+          {aboveThresholdRows.map(([label, value]) => (
+            <div
+              key={label}
+              className="flex items-center justify-between gap-2 py-1 border-b border-tavila-border last:border-b-0"
+            >
+              <span className="text-tavila-muted">{label}</span>
+              <span className="font-extrabold whitespace-nowrap shrink-0">
+                {formatMoney(value)} ج
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="text-[10px] text-tavila-muted leading-relaxed">
+          الحالة دي بتظهر لأن التوصيل مجاني لكل طلب فوق{" "}
+          {formatMoney(draftSettings.freeDeliveryThresholdEgp)} ج، فأول طلب فوق الحد بيتحمّل فيه
+          تافيلا رسم التوصيل كمان. الطلب اللي تحت الحد العميل بيدفع توصيله، فمفيش رسم توصيل على
+          تافيلا.
+        </div>
       </div>
 
       <div className="border border-tavila-border rounded-xl p-3 space-y-2">
@@ -356,11 +393,11 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
         <div className="border border-tavila-border rounded-xl divide-y divide-tavila-border text-xs bg-tavila-bg/60">
           <div className="flex items-center justify-between gap-2 p-2.5">
             <span className="text-tavila-muted">تكلفة النقاط الصادرة هذا الشهر</span>
-            <span className="font-extrabold">{issuedCost} ج</span>
+            <span className="font-extrabold">{formatMoney(issuedCost)} ج</span>
           </div>
           <div className="flex items-center justify-between gap-2 p-2.5">
             <span className="text-tavila-muted">قيمة النقاط اللي اتصرفت</span>
-            <span className="font-extrabold">{redeemedCost} ج</span>
+            <span className="font-extrabold">{formatMoney(redeemedCost)} ج</span>
           </div>
           <div className="flex items-center justify-between gap-2 p-2.5 bg-tavila-green-soft">
             <span className="text-tavila-green font-bold">على التاجر</span>
@@ -370,7 +407,7 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
 
         <div className="text-[10px] text-tavila-muted leading-relaxed">
           تكلفة البرنامج كلها على تافيلا. رصيد ديمو العميل الحالي {summary.balance} نقطة
-          = {egpValueOfPoints(summary.balance, draftSettings)} ج.
+          = {formatMoney(egpValueOfPoints(summary.balance, draftSettings))} ج.
         </div>
       </div>
     </section>

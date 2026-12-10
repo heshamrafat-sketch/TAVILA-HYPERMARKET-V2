@@ -269,8 +269,15 @@ export default function Checkout({
   // مرة واحدة بعد ما القايمة تتحمّل، وبعدها المعرّف هو اللي بيمشي.
   useEffect(() => {
     if (!areaId.startsWith('name:')) return;
-    const wanted = areaId.slice(5).trim();
-    const match = areas.find((area) => area.name.trim() === wanted);
+    const norm = (value: string) =>
+      value.replace(/\s+/g, ' ').replace(/^حي\s+/, '').trim();
+    const wanted = norm(areaId.slice(5));
+    const match =
+      areas.find((area) => norm(area.name) === wanted) ??
+      areas.find((area) => {
+        const name = norm(area.name);
+        return name.includes(wanted) || wanted.includes(name);
+      });
     setAreaId(match ? match.id : '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [areas]);

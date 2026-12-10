@@ -17,7 +17,6 @@ import {
   readSavedProfile,
   saveProfile
 } from './lib/savedProfile';
-import { MIN_ORDER_TOTAL } from './platformSettings';
 import { deliveryFeeFor, readDeliveryAreas } from './lib/deliveryAreas';
 import { formatDigits } from './lib/digits';
 import type { DeliveryArea } from './lib/deliveryAreas';
@@ -74,7 +73,6 @@ export type CheckoutOrderResult = {
 
 type CheckoutProps = {
   items: CheckoutItem[];
-  minOrderTotal?: number;
   deliveryFee?: number | null;
   onBackToCart: () => void;
   onSubmitOrder: (
@@ -110,7 +108,6 @@ const emptyAddress: AddressParts = {
 
 export default function Checkout({
   items,
-  minOrderTotal = MIN_ORDER_TOTAL,
   deliveryFee: deliveryFeeOverride = null,
   onBackToCart,
   onSubmitOrder
@@ -294,8 +291,8 @@ export default function Checkout({
     Number.isFinite(deliveryFee) &&
     deliveryFee >= 0;
 
-  const isBelowMinimumOrder =
-    subtotal === null ? true : subtotal < minOrderTotal;
+  // مفيش حد أدنى للطلب: السلة الفاضية بس هي اللي بتمنع الإتمام.
+  const isBelowMinimumOrder = subtotal === null;
 
   const finalTotal =
     subtotal !== null &&
@@ -329,8 +326,8 @@ export default function Checkout({
       setError('لا يمكن تأكيد الطلب لوجود منتجات بسعر معلق أو غير محدد نهائيًا.');
       return;
     }
-    if (subtotal === null || subtotal < minOrderTotal) {
-      setError(`الحد الأدنى لقيمة المنتجات لتأكيد الطلب هو ${money(minOrderTotal)}.`);
+    if (subtotal === null) {
+      setError('مفيش منتجات بسعر معروف في السلة، فمش ممكن نحسب الطلب.');
       return;
     }
     if (!hasValidDeliveryFee || finalTotal === null) {
@@ -870,10 +867,8 @@ export default function Checkout({
             <CheckCircle2 size={13} />
           )}
           {isBelowMinimumOrder
-            ? `الحد الأدنى للطلب ${money(minOrderTotal)} ومتبقي ${money(
-                Math.max(0, minOrderTotal - (subtotal ?? 0))
-              )} — مش مبلغ متضاف على الفاتورة`
-            : `الحد الأدنى للطلب ${money(minOrderTotal)} — تم`}
+            ? 'السلة فاضية أو من غير سعر معروف، فمش ممكن نحسب الطلب.'
+            : 'مفيش حد أدنى للطلب، والسلة جاهزة للإتمام.'}
         </p>
 
         {commissionTotal !== 0 && (

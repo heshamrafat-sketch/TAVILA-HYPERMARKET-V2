@@ -39,7 +39,6 @@ import { logSearchMiss } from './lib/searchMissLog';
 import { catalog, categoryMergeMap } from './catalog';
 import { products as catalogProducts } from './products';
 import {
-  MIN_ORDER_TOTAL,
   getPlatformCommissionRate
 } from './platformSettings';
 import type CustomerLocationType from './CustomerLocation';
@@ -4898,13 +4897,10 @@ const availableSubcategories = useMemo(() => {
     .filter((item) => item.price === null)
     .reduce((sum, item) => sum + cart[item.id], 0);
 
-  const isCartMinimumMet = knownTotal >= MIN_ORDER_TOTAL;
-  const remainingForMinimum =
-    Math.round(Math.max(0, MIN_ORDER_TOTAL - knownTotal) * 100) / 100;
-  const minimumProgressPercent = Math.min(
-    100,
-    Math.round((knownTotal / MIN_ORDER_TOTAL) * 100)
-  );
+  // مفيش حد أدنى للطلب، فالسلة جاهزة للدفع على طول.
+  const isCartMinimumMet = true;
+  const remainingForMinimum = 0;
+  const minimumProgressPercent = 100;
 
   const quickBoostProduct = useMemo(() => {
     if (remainingForMinimum <= 0) return null;
@@ -5664,14 +5660,6 @@ const availableSubcategories = useMemo(() => {
   };
 
   const goToCheckout = () => {
-    if (!isCartMinimumMet) {
-      setCartWarning(
-        isArabic
-          ? `الحد الأدنى لتأكيد سلة الشراء وتفعيل الأوردر هو ${MIN_ORDER_TOTAL} جنيه (متبقي ${remainingForMinimum} جنيه).`
-          : `Minimum order total required is ${MIN_ORDER_TOTAL} (${remainingForMinimum} remaining).`
-      );
-      return;
-    }
     setCartWarning('');
     setShowNotificationsDrawer(false);
     setLastActiveSectionBeforeCheckout(
@@ -7199,6 +7187,19 @@ const availableSubcategories = useMemo(() => {
       }
     }
 
+    // الطلب ما بيتأكدش غير لما يتسجل على السيرفر فعلاً. لو الحفظ فشل: مفيش
+    // رقم طلب، مفيش رسالة استلام، والسلة بتفضل زي ما هي عشان يقدر يجرّب تاني.
+    if (isFailed || serverStatus !== 'saved') {
+      return {
+        ok: false as const,
+        message: isFailed
+          ? 'الطلب ما اتحفظش، فمش متسجل. سلة الطلب زي ما هي، جرّب تاني.'
+          : serverError === 'governorate_unresolved'
+            ? 'مش قادرين نحدد المحافظة من العنوان، فمش ممكن نسجل الطلب. راجع العنوان وجرّب تاني.'
+            : 'الطلب ما وصلش للسيرفر، فمش متسجل. سلة الطلب زي ما هي، وجرّب تاني بعد شوية.'
+      };
+    }
+
     const finalOrder: CustomerOrderRecord = {
       ...newOrder,
       serverOrderId,
@@ -7254,6 +7255,7 @@ const availableSubcategories = useMemo(() => {
     setActiveOrderInvoice(finalOrder);
     setShowOrderSuccessModal(Boolean(customerSub.isVerified) && serverStatus === 'saved');
     navigateToPath('/');
+    return { ok: true as const, orderId: serverOrderId || orderId };
   };
 
   const productPageMatch = currentPath.match(/^\/product\/(.+)$/);
@@ -12028,13 +12030,7 @@ width: 124,
               }}
             >
               <span>
-                {isCartMinimumMet
-                  ? isArabic
-                    ? `تم الوصول للحد الأدنى للطلب (${MIN_ORDER_TOTAL} جنيه) — جاهز للإتمام`
-                    : `Minimum order (${MIN_ORDER_TOTAL}) reached — ready to checkout`
-                  : isArabic
-                    ? `الحد الأدنى للطلب ${MIN_ORDER_TOTAL} جنيه • متبقي ${remainingForMinimum} جنيه`
-                    : `Minimum order is ${MIN_ORDER_TOTAL} • ${remainingForMinimum} remaining`}
+                {isArabic ? 'السلة جاهزة للإتمام' : 'Cart ready for checkout'}
               </span>
               <span>{minimumProgressPercent}%</span>
             </div>

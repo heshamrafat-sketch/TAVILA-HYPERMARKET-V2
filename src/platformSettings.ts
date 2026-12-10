@@ -5,11 +5,8 @@ export const ADMIN_SETTINGS_STORAGE_KEY = 'tavila_unified_control_center_v1';
 
 export const PLATFORM_COMMISSION_DEFAULT = 0;
 
-/**
- * الحد الأدنى لقيمة السلة قبل الطلب، بالجنيه. رقم واحد للتطبيق كله:
- * السلة وصفحة الطلب بيقروا من هنا، فمش ممكن يظهروا رقمين مختلفين.
- */
-export const MIN_ORDER_TOTAL = 50;
+// مفيش حد أدنى للطلب: الرقم ده كان مخترع في الكود واتشال. أي حد أدنى
+// مستقبلي لازم ييجي من إعدادات اللوحة اللي هو بيديرها، مش من الكود.
 
 export type PlatformSettings = {
   platformCommissionRate: number;

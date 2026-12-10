@@ -7645,31 +7645,45 @@ const availableSubcategories = useMemo(() => {
               {translate(language, 'noMatchingCategories')}
             </p>
           ) : (
-            <div className="tavila-category-grid-3x3">
-              {filteredCategories.map((category) => (
-                <button
-                  type="button"
-                  className={`tavila-category-tile ${
-                    category.name === 'الماركت' ? 'market-center-tile' : ''
-                  }`}
-                  key={category.name}
-                  onClick={() => openCategory(category.name)}
-                >
-                  <img
-                    src={getDisplayCategoryPhoto(category.name)}
-                    alt={getDisplayCategoryName(category.name)}
-                    loading="lazy"
-                    onError={(event) => {
-                      event.currentTarget.src = PRODUCT_PLACEHOLDER_IMAGE;
+            <div className="tavila-home-category-grid">
+              {/* نفس عدّاد شيت الأقسام: عدد الأقسام الفرعية الجاهزة من الكتالوج،
+                  والقسم اللي مالوش ولا قسم جاهز بيتكتب «قريباً» ومش بيفتح صفحة فاضية. */}
+              {filteredCategories.map((category) => {
+                const readySubs =
+                  sectionReadyCounts.get(normalizeMergedCategory(category.name))?.size || 0;
+                const hasReady = readySubs > 0;
+                return (
+                  <button
+                    type="button"
+                    className={`tavila-category-tile ${
+                      category.name === 'الماركت' ? 'market-center-tile' : ''
+                    }${hasReady ? '' : ' section-not-ready'}`}
+                    key={category.name}
+                    aria-disabled={!hasReady}
+                    onClick={() => {
+                      if (!hasReady) return;
+                      openCategory(category.name);
                     }}
-                  />
-                  <strong>{getDisplayCategoryName(category.name)}</strong>
-                  <small>
-                    {category.subcategories.length}{' '}
-                    {isArabic ? 'قسم فرعي' : 'subcategories'}
-                  </small>
-                </button>
-              ))}
+                  >
+                    <img
+                      src={getDisplayCategoryPhoto(category.name)}
+                      alt={getDisplayCategoryName(category.name)}
+                      loading="lazy"
+                      onError={(event) => {
+                        event.currentTarget.src = PRODUCT_PLACEHOLDER_IMAGE;
+                      }}
+                    />
+                    <strong>{getDisplayCategoryName(category.name)}</strong>
+                    <small>
+                      {hasReady
+                        ? `${arabicDigits(readySubs)} ${isArabic ? 'قسم فرعي' : 'subcategories'}`
+                        : isArabic
+                          ? 'قريباً'
+                          : 'Coming soon'}
+                    </small>
+                  </button>
+                );
+              })}
             </div>
           )}
         </section>
@@ -8078,6 +8092,15 @@ const availableSubcategories = useMemo(() => {
         .tavila-section-head p { color:#8a8a8a; font-size:11px; font-weight:600; margin:1px 0 0; }
         .tavila-view-all { border:1px solid var(--tavila-border); background:#fff7ed; color:var(--tavila-orange-deep); font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap; padding:4px 11px; border-radius:999px; }
          
+        /* شبكة الأقسام في الرئيسية: عمودين، سكرول رأسي، من غير قلب أفقي */
+        .tavila-home-category-grid {
+          display:grid;
+          grid-template-columns:repeat(2,minmax(0,1fr));
+          gap:8px;
+          padding:4px 2px 9px;
+        }
+        .tavila-home-category-grid .tavila-category-tile { scroll-snap-align:none; }
+        .tavila-home-category-grid .tavila-category-tile.section-not-ready { opacity:.72; cursor:default; }
         .tavila-category-grid-3x3 {
           display:grid;
           grid-template-rows:repeat(3,minmax(125px,auto));

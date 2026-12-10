@@ -81,39 +81,6 @@ const writeJson = (key: string, value: unknown): void => {
 export const isoFromNowDays = (days: number): string =>
   new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
 
-const demoOffers = (): OfferRecord[] => [
-  {
-    id: 'offer-demo-category',
-    type: 'category',
-    code: '',
-    target: 'الماركت والاحتياجات اليومية',
-    label: 'خصم ١٥٪ على الألبان والأجبان',
-    discountType: 'percent',
-    value: 15,
-    minOrder: 0,
-    startsAt: isoFromNowDays(-2),
-    endsAt: isoFromNowDays(12),
-    enabled: true,
-    isDemo: true,
-    createdAt: isoFromNowDays(-2)
-  },
-  {
-    id: 'offer-demo-coupon',
-    type: 'coupon',
-    code: 'TAVILA10',
-    target: '',
-    label: 'كوبون ١٠٪ على أي طلب من ٣٠٠ جنيه',
-    discountType: 'percent',
-    value: 10,
-    minOrder: 300,
-    startsAt: isoFromNowDays(-1),
-    endsAt: isoFromNowDays(20),
-    enabled: true,
-    isDemo: true,
-    createdAt: isoFromNowDays(-1)
-  }
-];
-
 /**
  * إصلاح عروض القسم المحفوظة بالاسم: بتربطها بعقدة حقيقية في الشجرة،
  * عشان العرض اللي اتخزن في متصفح قديم ما يفضلش مطابق صفر منتج.
@@ -147,14 +114,15 @@ const repairCategoryOffers = (offers: OfferRecord[]): OfferRecord[] => {
 };
 
 export const readOffers = (): OfferRecord[] => {
+  // مفيش عروض من الكود: القائمة فاضية لحد ما الإدارة تضيف عرض بنفسها.
+  // وأي عرض ديمو كان متزرع في متصفح قديم بيتشال هنا.
   const stored = readJson<OfferRecord[]>(OFFERS_STORAGE_KEY);
-  if (!stored || !Array.isArray(stored) || stored.length === 0) {
-    const seeded = repairCategoryOffers(demoOffers());
-    writeJson(OFFERS_STORAGE_KEY, seeded);
-    return seeded;
+  if (!stored || !Array.isArray(stored)) return [];
+  const real = stored.filter((offer) => !offer.isDemo);
+  const repaired = repairCategoryOffers(real);
+  if (repaired.length !== stored.length || repaired !== real) {
+    writeJson(OFFERS_STORAGE_KEY, repaired);
   }
-  const repaired = repairCategoryOffers(stored);
-  if (repaired !== stored) writeJson(OFFERS_STORAGE_KEY, repaired);
   return repaired;
 };
 

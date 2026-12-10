@@ -1,3 +1,4 @@
+import { formatDigits } from './lib/digits';
 export type Language = 'ar' | 'en';
 
 export const translations = {
@@ -415,16 +416,9 @@ export function formatMoney(language: Language, value: number | null): string {
     return language === 'ar' ? 'السعر غير محدد' : 'Price not specified';
   }
 
-  // Money always uses Latin digits with a point and comma. Arabic-Indic digits
-  // made ٥٠٤٫٩٩ read as ٠٤,٩٩ on a phone, because ٥ and ٠ look alike at price
-  // size and the Arabic separators draw like commas. Latin digits are the norm
-  // in Egyptian retail and cannot be misread or reordered inside RTL text.
-  const formatted = value.toLocaleString('en-US');
+  // الأرقام في الواجهة العربية هندية بالكامل (٥٫٩٩)، ولاتينية في الإنجليزية.
+  // التحويل نفسه في lib/digits عشان كل الشاشات تقرا من دالة واحدة.
+  const formatted = formatDigits(value, language);
 
-  if (language === 'ar') {
-    // Isolate the number so surrounding Arabic can never reorder its digits.
-    return `\u2066${formatted}\u2069 جنيه`;
-  }
-
-  return `EGP ${formatted}`;
+  return language === 'ar' ? `${formatted} جنيه` : `EGP ${formatted}`;
 }

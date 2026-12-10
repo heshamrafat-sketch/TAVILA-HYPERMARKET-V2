@@ -9534,8 +9534,8 @@ width: 124,
               src="/banners/couriers-strip.png"
               alt={
                 isArabic
-                  ? 'انضمام شركات التوصيل - القبض يومي مع تافيلا TAVILA'
-                  : 'Join TAVILA delivery companies - daily payout'
+                  ? 'انضمام شركات التوصيل - بأنحاء الجمهورية مع تافيلا TAVILA: صورة ظلية لمندوب توصيل على دراجة في شارع عند الغروب'
+                  : 'Join TAVILA delivery companies - across the governorate: a delivery rider silhouette on a scooter in a street at dusk'
               }
               width={1600}
               height={400}

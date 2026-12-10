@@ -29,6 +29,8 @@ import {
   X,
   Eye,
   Package,
+  Check,
+  ArrowRight,
 } from 'lucide-react';
 import GlobalProductSearch from './GlobalProductSearch';
 import { catalog, categoryMergeMap } from './catalog';
@@ -36,6 +38,7 @@ import { products as catalogProducts } from './products';
 import { getPlatformCommissionRate } from './platformSettings';
 import CustomerLocation from './CustomerLocation';
 import Checkout from './Checkout';
+import ProductPage from './ProductPage';
 const StaffGate = React.lazy(() => import('./StaffGate'));
 import { translate, translateCategory, formatMoney } from './translations';
 import MobileCameraUploader from './MobileCameraUploader';
@@ -1424,6 +1427,130 @@ const canAddToCart = (item: StoreProduct): boolean => {
 
 };
 
+// --- Product page helpers -------------------------------------------------
+// Similar: same section, priced products inside a close price band first.
+const buildSimilarProducts = (
+  all: StoreProduct[],
+  product: StoreProduct,
+  limit = 8
+): StoreProduct[] => {
+  const basePrice =
+    typeof product.price === 'number' && product.price > 0 ? product.price : null;
+  const subKey = normalizeSubcategoryKey(product.subcategory || '');
+
+  return all
+    .filter(
+      (candidate) =>
+        candidate.id !== product.id && candidate.category === product.category
+    )
+    .map((candidate) => {
+      const candidatePrice =
+        typeof candidate.price === 'number' && candidate.price > 0
+          ? candidate.price
+          : null;
+      const sameSubcategory =
+        normalizeSubcategoryKey(candidate.subcategory || '') === subKey ? 1 : 0;
+      const inBand =
+        basePrice !== null &&
+        candidatePrice !== null &&
+        candidatePrice >= basePrice * 0.6 &&
+        candidatePrice <= basePrice * 1.6
+          ? 1
+          : 0;
+      const priceGap =
+        basePrice !== null && candidatePrice !== null
+          ? Math.abs(candidatePrice - basePrice)
+          : Number.MAX_SAFE_INTEGER;
+
+      return { candidate, sameSubcategory, inBand, priceGap };
+    })
+    .sort(
+      (a, b) =>
+        b.inBand - a.inBand ||
+        b.sameSubcategory - a.sameSubcategory ||
+        a.priceGap - b.priceGap
+    )
+    .slice(0, limit)
+    .map((entry) => entry.candidate);
+};
+
+// Pairings: honest "goes with it" suggestions from complementary sections.
+// There is no order history on the site yet, so this never claims that people
+// buy these together; it is a rule over the product data we do have.
+const PAIRING_RULES: Array<{ pattern: RegExp; suggest: string[] }> = [
+  {
+    pattern: /لحم|لحوم|بقري|ضاني|جاموس|دواجن|فراخ|دجاج|بانيه|سمك|أسماك|جمبري|كبد/,
+    suggest: ['الخضروات', 'الفاكهة', 'الأرز', 'المكرونة', 'التوابل', 'البهارات', 'الزيوت', 'المشروبات']
+  },
+  {
+    pattern: /لبن|ألبان|جبن|زبادي|قشطة|بيض|لبنة/,
+    suggest: ['المخبوزات', 'العصائر', 'الحلويات', 'الشاي', 'القهوة', 'المربى', 'العسل']
+  },
+  {
+    pattern: /خبز|مخبوز|عيش|توست|فينو|كرواسون/,
+    suggest: ['الألبان', 'الجبن', 'البيض', 'المربى', 'العسل', 'المشروبات']
+  },
+  {
+    pattern: /حفاض|رضع|أطفال|مناديل مبللة|ببرونة/,
+    suggest: ['مناديل', 'العناية', 'الصابون', 'المحارم', 'المنظفات']
+  },
+  {
+    pattern: /منظف|مسحوق|صابون|كلور|معطر|مطهر|مناديل/,
+    suggest: ['الأدوات المنزلية', 'المناديل', 'أكياس', 'الإسفنج', 'المطبخ']
+  },
+  {
+    pattern: /شاي|قهوة|نسكافيه|سكر|بسكويت|شيبس|تسالي|شوكولاتة|مكسرات/,
+    suggest: ['المشروبات', 'العصائر', 'الحلويات', 'المخبوزات']
+  },
+  {
+    pattern: /شامبو|معجون|كريم|عطر|مكياج|عناية|غسول|مزيل/,
+    suggest: ['العناية', 'المناديل', 'مستحضرات', 'الصابون']
+  },
+  {
+    pattern: /أرز|مكرونة|شعرية|عدس|فول|بقوليات|دقيق/,
+    suggest: ['الزيوت', 'الصلصة', 'المعلبات', 'التوابل', 'البهارات', 'المشروبات']
+  }
+];
+
+const buildPairingProducts = (
+  all: StoreProduct[],
+  product: StoreProduct,
+  limit = 6
+): StoreProduct[] => {
+  const haystack = `${product.name} ${product.subcategory || ''} ${product.category}`;
+  const rule = PAIRING_RULES.find((entry) => entry.pattern.test(haystack));
+  const tokens = rule
+    ? rule.suggest
+    : ['المشروبات', 'العصائر', 'الحلويات', 'المخبوزات', 'المناديل', 'الأدوات المنزلية'];
+
+  const scored = all
+    .filter(
+      (candidate) =>
+        candidate.id !== product.id &&
+        candidate.category !== product.category &&
+        normalizeSubcategoryKey(candidate.subcategory || '') !==
+          normalizeSubcategoryKey(product.subcategory || '')
+    )
+    .map((candidate) => {
+      const hay = `${candidate.subcategory || ''} ${candidate.name} ${candidate.category}`;
+      const hits = tokens.reduce(
+        (total, token) => (hay.includes(token) ? total + 1 : total),
+        0
+      );
+      return { candidate, hits, buyable: canAddToCart(candidate) ? 1 : 0 };
+    })
+    .filter((entry) => entry.hits > 0)
+    .sort((a, b) => b.hits - a.hits || b.buyable - a.buyable)
+    .slice(0, limit)
+    .map((entry) => entry.candidate);
+
+  if (scored.length > 0) return scored;
+
+  return all
+    .filter((candidate) => candidate.id !== product.id && canAddToCart(candidate))
+    .slice(0, limit);
+};
+
 const getCategoryImage = (name: string): string =>
   resolveSafeImage(categoryImages[name], PRODUCT_PLACEHOLDER_IMAGE);
 
@@ -1452,14 +1579,23 @@ function ProductCardDetails({
   item,
   language,
   onAdd,
-  onDetails
+  onDetails,
+  onOpenPage,
+  quantityInCart = 0
 }: {
   item: StoreProduct;
   language: Language;
   onAdd: (id: string) => void;
   onDetails: (item: StoreProduct) => void;
+  onOpenPage?: (id: string) => void;
+  quantityInCart?: number;
 }) {
   const isAr = language === 'ar';
+  const [justAdded, setJustAdded] = useState(false);
+  const openPage = () => {
+    if (onOpenPage) onOpenPage(item.id);
+    else onDetails(item);
+  };
   const briefSpecs = [item.brand, item.packSize].filter(Boolean).join(' • ');
   const offers = item.merchantOffers || [];
 
@@ -1494,11 +1630,11 @@ function ProductCardDetails({
       <div className="tavila-product-square-column">
         <button
           type="button"
-          onClick={() => onDetails(item)}
+          onClick={openPage}
           aria-label={
             isAr
-              ? `عرض تفاصيل ${item.name}`
-              : `View ${item.name} details`
+              ? `صفحة المنتج ${item.name}`
+              : `Open ${item.name} page`
           }
           style={{
             display: 'block',
@@ -1523,7 +1659,13 @@ function ProductCardDetails({
         </button>
 
         <div className="tavila-product-horizontal-meta">
-          <h3 className="tavila-product-item-title">{item.name}</h3>
+          <h3
+            className="tavila-product-item-title"
+            onClick={openPage}
+            style={{ cursor: 'pointer' }}
+          >
+            {item.name}
+          </h3>
 
           {briefSpecs && (
             <p className="tavila-product-bold-details">{briefSpecs}</p>
@@ -1693,11 +1835,59 @@ function ProductCardDetails({
         {canAddToCart(item) ? (
           <button
             type="button"
-            className="tavila-card-btn orange"
-            onClick={() => onAdd(item.id)}
+            aria-label={isAr ? `أضف ${item.name} للسلة` : `Add ${item.name} to cart`}
+            onClick={() => {
+              onAdd(item.id);
+              setJustAdded(true);
+              window.setTimeout(() => setJustAdded(false), 1100);
+            }}
+            style={{
+              position: 'relative',
+              minHeight: 38,
+              borderRadius: 9,
+              border: 'none',
+              background: justAdded ? '#15803d' : '#ea580c',
+              color: '#ffffff',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              cursor: 'pointer',
+              transition: 'background .18s ease',
+              fontSize: 12,
+              fontWeight: 900
+            }}
           >
-            <Plus size={11} style={{ verticalAlign: 'middle' }} />{' '}
-            {isAr ? 'أضف للسلة' : 'Add'}
+            {justAdded ? <Check size={17} /> : <Plus size={17} />}
+            {justAdded
+              ? isAr
+                ? 'أضيف'
+                : 'Added'
+              : isAr
+                ? 'أضف'
+                : 'Add'}
+            {quantityInCart > 0 && (
+              <span
+                style={{
+                  position: 'absolute',
+                  top: -6,
+                  insetInlineStart: -6,
+                  minWidth: 18,
+                  height: 18,
+                  borderRadius: 999,
+                  background: '#14532d',
+                  color: '#ffffff',
+                  fontSize: 10,
+                  fontWeight: 900,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '0 4px'
+                }}
+              >
+                {quantityInCart}
+              </span>
+            )}
           </button>
         ) : (
           <span
@@ -2781,6 +2971,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     }
   };
   const navigateToPath = (targetPath: string) => {
+    hasInAppHistory.current = true;
     const normalized = normalizeRoutePath(targetPath);
     try {
       if (normalizeRoutePath(window.location.pathname) !== normalized) {
@@ -2792,6 +2983,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     setCurrentPath(normalized);
   };
 
+  const hasInAppHistory = useRef(false);
   const cartSectionRef = useRef<HTMLElement | null>(null);
   const productScrollPosition = useRef<number | null>(null);
 
@@ -3763,6 +3955,35 @@ const availableSubcategories = useMemo(() => {
       lastVisitedSection: `أضاف للسلة: ${item.name}`
     }));
     setShowCart(true);
+  };
+
+  // Quick add from a card plus or the product page: the cart panel stays closed
+  // and the control itself confirms, so a tap never yanks the shopper away.
+  const addToCartQuick = (id: string, quantity = 1) => {
+    const item = products.find((product) => product.id === id);
+    if (!item || !canAddToCart(item)) return;
+
+    const safeQuantity = Math.max(1, Math.floor(Number(quantity) || 1));
+
+    setCartWarning('');
+    setCart((old) => ({
+      ...old,
+      [id]: Math.max(0, Number(old[id]) || 0) + safeQuantity
+    }));
+    setCustomerSub((prev) => ({
+      ...prev,
+      lastVisitedSection: `أضاف للسلة: ${item.name}`
+    }));
+  };
+
+  // Remember where the shopper came from so رجوع returns there, not to the browser
+  // entry the SPA happened to push last.
+  const productReturnPath = useRef('/products');
+  const openProductPage = (id: string) => {
+    if (!currentPath.startsWith('/product/')) {
+      productReturnPath.current = currentPath || '/products';
+    }
+    navigateToPath(`/product/${encodeURIComponent(id)}`);
   };
 
   const handleReorderItems = (
@@ -5398,6 +5619,50 @@ const availableSubcategories = useMemo(() => {
     navigateToPath('/');
   };
 
+  const productPageMatch = currentPath.match(/^\/product\/(.+)$/);
+  if (productPageMatch) {
+    const requestedProductId = decodeURIComponent(productPageMatch[1]);
+    const pageProduct =
+      products.find((item) => item.id === requestedProductId) || null;
+
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        {pageProduct ? (
+          <ProductPage
+            product={pageProduct}
+            similar={buildSimilarProducts(products, pageProduct)}
+            pairings={buildPairingProducts(products, pageProduct)}
+            language={language}
+            placeholderImage={PRODUCT_IMAGE_PLACEHOLDER}
+            quantityInCart={cart[pageProduct.id] || 0}
+            onBack={() => navigateToPath(productReturnPath.current)}
+            onAdd={addToCartQuick}
+            onOpen={openProductPage}
+          />
+        ) : (
+          <div style={{ padding: '48px 18px', textAlign: 'center' }}>
+            <h2 style={{ color: '#14532d', fontSize: 18, margin: '0 0 6px' }}>
+              {isArabic ? 'المنتج غير موجود' : 'Product not found'}
+            </h2>
+            <p style={{ color: '#78716c', fontSize: 13, margin: 0 }}>
+              {isArabic
+                ? 'الرابط قد يكون قديم أو المنتج اتشال من الكتالوج.'
+                : 'The link may be old or the product was removed from the catalog.'}
+            </p>
+            <button
+              type="button"
+              className="tavila-primary"
+              style={{ marginTop: 16 }}
+              onClick={() => navigateToPath('/products')}
+            >
+              {isArabic ? 'رجوع للمنتجات' : 'Back to products'}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   if (currentPath === '/staff') {
     return (
       <div className="app tavila-app" dir={direction} lang={language}>
@@ -5587,8 +5852,10 @@ const availableSubcategories = useMemo(() => {
                 key={item.id}
                 item={item}
                 language={language}
-                onAdd={addToCart}
+                onAdd={addToCartQuick}
                 onDetails={openProductDetails}
+                onOpenPage={openProductPage}
+                quantityInCart={cart[item.id] || 0}
               />
             ))}
           </div>
@@ -9015,8 +9282,10 @@ liveGeoLocation.longitude !== null ? (
                   key={item.id}
                   item={item}
                   language={language}
-                  onAdd={addToCart}
+                  onAdd={addToCartQuick}
                   onDetails={openProductDetails}
+                  onOpenPage={openProductPage}
+                  quantityInCart={cart[item.id] || 0}
                 />
               ))}
             </div>
@@ -9249,8 +9518,10 @@ width: 124,
                   key={item.id}
                   item={item}
                   language={language}
-                  onAdd={addToCart}
+                  onAdd={addToCartQuick}
                   onDetails={openProductDetails}
+                  onOpenPage={openProductPage}
+                  quantityInCart={cart[item.id] || 0}
                 />
               ))}
             </div>
@@ -9719,6 +9990,29 @@ width: 124,
                 <strong>{formatMoney(language, selectedProduct.price)}</strong>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                const targetId = selectedProduct.id;
+                closeProductDetails();
+                openProductPage(targetId);
+              }}
+              style={{
+                width: '100%',
+                marginTop: 8,
+                padding: '9px 12px',
+                borderRadius: 10,
+                border: '1px solid #ece6da',
+                background: '#ffffff',
+                color: '#14532d',
+                fontSize: 12.5,
+                fontWeight: 800,
+                cursor: 'pointer'
+              }}
+            >
+              {isArabic ? 'افتح صفحة المنتج' : 'Open product page'}
+            </button>
             
             <div
               style={{

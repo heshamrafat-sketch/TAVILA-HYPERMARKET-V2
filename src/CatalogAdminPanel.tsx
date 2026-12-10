@@ -134,7 +134,7 @@ function ImagePicker({
   );
 }
 
-function PreviewModal({
+function PreviewBlock({
   record,
   onClose
 }: {
@@ -157,18 +157,17 @@ function PreviewModal({
   const soldOut = record.availability === 'out_of_stock';
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-start justify-center p-3 overflow-y-auto">
-      <div className="w-full max-w-[390px] bg-tavila-bg rounded-2xl p-3 space-y-3 my-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-extrabold">معاينة كالعميل</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1.5 rounded-lg bg-tavila-green text-white text-[11px] font-extrabold"
-          >
-            إغلاق
-          </button>
-        </div>
+    <div className="col-span-2 bg-white border-2 border-tavila-green/30 rounded-xl p-3 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-extrabold">معاينة كالعميل</span>
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-3 py-1.5 rounded-lg bg-tavila-green text-white text-[11px] font-extrabold"
+        >
+          إغلاق
+        </button>
+      </div>
 
         <div>
           <div className={labelCls}>كرت المنتج في المتجر</div>
@@ -266,7 +265,6 @@ function PreviewModal({
           <p className="text-[10px] text-tavila-muted">
             دي معاينة لشكل المنتج عند العميل. الطلب الفعلي من صفحة المتجر.
           </p>
-        </div>
       </div>
     </div>
   );
@@ -508,8 +506,6 @@ export default function CatalogAdminPanel() {
         : `اتغير ترتيب «${item.name}» في ${item.subcategory}.`
     );
   };
-
-  const preview = records.find((item) => item.id === previewId) || null;
 
   return (
     <section className="space-y-4">
@@ -754,10 +750,12 @@ export default function CatalogAdminPanel() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
-                    onClick={() => setPreviewId(item.id)}
+                    onClick={() =>
+                      setPreviewId(previewId === item.id ? '' : item.id)
+                    }
                     className={chipBtn}
                   >
-                    معاينة كالعميل
+                    {previewId === item.id ? 'إغلاق المعاينة' : 'معاينة كالعميل'}
                   </button>
                   <button
                     type="button"
@@ -800,6 +798,12 @@ export default function CatalogAdminPanel() {
                     {editingId === item.id ? 'إغلاق' : 'تفاصيل'}
                   </button>
                 </div>
+                {previewId === item.id && (
+                  <PreviewBlock
+                    record={item}
+                    onClose={() => setPreviewId('')}
+                  />
+                )}
                 {editingId === item.id && (
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <label className="space-y-1 col-span-2">
@@ -834,9 +838,6 @@ export default function CatalogAdminPanel() {
         </div>
       </div>
 
-      {preview && (
-        <PreviewModal record={preview} onClose={() => setPreviewId('')} />
-      )}
     </section>
   );
 }

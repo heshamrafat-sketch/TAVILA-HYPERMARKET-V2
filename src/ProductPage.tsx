@@ -328,23 +328,33 @@ export default function ProductPage({
     </div>
   );
 
+  // صف واحد بيتزحلق بالعرض: الكارت اللي بعده يبان من الطرف، مش شبكة بتاكل الشاشة.
   const grid = (items: ProductPageItem[]) => (
     <div
       style={{
-        display: 'grid',
-        gridTemplateColumns: '1fr 1fr',
-        gap: 10
+        display: 'flex',
+        gap: 10,
+        overflowX: 'auto',
+        overflowY: 'hidden',
+        scrollSnapType: 'x mandatory',
+        WebkitOverflowScrolling: 'touch',
+        paddingBottom: 6,
+        scrollbarWidth: 'thin'
       }}
     >
       {items.map((item) => (
-        <MiniTile
+        <div
           key={item.id}
-          item={item}
-          language={language}
-          placeholderImage={placeholderImage}
-          onAdd={onAdd}
-          onOpen={onOpen}
-        />
+          style={{ flex: '0 0 170px', maxWidth: 170, scrollSnapAlign: 'start' }}
+        >
+          <MiniTile
+            item={item}
+            language={language}
+            placeholderImage={placeholderImage}
+            onAdd={onAdd}
+            onOpen={onOpen}
+          />
+        </div>
       ))}
     </div>
   );

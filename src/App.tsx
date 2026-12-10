@@ -7811,7 +7811,7 @@ const availableSubcategories = useMemo(() => {
       lang={language}
     >
       <style>{`
-        .tavila-app { --tavila-green: #14532d; --tavila-green-bright: #16a34a; --tavila-orange: #f97316; --tavila-orange-deep: #ea580c; --tavila-pale: #fff7ed; --tavila-border: #fed7aa; --tavila-zoom: 1; background: linear-gradient(180deg, #fffaf5 0%, #ffffff 38%, #fff7ed 100%); color: #252525; padding-bottom: 72px; min-height: 100vh; font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+        .tavila-app { --tavila-green: #14532d; --tavila-green-bright: #16a34a; --tavila-orange: #f97316; --tavila-orange-deep: #ea580c; --tavila-pale: #fff7ed; --tavila-border: #fed7aa; --tavila-zoom: 1; background: linear-gradient(180deg, #fffaf5 0%, #ffffff 38%, #fff7ed 100%); color: #252525; padding-bottom: 126px; min-height: 100vh; font-family: var(--font-body); font-variant-numeric: tabular-nums; }
         .tavila-app, .tavila-app input, .tavila-app select, .tavila-app button, .tavila-app textarea { box-sizing: border-box; font-family: var(--font-body); }
         .tavila-app h1, .tavila-app h2, .tavila-app .tavila-opening-heading, .tavila-app .tavila-partner-ad-title, .tavila-app .tavila-brand h1, .tavila-app .tavila-section-head h2 { font-family: var(--font-display); letter-spacing: -0.01em; }
         .tavila-app .tavila-product-item-title { font-family: var(--font-body); letter-spacing: 0; }
@@ -8016,7 +8016,7 @@ const availableSubcategories = useMemo(() => {
         .tavila-campaigns-strip { margin:4px 3%; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:8px; }
         .tavila-home-ad-slot { margin:4px 3%; }
         .tavila-campaign-card { border:1.5px solid #fdba74; border-radius:13px; background:linear-gradient(135deg,#ffffff 0%,#fff7ed 100%); padding:6px; display:flex; align-items:center; gap:7px; box-shadow:0 4px 12px #ea580c1f; text-align:start; }
-        .tavila-campaign-card img { width:60px; height:60px; border-radius:8px; object-fit:cover; flex-shrink:0; border:1px solid #fdba74; }
+        .tavila-campaign-card img { width:76px; align-self:stretch; min-height:68px; border-radius:9px; object-fit:cover; flex-shrink:0; border:1px solid #fdba74; background:#dcfce7; }
         .tavila-campaign-badge { display:inline-flex; align-items:center; gap:3px; padding:2px 9px; border-radius:999px; font-size:10px; font-weight:900; background:#fff7ed; color:#ea580c; border:1px solid #fdba74; }
         .tavila-campaign-discount { display:inline-block; margin-inline-start:5px; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:900; background:#14532d; color:#fff; }
         .tavila-partner-ad-banner { margin:4px 3%; padding:0; border-radius:14px; background:#fffaf5; color:#fff; border:1px solid #fed7aa; box-shadow:0 4px 14px #ea580c29; cursor:pointer; display:block; text-align:start; width:calc(100% - 6%); overflow:hidden; }
@@ -12565,7 +12565,7 @@ width: 124,
                       0
                     )
                   : typeof selectedProduct.stockCount === 'number'
-                    ? selectedProduct.stockCount
+                    ? formatDigits(selectedProduct.stockCount, language)
                     : isArabic
                       ? 'الكمية غير محددة'
                       : 'Quantity not specified'}
@@ -12664,7 +12664,7 @@ width: 124,
                         </strong>
                         <span style={{ color: '#555' }}>
                           {isArabic ? 'المخزون: ' : 'Stock: '}
-                          {offer.stockCount}
+                          {formatDigits(offer.stockCount, language)}
                         </span>
                       </div>
                     </div>
@@ -14107,7 +14107,7 @@ width: 124,
         </div>
       )}
 
-            {!showCart && showSearchIcon && (
+            {!showCart && showSearchIcon && !pageProduct && (
         <button
           type="button"
           className="tavila-floating-search"

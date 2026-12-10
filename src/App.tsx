@@ -774,8 +774,7 @@ const initialCampaigns: StorefrontCampaign[] = [
     title: 'عرض خاص على سلة الماركت اليومية',
     subtitle: 'توصيل سريع مباشرة إلى باب منزلك بأفضل جودة',
     badgeText: 'عرض خاص',
-    imageUrl:
-      'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
+    imageUrl: '/category-marks/mark-01.svg',
     targetCategory: 'الماركت',
     active: true,
     priority: 1

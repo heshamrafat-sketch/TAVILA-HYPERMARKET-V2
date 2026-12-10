@@ -3,6 +3,8 @@ import { ArrowRight, ArrowLeft, Copy, Gift, Star, Ticket, Truck, Users } from 'l
 import { readPointsSettings } from './pointsSettings';
 import {
   egpValueOfPoints,
+  firstOrderDiscountPercentOfOrder,
+  firstOrderRewardFor,
   pointsBalance,
   pointsForOrderTotal
 } from './pointsEngine';
@@ -17,7 +19,7 @@ interface PointsPageProps {
 }
 
 /**
- * صفحة نقاط العميل: الرصيد، إزاي بيكسب، الاستبدال، السجل، ودعوة صديق.
+ * صفحة نقاط العميل: الرصيد، عرض أول طلب، إزاي بيكسب، الاستبدال، السجل، ودعوة صديق.
  * كل الأرقام من إعدادات النقاط، والحركات ديمو.
  */
 export default function PointsPage({ language = 'ar', onBack }: PointsPageProps) {
@@ -41,6 +43,9 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
     Math.round((balance / Math.max(settings.freeDeliveryPoints, 1)) * 100),
     100
   );
+  const exampleOrder = 355;
+  const exampleReward = firstOrderRewardFor(exampleOrder, settings);
+  const firstOrderPercent = firstOrderDiscountPercentOfOrder(settings);
 
   const handleRedeem = (kind: 'discount' | 'delivery') => {
     setNotice(
@@ -142,6 +147,89 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
           </div>
         </div>
 
+        <div className="pts-card pts-first-card">
+          <h2 className="pts-card-title">
+            <Gift size={14} /> {isArabic ? 'عرض أول طلب' : 'First-order offer'}
+          </h2>
+
+          <div className="pts-perk-row">
+            <span className="pts-perk-icon">
+              <Ticket size={13} />
+            </span>
+            <div className="pts-perk-text">
+              <strong>
+                {isArabic
+                  ? `خصم ${number(firstOrderPercent)}% على أول طلب`
+                  : `${number(firstOrderPercent)}% off your first order`}
+              </strong>
+              <span>
+                {isArabic
+                  ? `بيتحسب من هامش الطلب، والنص التاني بيفضل لتافيلا`
+                  : `taken from the order margin, the other half stays with TAVILA`}
+              </span>
+            </div>
+            <span className="pts-perk-value">
+              {isArabic
+                ? `${number(exampleReward.discountEgp)} ج`
+                : `${number(exampleReward.discountEgp)} EGP`}
+            </span>
+          </div>
+
+          {settings.firstOrderFreeDelivery && (
+            <div className="pts-perk-row">
+              <span className="pts-perk-icon">
+                <Truck size={13} />
+              </span>
+              <div className="pts-perk-text">
+                <strong>{isArabic ? 'توصيل مجاني' : 'Free delivery'}</strong>
+                <span>
+                  {isArabic
+                    ? 'تافيلا بتدفع للمندوب رسم التوصيل كامل'
+                    : 'TAVILA pays the courier the full delivery fee'}
+                </span>
+              </div>
+              <span className="pts-perk-value">{isArabic ? 'مجاني' : 'Free'}</span>
+            </div>
+          )}
+
+          <div className="pts-perk-row">
+            <span className="pts-perk-icon">
+              <Star size={13} />
+            </span>
+            <div className="pts-perk-text">
+              <strong>
+                {isArabic
+                  ? `نقاط مضاعفة ×${number(settings.firstOrderPointsMultiplier)}`
+                  : `${number(settings.firstOrderPointsMultiplier)}x points`}
+              </strong>
+              <span>
+                {isArabic
+                  ? 'كل نقطة بتتحسب مضاعفة على أول طلب'
+                  : 'every point on the first order is multiplied'}
+              </span>
+            </div>
+            <span className="pts-perk-value">
+              {isArabic
+                ? `×${number(settings.firstOrderPointsMultiplier)}`
+                : `x${number(settings.firstOrderPointsMultiplier)}`}
+            </span>
+          </div>
+
+          <div className="pts-example">
+            {isArabic
+              ? `مثال: أول طلب ${number(exampleOrder)} ج = خصم ${number(
+                  exampleReward.discountEgp
+                )} ج + توصيل مجاني + ${number(exampleReward.earnedPoints)} نقطة بدل ${number(
+                  exampleReward.basePoints
+                )}.`
+              : `Example: a ${number(exampleOrder)} EGP first order = ${number(
+                  exampleReward.discountEgp
+                )} EGP off + free delivery + ${number(
+                  exampleReward.earnedPoints
+                )} points instead of ${number(exampleReward.basePoints)}.`}
+          </div>
+        </div>
+
         <div className="pts-card">
           <h2 className="pts-card-title">
             <Star size={14} /> {isArabic ? 'إزاي بتكسب نقاط' : 'How you earn'}
@@ -174,9 +262,17 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
           <div className="pts-earn-row">
             <div className="pts-earn-row-text">
               <strong>{isArabic ? 'أول طلب مسلّم' : 'First delivered order'}</strong>
-              <span>{isArabic ? 'مرة واحدة على أول طلب' : 'one time, on the first order'}</span>
+              <span>
+                {isArabic
+                  ? 'خصم وتوصيل مجاني ونقاط مضاعفة'
+                  : 'discount, free delivery and multiplied points'}
+              </span>
             </div>
-            <span className="pts-earn-row-value">+{number(settings.firstOrderBonus)}</span>
+            <span className="pts-earn-row-value">
+              {isArabic
+                ? `×${number(settings.firstOrderPointsMultiplier)}`
+                : `x${number(settings.firstOrderPointsMultiplier)}`}
+            </span>
           </div>
 
           <div className="pts-earn-row">
@@ -329,8 +425,8 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
           </span>
           <p style={{ margin: 0, fontSize: 10, color: '#6b7280', lineHeight: 1.6 }}>
             {isArabic
-              ? 'كل النقاط وكل خصم استبدال على حساب تافيلا. التاجر مش بيتحمّل أي جزء، ومفيش عمولة بتزيد عليه بسبب البرنامج.'
-              : 'All points and redemption discounts are funded by TAVILA. The merchant pays nothing and no commission increases because of the programme.'}
+              ? 'كل النقاط وكل خصم استبدال وعرض أول طلب على حساب تافيلا. التاجر مش بيتحمّل أي جزء، ومفيش عمولة بتزيد عليه بسبب البرنامج.'
+              : 'All points, redemption discounts and the first-order offer are funded by TAVILA. The merchant pays nothing and no commission increases because of the programme.'}
           </p>
         </div>
 

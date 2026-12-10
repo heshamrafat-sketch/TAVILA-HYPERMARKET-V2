@@ -1,7 +1,7 @@
 // إعدادات نظام نقاط TAVILA.
 // النقاط على حساب تافيلا وليست على حساب التاجر: مفيش أي خصم بيتحمّله تاجر،
 // ومفيش عمولة بتتخصم منه بسبب النقاط. كل رقم هنا يتعدّل من لوحة الإدارة
-// (تبويب التسويق) بدون لمس الكود، والأرقام دي هي القيم الافتراضية المقترحة.
+// (تبويب التسويق) بدون لمس الكود، والأرقام دي هي القيم الافتراضية.
 
 export const POINTS_SETTINGS_STORAGE_KEY = 'tavila_points_settings_v1';
 
@@ -11,8 +11,16 @@ export type PointsSettings = {
   egpPerPoint: number;
   /** قيمة النقطة الواحدة بالجنيه عند الاستبدال */
   pointValueEgp: number;
-  /** مكافأة أول طلب مسلّم */
-  firstOrderBonus: number;
+  /** نسبة هامش الطلب. قيمة مبدئية لحد ما تتأكد من حسابه. */
+  orderMarginPercent: number;
+  /** حصة الخصم من هامش الطلب. القاعدة: نص الهامش، وقابلة للتغيير. */
+  firstOrderMarginSharePercent: number;
+  /** توصيل مجاني على أول طلب */
+  firstOrderFreeDelivery: boolean;
+  /** مضاعف نقاط أول طلب */
+  firstOrderPointsMultiplier: number;
+  /** تكلفة التوصيل اللي تافيلا بتدفعها للمندوب، للعرض في تكلفة أول طلب */
+  firstOrderDeliveryCostEgp: number;
   /** مكافأة تقييم الطلب */
   reviewBonus: number;
   /** مكافأة اللي دعا صديق، بعد أول طلب للصديق */
@@ -32,7 +40,11 @@ export const DEFAULT_POINTS_SETTINGS: PointsSettings = {
   enabled: true,
   egpPerPoint: 10,
   pointValueEgp: 0.05,
-  firstOrderBonus: 50,
+  orderMarginPercent: 15,
+  firstOrderMarginSharePercent: 50,
+  firstOrderFreeDelivery: true,
+  firstOrderPointsMultiplier: 2,
+  firstOrderDeliveryCostEgp: 25,
   reviewBonus: 10,
   inviteFriendBonus: 50,
   inviteeWelcomeBonus: 25,
@@ -75,11 +87,33 @@ export const normalizePointsSettings = (
       10,
       3
     ),
-    firstOrderBonus: clampNumber(
-      source.firstOrderBonus,
-      DEFAULT_POINTS_SETTINGS.firstOrderBonus,
+    orderMarginPercent: clampNumber(
+      source.orderMarginPercent,
+      DEFAULT_POINTS_SETTINGS.orderMarginPercent,
       0,
-      100000,
+      100,
+      0
+    ),
+    firstOrderMarginSharePercent: clampNumber(
+      source.firstOrderMarginSharePercent,
+      DEFAULT_POINTS_SETTINGS.firstOrderMarginSharePercent,
+      0,
+      100,
+      0
+    ),
+    firstOrderFreeDelivery: source.firstOrderFreeDelivery !== false,
+    firstOrderPointsMultiplier: clampNumber(
+      source.firstOrderPointsMultiplier,
+      DEFAULT_POINTS_SETTINGS.firstOrderPointsMultiplier,
+      1,
+      10,
+      1
+    ),
+    firstOrderDeliveryCostEgp: clampNumber(
+      source.firstOrderDeliveryCostEgp,
+      DEFAULT_POINTS_SETTINGS.firstOrderDeliveryCostEgp,
+      0,
+      1000,
       0
     ),
     reviewBonus: clampNumber(

@@ -96,13 +96,107 @@ export const summarizePoints = (
   };
 };
 
-/** النقاط اللي بياخدها العميل على طلب مسلّم، مع مكافأة أول طلب لو ده أول طلب. */
+export type FirstOrderReward = {
+  /** قيمة الطلب اللي بنحسب عليه */
+  orderTotal: number;
+  /** هامش الطلب بالجنيه */
+  marginEgp: number;
+  /** حصة الخصم من الهامش كنسبة */
+  marginSharePercent: number;
+  /** الخصم الفعلي بالجنيه = هامش الطلب × حصة الخصم */
+  discountEgp: number;
+  /** نسبة الخصم من قيمة الطلب، محسوبة من الهامش، للعرض للعميل */
+  discountPercentOfOrder: number;
+  freeDelivery: boolean;
+  /** تكلفة التوصيل اللي تافيلا بتتحمّلها لو التوصيل مجاني */
+  deliveryCostEgp: number;
+  /** نقاط الطلب قبل المضاعفة */
+  basePoints: number;
+  /** نقاط الطلب بعد المضاعفة */
+  earnedPoints: number;
+  /** النقاط الزيادة اللي جت من المضاعفة */
+  bonusPoints: number;
+  /** قيمة النقاط الزيادة بالجنيه */
+  bonusPointsValueEgp: number;
+  /** إجمالي اللي بيتحمّله تافيلا على أول طلب */
+  costToTavilaEgp: number;
+  /** نص الهامش اللي بيفضل لتافيلا بعد الخصم */
+  keptMarginEgp: number;
+  /** الهامش الباقي فعليًا بعد الخصم والتوصيل والنقاط */
+  marginAfterCostEgp: number;
+  /** هل تكلفة أول طلب عدّت هامش الطلب */
+  exceedsMargin: boolean;
+};
+
+/**
+ * عرض أول طلب: الخصم = نص هامش الطلب (٥٠٪ من الهامش، والنسبة دي إعداد)،
+ * والنص التاني بيفضل لتافيلا. ومعاه توصيل مجاني ونقاط مضاعفة،
+ * والتلاتة من الإعدادات وكلها على حساب تافيلا.
+ */
+export const firstOrderRewardFor = (
+  orderTotal: number,
+  settings: PointsSettings
+): FirstOrderReward => {
+  const safeTotal = Number.isFinite(orderTotal) && orderTotal > 0 ? orderTotal : 0;
+  const marginEgp = roundEgp((safeTotal * settings.orderMarginPercent) / 100);
+  const sharePercent = Math.min(
+    Math.max(settings.firstOrderMarginSharePercent, 0),
+    100
+  );
+  const discountEgp = roundEgp((marginEgp * sharePercent) / 100);
+  const basePoints = pointsForOrderTotal(safeTotal, settings);
+  const multiplier = Math.max(1, settings.firstOrderPointsMultiplier);
+  const earnedPoints = Math.round(basePoints * multiplier);
+  const bonusPoints = earnedPoints - basePoints;
+  const bonusPointsValueEgp = egpValueOfPoints(bonusPoints, settings);
+  const deliveryCostEgp = settings.firstOrderFreeDelivery
+    ? settings.firstOrderDeliveryCostEgp
+    : 0;
+  const costToTavilaEgp = roundEgp(
+    discountEgp + deliveryCostEgp + bonusPointsValueEgp
+  );
+  return {
+    orderTotal: safeTotal,
+    marginEgp,
+    marginSharePercent: sharePercent,
+    discountEgp,
+    discountPercentOfOrder:
+      safeTotal > 0 ? Number(((discountEgp / safeTotal) * 100).toFixed(1)) : 0,
+    freeDelivery: settings.firstOrderFreeDelivery,
+    deliveryCostEgp,
+    basePoints,
+    earnedPoints,
+    bonusPoints,
+    bonusPointsValueEgp,
+    costToTavilaEgp,
+    keptMarginEgp: roundEgp(marginEgp - discountEgp),
+    marginAfterCostEgp: roundEgp(marginEgp - costToTavilaEgp),
+    exceedsMargin: costToTavilaEgp > marginEgp
+  };
+};
+
+/** نسبة الخصم من قيمة أول طلب، محسوبة من هامش الطلب وحصته، للعرض للعميل. */
+export const firstOrderDiscountPercentOfOrder = (
+  settings: PointsSettings
+): number => {
+  const sharePercent = Math.min(
+    Math.max(settings.firstOrderMarginSharePercent, 0),
+    100
+  );
+  const percent =
+    (Math.max(settings.orderMarginPercent, 0) * sharePercent) / 100;
+  return Number(percent.toFixed(1));
+};
+
+/** النقاط اللي بياخدها العميل على طلب مسلّم، ومضاعفتها لو ده أول طلب. */
 export const pointsForDeliveredOrder = (
   orderTotal: number,
   isFirstOrder: boolean,
   settings: PointsSettings
-): { base: number; firstOrder: number; total: number } => {
+): { base: number; multiplier: number; total: number } => {
   const base = pointsForOrderTotal(orderTotal, settings);
-  const firstOrder = isFirstOrder ? settings.firstOrderBonus : 0;
-  return { base, firstOrder, total: base + firstOrder };
+  const multiplier = isFirstOrder
+    ? Math.max(1, settings.firstOrderPointsMultiplier)
+    : 1;
+  return { base, multiplier, total: Math.round(base * multiplier) };
 };

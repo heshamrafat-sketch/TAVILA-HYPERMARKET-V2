@@ -27,20 +27,9 @@ export const DEMO_POINTS_LEDGER: PointsLedgerEntry[] = [
     date: '2026-11-30T13:05:00+02:00',
     kind: 'earn',
     reason: 'first_order',
-    points: 50,
-    labelAr: 'أول طلب مسلّم · ORD-103',
-    labelEn: 'First delivered order · ORD-103',
-    orderRef: 'ORD-103',
-    demo: true
-  },
-  {
-    id: 'PL-3',
-    date: '2026-11-30T13:05:00+02:00',
-    kind: 'earn',
-    reason: 'order',
-    points: 41,
-    labelAr: 'طلب مسلّم · ORD-103 · ٤١٠ ج',
-    labelEn: 'Delivered order · ORD-103 · 410 EGP',
+    points: 82,
+    labelAr: 'أول طلب مسلّم · ORD-103 · ٤١٠ ج · نقاط مضاعفة ×٢',
+    labelEn: 'First delivered order · ORD-103 · 410 EGP · 2x points',
     orderRef: 'ORD-103',
     demo: true
   },
@@ -95,5 +84,7 @@ export const DEMO_POINTS_STATS = {
   pointsIssuedThisMonth: 24500,
   pointsRedeemedThisMonth: 9800,
   invitesSentThisMonth: 37,
-  firstOrdersFromInvites: 14
+  firstOrdersFromInvites: 14,
+  /** متوسط قيمة أول طلب، بيتحسب عليها تكلفة عرض أول طلب */
+  averageFirstOrderValue: 355
 };

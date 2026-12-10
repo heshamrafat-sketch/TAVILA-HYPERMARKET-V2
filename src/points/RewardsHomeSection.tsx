@@ -1,6 +1,10 @@
-import { Gift, Star, Truck, Users } from 'lucide-react';
+import { Gift, Star, Ticket, Truck, Users } from 'lucide-react';
 import { readPointsSettings } from './pointsSettings';
-import { egpValueOfPoints, pointsBalance } from './pointsEngine';
+import {
+  egpValueOfPoints,
+  firstOrderDiscountPercentOfOrder,
+  pointsBalance
+} from './pointsEngine';
 import { DEMO_POINTS_LEDGER } from './demoPoints';
 import './points.css';
 
@@ -23,6 +27,7 @@ export default function RewardsHomeSection({
   const settings = readPointsSettings();
   const balance = pointsBalance(DEMO_POINTS_LEDGER);
   const balanceEgp = egpValueOfPoints(balance, settings);
+  const firstOrderPercent = firstOrderDiscountPercentOfOrder(settings);
 
   const number = (value: number): string =>
     value.toLocaleString(isArabic ? 'ar-EG' : 'en-US');
@@ -73,8 +78,12 @@ export default function RewardsHomeSection({
             <span className="pts-home-tile-icon">
               <Gift size={15} />
             </span>
-            <strong>+{number(settings.firstOrderBonus)}</strong>
-            <span>{isArabic ? 'أول طلب مسلّم' : 'first order'}</span>
+            <strong>
+              {isArabic
+                ? `×${number(settings.firstOrderPointsMultiplier)}`
+                : `x${number(settings.firstOrderPointsMultiplier)}`}
+            </strong>
+            <span>{isArabic ? 'نقاط أول طلب' : 'first-order points'}</span>
           </div>
           <div className="pts-home-tile">
             <span className="pts-home-tile-icon">
@@ -98,11 +107,31 @@ export default function RewardsHomeSection({
           <Truck size={16} />
         </span>
         <div className="pts-first-order-text">
-          <strong>{isArabic ? 'أول طلب: توصيل مجاني' : 'First order: free delivery'}</strong>
-          <span>
+          <strong>{isArabic ? 'أول طلب: بتكسب من أول مرة' : 'First order: you win from the start'}</strong>
+          <div className="pts-first-order-chips">
+            <span className="pts-chip">
+              <Ticket size={10} />
+              {isArabic
+                ? `خصم ${number(firstOrderPercent)}% على أول طلب`
+                : `${number(firstOrderPercent)}% off your first order`}
+            </span>
+            {settings.firstOrderFreeDelivery && (
+              <span className="pts-chip">
+                <Truck size={10} />
+                {isArabic ? 'توصيل مجاني' : 'free delivery'}
+              </span>
+            )}
+            <span className="pts-chip">
+              <Star size={10} />
+              {isArabic
+                ? `نقاط ×${number(settings.firstOrderPointsMultiplier)}`
+                : `points x${number(settings.firstOrderPointsMultiplier)}`}
+            </span>
+          </div>
+          <span className="pts-first-order-note">
             {isArabic
-              ? 'على حساب تافيلا، ومش بيتخصم من التاجر ولا من المندوب.'
-              : 'Paid by TAVILA, not deducted from the merchant or the courier.'}
+              ? 'التلاتة على حساب تافيلا، ومش بيتخصم من التاجر ولا من المندوب.'
+              : 'All three funded by TAVILA, not deducted from the merchant or courier.'}
           </span>
         </div>
       </div>

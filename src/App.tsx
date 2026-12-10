@@ -317,6 +317,8 @@ type CustomerOrderRecord = {
   streetOrArea?: string;
   notes?: string;
   deliveryAddress: string;
+  deliveryAreaId?: string;
+  deliveryAreaName?: string;
   geoLocationText: string;
   customerLatitude?: number | null;
 customerLongitude?: number | null;
@@ -6391,6 +6393,8 @@ const availableSubcategories = useMemo(() => {
     address?: string;
     paymentMethod?: string;
     deliveryFee?: number;
+    deliveryAreaId?: string;
+    deliveryAreaName?: string;
     simulateFailure?: boolean;
     failureReason?: string;
     location?: {
@@ -6441,7 +6445,12 @@ const availableSubcategories = useMemo(() => {
         .toFixed(2)
     );
 
-    const deliveryFee = checkoutPayload?.deliveryFee ?? 20;
+    // الرسوم بتيجي من صفحة الطلب (منطقة التوصيل). مفيش رقم افتراضي بيتحسب
+    // من غير ما حد يحدده.
+    const deliveryFee =
+      typeof checkoutPayload?.deliveryFee === 'number'
+        ? checkoutPayload.deliveryFee
+        : 0;
     const total = subtotal + commissionTotal + deliveryFee;
     const isFailed =
       Boolean(checkoutPayload?.simulateFailure) || orderItems.length === 0;
@@ -6477,6 +6486,8 @@ const availableSubcategories = useMemo(() => {
       customerName: resolvedCustomerName,
       customerPhone: resolvedPhone,
       deliveryAddress: resolvedAddress,
+      deliveryAreaId: checkoutPayload?.deliveryAreaId || '',
+      deliveryAreaName: checkoutPayload?.deliveryAreaName || '',
       geoLocationText:
         checkoutPayload?.location?.address?.trim() ||
         (isArabic

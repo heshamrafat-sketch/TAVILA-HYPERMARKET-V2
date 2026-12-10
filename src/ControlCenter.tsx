@@ -54,7 +54,8 @@ type TabKey =
   | "finance"
   | "admin"
   | "codes"
-  | "shop";
+  | "shop"
+  | "areas";
 
 interface RoleConfig {
   label: string;
@@ -77,6 +78,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
       "admin",
       "codes",
       "shop",
+      "areas",
     ],
     canManageUsersAndRoles: true,
     canViewFinance: true,
@@ -85,7 +87,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   ADMIN: {
     label: "أدمن التشغيل",
     badgeStyle: "bg-tavila-green-soft text-tavila-green border-tavila-green-soft",
-    allowedTabs: ["operations", "catalog", "marketing", "admin", "codes", "shop"],
+    allowedTabs: ["operations", "catalog", "marketing", "admin", "codes", "shop", "areas"],
     canManageUsersAndRoles: false,
     canViewFinance: false,
     canEditCatalog: true,
@@ -166,6 +168,16 @@ const STORAGE_KEY = "tavila_unified_control_center_v1";
 // تعديلات الكتالوج محفوظة على نفس الجهاز (localStorage) لأن المشروع لا يملك
 // جدول منتجات مشتركاً بعد. نفس الشكل يصلح للتجار والمناديب والطلبات.
 import { priceResearch } from "./priceResearch";
+import {
+  DELIVERY_FEE_MAX,
+  DELIVERY_FEE_MIN,
+  FREE_DELIVERY_THRESHOLD,
+  makeDeliveryAreaId,
+  normalizeAreaFee,
+  readDeliveryAreas,
+  writeDeliveryAreas
+} from "./lib/deliveryAreas";
+import type { DeliveryArea } from "./lib/deliveryAreas";
 
 const CATALOG_OVERRIDES_KEY = "tavila_catalog_overrides_v1";
 
@@ -384,6 +396,43 @@ export default function ControlCenter({
   const roleCfg = ROLE_PERMISSIONS[currentRole];
 
   const [activeTab, setActiveTab] = useState<TabKey>(roleCfg.allowedTabs[0]);
+  const [deliveryAreas, setDeliveryAreas] = useState<DeliveryArea[]>(() =>
+    readDeliveryAreas()
+  );
+  const [areaFeedback, setAreaFeedback] = useState("");
+
+  const persistAreas = (next: DeliveryArea[], message: string) => {
+    const saved = writeDeliveryAreas(next);
+    setDeliveryAreas(saved);
+    setAreaFeedback(message);
+  };
+
+  const addDeliveryArea = () => {
+    persistAreas(
+      [
+        ...deliveryAreas,
+        { id: makeDeliveryAreaId(), name: "منطقة جديدة", fee: normalizeAreaFee(45) }
+      ],
+      "تمت إضافة منطقة — غيّر اسمها ورسومها."
+    );
+  };
+
+  const updateDeliveryArea = (
+    id: string,
+    patch: Partial<Pick<DeliveryArea, "name" | "fee">>
+  ) => {
+    persistAreas(
+      deliveryAreas.map((area) => (area.id === id ? { ...area, ...patch } : area)),
+      "تم الحفظ."
+    );
+  };
+
+  const removeDeliveryArea = (id: string) => {
+    persistAreas(
+      deliveryAreas.filter((area) => area.id !== id),
+      "تم حذف المنطقة."
+    );
+  };
   const activeTabRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -1019,6 +1068,10 @@ export default function ControlCenter({
     shop: {
       label: "المتجر والعروض",
       hint: "إعدادات صفحة التسوق، الشرائح، والعروض والخصومات",
+    },
+    areas: {
+      label: "المناطق",
+      hint: "مناطق التوصيل ورسوم كل منطقة والتوصيل المجاني",
     },
   };
 
@@ -1818,6 +1871,83 @@ export default function ControlCenter({
         )}
 
         {/* 6. أكواد التفعيل وطلبات واتساب والاشتراكات */}
+        {activeTab === "areas" && (
+          <section className="space-y-4">
+            <div className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-extrabold text-base sm:text-lg">
+                  مناطق التوصيل ورسومها
+                </h2>
+                <button
+                  type="button"
+                  onClick={addDeliveryArea}
+                  className="px-3 py-2 rounded-xl bg-tavila-green text-white text-xs font-extrabold"
+                >
+                  + إضافة منطقة
+                </button>
+              </div>
+              <p className="text-xs text-tavila-text leading-relaxed">
+                كل منطقة ليها رسوم توصيل من {DELIVERY_FEE_MIN} لـ {DELIVERY_FEE_MAX} جنيه،
+                والافتراضي {45} جنيه. العميل بيختار منطقته في صفحة الطلب، والرسوم
+                بتتسجل مع الطلب وقتها، فتغيير الرسوم بعد كده مش بيغيّر طلب قديم.
+                التوصيل مجاني على الطلبات من {FREE_DELIVERY_THRESHOLD} جنيه وأكتر.
+              </p>
+              {deliveryAreas.length === 0 ? (
+                <p className="text-xs font-bold text-tavila-orange-dark">
+                  مفيش مناطق لسه. لحد ما تضيف منطقة، صفحة الطلب بتقول للعميل إن
+                  الرسوم هتتأكد من الفريق ومش بتحسب رقم من عندها.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {deliveryAreas.map((area) => (
+                    <div
+                      key={area.id}
+                      className="flex flex-wrap items-center gap-2 border border-tavila-border rounded-xl p-2"
+                    >
+                      <input
+                        value={area.name}
+                        onChange={(e) =>
+                          updateDeliveryArea(area.id, { name: e.target.value })
+                        }
+                        className="flex-1 min-w-[140px] px-3 py-2 rounded-lg border border-tavila-border text-xs font-bold"
+                        placeholder="اسم المنطقة"
+                      />
+                      <input
+                        type="number"
+                        min={DELIVERY_FEE_MIN}
+                        max={DELIVERY_FEE_MAX}
+                        step={0.5}
+                        value={area.fee}
+                        onChange={(e) =>
+                          updateDeliveryArea(area.id, {
+                            fee: normalizeAreaFee(e.target.value)
+                          })
+                        }
+                        className="w-24 px-3 py-2 rounded-lg border border-tavila-border text-xs font-bold"
+                      />
+                      <span className="text-[11px] font-bold text-tavila-text">
+                        جنيه
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeDeliveryArea(area.id)}
+                        className="px-3 py-2 rounded-lg border border-red-300 text-red-700 text-[11px] font-extrabold"
+                      >
+                        حذف
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {areaFeedback && (
+                <p className="text-[11px] font-bold text-tavila-green">
+                  {areaFeedback}
+                </p>
+              )}
+            </div>
+          </section>
+        )}
+
         {activeTab === "shop" && (
           <ShopAdminPanel
             categories={shopCategories}

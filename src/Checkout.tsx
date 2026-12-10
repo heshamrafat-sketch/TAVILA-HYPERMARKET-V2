@@ -18,6 +18,12 @@ import {
   saveProfile
 } from './lib/savedProfile';
 import { MIN_ORDER_TOTAL } from './platformSettings';
+import {
+  FREE_DELIVERY_THRESHOLD,
+  deliveryFeeFor,
+  readDeliveryAreas
+} from './lib/deliveryAreas';
+import type { DeliveryArea } from './lib/deliveryAreas';
 import { checkCoupon } from './lib/offers';
 import type { OfferRecord } from './lib/offers';
 import type { SavedDeliveryProfile } from './lib/savedProfile';
@@ -52,6 +58,8 @@ export type CheckoutSubmissionData = {
   subtotal: number;
   commissionTotal: number;
   deliveryFee: number;
+  deliveryAreaId?: string;
+  deliveryAreaName?: string;
   discount?: number;
   couponCode?: string;
   total: number;
@@ -102,13 +110,15 @@ const emptyAddress: AddressParts = {
 export default function Checkout({
   items,
   minOrderTotal = MIN_ORDER_TOTAL,
-  deliveryFee = 20,
+  deliveryFee: deliveryFeeOverride = null,
   onBackToCart,
   onSubmitOrder
 }: CheckoutProps) {
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [addressParts, setAddressParts] = useState<AddressParts>(emptyAddress);
+  const [areas, setAreas] = useState<DeliveryArea[]>(() => readDeliveryAreas());
+  const [areaId, setAreaId] = useState('');
   const [location, setLocation] = useState<CustomerLocation | null>(null);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -139,6 +149,11 @@ export default function Checkout({
         building: profile.building,
         landmark: profile.landmark
       });
+      // عنوان محفوظ بمنطقة موجودة في القائمة: نختارها لوحدنا بدل ما نطلب منه يعيد الاختيار.
+      const matchedArea = readDeliveryAreas().find(
+        (area) => area.name.trim() === profile.district.trim()
+      );
+      if (matchedArea) setAreaId(matchedArea.id);
       if (profile.latitude !== null && profile.longitude !== null) {
         setLocation({
           address: profileAddressLine(profile),
@@ -164,6 +179,13 @@ export default function Checkout({
     } catch {
       setLocation((current) => current);
     }
+  }, []);
+
+  useEffect(() => {
+    const refresh = () => setAreas(readDeliveryAreas());
+    window.addEventListener('tavila-delivery-areas-updated', refresh);
+    refresh();
+    return () => window.removeEventListener('tavila-delivery-areas-updated', refresh);
   }, []);
 
   const updateAddress = (field: keyof AddressParts, value: string) => {
@@ -230,6 +252,16 @@ export default function Checkout({
     );
   }, [items, subtotal]);
 
+  const couponDiscount = appliedCoupon ? appliedCoupon.discount : 0;
+
+  // الرسوم بتيجي من منطقة التوصيل اللي العميل اختارها، أو مجاناً فوق الحد.
+  const selectedArea = areas.find((area) => area.id === areaId) ?? null;
+  const goodsTotalAfterDiscount =
+    subtotal === null ? null : Math.max(0, subtotal - couponDiscount);
+  const feePlan = deliveryFeeFor(selectedArea, goodsTotalAfterDiscount);
+  const deliveryFee =
+    typeof deliveryFeeOverride === 'number' ? deliveryFeeOverride : feePlan.fee;
+
   const hasValidDeliveryFee =
     typeof deliveryFee === 'number' &&
     Number.isFinite(deliveryFee) &&
@@ -237,8 +269,6 @@ export default function Checkout({
 
   const isBelowMinimumOrder =
     subtotal === null ? true : subtotal < minOrderTotal;
-
-  const couponDiscount = appliedCoupon ? appliedCoupon.discount : 0;
 
   const finalTotal =
     subtotal !== null &&
@@ -277,7 +307,11 @@ export default function Checkout({
       return;
     }
     if (!hasValidDeliveryFee || finalTotal === null) {
-      setError('لا يمكن تأكيد الطلب قبل احتساب رسوم التوصيل الفعلية المعتمدة.');
+      setError(
+        areas.length === 0
+          ? 'لسه مفيش مناطق توصيل متسجلة في اللوحة، فمش ممكن نحسب رسوم التوصيل. تواصل مع الإدارة.'
+          : 'اختر منطقة التوصيل عشان نحسب رسوم التوصيل قبل تأكيد الطلب.'
+      );
       return;
     }
 
@@ -292,9 +326,17 @@ export default function Checkout({
       setError('من فضلك اكتب رقم هاتف مصري صحيح مكونًا من 11 رقمًا.');
       return;
     }
-    if (!addressParts.city.trim() || !addressParts.district.trim() ||
-        !addressParts.street.trim() || !addressParts.building.trim()) {
-      setError('يرجى استكمال المدينة والحي والشارع ورقم العقار على الأقل.');
+    if (!addressParts.city.trim() || !addressParts.street.trim() ||
+        !addressParts.building.trim()) {
+      setError('يرجى استكمال المدينة والشارع ورقم العقار على الأقل.');
+      return;
+    }
+    if (!selectedArea) {
+      setError(
+        areas.length === 0
+          ? 'لسه مفيش مناطق توصيل متسجلة في اللوحة، فمش ممكن نحسب رسوم التوصيل. تواصل مع الإدارة.'
+          : 'اختر منطقة التوصيل عشان نحسب رسوم التوصيل.'
+      );
       return;
     }
 
@@ -306,7 +348,7 @@ export default function Checkout({
         phone: cleanPhone,
         governorate: addressParts.governorate.trim(),
         city: addressParts.city.trim(),
-        district: addressParts.district.trim(),
+        district: selectedArea ? selectedArea.name : addressParts.district.trim(),
         street: addressParts.street.trim(),
         building: addressParts.building.trim(),
         landmark: addressParts.landmark.trim(),
@@ -326,6 +368,8 @@ export default function Checkout({
         subtotal,
         commissionTotal: commissionTotal as number,
         deliveryFee,
+        deliveryAreaId: selectedArea ? selectedArea.id : '',
+        deliveryAreaName: selectedArea ? selectedArea.name : '',
         discount: couponDiscount,
         couponCode: appliedCoupon ? appliedCoupon.offer.code : '',
         total: finalTotal
@@ -535,7 +579,44 @@ export default function Checkout({
         </p>
         {addressField('governorate', 'المحافظة', 'مثال: بورسعيد', <MapPin size={15} color="#66806d" />)}
         {addressField('city', 'المدينة أو المركز', 'مثال: مدينة بورسعيد', <Building2 size={15} color="#66806d" />)}
-        {addressField('district', 'الحي أو المنطقة', 'اسم الحي أو المنطقة')}
+        <label style={labelStyle}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 7 }}>
+            <MapPin size={15} color="#66806d" />
+            منطقة التوصيل
+          </span>
+          <select
+            value={areaId}
+            onChange={(e) => {
+              const nextId = e.target.value;
+              setAreaId(nextId);
+              const area = areas.find((row) => row.id === nextId) || null;
+              updateAddress('district', area ? area.name : '');
+            }}
+            disabled={isSubmitting || areas.length === 0}
+            style={fieldStyle}
+          >
+            <option value="">
+              {areas.length === 0 ? 'لسه مفيش مناطق متسجلة' : 'اختر منطقتك'}
+            </option>
+            {areas.map((area) => (
+              <option key={area.id} value={area.id}>
+                {area.name} — {money(area.fee)}
+              </option>
+            ))}
+          </select>
+          <span style={{ display: 'block', marginTop: 6, fontSize: 12, lineHeight: 1.7, color: '#8a6a3f' }}>
+            {areas.length === 0
+              ? 'الإدارة لسه مضافتش مناطق التوصيل، فمش ممكن نحسب الرسوم دلوقتي.'
+              : selectedArea
+                ? feePlan.free
+                  ? 'التوصيل مجاني على الطلب ده.'
+                  : `رسوم التوصيل ${money(deliveryFee as number)}.`
+                : 'الرسوم بتتحدد من المنطقة، عشان كده لازم تختارها قبل التأكيد.'}
+            {areas.length > 0 && !selectedArea
+              ? ' لو منطقتك مش موجودة، اكتب اسمها في علامة مميزة والفريق هيتواصل معاك.'
+              : ''}
+          </span>
+        </label>
         {addressField('street', 'اسم الشارع', 'اسم الشارع')}
         {addressField('building', 'رقم العقار / العمارة', 'رقم العقار أو اسم العمارة', <Home size={15} color="#66806d" />)}
         {addressField('landmark', 'علامة مميزة (اختياري)', 'بجوار مسجد أو مدرسة أو محل معروف')}
@@ -874,8 +955,14 @@ export default function Checkout({
 
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 14, fontSize: 14 }}>
           <span><Truck size={16} style={{ verticalAlign: 'middle' }} /> رسوم التوصيل</span>
-          <strong style={{ textAlign: 'left', maxWidth: '60%' }}>
-            {hasValidDeliveryFee ? money(deliveryFee as number) : 'بانتظار احتساب الرسوم المعتمدة'}
+          <strong style={{ textAlign: 'left', maxWidth: '60%', color: feePlan.free ? '#166534' : undefined }}>
+            {feePlan.free
+              ? `مجاني (الطلب ${FREE_DELIVERY_THRESHOLD} جنيه أو أكتر)`
+              : hasValidDeliveryFee
+                ? money(deliveryFee as number)
+                : areas.length === 0
+                  ? 'هتتأكد من الفريق — لسه مفيش مناطق متسجلة'
+                  : 'اختر منطقة التوصيل'}
           </strong>
         </div>
 

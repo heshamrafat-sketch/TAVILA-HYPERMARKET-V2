@@ -1219,3 +1219,10 @@ h1, h2, h3, h4, .display-font, .section-heading h2, .search-section h2 {
   background: #fffaf6;
   box-shadow: 0 -6px 14px #14532d0f;
 }
+
+/* صورة البراند كبلاسهولدر: وسط الكارت، من غير قص ولا تمديد. */
+img[src$="tavila-placeholder.jpg"] {
+  object-fit: contain !important;
+  background: #fffaf6;
+  padding: 6px;
+}

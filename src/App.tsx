@@ -4485,6 +4485,37 @@ const availableSubcategories = useMemo(() => {
     [offerRecords]
   );
 
+  // هل فيه منتج واحد فعلاً عليه خصم حقيقي؟ بنفس دالة الشارة بالظبط، عشان الاتنين ما يختلفوش أبداً.
+  const anyRealSaving = useMemo(
+    () =>
+      products.some(
+        (item) =>
+          savingsBadge({
+            price: item.price,
+            referencePrice: item.referencePrice,
+            referenceSourceUrl: item.referenceSourceUrl,
+            referenceDate: item.referenceDate
+          }) !== null
+      ),
+    [products]
+  );
+  const [savingsOnly, setSavingsOnly] = useState(false);
+  const shownProducts = useMemo(
+    () =>
+      savingsOnly && anyRealSaving
+        ? categoryProductsFiltered.filter(
+            (item) =>
+              savingsBadge({
+                price: item.price,
+                referencePrice: item.referencePrice,
+                referenceSourceUrl: item.referenceSourceUrl,
+                referenceDate: item.referenceDate
+              }) !== null
+          )
+        : categoryProductsFiltered,
+    [categoryProductsFiltered, savingsOnly, anyRealSaving]
+  );
+
   const offerPriceFor = (item: StoreProduct): number | null => {
     const deal = offerForProduct(
       {
@@ -10314,7 +10345,6 @@ liveGeoLocation.longitude !== null ? (
 
       {showStorefrontHomeBlocks && (
         <>
-         {renderShowcaseSectionByKey('banner')} 
           {activeCampaigns.length > 0 && (
             <section
               className="tavila-campaigns-strip"
@@ -10899,19 +10929,108 @@ width: 124,
                 : 'No products match the current filter.'}
             </p>
           ) : (
-            <div className="tavila-product-grid">
-              {categoryProductsFiltered.map((item) => (
-                <ProductCardDetails
-                  key={item.id}
-                  item={item}
-                  language={language}
-                  onAdd={addToCartQuick}
-                  onDetails={openProductDetails}
-                  onOpenPage={openProductPage}
-                  quantityInCart={cart[item.id] || 0}
-                />
-              ))}
-            </div>
+            <>
+              {anyRealSaving && (
+                <button
+                  type="button"
+                  onClick={() => setSavingsOnly((v) => !v)}
+                  style={{
+                    marginBottom: 8,
+                    padding: '6px 12px',
+                    borderRadius: 999,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    border: savingsOnly
+                      ? '1px solid #ea580c'
+                      : '1px solid #f1e5dc',
+                    background: savingsOnly ? '#fff0e5' : '#fff',
+                    color: savingsOnly ? '#ea580c' : '#555'
+                  }}
+                >
+                  {isArabic ? 'وفّر' : 'Savings'}
+                </button>
+              )}
+              <div className="tavila-product-grid">
+                {shownProducts.map((item, idx) => (
+                  <React.Fragment key={item.id}>
+                    <ProductCardDetails
+                      item={item}
+                      language={language}
+                      onAdd={addToCartQuick}
+                      onDetails={openProductDetails}
+                      onOpenPage={openProductPage}
+                      quantityInCart={cart[item.id] || 0}
+                    />
+                    {idx === 3 && (
+                      <button
+                        type="button"
+                        className="tavila-inline-ad"
+                        onClick={() => {
+                          // البانر بيفتح على المنتجات؛ ولو فيه خصم حقيقي بس بيضيّق على «وفّر».
+                          setSavingsOnly(anyRealSaving);
+                          goToProducts();
+                        }}
+                        aria-label={
+                          isArabic
+                            ? 'إعلان - TAVILA، عبر Tavila إليك'
+                            : 'Advertisement - TAVILA, through Tavila to you'
+                        }
+                        style={{
+                          gridColumn: '1 / -1',
+                          display: 'block',
+                          width: '100%',
+                          padding: 0,
+                          border: '1px solid #f1e5dc',
+                          borderRadius: 12,
+                          background: '#fff',
+                          cursor: 'pointer',
+                          textAlign: 'center',
+                          overflow: 'hidden'
+                        }}
+                      >
+                        <span
+                          style={{
+                            position: 'absolute',
+                            marginTop: 6,
+                            marginInlineStart: 8,
+                            fontSize: 9.5,
+                            fontWeight: 700,
+                            color: '#8a6a4f',
+                            background: '#fffaf5',
+                            border: '1px solid #f1e5dc',
+                            borderRadius: 6,
+                            padding: '1px 6px'
+                          }}
+                        >
+                          {isArabic ? 'إعلان' : 'Ad'}
+                        </span>
+                        <img
+                          src="/tavila-strip.png"
+                          alt="TAVILA"
+                          loading="lazy"
+                          style={{
+                            display: 'block',
+                            width: '100%',
+                            height: 'auto'
+                          }}
+                        />
+                        <span
+                          style={{
+                            display: 'block',
+                            fontSize: 10.5,
+                            color: '#8a8a8a',
+                            padding: '5px 0 7px'
+                          }}
+                        >
+                          عبر Tavila إليك
+                        </span>
+                      </button>
+                    )}
+                  </React.Fragment>
+                ))}
+              </div>
+            </>
           )}
 
         </section>

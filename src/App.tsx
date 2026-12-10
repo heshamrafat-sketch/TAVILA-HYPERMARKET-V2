@@ -3837,12 +3837,14 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
           ov?.category ?? item.category
         );
 
+        // منتج من غير صورة بياخد البلاسهولدر المحايد، مش لوجو تافيلا.
         const safeImg = resolveSafeImage(
           ov?.image ??
             item.image ??
             customCategoryImages[resolvedCat] ??
-            categoryImages[resolvedCat],
-          LOGO_IMAGE
+            categoryImages[resolvedCat] ??
+            '',
+          PRODUCT_IMAGE_PLACEHOLDER
         );
 
         const resolvedPrice =

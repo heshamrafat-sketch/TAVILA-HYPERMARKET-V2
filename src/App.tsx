@@ -10870,6 +10870,8 @@ width: 124,
                           : 'ID Card (Required - Camera or Upload)'
                       }
                       folder="call-center-id"
+                      privateDoc
+                      kind="call-center-id"
                       value={idCardImage}
                       onChange={setIdCardImage}
                     />
@@ -10881,6 +10883,8 @@ width: 124,
                           : 'Additional Documents (Optional)'
                       }
                       folder="call-center-docs"
+                      privateDoc
+                      kind="call-center-docs"
                       value={callCenterExtraDocImage}
                       onChange={setCallCenterExtraDocImage}
                     />
@@ -10925,6 +10929,8 @@ width: 124,
                               : 'Commercial Register (Optional)'
                           }
                           folder="commercial-register"
+                      privateDoc
+                      kind="commercial-register"
                           value={commercialRegisterImage}
                           onChange={setCommercialRegisterImage}
                         />
@@ -10936,6 +10942,8 @@ width: 124,
                               : 'ID Card (Optional)'
                           }
                           folder="id-card"
+                      privateDoc
+                      kind="id-card"
                           value={idCardImage}
                           onChange={setIdCardImage}
                         />
@@ -10964,6 +10972,8 @@ width: 124,
                               : 'Driver License (Optional)'
                           }
                           folder="driver-license"
+                      privateDoc
+                      kind="driver-license"
                           value={driverLicenseImage}
                           onChange={setDriverLicenseImage}
                         />
@@ -10975,6 +10985,8 @@ width: 124,
                               : 'Vehicle License (Optional)'
                           }
                           folder="vehicle-license"
+                      privateDoc
+                      kind="vehicle-license"
                           value={vehicleLicenseImage}
                           onChange={setVehicleLicenseImage}
                         />

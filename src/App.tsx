@@ -85,8 +85,10 @@ import {
 import {
   CATALOG_PRICE_STAMP,
   EXPORT_IMPORT_FLAG,
+  HERB_REMOVAL_FLAG,
   ISIS_REMOVAL_FLAG,
   PRICE_SYNC_STAMP_KEY,
+  REMOVED_HERB_IDS,
   REMOVED_ISIS_IDS,
   catalogExportSeed,
   catalogFilePrices
@@ -2682,6 +2684,8 @@ export default function App() {
     syncCatalogPrices(catalogFilePrices(), PRICE_SYNC_STAMP_KEY, CATALOG_PRICE_STAMP);
     // حذف منتجات إيزيس اللي اتشالت بقرار الإدارة: مرة واحدة، وبس المنتجات دي.
     removeCatalogProductsOnce(REMOVED_ISIS_IDS, ISIS_REMOVAL_FLAG);
+    // والتنضيف التاني: أربع منتجات أعشاب من غير براند، بنفس الطريقة وبعلم لوحده.
+    removeCatalogProductsOnce(REMOVED_HERB_IDS, HERB_REMOVAL_FLAG);
     const exportIds = new Set(catalogExportSeed().map((item) => item.id));
     // الترتيب مهم: الشجرة والربط الأول، وبعدين توحيد الألبان، وبعدها قراءة نهائية.
     ensureCatalogAssignments(

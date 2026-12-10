@@ -197,3 +197,16 @@ export const REMOVED_ISIS_IDS: string[] = [
 ];
 
 export const ISIS_REMOVAL_FLAG = 'tavila-catalog-isis-removal-v1';
+
+/**
+ * تنضيف تاني بعد إيزيس: أربع منتجات أعشاب من غير براند اتشالت من ملف الأسعار
+ * بقرار الإدارة، وبتتشال من الكتالوج المحفوظ مرة واحدة.
+ */
+export const REMOVED_HERB_IDS: string[] = [
+  'tea-anise',
+  'tea-hibiscus',
+  'tea-chamomile',
+  'tea-cinnamon'
+];
+
+export const HERB_REMOVAL_FLAG = 'tavila-catalog-herbs-removal-v2';

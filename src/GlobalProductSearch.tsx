@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Search, X, FolderOpen, Sparkles } from 'lucide-react';
+import { normalizeSearch, searchProducts } from './lib/productSearch';
 
 export type SearchableProduct = {
   id: string;
@@ -24,44 +25,6 @@ type GlobalProductSearchProps = {
   onShowSimilar?: (product: SearchableProduct) => void;
   placeholder?: string;
   compact?: boolean;
-};
-
-const normalize = (value?: string | null) =>
-  (value || '')
-    .toLocaleLowerCase('ar')
-    .normalize('NFD')
-    .replace(/[\u064B-\u065F\u0670]/g, '')
-    .replace(/ـ/g, '')
-    .replace(/[أإآٱ]/g, 'ا')
-    .replace(/ى/g, 'ي')
-    .replace(/ة/g, 'ه')
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-const editDistance = (a: string, b: string) => {
-  if (Math.abs(a.length - b.length) > 1) return 2;
-
-  let previous = Array.from(
-    { length: b.length + 1 },
-    (_, index) => index
-  );
-
-  for (let i = 1; i <= a.length; i++) {
-    const current = [i];
-
-    for (let j = 1; j <= b.length; j++) {
-      current[j] = Math.min(
-        current[j - 1] + 1,
-        previous[j] + 1,
-        previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
-      );
-    }
-
-    previous = current;
-  }
-
-  return previous[b.length];
 };
 
 export default function GlobalProductSearch({
@@ -117,59 +80,16 @@ export default function GlobalProductSearch({
   const direction = isArabic ? 'rtl' : 'ltr';
 
   const results = useMemo(() => {
-    const query = normalize(searchValue);
+    const query = normalizeSearch(searchValue);
     if (query.length < 2) return [];
 
-    const words = query.split(' ').filter(Boolean);
-
-    return products
-      .map(product => {
-        const name = normalize(product.name);
-        const fields = [
-          product.name,
-          product.brand,
-          product.category,
-          product.subcategory,
-          product.description,
-          product.packSize
-        ].map(normalize);
-
-        const searchableText = fields.join(' ');
-
-        const score = words.reduce((total, word) => {
-          if (name === word) return total + 12;
-          if (name.startsWith(word)) return total + 8;
-          if (name.includes(word)) return total + 6;
-          if (fields.some(field => field.startsWith(word))) {
-            return total + 4;
-          }
-          if (searchableText.includes(word)) return total + 2;
-
-          if (
-            word.length >= 4 &&
-            fields.some(field =>
-              field.split(' ').some(
-                part => editDistance(word, part) <= 1
-              )
-            )
-          ) {
-            return total + 1;
-          }
-
-          return total;
-        }, 0);
-
-        return { product, score };
-      })
-      .filter(item => item.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 12)
-      .map(item => item.product);
+    // نفس محرك بحث المتجر: مرادفات عربي/إنجليزي، أخطاء كتابة، وكيبورد عربي.
+    return searchProducts(products, searchValue).slice(0, 12);
   }, [products, searchValue]);
 
   // اقتراحات وقت الكتابة: أقسام وأقسام فرعية وماركات مطابقة لحروف البحث.
   const suggestions = useMemo(() => {
-    const query = normalize(searchValue);
+    const query = normalizeSearch(searchValue);
     if (query.length < 1) return [] as Array<{ label: string; kind: string }>;
 
     const seen = new Set<string>();
@@ -177,7 +97,7 @@ export default function GlobalProductSearch({
     const push = (label: string, kind: string) => {
       const trimmed = (label || '').trim();
       if (!trimmed || trimmed.length < 2) return;
-      const key = normalize(trimmed);
+      const key = normalizeSearch(trimmed);
       if (!key || seen.has(key) || !key.includes(query)) return;
       seen.add(key);
       out.push({ label: trimmed, kind });
@@ -198,7 +118,7 @@ export default function GlobalProductSearch({
     setRecentSearches(previous => {
       const next = [
         trimmed,
-        ...previous.filter(item => normalize(item) !== normalize(trimmed))
+        ...previous.filter(item => normalizeSearch(item) !== normalizeSearch(trimmed))
       ].slice(0, 5);
       try {
         localStorage.setItem('tavila-recent-searches-v1', JSON.stringify(next));

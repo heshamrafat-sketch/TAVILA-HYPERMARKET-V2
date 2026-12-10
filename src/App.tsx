@@ -33,6 +33,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import GlobalProductSearch from './GlobalProductSearch';
+import { searchProducts } from './lib/productSearch';
 import { catalog, categoryMergeMap } from './catalog';
 import { products as catalogProducts } from './products';
 import {
@@ -4482,6 +4483,13 @@ const availableSubcategories = useMemo(() => {
     );
   }, [search, activeCategories, renamedCategories, language]);
 
+  // نتيجة البحث بتيجي من محرك البحث الموحّد (مرادفات عربي/إنجليزي وأخطاء كتابة)،
+  // وهنا بنستخدمها كفلتر جوه القسم.
+  const searchMatchedIds = useMemo(() => {
+    if (!search.trim()) return null;
+    return new Set(searchProducts(products, search).map((item) => item.id));
+  }, [products, search]);
+
   const filteredProducts = useMemo(() => {
     const targetCat = selectedCategory
       ? normalizeMergedCategory(selectedCategory)
@@ -4492,23 +4500,14 @@ const availableSubcategories = useMemo(() => {
         !selectedSubcategory ||
         normalizeSubcategoryKey(item.subcategory || '') ===
           normalizeSubcategoryKey(selectedSubcategory);
-      const searchable = [
-        item.name,
-        item.brand,
-        item.variant,
-        item.packSize,
-        item.category,
-        item.subcategory,
-        item.description
-      ].join(' ');
 
       return (
         matchesCategory &&
         matchesSubcategory &&
-        normalizeText(searchable).includes(normalizeText(search))
+        (!searchMatchedIds || searchMatchedIds.has(item.id))
       );
     });
-  }, [search, selectedCategory, selectedSubcategory, products]);
+  }, [searchMatchedIds, selectedCategory, selectedSubcategory, products]);
 
   const shopCategories = useMemo(() => {
     const names = new Set<string>();
@@ -4573,23 +4572,19 @@ const availableSubcategories = useMemo(() => {
   );
 
   const allProductsFiltered = useMemo(() => {
-    const needle = normalizeText(search);
-    const searched = needle
-      ? products.filter((item) =>
-          normalizeText(
-            [
-              item.name,
-              item.brand,
-              item.variant,
-              item.packSize,
-              item.category,
-              item.subcategory,
-              item.description
-            ].join(' ')
-          ).includes(needle)
-        )
-      : products;
-    return applyShopFilters(searched, effectiveShopFilters, shopBands);
+    const needle = search.trim();
+    const searched = needle ? searchProducts(products, needle) : products;
+    const filtered = applyShopFilters(
+      searched,
+      effectiveShopFilters,
+      shopBands
+    );
+    if (!needle) return filtered;
+    // وقت البحث الترتيب بالأقرب للكلمة، مش بالسعر.
+    const rank = new Map(searched.map((item, index) => [item.id, index]));
+    return filtered
+      .slice()
+      .sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
   }, [products, effectiveShopFilters, search, shopBands]);
 
   const categoryProductsFiltered = useMemo(

@@ -28,10 +28,124 @@
     />
     <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" href="/IMG_٢٠٢٦١١٢٩_٠٧١٧٥٨.png?v=3" />
+    <style>
+      /* شاشة البداية: بترسم من غير أي ملف جافاسكريبت، فالعميل مايشوفش صفحة بيضاء
+         وهو على نت ضعيف. بتتشال أول ما التطبيق يقوم. */
+      html, body { margin: 0; background: #fffaf6; color: #252525; }
+      #tavila-boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fffaf6;
+        z-index: 99999;
+        padding: 24px;
+        box-sizing: border-box;
+        text-align: center;
+      }
+      #tavila-boot .tb-inner { max-width: 320px; }
+      #tavila-boot .tb-mark {
+        font-family: 'Alexandria', system-ui, -apple-system, sans-serif;
+        font-size: 26px;
+        font-weight: 900;
+        color: #14532d;
+        letter-spacing: 0;
+      }
+      #tavila-boot .tb-sub {
+        margin-top: 4px;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        color: #777;
+      }
+      #tavila-boot .tb-spinner {
+        width: 34px;
+        height: 34px;
+        margin: 18px auto 12px;
+        border: 3px solid #dcfce7;
+        border-top-color: #14532d;
+        border-radius: 50%;
+        animation: tavila-boot-spin 0.9s linear infinite;
+      }
+      @keyframes tavila-boot-spin { to { transform: rotate(360deg); } }
+      #tavila-boot .tb-text {
+        margin: 0;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+        font-weight: 800;
+        color: #252525;
+      }
+      #tavila-boot .tb-slow {
+        margin: 8px 0 0;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 11.5px;
+        font-weight: 700;
+        line-height: 1.7;
+        color: #b45309;
+      }
+      #tavila-boot .tb-retry {
+        margin-top: 10px;
+        padding: 9px 18px;
+        border: 1px solid #14532d;
+        border-radius: 10px;
+        background: #14532d;
+        color: #fff;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 12.5px;
+        font-weight: 900;
+      }
+      #tavila-boot .tb-noscript {
+        margin: 10px 0 0;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 11.5px;
+        font-weight: 700;
+        line-height: 1.7;
+        color: #7f1d1d;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #tavila-boot .tb-spinner { animation: none; }
+      }
+    </style>
     <title>TAVILA | تافيلا هايبر ماركت</title>
   </head>
   <body>
+    <div id="tavila-boot" dir="rtl">
+      <div class="tb-inner">
+        <div class="tb-mark">تافيلا</div>
+        <div class="tb-sub">TAVILA HYPERMARKET</div>
+        <div class="tb-spinner"></div>
+        <p class="tb-text">بنجهز المتجر…</p>
+        <p class="tb-slow" id="tavila-boot-slow" hidden>
+          النت بطيء شوية. بنستنى التحميل يخلص.
+        </p>
+        <button
+          type="button"
+          class="tb-retry"
+          id="tavila-boot-retry"
+          hidden
+          onclick="location.reload()"
+        >
+          حمّل تاني
+        </button>
+        <noscript>
+          <p class="tb-noscript">
+            المتجر محتاج جافاسكريبت عشان يشتغل. فعّله في المتصفح وحمّل الصفحة تاني.
+          </p>
+        </noscript>
+      </div>
+    </div>
     <div id="root"></div>
+    <script>
+      (function () {
+        function show(id) {
+          var el = document.getElementById(id);
+          if (el && document.getElementById('tavila-boot')) el.hidden = false;
+        }
+        setTimeout(function () { show('tavila-boot-slow'); }, 8000);
+        setTimeout(function () { show('tavila-boot-retry'); }, 20000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

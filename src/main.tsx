@@ -1,6 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { installConnectionNotice } from './lib/connectionNotice';
 import AppErrorBoundary from './AppErrorBoundary';
 import './fonts.css';
 import './index.css';
@@ -30,6 +31,8 @@ if (!rootElement) {
   );
 }
 
+installConnectionNotice();
+
 createRoot(rootElement).render(
   <React.StrictMode>
     <AppErrorBoundary>
@@ -37,3 +40,8 @@ createRoot(rootElement).render(
     </AppErrorBoundary>
   </React.StrictMode>
 );
+
+// أول ما التطبيق يترسم، شاشة البداية بتتشال.
+requestAnimationFrame(() => {
+  document.getElementById('tavila-boot')?.remove();
+});

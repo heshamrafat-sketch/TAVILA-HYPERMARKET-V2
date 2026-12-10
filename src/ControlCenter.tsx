@@ -792,7 +792,7 @@ export default function ControlCenter({
 
   const tabMeta: Record<TabKey, { label: string; hint: string }> = {
     operations: { label: "التشغيل والطلبات", hint: "الطلبات، المرتجعات، والتواصل" },
-    catalog: { label: "الواجهة والأقسام", hint: "ترتيب العناصر والأقسام" },
+    catalog: { label: "الواجهة", hint: "ترتيب عناصر الواجهة والرئيسية" },
     sections: { label: "الأقسام", hint: "شجرة الأقسام: إضافة، ترتيب، نقل، أدوار، وحذف" },
     marketing: { label: "الإعلانات والعروض", hint: "البوسترات والحملات النشطة" },
     finance: { label: "الأرباح والحسابات", hint: "المبيعات وصافي الربح" },

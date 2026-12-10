@@ -52,7 +52,17 @@ type StoreShape = {
   seedVersion?: number;
 };
 
-const CURRENT_SEED_VERSION = 2;
+const CURRENT_SEED_VERSION = 3;
+
+// نصوص البذرة اللي اتغيّرت بعد ما ناس كتير فتحوا المخزن: بتتصلّح مرة واحدة،
+// ولو المستخدم عدّلها بنفسه مش بتلمس.
+const SEED_TEXT_FIXES: Array<{ attrs: string; from: string; to: string }> = [
+  {
+    attrs: "tagline",
+    from: "أكل جاهز من مطاعم بورسعيد، مع التوصيل أو الاستلام.",
+    to: "أكل جاهز من مطاعم المدينة، مع التوصيل أو الاستلام.",
+  },
+];
 
 const KEY = "tavila_sections_v1";
 
@@ -173,10 +183,21 @@ const buildSeed = (): StoreShape => {
 // أقسام اتضافت للبذرة بعد ما المخزن اتعمل: بتتضاف مرة واحدة بس، ولو المستخدم
 // حذفها بعد كده مش بترجع تاني.
 const applySeedAdditions = (store: StoreShape): StoreShape => {
+  const fixedNodes = store.nodes.map((node) => {
+    let attrs = node.attrs;
+    SEED_TEXT_FIXES.forEach((fix) => {
+      if (attrs[fix.attrs] === fix.from) {
+        attrs = { ...attrs, [fix.attrs]: fix.to };
+      }
+    });
+    return attrs === node.attrs ? node : { ...node, attrs };
+  });
   const existing = new Set(store.nodes.map((node) => node.slug));
   const missing = SEED_SECTIONS.filter((section) => !existing.has(section.slug));
-  if (missing.length === 0) return { ...store, seedVersion: CURRENT_SEED_VERSION };
-  const nodes = [...store.nodes];
+  if (missing.length === 0) {
+    return { ...store, nodes: fixedNodes, seedVersion: CURRENT_SEED_VERSION };
+  }
+  const nodes = [...fixedNodes];
   const listings = [...store.listings];
   const t = nowIso();
   let order = nodes
@@ -321,6 +342,16 @@ export const setSectionNodeRoles = (
     ...store,
     nodes: store.nodes.map((node) =>
       node.id === id ? { ...node, roles, updatedAt: nowIso() } : node
+    ),
+  }).nodes;
+};
+
+export const setSectionNodeAttrs = (id: string, attrs: NodeAttrs): SectionNode[] => {
+  const store = readStore();
+  return writeStore({
+    ...store,
+    nodes: store.nodes.map((node) =>
+      node.id === id ? { ...node, attrs: { ...node.attrs, ...attrs }, updatedAt: nowIso() } : node
     ),
   }).nodes;
 };

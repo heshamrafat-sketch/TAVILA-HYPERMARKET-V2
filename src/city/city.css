@@ -9,10 +9,15 @@
 }
 
 .city-shell {
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--background);
   color: var(--text);
-  padding: 14px 14px 90px;
+  padding: 14px 14px 16px;
+}
+
+/* صفحات المدينة مالهاش شريط سفلي مثبّت، فمش محتاجة الـ padding اللي بيحجزه. */
+body.city-route {
+  padding-bottom: 0;
 }
 
 .city-wrap {
@@ -132,6 +137,66 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 10px;
+}
+
+/* شبكة الأقسام: عمودين على الموبايل، عشان الستاشر قسم ما يبقوش صفحة طويلة. */
+.city-grid-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.city-grid-tiles .city-tile {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  grid-template-areas:
+    "mono title"
+    "mono sub";
+  align-items: center;
+  column-gap: 7px;
+  row-gap: 2px;
+  padding: 8px 9px;
+  border-radius: 12px;
+}
+
+.city-grid-tiles .city-tile > span:last-child {
+  display: contents;
+}
+
+.city-grid-tiles .city-tile-title {
+  grid-area: title;
+}
+
+.city-grid-tiles .city-tile-sub {
+  grid-area: sub;
+}
+
+.city-grid-tiles .city-mono {
+  grid-area: mono;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 10px;
+}
+
+.city-grid-tiles .city-tile-title {
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.city-grid-tiles .city-tile-sub {
+  font-size: 10px;
+  line-height: 1.5;
+  margin-top: 1px;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 359px) {
+  .city-grid-tiles {
+    grid-template-columns: 1fr;
+  }
 }
 
 .city-tile {

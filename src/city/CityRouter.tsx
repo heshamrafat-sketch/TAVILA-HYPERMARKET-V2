@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import "./city.css";
 import {
   cityPageBySlug,
@@ -32,6 +32,12 @@ export default function CityRouter({
   onNavigate,
   onBackToStore,
 }: CityRouterProps) {
+  // صفحات المدينة مالهاش شريط سفلي مثبّت، فبنشيل الهامش اللي بيحجزه المتجر.
+  useEffect(() => {
+    document.body.classList.add("city-route");
+    return () => document.body.classList.remove("city-route");
+  }, []);
+
   const parts = path.split("/").filter(Boolean);
   const slug = parts[1] ?? "";
 
@@ -126,7 +132,7 @@ function CityIndex({
         </div>
       </div>
 
-      <div className="city-grid">
+      <div className="city-grid city-grid-tiles">
         {services ? (
           <button
             type="button"
@@ -158,7 +164,7 @@ function CityIndex({
       </div>
 
       <div className="city-note">
-        البيانات المعروضة تجريبية للعرض لحد ما تُربط قاعدة البيانات.
+        البيانات المعروضة تجريبية للعرض فقط، لحد ما تُربط قاعدة البيانات.
       </div>
     </Shell>
   );
@@ -174,13 +180,25 @@ function SectionPage({
   onBackToStore: () => void;
 }) {
   const section = sectionBySlug(slug);
-  const allPlaces = useMemo(() => (section ? cityPlaces(section.nodeId) : []), [section]);
+  const sectionPlaces = useMemo(() => (section ? cityPlaces(section.nodeId) : []), [section]);
   const [filter, setFilter] = useState<Filter>("all");
   // المدن والمناطق تُقرأ من بيانات اللوحة، مش من قائمة مثبّتة في الكود.
   const geo = useMemo(() => readGeo(), []);
   const cities = activeCities(geo);
   const [cityId, setCityId] = useState<string>(cities[0]?.id ?? "");
   const city = cities.find((item) => item.id === cityId) ?? cities[0];
+
+  // العناصر بتتقص على المدينة المختارة: المدينة بتتحدد من منطقة العنصر، واللي
+  // بيغطي المدينة كلها بياخد cityId من بياناته. العنصر اللي منطقته مش معروفة
+  // بيفضل ظاهر بدل ما يختفي.
+  const allPlaces = useMemo(() => {
+    if (!city) return sectionPlaces;
+    return sectionPlaces.filter((place) => {
+      if (place.cityId) return place.cityId === city.id;
+      const found = findDistrict(geo, place.districtId);
+      return found ? found.city.id === city.id : true;
+    });
+  }, [sectionPlaces, city, geo]);
   const [district, setDistrict] = useState<string>("all");
 
   // شرائح المناطق تُبنى من مخزن المدن بالمعرّفات، ومكان بمنطقة موقوفة أو محذوفة
@@ -348,7 +366,7 @@ function SectionPage({
       ) : null}
 
       <div className="city-note">
-        البيانات تجريبية للعرض. الطلب أونلاين هيشتغل مع ربط قاعدة البيانات.
+        البيانات المعروضة تجريبية للعرض فقط، لحد ما تُربط قاعدة البيانات.
       </div>
     </Shell>
   );

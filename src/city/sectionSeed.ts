@@ -26,7 +26,7 @@ export const SEED_SECTIONS: SeedSection[] = [
   {
     slug: "restaurants",
     title: "المطاعم",
-    tagline: "أكل جاهز من مطاعم بورسعيد، مع التوصيل أو الاستلام.",
+    tagline: "أكل جاهز من مطاعم المدينة، مع التوصيل أو الاستلام.",
     monogram: "مط",
     placeLabel: "مطعم",
     pageRole: "restaurants",
@@ -222,7 +222,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     placeLabel: "محل مستلزمات",
     places: [
       ["بيت الحيوانات", "sharq", "١٠ ص – ١٠ م", true, true, "+20663400161", "أكل قطط وكلاب"],
-      ["ركن القطط", "arab", "١٠ ص – ٩ م", true, true, "+20663400162", "رمل ومساحيق"],
+      ["ركن القطط", "arab", "١٠ ص – ٩ م", true, true, "+20663400162", "رمل وأكل ومستلزمات"],
       ["مستلزمات بورفؤاد للحيوانات", "portfouad", "٩ ص – ٨ م", false, true, "+20663400163"],
     ],
   },

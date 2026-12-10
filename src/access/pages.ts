@@ -300,8 +300,8 @@ export const PAGES: PageDef[] = [
   },
   {
     id: "admin-catalog",
-    title: "الواجهة والأقسام",
-    description: "ترتيب أقسام المتجر وعناصر الرئيسية.",
+    title: "الواجهة",
+    description: "ترتيب عناصر الواجهة والرئيسية. شجرة الأقسام في تبويب «الأقسام».",
     roles: ["ADMIN", "GM"],
     surface: "panel",
     panelTab: "catalog",

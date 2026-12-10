@@ -15,6 +15,8 @@ export type CityPlaceView = {
   nodeId: string;
   name: string;
   districtId: string;
+  // المدينة بتتحدد من المنطقة، ولو العنصر بيغطي المدينة كلها بتتقرأ من هنا.
+  cityId: string;
   hours: string;
   openNow: boolean;
   delivers: boolean;
@@ -83,6 +85,7 @@ const toPlace = (listing: CityListing): CityPlaceView => {
     nodeId: listing.nodeId,
     name: listing.title,
     districtId: listing.districtId,
+    cityId: text(listing.attrs, "cityId"),
     hours: text(listing.attrs, "hours"),
     openNow: flag(listing.attrs, "openNow"),
     delivers: flag(listing.attrs, "delivers"),

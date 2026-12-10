@@ -2,6 +2,7 @@
 // بيستخدم نفس واجهة المخزن اللي الصفحات بتقرأ منها، فأي تعديل هنا يظهر في
 // صفحات المدينة فوراً من غير نسخة تانية.
 import React, { useMemo, useState } from "react";
+import { arDigits } from "../lib/digits";
 import {
   createSectionNode,
   deleteSectionNode,
@@ -222,8 +223,9 @@ export default function SectionTreeEditor() {
               {node.active ? null : chip("موقوف", "muted")}
             </div>
             <div className="text-[11px] text-gray-500">
-              /{node.slug} · {count === 0 ? "بدون عناصر" : count === 1 ? "عنصر واحد" : `${count} عناصر`} · ترتيب{" "}
-              {node.order}
+              /{node.slug} ·{" "}
+              {count === 0 ? "بدون عناصر" : count === 1 ? "عنصر واحد" : `${arDigits(count)} عناصر`}{" "}
+              · ترتيب {arDigits(node.order)}
             </div>
             <div className="flex flex-wrap gap-1">
               {node.roles.length === 0
@@ -329,8 +331,14 @@ export default function SectionTreeEditor() {
           {isDeleting ? (
             <div className="space-y-2 border-t pt-2" style={{ borderColor: "var(--border, #f1e5dc)" }}>
               <div className="text-[11px] font-bold text-gray-600">
-                حذف «{node.title}» — فيه {count === 0 ? "بدون عناصر" : count === 1 ? "عنصر واحد" : `${count} عناصر`} و
-                {kids.length === 0 ? "بدون أقسام فرعية" : kids.length === 1 ? "قسم فرعي واحد" : `${kids.length} أقسام فرعية`}. اختار:
+                حذف «{node.title}» — فيه{" "}
+                {count === 0 ? "بدون عناصر" : count === 1 ? "عنصر واحد" : `${arDigits(count)} عناصر`} و
+                {kids.length === 0
+                  ? "بدون أقسام فرعية"
+                  : kids.length === 1
+                  ? "قسم فرعي واحد"
+                  : `${arDigits(kids.length)} أقسام فرعية`}
+                . اختار:
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {smallButton("حذف لو فاضي بس", () => runDelete(node.id, "block"), "danger")}

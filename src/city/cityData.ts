@@ -2,7 +2,10 @@
 // لشكل الشاشات بس. مفيش أي بيانات مثبّتة هنا، ومفيش أنواع بذرة تانية.
 // المصدر الوحيد هو sectionStore (اللي بيطبّق واجهة المخزن المتفق عليها مع وكيل الكتالوج).
 import type { DoorRole } from "../access/roles";
+import { arCount, arDecimal, arDigits } from "../lib/digits";
 import { SERVICES_FAMILY_ID } from "./directory";
+
+export { arDigits };
 import {
   readCityListings,
   readSectionTree,
@@ -61,24 +64,6 @@ export type HomeTradeView = {
   priceFrom: string;
   project: boolean;
   providers: TradeProviderView[];
-};
-
-// أرقام الواجهة العربية كلها هندية (١٢٣)، والفاصلة العشرية ٫ والآلاف ٬.
-const AR_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
-
-export const arDigits = (value: string | number): string =>
-  String(value).replace(/[0-9]/g, (digit) => AR_DIGITS[Number(digit)]);
-
-const arDecimal = (value: string): string => {
-  const num = Number(value);
-  if (!Number.isFinite(num)) return arDigits(value);
-  return arDigits(num.toFixed(1)).replace(".", "٫");
-};
-
-const arCount = (value: string): string => {
-  const num = Number(value);
-  if (!Number.isFinite(num)) return arDigits(value);
-  return arDigits(num.toLocaleString("en-US")).replace(/,/g, "٬");
 };
 
 // العربية: واحد «قسم واحد»، اتنين «قسمين»، ٣–١٠ «أقسام»، وأكتر «قسم».

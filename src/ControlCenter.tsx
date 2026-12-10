@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { arDigits } from "./lib/digits";
 import { products as tavilaProducts } from "./products";
 import {
   normalizeCommissionRate,
@@ -903,12 +904,14 @@ export default function ControlCenter({
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="bg-white border border-tavila-border border-r-4 border-r-tavila-green rounded-2xl p-4">
             <div className="text-xs font-semibold text-tavila-muted">إجمالي الطلبات</div>
-            <div className="text-2xl font-extrabold mt-1 text-tavila-text">{kpis.ordersCount}</div>
+            <div className="text-2xl font-extrabold mt-1 text-tavila-text">
+              {arDigits(kpis.ordersCount)}
+            </div>
           </div>
           <div className="bg-white border border-tavila-border border-r-4 border-r-tavila-orange rounded-2xl p-4">
             <div className="text-xs font-semibold text-tavila-muted">تم التسليم / المرتجع</div>
             <div className="text-2xl font-extrabold mt-1 text-tavila-text">
-              {kpis.deliveredCount} / {kpis.returnsCount}
+              {arDigits(kpis.deliveredCount)} / {arDigits(kpis.returnsCount)}
             </div>
           </div>
           {roleCfg.canViewFinance && (
@@ -916,13 +919,13 @@ export default function ControlCenter({
               <div className="bg-white border border-tavila-border border-r-4 border-r-tavila-green rounded-2xl p-4">
                 <div className="text-xs font-semibold text-tavila-muted">المبيعات المحصلة</div>
                 <div className="text-2xl font-extrabold mt-1 text-tavila-text">
-                  {kpis.totalSales} ج
+                  {arDigits(kpis.totalSales)} ج
                 </div>
               </div>
               <div className="bg-white border border-tavila-border border-r-4 border-r-tavila-green rounded-2xl p-4">
                 <div className="text-xs font-semibold text-tavila-muted">صافي الربح التقديري</div>
                 <div className="text-2xl font-extrabold mt-1 text-tavila-green">
-                  {kpis.estimatedProfit} ج
+                  {arDigits(kpis.estimatedProfit)} ج
                 </div>
               </div>
             </>
@@ -934,7 +937,7 @@ export default function ControlCenter({
           <section className="bg-white border border-tavila-border rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
               <div className="text-xs font-extrabold text-tavila-orange-dark">
-                نقاط تحتاج متابعة فورية ({kpis.attentionOrders.length})
+                نقاط تحتاج متابعة فورية ({arDigits(kpis.attentionOrders.length)})
               </div>
               {kpis.attentionOrders.length > 0 ? (
                 <div className="flex flex-wrap gap-2 pt-0.5">
@@ -967,16 +970,16 @@ export default function ControlCenter({
           }}
         >
           {[
-            { label: "الطلبات المسجلة", value: String(gmOverview.orders), accent: "var(--green)" },
+            { label: "الطلبات المسجلة", value: arDigits(gmOverview.orders), accent: "var(--green)" },
             ...(roleCfg.canViewFinance
               ? [
-                  { label: "المبيعات المحصلة", value: `${gmOverview.sales} ج`, accent: "var(--green)" },
-                  { label: "صافي الربح التقديري", value: `${gmOverview.profit} ج`, accent: "var(--orange-dark)" },
+                  { label: "المبيعات المحصلة", value: `${arDigits(gmOverview.sales)} ج`, accent: "var(--green)" },
+                  { label: "صافي الربح التقديري", value: `${arDigits(gmOverview.profit)} ج`, accent: "var(--orange-dark)" },
                 ]
               : []),
-            { label: "المرتجعات", value: String(gmOverview.returns), accent: "var(--orange)" },
-            { label: "مناديب نشطون", value: String(gmOverview.activeCouriers), accent: "var(--green)" },
-            { label: "تجار نشطون", value: String(gmOverview.merchants), accent: "var(--green)" },
+            { label: "المرتجعات", value: arDigits(gmOverview.returns), accent: "var(--orange)" },
+            { label: "مناديب نشطون", value: arDigits(gmOverview.activeCouriers), accent: "var(--green)" },
+            { label: "تجار نشطون", value: arDigits(gmOverview.merchants), accent: "var(--green)" },
           ].map((card) => (
             <div
               key={card.label}
@@ -1053,7 +1056,7 @@ export default function ControlCenter({
                         </td>
                         <td className="p-3">{o.merchant}</td>
                         <td className="p-3">{o.courier}</td>
-                        <td className="p-3 font-bold whitespace-nowrap">{o.amount} ج</td>
+                        <td className="p-3 font-bold whitespace-nowrap">{arDigits(o.amount)} ج</td>
                         <td className="p-3 whitespace-nowrap">
                           <span
                             className={`px-2.5 py-1 rounded-full text-xs font-bold ${statusBadgeClass(
@@ -1138,7 +1141,8 @@ export default function ControlCenter({
                   تعديل المنتجات: السعر والتوفر والصورة
                 </h2>
                 <p style={{ margin: "3px 0 0", fontSize: 11.5, color: "#777" }}>
-                  {tavilaProducts.length} منتج في الكتالوج — {catalogOverrideCount} معدّل يدوياً.
+                  {arDigits(tavilaProducts.length)} منتج في الكتالوج —{" "}
+                  {arDigits(catalogOverrideCount)} معدّل يدوياً.
                   ابحث بالاسم أو القسم ثم عدّل واحفظ.
                 </p>
                 {!hasConfiguredSupabase && (
@@ -1293,7 +1297,7 @@ export default function ControlCenter({
                     className="border border-tavila-border rounded-xl p-3 flex items-center justify-between gap-2 flex-wrap bg-tavila-bg"
                   >
                     <div className="font-bold text-xs sm:text-sm">
-                      <span className="text-tavila-green ml-1.5">#{idx + 1}</span>
+                      <span className="text-tavila-green ml-1.5">#{arDigits(idx + 1)}</span>
                       {sec.title}
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -1361,8 +1365,10 @@ export default function ControlCenter({
                     className="border border-tavila-border rounded-xl p-3 flex items-center justify-between gap-2 bg-tavila-bg/60"
                   >
                     <span className="text-xs sm:text-sm font-bold">
-                      #{idx + 1} {cat.name}{" "}
-                      <span className="text-tavila-muted font-normal">({cat.subCount} فرعي)</span>
+                      #{arDigits(idx + 1)} {cat.name}{" "}
+                      <span className="text-tavila-muted font-normal">
+                        ({arDigits(cat.subCount)} فرعي)
+                      </span>
                     </span>
                     <button
                       type="button"
@@ -1423,7 +1429,7 @@ export default function ControlCenter({
                     <span className="bg-tavila-orange-light text-tavila-text text-xs font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap">
                       {p.badge}
                     </span>
-                    <span className="text-xs sm:text-sm font-bold">{p.title}</span>
+                    <span className="text-xs sm:text-sm font-bold">{arDigits(p.title)}</span>
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -1493,7 +1499,10 @@ export default function ControlCenter({
                     }}
                   >
                     {governorate.name} ·{" "}
-                    {geo.cities.filter((city) => city.governorateId === governorate.id).length} مدينة ·{" "}
+                    {arDigits(
+                      geo.cities.filter((city) => city.governorateId === governorate.id).length
+                    )}{" "}
+                    مدينة ·{" "}
                     {governorate.active ? "مفعّلة" : "موقوفة"}
                   </button>
                 ))}
@@ -1534,7 +1543,7 @@ export default function ControlCenter({
                     <div className="text-sm font-extrabold">{city.name}</div>
                     <div className="text-xs text-gray-500">
                       {findGovernorate(geo, city.governorateId)?.name ?? "بدون محافظة"} ·{" "}
-                      {city.districts.filter((d) => d.active).length} منطقة مفعّلة
+                      {arDigits(city.districts.filter((d) => d.active).length)} منطقة مفعّلة
                     </div>
                   </div>
                   <button
@@ -1584,7 +1593,7 @@ export default function ControlCenter({
                         color: district.active ? "var(--green)" : "#999",
                       }}
                     >
-                      {district.name} · {district.deliveryFee} ج
+                      {district.name} · {arDigits(district.deliveryFee)} ج
                     </button>
                   ))}
                 </div>
@@ -1678,7 +1687,7 @@ export default function ControlCenter({
                   <div>
                     <div className="text-sm font-extrabold">{company.name}</div>
                     <div className="text-xs text-gray-500">
-                      {company.couriers.length} مندوب ·{" "}
+                      {arDigits(company.couriers.length)} مندوب ·{" "}
                       {company.districtIds.map((id) => districtLabel(geo, id)).join(" / ") ||
                         "كل المناطق"}
                     </div>
@@ -1800,16 +1809,16 @@ export default function ControlCenter({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
               <div className="border border-tavila-border rounded-xl p-4 bg-tavila-bg">
                 <div className="text-xs text-tavila-muted">إجمالي الطلبات المكتملة</div>
-                <div className="text-xl font-extrabold mt-1">{kpis.totalSales} ج</div>
+                <div className="text-xl font-extrabold mt-1">{arDigits(kpis.totalSales)} ج</div>
               </div>
               <div className="border border-tavila-border rounded-xl p-4 bg-tavila-bg">
                 <div className="text-xs text-tavila-muted">عدد المرتجعات</div>
-                <div className="text-xl font-extrabold mt-1">{kpis.returnsCount} طلب</div>
+                <div className="text-xl font-extrabold mt-1">{arDigits(kpis.returnsCount)} طلب</div>
               </div>
               <div className="border border-tavila-green-soft rounded-xl p-4 bg-tavila-green-soft">
                 <div className="text-xs text-tavila-green">صافي الأرباح التقديرية</div>
                 <div className="text-xl font-extrabold mt-1 text-tavila-green">
-                  {kpis.estimatedProfit} ج
+                  {arDigits(kpis.estimatedProfit)} ج
                 </div>
               </div>
             </div>
@@ -1828,8 +1837,8 @@ export default function ControlCenter({
                 عمولة المنصة على الطلبات
               </div>
               <p style={{ margin: 0, fontSize: 11.5, color: "#777", lineHeight: 1.7 }}>
-                النسبة الحالية: {platformCommissionRate}% — تُحسب على قيمة المنتجات
-                في كل طلب، وتظهر في الفاتورة فقط لو كانت أكبر من صفر. القيمة 0%
+                النسبة الحالية: {arDigits(platformCommissionRate)}% — تُحسب على قيمة المنتجات
+                في كل طلب، وتظهر في الفاتورة فقط لو كانت أكبر من صفر. القيمة ٠%
                 تعني شراء بدون عمولة والتحصيل عبر اشتراك التاجر.
               </p>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -1898,7 +1907,7 @@ export default function ControlCenter({
                         <td className="p-3 font-bold">{p.name}</td>
                         <td className="p-3">{p.kind}</td>
                         <td className="p-3">{p.zone}</td>
-                        <td className="p-3">{p.commissionOrFee}</td>
+                        <td className="p-3">{arDigits(p.commissionOrFee)}</td>
                         <td className="p-3">
                           <span
                             className={`px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap ${

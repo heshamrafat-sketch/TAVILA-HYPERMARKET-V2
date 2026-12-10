@@ -62,6 +62,14 @@ import {
   readSettings
 } from './lib/partnerProgram';
 import type { PartnerApplicationRecord, PartnerKind } from './lib/partnerProgram';
+import {
+  DEFAULT_SHOP_PAGE_SETTINGS,
+  bandMatchesPrice,
+  readShopPageSettings
+} from './lib/shopSettings';
+import type { ShopPageSettings, ShopPriceBand } from './lib/shopSettings';
+import { offerForProduct, offerStatus, readOffers } from './lib/offers';
+import type { OfferRecord } from './lib/offers';
 import { profileAddressLine, readSavedProfile } from './lib/savedProfile';
 import type { SavedDeliveryProfile } from './lib/savedProfile';
 
@@ -1598,7 +1606,8 @@ function ProductCardDetails({
   onAdd,
   onDetails,
   onOpenPage,
-  quantityInCart = 0
+  quantityInCart = 0,
+  deal = null
 }: {
   item: StoreProduct;
   language: Language;
@@ -1606,6 +1615,7 @@ function ProductCardDetails({
   onDetails: (item: StoreProduct) => void;
   onOpenPage?: (id: string) => void;
   quantityInCart?: number;
+  deal?: { label: string; finalPrice: number } | null;
 }) {
   const isAr = language === 'ar';
   const [justAdded, setJustAdded] = useState(false);
@@ -1700,18 +1710,56 @@ function ProductCardDetails({
                 {isAr ? 'جاري تحديد السعر' : 'Price being set'}
               </span>
             ) : (
-              <strong
-                className="tavila-product-price"
-                style={{
-                  display: 'block',
-                  color: '#14532d',
-                  fontSize: 17,
-                  fontWeight: 900,
-                  lineHeight: 1.35
-                }}
-              >
-                {formatMoney(language, item.price)}
-              </strong>
+              <div>
+                <strong
+                  className="tavila-product-price"
+                  style={{
+                    display: 'block',
+                    color: deal ? '#c2410c' : '#14532d',
+                    fontSize: 17,
+                    fontWeight: 900,
+                    lineHeight: 1.35
+                  }}
+                >
+                  {formatMoney(
+                    language,
+                    deal ? deal.finalPrice : item.price
+                  )}
+                </strong>
+                {deal && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      flexWrap: 'wrap'
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: 11,
+                        color: '#9ca3af',
+                        textDecoration: 'line-through'
+                      }}
+                    >
+                      {formatMoney(language, item.price)}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: 9.5,
+                        fontWeight: 900,
+                        color: '#c2410c',
+                        background: '#fff0e5',
+                        border: '1px solid #fdba74',
+                        borderRadius: 999,
+                        padding: '2px 6px'
+                      }}
+                    >
+                      {deal.label}
+                    </span>
+                  </div>
+                )}
+              </div>
             )}
           </div>
           {displayedStockCount !== null && (
@@ -1906,16 +1954,8 @@ function ProductCardDetails({
   );
 }
 
-type ShopPriceBand =
-  | 'all'
-  | 'under50'
-  | '50to100'
-  | '100to250'
-  | 'above250'
-  | 'custom';
-
 type ShopFilters = {
-  band: ShopPriceBand;
+  band: string;
   minPrice: string;
   maxPrice: string;
   category: string;
@@ -1932,13 +1972,8 @@ const EMPTY_SHOP_FILTERS: ShopFilters = {
   sort: 'default'
 };
 
-const SHOP_PRICE_BANDS: Array<{ key: ShopPriceBand; ar: string; en: string }> = [
-  { key: 'all', ar: 'كل الأسعار', en: 'Any price' },
-  { key: 'under50', ar: 'أقل من ٥٠', en: 'Under 50' },
-  { key: '50to100', ar: '٥٠ - ١٠٠', en: '50 - 100' },
-  { key: '100to250', ar: '١٠٠ - ٢٥٠', en: '100 - 250' },
-  { key: 'above250', ar: 'أكثر من ٢٥٠', en: 'Over 250' }
-];
+const FALLBACK_PRICE_BANDS: ShopPriceBand[] =
+  DEFAULT_SHOP_PAGE_SETTINGS.priceBands;
 
 const toNumberOrNull = (value: string): number | null => {
   const trimmed = value.trim();
@@ -1950,7 +1985,8 @@ const toNumberOrNull = (value: string): number | null => {
 /** التصفية بتشتغل على قائمة المنتجات المعروضة بس؛ الأسعار والسلة زي ما هي. */
 const applyShopFilters = (
   list: StoreProduct[],
-  filters: ShopFilters
+  filters: ShopFilters,
+  bands: ShopPriceBand[] = FALLBACK_PRICE_BANDS
 ): StoreProduct[] => {
   const minPrice = toNumberOrNull(filters.minPrice);
   const maxPrice = toNumberOrNull(filters.maxPrice);
@@ -1985,18 +2021,9 @@ const applyShopFilters = (
       return true;
     }
 
-    switch (filters.band) {
-      case 'under50':
-        return item.price < 50;
-      case '50to100':
-        return item.price >= 50 && item.price <= 100;
-      case '100to250':
-        return item.price > 100 && item.price <= 250;
-      case 'above250':
-        return item.price > 250;
-      default:
-        return true;
-    }
+    const band = bands.find((entry) => entry.id === filters.band);
+    if (!band) return true;
+    return bandMatchesPrice(band, item.price);
   });
 
   if (filters.sort === 'default') return filtered;
@@ -2025,7 +2052,12 @@ function ShopFilterBar({
   onChange,
   categories,
   merchants,
-  resultCount
+  resultCount,
+  bands,
+  showPrice = true,
+  showCategory = true,
+  showMerchant = true,
+  showSort = true
 }: {
   language: Language;
   filters: ShopFilters;
@@ -2033,6 +2065,11 @@ function ShopFilterBar({
   categories: string[];
   merchants: Array<{ id: string; name: string }>;
   resultCount: number;
+  bands: ShopPriceBand[];
+  showPrice?: boolean;
+  showCategory?: boolean;
+  showMerchant?: boolean;
+  showSort?: boolean;
 }) {
   const isAr = language === 'ar';
   const chipStyle = (active: boolean): React.CSSProperties => ({
@@ -2047,6 +2084,51 @@ function ShopFilterBar({
     flex: '0 0 auto',
     cursor: 'pointer'
   });
+
+  const bandLabel =
+    bands.find((band) => band.id === filters.band)?.label || '';
+  const merchantLabel =
+    filters.merchant === 'tavila'
+      ? isAr
+        ? 'تافيلا مباشر'
+        : 'TAVILA direct'
+      : merchants.find((merchant) => merchant.id === filters.merchant)?.name ||
+        '';
+  const activeFilterChips: Array<{
+    key: string;
+    label: string;
+    next: ShopFilters;
+  }> = [];
+  if (filters.band !== 'all' && bandLabel) {
+    activeFilterChips.push({
+      key: 'band',
+      label: bandLabel,
+      next: { ...filters, band: 'all' }
+    });
+  }
+  if (filters.minPrice || filters.maxPrice) {
+    activeFilterChips.push({
+      key: 'range',
+      label: isAr
+        ? `سعر ${filters.minPrice || '٠'} لـ ${filters.maxPrice || 'مفتوح'}`
+        : `${filters.minPrice || '0'} - ${filters.maxPrice || 'any'}`,
+      next: { ...filters, minPrice: '', maxPrice: '' }
+    });
+  }
+  if (filters.category !== 'all') {
+    activeFilterChips.push({
+      key: 'category',
+      label: filters.category,
+      next: { ...filters, category: 'all' }
+    });
+  }
+  if (filters.merchant !== 'all' && merchantLabel) {
+    activeFilterChips.push({
+      key: 'merchant',
+      label: merchantLabel,
+      next: { ...filters, merchant: 'all' }
+    });
+  }
 
   const selectStyle: React.CSSProperties = {
     flex: '1 1 140px',
@@ -2098,27 +2180,41 @@ function ShopFilterBar({
           WebkitOverflowScrolling: 'touch'
         }}
       >
-        {SHOP_PRICE_BANDS.map((band) => (
+        {showPrice && (
           <button
-            key={band.key}
             type="button"
             onClick={() =>
-              onChange({
-                ...filters,
-                band: band.key,
-                minPrice: '',
-                maxPrice: ''
-              })
+              onChange({ ...filters, band: 'all', minPrice: '', maxPrice: '' })
             }
-            aria-pressed={filters.band === band.key}
-            style={chipStyle(filters.band === band.key)}
+            aria-pressed={filters.band === 'all'}
+            style={chipStyle(filters.band === 'all')}
           >
-            {isAr ? band.ar : band.en}
+            {isAr ? 'كل الأسعار' : 'Any price'}
           </button>
-        ))}
+        )}
+        {showPrice &&
+          bands.map((band) => (
+            <button
+              key={band.id}
+              type="button"
+              onClick={() =>
+                onChange({
+                  ...filters,
+                  band: band.id,
+                  minPrice: '',
+                  maxPrice: ''
+                })
+              }
+              aria-pressed={filters.band === band.id}
+              style={chipStyle(filters.band === band.id)}
+            >
+              {band.label}
+            </button>
+          ))}
       </div>
 
       <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+        {showCategory && (
         <select
           value={filters.category}
           onChange={(event) =>
@@ -2134,7 +2230,9 @@ function ShopFilterBar({
             </option>
           ))}
         </select>
+        )}
 
+        {showMerchant && (
         <select
           value={filters.merchant}
           onChange={(event) =>
@@ -2151,9 +2249,12 @@ function ShopFilterBar({
             </option>
           ))}
         </select>
+        )}
       </div>
 
       <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+        {showPrice && (
+        <>
         <input
           type="number"
           inputMode="numeric"
@@ -2182,6 +2283,10 @@ function ShopFilterBar({
           placeholder={isAr ? 'لحد سعر' : 'Max'}
           style={{ ...selectStyle, flex: '1 1 80px' }}
         />
+        </>
+        )}
+        {showSort && (
+        <>
         <button
           type="button"
           onClick={() =>
@@ -2206,7 +2311,44 @@ function ShopFilterBar({
         >
           {isAr ? 'الأعلى سعرًا' : 'Highest price'}
         </button>
+        </>
+        )}
       </div>
+
+      {activeFilterChips.length > 0 && (
+        <div
+          style={{
+            display: 'flex',
+            gap: 6,
+            flexWrap: 'wrap',
+            marginTop: 9
+          }}
+        >
+          {activeFilterChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={() => onChange(chip.next)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '5px 9px',
+                borderRadius: 999,
+                border: '1px solid #14532d',
+                background: '#f0fdf4',
+                color: '#14532d',
+                fontSize: 11,
+                fontWeight: 800,
+                cursor: 'pointer'
+              }}
+            >
+              {chip.label}
+              <X size={11} />
+            </button>
+          ))}
+        </div>
+      )}
 
       {shopFiltersAreActive(filters) && (
         <button
@@ -3233,6 +3375,20 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   const [currentPath, setCurrentPath] = useState<string>(() =>
     normalizeRoutePath(window.location.pathname)
   );
+  // إعدادات صفحة التسوق والعروض بتتقرأ من التخزين، مش مكتوبة في الصفحة.
+  const shopPageSettings = useMemo<ShopPageSettings>(
+    () => readShopPageSettings(),
+    [currentPath]
+  );
+  const shopBands: ShopPriceBand[] =
+    shopPageSettings.priceBands.length > 0
+      ? shopPageSettings.priceBands
+      : FALLBACK_PRICE_BANDS;
+  const offerRecords = useMemo<OfferRecord[]>(
+    () => readOffers(),
+    [currentPath]
+  );
+
 
   // العنوان المحفوظ بيتقرأ من جديد مع كل تنقل، عشان بعد ما العميل يحفظ بياناته
   // في الشيك أوت، السلة توريه «اطلب في خطوة واحدة» على طول.
@@ -3984,20 +4140,57 @@ const availableSubcategories = useMemo(() => {
         );
       });
     });
-    return Array.from(byId.entries())
-      .map(([id, name]) => ({ id, name }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    return [
+      { id: 'tavila', name: 'منتجات تافيلا' },
+      ...Array.from(byId.entries())
+        .map(([id, name]) => ({ id, name }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'ar'))
+    ];
   }, [products, partnerRecords]);
 
-  const allProductsFiltered = useMemo(
-    () => applyShopFilters(products, shopFilters),
-    [products, shopFilters]
-  );
+  const allProductsFiltered = useMemo(() => {
+    const needle = normalizeText(search);
+    const searched = needle
+      ? products.filter((item) =>
+          normalizeText(
+            [
+              item.name,
+              item.brand,
+              item.variant,
+              item.packSize,
+              item.category,
+              item.subcategory,
+              item.description
+            ].join(' ')
+          ).includes(needle)
+        )
+      : products;
+    return applyShopFilters(searched, shopFilters, shopBands);
+  }, [products, shopFilters, search, shopBands]);
 
   const categoryProductsFiltered = useMemo(
-    () => applyShopFilters(filteredProducts, shopFilters),
-    [filteredProducts, shopFilters]
+    () => applyShopFilters(filteredProducts, shopFilters, shopBands),
+    [filteredProducts, shopFilters, shopBands]
   );
+
+  const activeOfferRecords = useMemo(
+    () => offerRecords.filter((offer) => offerStatus(offer) === 'active'),
+    [offerRecords]
+  );
+
+  const offerPriceFor = (item: StoreProduct): number | null => {
+    const deal = offerForProduct(
+      {
+        id: item.id,
+        category: item.category,
+        merchantId: item.merchantId ?? null,
+        price: item.price
+      },
+      offerRecords
+    );
+    if (deal) return deal.finalPrice;
+    return typeof item.price === 'number' ? item.price : null;
+  };
 
   const cartItems = products.filter((item) => (cart[item.id] || 0) > 0);
 
@@ -4012,10 +4205,10 @@ const availableSubcategories = useMemo(() => {
     0
   );
 
-  const knownTotal = purchasableCartItems.reduce(
-    (sum, item) => sum + (item.price as number) * cart[item.id],
-    0
-  );
+  const knownTotal = purchasableCartItems.reduce((sum, item) => {
+    const price = offerPriceFor(item);
+    return sum + (price ?? 0) * cart[item.id];
+  }, 0);
 
   const pendingPriceCount = cartItems
     .filter((item) => item.price === null)
@@ -6174,7 +6367,7 @@ const availableSubcategories = useMemo(() => {
            items={purchasableCartItems.map((item) => ({
             id: item.id,
             name: item.name,
-            price: item.price,
+            price: offerPriceFor(item) ?? item.price,
             quantity: cart[item.id],
             category: item.category,
             commissionRate: getPlatformCommissionRate(item.category)
@@ -9795,6 +9988,128 @@ liveGeoLocation.longitude !== null ? (
                 {translate(language, 'backToHome')}
               </button>
             </div>
+            {shopPageSettings.showOffersStrip &&
+              activeOfferRecords.length > 0 && (
+                <div
+                  dir={isArabic ? 'rtl' : 'ltr'}
+                  style={{
+                    display: 'flex',
+                    gap: 8,
+                    overflowX: 'auto',
+                    paddingBottom: 6,
+                    marginBottom: 10,
+                    WebkitOverflowScrolling: 'touch'
+                  }}
+                >
+                  {activeOfferRecords.map((offer) => (
+                    <div
+                      key={offer.id}
+                      style={{
+                        flex: '0 0 auto',
+                        minWidth: 168,
+                        border: '1px solid #fdba74',
+                        background: '#fff7ed',
+                        borderRadius: 12,
+                        padding: '8px 10px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: 10,
+                          fontWeight: 800,
+                          color: '#c2410c'
+                        }}
+                      >
+                        {offer.type === 'coupon'
+                          ? isArabic
+                            ? 'كوبون'
+                            : 'Coupon'
+                          : offer.type === 'category'
+                            ? isArabic
+                              ? 'عرض قسم'
+                              : 'Category offer'
+                            : offer.type === 'merchant'
+                              ? isArabic
+                                ? 'عرض تاجر'
+                                : 'Merchant offer'
+                              : isArabic
+                                ? 'عرض منتج'
+                                : 'Product offer'}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 12,
+                          fontWeight: 900,
+                          color: '#252525',
+                          lineHeight: 1.5
+                        }}
+                      >
+                        {offer.label}
+                      </div>
+                      <div style={{ fontSize: 10, color: '#777', marginTop: 2 }}>
+                        {isArabic ? 'لحد ' : 'Until '}
+                        {formatDateShort(offer.endsAt)}
+                        {offer.type === 'coupon' && offer.code
+                          ? ` • ${offer.code}`
+                          : ''}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+            {shopPageSettings.showReorderStrip &&
+              customerOrders.length > 0 &&
+              customerOrders[0].items.length > 0 && (
+                <div
+                  dir={isArabic ? 'rtl' : 'ltr'}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    flexWrap: 'wrap',
+                    border: '1px solid #bbf7d0',
+                    background: '#f0fdf4',
+                    borderRadius: 12,
+                    padding: '9px 11px',
+                    marginBottom: 10
+                  }}
+                >
+                  <div style={{ fontSize: 11.5, fontWeight: 800, color: '#14532d' }}>
+                    {isArabic
+                      ? `اطلب تاني آخر طلب (${customerOrders[0].items.length} صنف)`
+                      : `Reorder your last order (${customerOrders[0].items.length} items)`}
+                    <div style={{ fontSize: 10.5, color: '#4b5563', fontWeight: 700 }}>
+                      {isArabic ? 'طلب رقم ' : 'Order '}
+                      {customerOrders[0].orderId}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleReorderItems(
+                        customerOrders[0].items.map((it) => ({
+                          id: it.id,
+                          quantity: it.quantity
+                        }))
+                      )
+                    }
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: 10,
+                      border: 'none',
+                      background: '#14532d',
+                      color: '#fff',
+                      fontSize: 11.5,
+                      fontWeight: 900
+                    }}
+                  >
+                    {isArabic ? 'أضف للسلة' : 'Add to cart'}
+                  </button>
+                </div>
+              )}
+
             <ShopFilterBar
               language={language}
               filters={shopFilters}
@@ -9802,26 +10117,73 @@ liveGeoLocation.longitude !== null ? (
               categories={shopCategories}
               merchants={shopMerchants}
               resultCount={allProductsFiltered.length}
+              bands={shopBands}
+              showPrice={shopPageSettings.showPriceFilter}
+              showCategory={shopPageSettings.showCategoryFilter}
+              showMerchant={shopPageSettings.showMerchantFilter}
+              showSort={shopPageSettings.showSortOptions}
             />
             {allProductsFiltered.length === 0 ? (
-              <p style={{ color: '#666', fontSize: 12.5, lineHeight: 1.8 }}>
-                {isArabic
-                  ? 'مفيش منتج مطابق للفلتر الحالي. جرّب توسّع نطاق السعر أو امسح الفلاتر.'
-                  : 'No products match these filters. Try a wider price range or clear the filters.'}
-              </p>
+              <div
+                style={{
+                  border: '1px dashed #f1e5dc',
+                  borderRadius: 12,
+                  padding: '14px 12px',
+                  textAlign: 'center',
+                  background: '#fffdfb'
+                }}
+              >
+                <p style={{ color: '#666', fontSize: 12.5, lineHeight: 1.8, margin: 0 }}>
+                  {isArabic
+                    ? 'مفيش منتج مطابق للفلتر الحالي. جرّب توسّع نطاق السعر أو امسح الفلاتر.'
+                    : 'No products match these filters. Try a wider price range or clear the filters.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShopFilters({ ...EMPTY_SHOP_FILTERS })}
+                  style={{
+                    marginTop: 8,
+                    padding: '8px 14px',
+                    borderRadius: 10,
+                    border: '1px solid #14532d',
+                    background: '#fff',
+                    color: '#14532d',
+                    fontSize: 12,
+                    fontWeight: 900
+                  }}
+                >
+                  {isArabic ? 'امسح الفلاتر' : 'Clear filters'}
+                </button>
+              </div>
             ) : (
               <div className="tavila-product-grid">
-                {allProductsFiltered.map((item) => (
-                  <ProductCardDetails
-                    key={item.id}
-                    item={item}
-                    language={language}
-                    onAdd={addToCartQuick}
-                    onDetails={openProductDetails}
-                    onOpenPage={openProductPage}
-                    quantityInCart={cart[item.id] || 0}
-                  />
-                ))}
+                {allProductsFiltered.map((item) => {
+                  const deal = offerForProduct(
+                    {
+                      id: item.id,
+                      category: item.category,
+                      merchantId: item.merchantId ?? null,
+                      price: item.price
+                    },
+                    offerRecords
+                  );
+                  return (
+                    <ProductCardDetails
+                      key={item.id}
+                      item={item}
+                      language={language}
+                      onAdd={addToCartQuick}
+                      onDetails={openProductDetails}
+                      onOpenPage={openProductPage}
+                      quantityInCart={cart[item.id] || 0}
+                      deal={
+                        deal
+                          ? { label: deal.offer.label, finalPrice: deal.finalPrice }
+                          : null
+                      }
+                    />
+                  );
+                })}
               </div>
             )}
           </section>
@@ -10047,6 +10409,11 @@ width: 124,
               categories={[]}
               merchants={shopMerchants}
               resultCount={categoryProductsFiltered.length}
+              bands={shopBands}
+              showPrice={shopPageSettings.showPriceFilter}
+              showCategory={shopPageSettings.showCategoryFilter}
+              showMerchant={shopPageSettings.showMerchantFilter}
+              showSort={shopPageSettings.showSortOptions}
             />
             {categoryProductsFiltered.length === 0 ? (
             <p style={{ color: '#666', fontSize: 12 }}>
@@ -10280,7 +10647,13 @@ width: 124,
                           ? isArabic
                             ? 'جاري تحديد السعر'
                             : 'Price being set'
-                          : formatMoney(language, item.price)}
+                          : offerPriceFor(item) !== null &&
+                              offerPriceFor(item) !== item.price
+                            ? `${formatMoney(
+                                language,
+                                offerPriceFor(item) as number
+                              )} • كان ${formatMoney(language, item.price)}`
+                            : formatMoney(language, item.price)}
                       </div>
                     </div>
                   </div>

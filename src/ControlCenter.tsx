@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import ShopAdminPanel from "./ShopAdminPanel";
 import { products as tavilaProducts } from "./products";
 import {
   normalizeCommissionRate,
@@ -52,7 +53,8 @@ type TabKey =
   | "marketing"
   | "finance"
   | "admin"
-  | "codes";
+  | "codes"
+  | "shop";
 
 interface RoleConfig {
   label: string;
@@ -74,6 +76,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
       "finance",
       "admin",
       "codes",
+      "shop",
     ],
     canManageUsersAndRoles: true,
     canViewFinance: true,
@@ -82,7 +85,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   ADMIN: {
     label: "أدمن التشغيل",
     badgeStyle: "bg-tavila-green-soft text-tavila-green border-tavila-green-soft",
-    allowedTabs: ["operations", "catalog", "marketing", "admin", "codes"],
+    allowedTabs: ["operations", "catalog", "marketing", "admin", "codes", "shop"],
     canManageUsersAndRoles: false,
     canViewFinance: false,
     canEditCatalog: true,
@@ -1009,6 +1012,10 @@ export default function ControlCenter({
       label: "أكواد التفعيل والاشتراكات",
       hint: "توليد كود بضغطة، طلبات واتساب، وحالة الاشتراك",
     },
+    shop: {
+      label: "المتجر والعروض",
+      hint: "إعدادات صفحة التسوق، الشرائح، والعروض والخصومات",
+    },
   };
 
   return (
@@ -1807,6 +1814,8 @@ export default function ControlCenter({
         )}
 
         {/* 6. أكواد التفعيل وطلبات واتساب والاشتراكات */}
+        {activeTab === "shop" && <ShopAdminPanel />}
+
         {activeTab === "codes" && (
           <section className="space-y-4">
             <div className="bg-tavila-orange-light border border-tavila-border rounded-2xl p-3 sm:p-4 space-y-1">

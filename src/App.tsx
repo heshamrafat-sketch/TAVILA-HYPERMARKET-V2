@@ -1753,7 +1753,14 @@ export default function App() {
     try {
       const raw = safeStorageGet('tavila-cc-partners');
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      return Array.isArray(parsed)
+        ? (parsed as CallCenterPartnerRecord[]).map((record) => ({
+            ...record,
+            password: '',
+            idCardImage: '',
+            documentsImages: []
+          }))
+        : [];
     } catch {
       return [];
     }
@@ -1989,7 +1996,10 @@ export default function App() {
   }, [showNearbyStoresSection]);
 
   useEffect(() => {
-    safeStorageSet('tavila-cc-partners', JSON.stringify(callCenterPartners));
+    safeStorageSet(
+      'tavila-cc-partners',
+      JSON.stringify(callCenterPartners.map(withoutCallCenterSecrets))
+    );
   }, [callCenterPartners]);
 
   useEffect(() => {
@@ -2175,11 +2185,39 @@ export default function App() {
   const [pendingOwnerRoleChoice, setPendingOwnerRoleChoice] =
     useState<ActiveWorkspaceRole>('super_admin');
 
+  // مفيش كلمة سر ولا صورة مستند بتتحفظ على الجهاز.
+  // اللي بيتكتب في التخزين نسخة منزوعة، واللي بيتقري منها بيتنزع كمان.
+  const withoutCustomerSecret = (
+    value: CustomerSubscriptionData
+  ): CustomerSubscriptionData => ({ ...value, password: '' });
+
+  const withoutPartnerSecrets = (
+    record: PartnerSubscriptionRecord
+  ): PartnerSubscriptionRecord => ({
+    ...record,
+    password: '',
+    commercialRegisterImage: '',
+    idCardImage: '',
+    driverLicenseImage: '',
+    vehicleLicenseImage: ''
+  });
+
+  const withoutCallCenterSecrets = (
+    record: CallCenterPartnerRecord
+  ): CallCenterPartnerRecord => ({
+    ...record,
+    password: '',
+    idCardImage: '',
+    documentsImages: []
+  });
+
   const [customerSub, setCustomerSub] = useState<CustomerSubscriptionData>(() => {
     try {
       const raw = safeStorageGet('tavila-customer-sub');
       const saved = raw ? JSON.parse(raw) : null;
-      if (saved && typeof saved === 'object') return saved;
+      if (saved && typeof saved === 'object') {
+        return { ...(saved as CustomerSubscriptionData), password: '' };
+      }
     } catch {
       // تجاهل خطأ التحليل
     }
@@ -2541,7 +2579,16 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     try {
       const raw = safeStorageGet('tavila-partner-records');
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      return Array.isArray(parsed)
+        ? (parsed as PartnerSubscriptionRecord[]).map((record) => ({
+            ...record,
+            password: '',
+            commercialRegisterImage: '',
+            idCardImage: '',
+            driverLicenseImage: '',
+            vehicleLicenseImage: ''
+          }))
+        : [];
     } catch {
       return [];
     }
@@ -3287,11 +3334,17 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   }, [language, direction]);
 
   useEffect(() => {
-    safeStorageSet('tavila-customer-sub', JSON.stringify(customerSub));
+    safeStorageSet(
+      'tavila-customer-sub',
+      JSON.stringify(withoutCustomerSecret(customerSub))
+    );
   }, [customerSub]);
 
   useEffect(() => {
-    safeStorageSet('tavila-partner-records', JSON.stringify(partnerRecords));
+    safeStorageSet(
+      'tavila-partner-records',
+      JSON.stringify(partnerRecords.map(withoutPartnerSecrets))
+    );
   }, [partnerRecords]);
     useEffect(() => {
     const merchantSessionId = safeStorageGet('tavila-merchant-session');
@@ -4228,23 +4281,30 @@ const availableSubcategories = useMemo(() => {
     const normalizedPhone = normalizeDigits(rawIdentifier);
     const normalizedEmail = rawIdentifier.toLowerCase();
 
-    const found = partnerRecords.find((record) => {
+    const merchantMatch = partnerRecords.find((record) => {
       if (record.role !== 'merchant' || !record.isVerified) {
         return false;
       }
-
       const phoneMatch =
         normalizedPhone !== '' &&
         normalizeDigits(record.phone) === normalizedPhone;
-
-      const emailMatch =
-        record.email.trim().toLowerCase() === normalizedEmail;
-
-      return (
-        (phoneMatch || emailMatch) &&
-        record.password === merchantLoginPassword
-      );
+      const emailMatch = record.email.trim().toLowerCase() === normalizedEmail;
+      return phoneMatch || emailMatch;
     });
+
+    if (merchantMatch && !merchantMatch.password) {
+      setPanelFeedback(
+        isArabic
+          ? 'الحساب موجود على الجهاز، بس كلمة السر مش بتتحفظ هنا لأسباب أمان. سجّل الدخول من الجهاز اللي عملت عليه الحساب، أو كلّم الإدارة.'
+          : 'The account exists on this device, but passwords are not stored here for security. Sign in from the device where you created it, or contact the administration.'
+      );
+      return;
+    }
+
+    const found =
+      merchantMatch && merchantMatch.password === merchantLoginPassword
+        ? merchantMatch
+        : undefined;
 
     if (!found) {
       setPanelFeedback(
@@ -4270,14 +4330,25 @@ const availableSubcategories = useMemo(() => {
     const cleanId =
       normalizeDigits(ccLoginIdentifier) ||
       ccLoginIdentifier.trim().toLowerCase();
-    const found = callCenterPartners.find((p) => {
+    const ccMatch = callCenterPartners.find((p) => {
       const phoneMatch =
         normalizeDigits(p.phone) === cleanId ||
         normalizeDigits(p.whatsapp) === cleanId;
-      const emailMatch =
-        p.email && p.email.trim().toLowerCase() === cleanId;
-      return (phoneMatch || emailMatch) && p.password === ccLoginPassword;
+      const emailMatch = p.email && p.email.trim().toLowerCase() === cleanId;
+      return Boolean(phoneMatch || emailMatch);
     });
+
+    if (ccMatch && !ccMatch.password) {
+      setPanelFeedback(
+        isArabic
+          ? 'الحساب موجود على الجهاز، بس كلمة السر مش بتتحفظ هنا لأسباب أمان. سجّل الدخول من الجهاز اللي عملت عليه الحساب، أو كلّم الإدارة.'
+          : 'The account exists on this device, but passwords are not stored here for security. Sign in from the device where you created it, or contact the administration.'
+      );
+      return;
+    }
+
+    const found =
+      ccMatch && ccMatch.password === ccLoginPassword ? ccMatch : undefined;
 
     if (!found) {
       setPanelFeedback(
@@ -10503,19 +10574,6 @@ width: 124,
                       placeholder={isArabic ? 'البريد الإلكتروني' : 'Email'}
                     />
                     <input
-                      type="password"
-                      required
-                      className="tavila-input"
-                      value={customerSub.password}
-                      onChange={(e) =>
-                        setCustomerSub((prev) => ({
-                          ...prev,
-                          password: e.target.value
-                        }))
-                      }
-                      placeholder={isArabic ? 'كلمة المرور' : 'Password'}
-                    />
-                    <input
                       type="text"
                       required
                       className="tavila-input"
@@ -10913,6 +10971,18 @@ width: 124,
                       onChange={(e) => setPartnerAddress(e.target.value)}
                       placeholder={isArabic ? 'العنوان بالتفصيل' : 'Address'}
                     />
+                    <p
+                      style={{
+                        fontSize: 11,
+                        color: '#777',
+                        lineHeight: 1.6,
+                        margin: 0
+                      }}
+                    >
+                      {isArabic
+                        ? 'الصور مش بتتحفظ على الموقع لحد ما التخزين الحقيقي يشتغل: ارفعها تاني في كل مرة، والإدارة مش هتشوفها بعد ما تقفل الصفحة.'
+                        : 'Photos are not kept on the site until real storage is connected: upload them again each time, and staff will not see them after you close the page.'}
+                    </p>
                     <MobileCameraUploader
                       language={language}
                       label={

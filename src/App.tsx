@@ -87,6 +87,14 @@ import { translate, translateCategory, formatMoney } from './translations';
 import { hasConfiguredSupabase } from './lib/supabaseEnv';
 import { normalizeInternationalPhone } from './lib/phone';
 import { getSupabaseClient } from './lib/supabaseClientLazy';
+import { readGeo } from './city/geo';
+import LocationPicker from './location/LocationPicker';
+import {
+  areaLabel,
+  readCustomerArea,
+  writeCustomerArea,
+  type CustomerArea
+} from './location/customerArea';
 import { resolveOrderGovernorateId, submitOrder } from './services/orders';
 
 import {
@@ -3270,6 +3278,12 @@ export default function App() {
   const [customerConfirmedWelcome, setCustomerConfirmedWelcome] = useState(false);
   const [welcomeSearchQuery, setWelcomeSearchQuery] = useState('');
 
+    // مكان العميل المختار: محافظة ← مدينة ← منطقة، ومحفوظ في التخزين الجلسي بس.
+    const [customerArea, setCustomerArea] = useState<CustomerArea | null>(() =>
+      readCustomerArea()
+    );
+    const [showLocationPicker, setShowLocationPicker] = useState(false);
+    const [showLocationPickerNote, setShowLocationPickerNote] = useState('');
     const [liveGeoLocation, setLiveGeoLocation] = useState<{
     street: string;
     district: string;
@@ -8563,7 +8577,19 @@ const availableSubcategories = useMemo(() => {
             }}
           >
             <span>📍</span>
-            {liveGeoLocation.latitude !== null &&
+            {customerArea ? (
+              <span
+                style={{
+                  minWidth: 0,
+                  overflow: 'hidden',
+                  whiteSpace: 'nowrap',
+                  textOverflow: 'ellipsis'
+                }}
+              >
+                {areaLabel(customerArea, readGeo(), isArabic ? 'ar' : 'en')}
+              </span>
+            ) : null}
+            {!customerArea && liveGeoLocation.latitude !== null &&
 liveGeoLocation.longitude !== null ? (
   <a
     href={`https://www.google.com/maps?q=${liveGeoLocation.latitude},${liveGeoLocation.longitude}`}
@@ -8609,7 +8635,7 @@ liveGeoLocation.longitude !== null ? (
 )}
             <button
               type="button"
-              onClick={detectCustomerGeoLocation}
+              onClick={() => setShowLocationPicker(true)}
               style={{
                 background: 'transparent',
                 border: 'none',
@@ -8622,11 +8648,45 @@ liveGeoLocation.longitude !== null ? (
                 flexShrink: 0
               }}
             >
-              {isArabic ? 'تحديث' : 'Refresh'}
+              {customerArea ? (isArabic ? 'تغيير' : 'Change') : isArabic ? 'اختار مكانك' : 'Choose'}
             </button>
           </div>
 
           {showNearbyStoresSection && <CustomerLocation compact />}
+
+          {showLocationPicker ? (
+            <LocationPicker
+              language={isArabic ? 'ar' : 'en'}
+              initial={customerArea}
+              onClose={() => setShowLocationPicker(false)}
+              onSave={(area) => {
+                writeCustomerArea(area);
+                setCustomerArea(area);
+                setShowLocationPicker(false);
+              }}
+              onUseGps={async () => {
+                await detectCustomerGeoLocation();
+                const geoNow = readGeo();
+                const label = liveGeoLocation.fullLabelAr || '';
+                const matched = geoNow.governorates.find(
+                  (item) => item.active && label.includes(item.name)
+                );
+                const governorate = matched ?? geoNow.governorates.find((item) => item.active);
+                if (!governorate) return null;
+                const city = geoNow.cities.find(
+                  (item) => item.governorateId === governorate.id && item.active
+                );
+                if (!city) return null;
+                const district = city.districts.find((item) => item.active);
+                return {
+                  governorateId: governorate.id,
+                  cityId: city.id,
+                  districtId: district?.id ?? '',
+                  source: 'gps' as const
+                };
+              }}
+            />
+          ) : null}
 
           <button
             type="button"

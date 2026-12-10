@@ -89,6 +89,7 @@ import { normalizeInternationalPhone } from './lib/phone';
 import { getSupabaseClient } from './lib/supabaseClientLazy';
 import { readGeo } from './city/geo';
 import LocationPicker from './location/LocationPicker';
+import { merchantServesArea, readCoverageMap } from './location/merchantCoverage';
 import {
   areaLabel,
   readCustomerArea,
@@ -4576,11 +4577,20 @@ const availableSubcategories = useMemo(() => {
     return undefined;
   }, [search, searchMatchedIds]);
 
+  // تغطية التجار: منتج تاجر مش بيوصل المكان المختار ما بيظهرش في المكان ده.
+  // المتجر الكبير (منتج من غير تاجر) بيظهر في كل حتة دايمًا.
+  const coverageMap = useMemo(() => readCoverageMap(), [customerArea]);
+  const hiddenByCoverage = useMemo(
+    () => products.filter((item) => !merchantServesArea(item.merchantId, customerArea, coverageMap)).length,
+    [products, customerArea, coverageMap]
+  );
+
   const filteredProducts = useMemo(() => {
     const targetCat = selectedCategory
       ? normalizeMergedCategory(selectedCategory)
       : null;
     return products.filter((item) => {
+      if (!merchantServesArea(item.merchantId, customerArea, coverageMap)) return false;
       const matchesCategory = !targetCat || item.category === targetCat;
       const matchesSubcategory =
         !selectedSubcategory ||

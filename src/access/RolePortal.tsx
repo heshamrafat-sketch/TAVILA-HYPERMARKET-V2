@@ -20,6 +20,8 @@ import {
 } from "./pages";
 import ControlCenter, { type UserRole } from "../ControlCenter";
 import DoorScreen from "./DoorScreen";
+import AccountingCenter from "../accounting/AccountingCenter";
+import type { AccountingViewer } from "../accounting/types";
 
 interface RolePortalProps {
   path: string;
@@ -41,6 +43,26 @@ const panelRoleFor = (role: DoorRole): UserRole => {
       return "SERVICE";
     default:
       return "GM";
+  }
+};
+
+// شاشات الحسابات: المدير والإدارة يشوفوا كل حاجة، والتاجر والمندوب يشوفوا
+// حسابهم بس. أي دور تاني ممنوع من الشاشات دي.
+const accountingViewerFor = (
+  role: DoorRole,
+  name: string
+): AccountingViewer | null => {
+  switch (role) {
+    case "GM":
+      return { role: "GM", name };
+    case "ADMIN":
+      return { role: "ADMIN", name };
+    case "MERCHANT":
+      return { role: "MERCHANT", name };
+    case "COURIER":
+      return { role: "COURIER", name };
+    default:
+      return null;
   }
 };
 
@@ -276,6 +298,38 @@ function PortalHome({
               </button>
             </div>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (openPage && openPage.accounting) {
+    const viewer = accountingViewerFor(door.role, session.name);
+    return (
+      <div dir="rtl" lang="ar" className="portal-shell">
+        <div className="portal-wrap">
+          <div className="back-bar">
+            <span className="back-bar-title">{openPage.title}</span>
+            <span style={{ display: "flex", gap: 6 }}>
+              <button type="button" className="back-bar-btn" onClick={goHome}>
+                رجوع للبوابة
+              </button>
+              <button type="button" className="back-bar-btn" onClick={onLogout}>
+                خروج
+              </button>
+            </span>
+          </div>
+          {viewer ? (
+            <AccountingCenter screen={openPage.accounting} viewer={viewer} />
+          ) : (
+            <div className="door-card">
+              <div className="door-body">
+                <div className="door-note">
+                  دور «{door.label}» لا يفتح شاشات الحسابات والتسويات.
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );

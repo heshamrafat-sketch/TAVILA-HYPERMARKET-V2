@@ -1,0 +1,553 @@
+/* وحدة الحسابات والتسويات — نفس ألوان وأشكال بوابة الأدوار:
+   أخضر #14532d، برتقالي #f97316/#ea580c، كريمي #fffaf6، حدود #f1e5dc.
+   الأنماط هنا محصورة داخل .acc-shell حتى لا تلمس أي شاشة موجودة. */
+
+.acc-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: 'Alexandria', sans-serif;
+  color: var(--text, #252525);
+  text-align: right;
+  min-width: 0;
+}
+
+.acc-shell * {
+  box-sizing: border-box;
+}
+
+/* ---------- الرأس والتبويبات ---------- */
+
+.acc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.acc-head-title {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.acc-head-hint {
+  font-size: 11px;
+  color: var(--muted, #777777);
+  line-height: 1.75;
+  margin-top: 3px;
+  max-width: 34ch;
+}
+
+.acc-demo {
+  font-size: 9.5px;
+  font-weight: 800;
+  background: var(--orange-light, #fff0e5);
+  color: var(--orange-dark, #ea580c);
+  border: 1px solid #f7d9c4;
+  padding: 4px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.acc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 3px;
+}
+
+.acc-tab {
+  flex: 0 0 auto;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border, #f1e5dc);
+  background: #ffffff;
+  color: var(--muted, #777777);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.acc-tab-on {
+  background: var(--green, #14532d);
+  border-color: var(--green, #14532d);
+  color: #ffffff;
+}
+
+/* ---------- شريط الاختيار ---------- */
+
+.acc-toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.acc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 132px;
+  min-width: 0;
+}
+
+.acc-field > span {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--muted, #777777);
+}
+
+.acc-select,
+.acc-input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border, #f1e5dc);
+  background: #ffffff;
+  border-radius: 11px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-family: inherit;
+  color: var(--text, #252525);
+}
+
+.acc-select:disabled {
+  background: #f8f5f2;
+  color: var(--muted, #777777);
+}
+
+/* ---------- بطاقات الأرقام (نفس شكل .kpi-card في البوابة) ---------- */
+
+.acc-shell .kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.acc-shell .kpi-card {
+  background: #ffffff;
+  border: 1px solid var(--border, #f1e5dc);
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow: var(--shadow, 0 8px 25px rgba(80, 45, 20, 0.07));
+  min-width: 0;
+}
+
+.acc-shell .kpi-label {
+  font-size: 11px;
+  color: var(--muted, #777777);
+  font-weight: 700;
+}
+
+.acc-shell .kpi-value {
+  font-size: 17px;
+  font-weight: 800;
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.acc-shell .kpi-hint {
+  font-size: 10px;
+  color: var(--muted, #777777);
+  margin-top: 2px;
+  line-height: 1.6;
+}
+
+/* ---------- شريط الصافي ---------- */
+
+.acc-net {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border, #f1e5dc);
+  box-shadow: var(--shadow, 0 8px 25px rgba(80, 45, 20, 0.07));
+}
+
+.acc-net strong {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.acc-net span {
+  font-size: 10.5px;
+  line-height: 1.75;
+}
+
+.acc-net-due {
+  background: var(--orange-light, #fff0e5);
+  border-color: #f7d9c4;
+  color: #9a3412;
+}
+
+.acc-net-owed {
+  background: var(--green-soft, #dcfce7);
+  border-color: #bbf7d0;
+  color: #14532d;
+}
+
+.acc-alert {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #991b1b;
+}
+
+.acc-alert strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.acc-alert span {
+  font-size: 10.5px;
+  line-height: 1.75;
+}
+
+/* ---------- البطاقات والجداول ---------- */
+
+.acc-card {
+  background: #ffffff;
+  border: 1px solid var(--border, #f1e5dc);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: var(--shadow, 0 8px 25px rgba(80, 45, 20, 0.07));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.acc-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.acc-card-head > span:first-child {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.acc-card-sub {
+  font-size: 10px;
+  color: var(--muted, #777777);
+  font-weight: 700;
+}
+
+.acc-shell .table-scroll {
+  overflow-x: auto;
+  border-radius: 12px;
+  max-width: 100%;
+}
+
+.acc-shell .data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #ffffff;
+  border: 1px solid var(--border, #f1e5dc);
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 11.5px;
+}
+
+.acc-shell .data-table th,
+.acc-shell .data-table td {
+  padding: 8px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--border, #f1e5dc);
+  vertical-align: middle;
+  line-height: 1.5;
+}
+
+.acc-shell .data-table th {
+  background: #fdf9f5;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--muted, #777777);
+  white-space: nowrap;
+}
+
+.acc-shell .data-table tr:last-child td {
+  border-bottom: none;
+}
+
+.acc-strong {
+  display: block;
+  font-weight: 800;
+  font-size: 11.5px;
+}
+
+/* الخلية نفسها تفضل خلية جدول حتى لو حملت نفس الصنف */
+.acc-shell td.acc-strong {
+  display: table-cell;
+}
+
+.acc-cell-sub {
+  display: block;
+  font-size: 9.5px;
+  color: var(--muted, #777777);
+  line-height: 1.6;
+  margin-top: 1px;
+}
+
+/* خانة مبلغ: لا تنقسم بين الرقم والعملة */
+.acc-num {
+  white-space: nowrap;
+}
+
+/* المبلغ السالب يُقرأ من الشمال لليمين حتى تبان الإشارة في أول الرقم */
+.acc-num-neg {
+  display: inline-block;
+  direction: ltr;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+}
+
+.acc-in {
+  color: var(--green, #14532d);
+  font-weight: 800;
+}
+
+.acc-out {
+  color: var(--orange-dark, #ea580c);
+  font-weight: 800;
+}
+
+.acc-warn {
+  color: #b91c1c;
+  font-weight: 800;
+}
+
+/* ---------- الإقفال ---------- */
+
+.acc-close-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.acc-close-row .acc-input {
+  flex: 1 1 150px;
+}
+
+.acc-btn {
+  flex: 1 1 160px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--green, #14532d);
+  color: #ffffff;
+  border: none;
+  border-radius: 11px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.acc-btn:disabled {
+  background: #d6d3d1;
+  color: #ffffff;
+  cursor: not-allowed;
+}
+
+.acc-diff {
+  font-size: 11px;
+  font-weight: 800;
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.acc-diff-ok {
+  background: var(--green-soft, #dcfce7);
+  color: #14532d;
+}
+
+.acc-diff-bad {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.acc-note {
+  font-size: 10px;
+  color: var(--muted, #777777);
+  line-height: 1.8;
+  margin: 0;
+}
+
+.acc-empty-line {
+  font-size: 11px;
+  color: var(--muted, #777777);
+  padding: 10px 2px;
+  margin: 0;
+}
+
+.acc-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  display: inline-block;
+}
+
+.acc-badge-lock {
+  background: var(--green-soft, #dcfce7);
+  color: var(--green, #14532d);
+}
+
+.acc-badge-paid {
+  background: var(--green-soft, #dcfce7);
+  color: var(--green, #14532d);
+}
+
+.acc-badge-due {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.acc-badge-part {
+  background: var(--orange-light, #fff0e5);
+  color: var(--orange-dark, #ea580c);
+}
+
+.acc-locked {
+  border-color: #bbf7d0;
+}
+
+.acc-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.acc-lines > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--border, #f1e5dc);
+}
+
+.acc-lines > div:last-child {
+  border-bottom: none;
+}
+
+.acc-lines span {
+  color: var(--muted, #777777);
+  font-weight: 700;
+}
+
+.acc-lines strong {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.acc-lines-total {
+  border-top: 1px solid var(--border, #f1e5dc);
+  border-bottom: none !important;
+  padding-top: 10px !important;
+}
+
+.acc-lines-total span,
+.acc-lines-total strong {
+  color: var(--green, #14532d);
+  font-size: 13px;
+}
+
+/* ---------- الرسم البياني ---------- */
+
+.acc-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 132px;
+  padding: 4px 2px 0;
+  overflow-x: auto;
+}
+
+.acc-bar {
+  flex: 1 1 0;
+  min-width: 30px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.acc-bar-value {
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--muted, #777777);
+  white-space: nowrap;
+}
+
+.acc-bar-track {
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  min-height: 0;
+}
+
+.acc-bar-fill {
+  width: 100%;
+  min-height: 5px;
+  border-radius: 6px 6px 3px 3px;
+  background: linear-gradient(180deg, #16a34a 0%, var(--green, #14532d) 100%);
+}
+
+.acc-bar-neg {
+  background: linear-gradient(180deg, #f97316 0%, #b91c1c 100%);
+}
+
+.acc-bar-label {
+  font-size: 8.5px;
+  color: var(--muted, #777777);
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+/* ---------- حالات فارغة ---------- */
+
+.acc-empty,
+.acc-denied {
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.acc-empty strong,
+.acc-denied strong {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.acc-empty p,
+.acc-denied p {
+  font-size: 11px;
+  color: var(--muted, #777777);
+  line-height: 1.8;
+  margin: 0;
+}
+
+@media (max-width: 380px) {
+  .acc-shell .kpi-value {
+    font-size: 15px;
+  }
+
+  .acc-shell .data-table th,
+  .acc-shell .data-table td {
+    padding: 7px 6px;
+  }
+}

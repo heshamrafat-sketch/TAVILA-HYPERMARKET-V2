@@ -19,6 +19,7 @@ import {
 } from './lib/savedProfile';
 import { MIN_ORDER_TOTAL } from './platformSettings';
 import { deliveryFeeFor, readDeliveryAreas } from './lib/deliveryAreas';
+import { formatDigits } from './lib/digits';
 import type { DeliveryArea } from './lib/deliveryAreas';
 import { checkCoupon } from './lib/offers';
 import type { OfferRecord } from './lib/offers';
@@ -81,7 +82,7 @@ type CheckoutProps = {
   ) => Promise<CheckoutOrderResult | void> | CheckoutOrderResult | void;
 };
 
-const money = (value: number) => `${value.toLocaleString('ar-EG')} جنيه`;
+const money = (value: number) => `${formatDigits(value, 'ar')} جنيه`;
 
 const isValidPositivePrice = (price: number | null): price is number =>
   typeof price === 'number' && Number.isFinite(price) && price > 0;

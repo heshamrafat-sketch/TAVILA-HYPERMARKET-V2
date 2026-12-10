@@ -11,6 +11,35 @@ export const arDecimal = (value: string | number): string => {
   return arDigits(num.toFixed(1)).replace(".", "٫");
 };
 
+/** رقم بأرقام هندية: فاصلة عشرية ٫ وفاصلة آلاف ٬، وبحد أقصى منزلتين. */
+export const arNumber = (value: string | number, maxFractionDigits = 2): string => {
+  const num = typeof value === "number" ? value : Number(String(value).replace(/[^0-9.-]/g, ""));
+  if (!Number.isFinite(num)) return arDigits(String(value));
+  const formatted = num.toLocaleString("en-US", { maximumFractionDigits: maxFractionDigits });
+  return arDigits(formatted).replace(/,/g, "\u066C").replace(/\./g, "\u066B");
+};
+
+/**
+ * الرقم حسب لغة الواجهة: هندي في العربي ولاتيني في الإنجليزي.
+ * دي الدالة اللي أي شاشة جديدة تستخدمها بدل ما تكتب رقم خام.
+ */
+export const formatDigits = (
+  value: string | number,
+  language: "ar" | "en",
+  maxFractionDigits = 2
+): string => (language === "ar" ? arNumber(value, maxFractionDigits) : String(value));
+
+/**
+ * أرقام جوه نص جاهز (اسم عبوة، سعر وحدة، «600 مل»): بنحوّل الأرقام والعلامة
+ * العشرية اللي بين رقمين بس، عشان نقط آخر الجملة ما تتحوّلش لـ ٫.
+ */
+export const formatTextDigits = (text: string, language: "ar" | "en"): string => {
+  if (language !== "ar") return text;
+  return text
+    .replace(/(\d)\.(\d)/g, "$1\u066B$2")
+    .replace(/[0-9]/g, (digit) => AR_DIGITS[Number(digit)]);
+};
+
 export const arCount = (value: string | number): string => {
   const num = Number(value);
   if (!Number.isFinite(num)) return arDigits(value);

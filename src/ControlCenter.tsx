@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import ShopAdminPanel from "./ShopAdminPanel";
 import { products as tavilaProducts } from "./products";
 import {
@@ -226,6 +226,8 @@ import {
   writeDeliveryAreas
 } from "./lib/deliveryAreas";
 import type { DeliveryArea } from "./lib/deliveryAreas";
+import { CoverageEditor } from "./location/CoverageEditor";
+import { coverageLabel, readCoverageMap } from "./location/merchantCoverage";
 
 const CATALOG_OVERRIDES_KEY = CATALOG_PANEL_OVERRIDES_KEY;
 
@@ -506,6 +508,8 @@ export default function ControlCenter({
   const [promos, setPromos] = useState<PromoBanner[]>(INITIAL_PROMOS);
   const [orders, setOrders] = useState<OrderRecord[]>(INITIAL_ORDERS);
   const [partners, setPartners] = useState<PartnerAccount[]>(INITIAL_PARTNERS);
+  // التاجر اللي محرّر التغطية مفتوح تحته
+  const [coveragePartnerId, setCoveragePartnerId] = useState<string | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([
     {
       id: "LOG-1",
@@ -1447,6 +1451,7 @@ export default function ControlCenter({
                       <th className="p-3">التاجر</th>
                       <th className="p-3">المندوب</th>
                       <th className="p-3">القيمة</th>
+                      <th className="p-3">التغطية</th>
                       <th className="p-3">الحالة</th>
                       <th className="p-3">إجراء</th>
                     </tr>
@@ -3043,6 +3048,22 @@ export default function ControlCenter({
                         {p.active ? "إيقاف" : "تفعيل"}
                       </button>
                     </div>
+                    {p.kind === "تاجر" && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCoveragePartnerId(coveragePartnerId === p.id ? null : p.id)
+                          }
+                          className="w-full text-right px-3 py-1.5 rounded-lg border border-tavila-border bg-white text-[11px] font-bold"
+                        >
+                          التغطية: {coverageLabel(readCoverageMap(), p.id)}
+                        </button>
+                        {coveragePartnerId === p.id && (
+                          <CoverageEditor merchantId={p.id} merchantName={p.name} />
+                        )}
+                      </>
+                    )}
                   </div>
                 ))}
               </div>
@@ -3061,11 +3082,27 @@ export default function ControlCenter({
                   </thead>
                   <tbody>
                     {visiblePartners.map((p) => (
-                      <tr key={p.id} className="border-b border-tavila-bg">
+                      <Fragment key={p.id}>
+                      <tr className="border-b border-tavila-bg">
                         <td className="p-3 font-bold">{p.name}</td>
                         <td className="p-3">{p.kind}</td>
                         <td className="p-3">{p.zone}</td>
                         <td className="p-3">{p.commissionOrFee}</td>
+                        <td className="p-3">
+                          {p.kind === "تاجر" ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCoveragePartnerId(coveragePartnerId === p.id ? null : p.id)
+                              }
+                              className="px-2.5 py-1 rounded-lg border border-tavila-border bg-white hover:bg-tavila-bg text-[11px] font-bold whitespace-nowrap"
+                            >
+                              {coverageLabel(readCoverageMap(), p.id)}
+                            </button>
+                          ) : (
+                            <span className="text-tavila-muted text-[11px]">—</span>
+                          )}
+                        </td>
                         <td className="p-3">
                           <span
                             className={`px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap ${
@@ -3087,6 +3124,14 @@ export default function ControlCenter({
                           </button>
                         </td>
                       </tr>
+                      {p.kind === "تاجر" && coveragePartnerId === p.id && (
+                        <tr>
+                          <td colSpan={7} className="p-3">
+                            <CoverageEditor merchantId={p.id} merchantName={p.name} />
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>

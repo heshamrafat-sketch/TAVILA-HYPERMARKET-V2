@@ -84,6 +84,7 @@ const CallCenterDashboard = (
 const RolePortal = React.lazy(() => import('./access/RolePortal'));
 const CityRouter = React.lazy(() => import('./city/CityRouter'));
 import { translate, translateCategory, formatMoney } from './translations';
+import { formatDigits, formatTextDigits } from './lib/digits';
 import { hasConfiguredSupabase } from './lib/supabaseEnv';
 import { normalizeInternationalPhone } from './lib/phone';
 import { getSupabaseClient } from './lib/supabaseClientLazy';
@@ -1757,7 +1758,10 @@ function ProductCardDetails({
     if (onOpenPage) onOpenPage(item.id);
     else onDetails(item);
   };
-  const briefSpecs = [item.brand, item.packSize].filter(Boolean).join(' • ');
+  const briefSpecs = formatTextDigits(
+    [item.brand, item.packSize].filter(Boolean).join(' • '),
+    language
+  );
   const offers = item.merchantOffers || [];
 
   const availableOffers = offers.filter(
@@ -1820,7 +1824,7 @@ function ProductCardDetails({
             onClick={openPage}
             style={{ cursor: 'pointer' }}
           >
-            {item.name}
+            {formatTextDigits(item.name, language)}
           </h3>
 
           {briefSpecs && (
@@ -1890,7 +1894,7 @@ function ProductCardDetails({
                             color: '#777'
                           }}
                         >
-                          {unitLabel}
+                          {formatTextDigits(unitLabel, language)}
                         </span>
                       )}
                       {badge && (
@@ -1905,7 +1909,7 @@ function ProductCardDetails({
                             padding: '1px 7px'
                           }}
                         >
-                          {badge.text}
+                          {formatTextDigits(badge.text, language)}
                         </span>
                       )}
                     </div>
@@ -1956,8 +1960,8 @@ function ProductCardDetails({
               }}
             >
               {isAr
-                ? `${offers.length > 0 ? 'مخزون الشركاء' : 'متوفر'}: ${displayedStockCount}`
-                : `${offers.length > 0 ? 'Partners stock' : 'In stock'}: ${displayedStockCount}`}
+                ? `${offers.length > 0 ? 'مخزون الشركاء' : 'متوفر'}: ${formatDigits(displayedStockCount, language)}`
+                : `${offers.length > 0 ? 'Partners stock' : 'In stock'}: ${formatDigits(displayedStockCount, language)}`}
             </div>
           )}
           {offers.length > 0 && (
@@ -2424,7 +2428,9 @@ function ShopFilterBar({
           {isAr ? 'فلترة سهلة' : 'Quick filters'}
         </strong>
         <span style={{ fontSize: 11, color: '#777' }}>
-          {isAr ? `${resultCount} منتج` : `${resultCount} products`}
+          {isAr
+            ? `${formatDigits(resultCount, language)} منتج`
+            : `${formatDigits(resultCount, language)} products`}
         </span>
       </div>
 
@@ -11127,7 +11133,8 @@ liveGeoLocation.longitude !== null ? (
                     : 'All Products'}
                 </h2>
                 <p>
-                  {products.length} {isArabic ? 'منتج متاح' : 'products'}
+                  {formatDigits(products.length, language)}{' '}
+                  {isArabic ? 'منتج متاح' : 'products'}
                 </p>
               </div>
               <button
@@ -11432,10 +11439,10 @@ liveGeoLocation.longitude !== null ? (
               <h2>{getDisplayCategoryName(selectedCategory)}</h2>
               <p>
                 {selectedSubcategory
-                  ? `${selectedSubcategory} • ${categoryProductsFiltered.length} ${
+                  ? `${selectedSubcategory} • ${formatDigits(categoryProductsFiltered.length, language)} ${
                       isArabic ? 'منتج' : 'items'
                     }`
-                  : `${categoryProductsFiltered.length} ${
+                  : `${formatDigits(categoryProductsFiltered.length, language)} ${
                       isArabic ? 'منتج متاح' : 'products'
                     }`}
               </p>

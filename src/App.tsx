@@ -5964,9 +5964,11 @@ const availableSubcategories = useMemo(() => {
       lang={language}
     >
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
-        .tavila-app { --tavila-green: #14532d; --tavila-green-bright: #16a34a; --tavila-orange: #f97316; --tavila-orange-deep: #ea580c; --tavila-pale: #fff7ed; --tavila-border: #fed7aa; --tavila-zoom: 1; background: linear-gradient(180deg, #fffaf5 0%, #ffffff 38%, #fff7ed 100%); color: #252525; padding-bottom: 72px; min-height: 100vh; font-family: 'Cairo', sans-serif; }
-        .tavila-app, .tavila-app input, .tavila-app select, .tavila-app button, .tavila-app textarea { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+        .tavila-app { --tavila-green: #14532d; --tavila-green-bright: #16a34a; --tavila-orange: #f97316; --tavila-orange-deep: #ea580c; --tavila-pale: #fff7ed; --tavila-border: #fed7aa; --tavila-zoom: 1; background: linear-gradient(180deg, #fffaf5 0%, #ffffff 38%, #fff7ed 100%); color: #252525; padding-bottom: 72px; min-height: 100vh; font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+        .tavila-app, .tavila-app input, .tavila-app select, .tavila-app button, .tavila-app textarea { box-sizing: border-box; font-family: var(--font-body); }
+        .tavila-app h1, .tavila-app h2, .tavila-app .tavila-opening-heading, .tavila-app .tavila-partner-ad-title, .tavila-app .tavila-brand h1, .tavila-app .tavila-section-head h2 { font-family: var(--font-display); letter-spacing: -0.01em; }
+        .tavila-app .tavila-product-item-title { font-family: var(--font-body); letter-spacing: 0; }
+        .tavila-app .tavila-product-price, .tavila-app .tavila-product-price-pending, .tavila-app .tavila-cart-line strong { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; }
         .tavila-header {
   position: sticky;
   top: 0;

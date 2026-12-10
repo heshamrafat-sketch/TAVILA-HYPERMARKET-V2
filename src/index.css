@@ -1,7 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&display=swap');
-
 :root {
-  font-family: 'Alexandria', sans-serif;
+  /* Alexandria carries headings and offers, IBM Plex Sans Arabic carries body and UI.
+     Both are self-hosted in /fonts and declared in fonts.css. */
+  --font-display: 'Alexandria', 'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans Arabic', 'Alexandria', 'Cairo', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  font-family: var(--font-body);
   color: #252525;
   background: #fffaf6;
   font-synthesis: none;
@@ -955,4 +957,15 @@ body,
     font-size: 12px;
     padding: 9px 10px;
   }
+}
+
+h1, h2, h3, h4, .display-font, .section-heading h2, .search-section h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* Prices, totals and KPI numbers: equal-width digits so columns line up. */
+.tabular, .money {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
 }

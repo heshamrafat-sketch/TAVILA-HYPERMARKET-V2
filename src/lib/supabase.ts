@@ -12,6 +12,7 @@ export { hasConfiguredSupabase } from './supabaseEnv';
 export { normalizeInternationalPhone } from './phone';
 export type { NormalizedPhoneResult } from './phone';
 
+
 // جلسة الدخول بتتحفظ في sessionStorage بتاع التاب، مش في localStorage.
 // التوكن في localStorage بيفضل على الجهاز بعد ما الصفحة تتقفل، ومعه إيميل
 // صاحب الحساب، وأي حد يفتح المتصفح ده بيقدر يستخدمه. في sessionStorage

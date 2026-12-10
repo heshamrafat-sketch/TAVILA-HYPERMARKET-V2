@@ -52,8 +52,8 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
   const handleRedeem = () => {
     setNotice(
       isArabic
-        ? `خصم ${formatMoney(minRedeemValue)} ج بيتحسب في صفحة الدفع. النسخة دي ديمو، فمفيش خصم بيتسجل فعليًا.`
-        : `${formatMoney(minRedeemValue)} EGP off is applied at checkout. This is a demo, so no redemption is recorded.`
+        ? `خصم ${formatMoney(minRedeemValue, language)} ج بيتحسب في صفحة الدفع. النسخة دي ديمو، فمفيش خصم بيتسجل فعليًا.`
+        : `${formatMoney(minRedeemValue, language)} EGP off is applied at checkout. This is a demo, so no redemption is recorded.`
     );
   };
 
@@ -122,8 +122,8 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
           </div>
           <div className="pts-balance-eq">
             {isArabic
-              ? `تساوي ${formatMoney(balanceEgp)} ج خصم`
-              : `worth ${formatMoney(balanceEgp)} EGP off`}
+              ? `تساوي ${formatMoney(balanceEgp, language)} ج خصم`
+              : `worth ${formatMoney(balanceEgp, language)} EGP off`}
           </div>
 
           <div className="pts-progress">
@@ -177,18 +177,18 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
 
           <div className="pts-example">
             {isArabic
-              ? `مثال: أول طلب ${formatMoney(exampleOrder)} ج = ${number(
+              ? `مثال: أول طلب ${formatMoney(exampleOrder, language)} ج = ${number(
                   firstOrder.orderPoints
                 )} نقطة + ${number(firstOrder.points)} نقطة هدية = ${number(
                   firstOrder.totalPoints
-                )} نقطة، تساوي ${formatMoney(firstOrder.totalValueEgp)} ج على الطلب اللي بعده.`
-              : `Example: a ${formatMoney(exampleOrder)} EGP first order = ${number(
+                )} نقطة، تساوي ${formatMoney(firstOrder.totalValueEgp, language)} ج على الطلب اللي بعده.`
+              : `Example: a ${formatMoney(exampleOrder, language)} EGP first order = ${number(
                   firstOrder.orderPoints
                 )} points + ${number(firstOrder.points)} bonus = ${number(
                   firstOrder.totalPoints
                 )} points, worth ${formatMoney(
                   firstOrder.totalValueEgp
-                )} EGP on your next order.`}
+                , language)} EGP on your next order.`}
           </div>
 
           <div className="pts-delivery-note">
@@ -210,23 +210,23 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
             <div className="pts-earn-row-text">
               <strong>
                 {isArabic
-                  ? `كل ${formatMoney(settings.egpPerPoint)} جنيه في الطلب المسلّم`
-                  : `Every ${formatMoney(settings.egpPerPoint)} EGP delivered`}
+                  ? `كل ${formatMoney(settings.egpPerPoint, language)} جنيه في الطلب المسلّم`
+                  : `Every ${formatMoney(settings.egpPerPoint, language)} EGP delivered`}
               </strong>
               <span>
                 {isArabic
-                  ? `مثال: طلب ${formatMoney(exampleOrder)} ج = ${number(
+                  ? `مثال: طلب ${formatMoney(exampleOrder, language)} ج = ${number(
                       pointsForOrderTotal(exampleOrder, settings)
-                    )} نقطة، تساوي ${formatMoney(exampleReward.valueEgp)} ج`
-                  : `Example: a ${formatMoney(exampleOrder)} EGP order = ${number(
+                    )} نقطة، تساوي ${formatMoney(exampleReward.valueEgp, language)} ج`
+                  : `Example: a ${formatMoney(exampleOrder, language)} EGP order = ${number(
                       pointsForOrderTotal(exampleOrder, settings)
-                    )} points, worth ${formatMoney(exampleReward.valueEgp)} EGP`}
+                    )} points, worth ${formatMoney(exampleReward.valueEgp, language)} EGP`}
               </span>
             </div>
             <span className="pts-earn-row-value">
               {isArabic
-                ? `${number(1)} نقطة / ${formatMoney(settings.egpPerPoint)} ج`
-                : `${number(1)} pt / ${formatMoney(settings.egpPerPoint)} EGP`}
+                ? `${number(1)} نقطة / ${formatMoney(settings.egpPerPoint, language)} ج`
+                : `${number(1)} pt / ${formatMoney(settings.egpPerPoint, language)} EGP`}
             </span>
           </div>
 
@@ -280,10 +280,10 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
                   {isArabic
                     ? `${number(settings.minRedeemPoints)} نقطة = ${formatMoney(
                         minRedeemValue
-                      )} ج · أقصى ${number(settings.maxRedeemShareOfOrder)}% من الطلب`
+                      , language)} ج · أقصى ${number(settings.maxRedeemShareOfOrder)}% من الطلب`
                     : `${number(settings.minRedeemPoints)} pts = ${formatMoney(
                         minRedeemValue
-                      )} EGP · up to ${number(settings.maxRedeemShareOfOrder)}% of the order`}
+                      , language)} EGP · up to ${number(settings.maxRedeemShareOfOrder)}% of the order`}
                 </span>
               </div>
               <button
@@ -309,16 +309,16 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
               {isArabic
                 ? `${number(settings.minRedeemPoints)} نقطة بتاخد ${formatMoney(
                     redemption.valueEgp
-                  )} ج خصم، والـ${number(settings.minRedeemPoints)} نقطة دي اتلمّت من ${formatMoney(
+                  , language)} ج خصم، والـ${number(settings.minRedeemPoints)} نقطة دي اتلمّت من ${formatMoney(
                     redemption.points * settings.egpPerPoint
-                  )} ج مشتريات، يعني ${formatMoney(cashback)}% رجوع.`
+                  , language)} ج مشتريات، يعني ${formatMoney(cashback, language)}% رجوع.`
                 : `${number(settings.minRedeemPoints)} points take ${formatMoney(
                     redemption.valueEgp
-                  )} EGP off, and those ${number(
+                  , language)} EGP off, and those ${number(
                     settings.minRedeemPoints
                   )} points came from ${formatMoney(
                     redemption.points * settings.egpPerPoint
-                  )} EGP of orders, an effective ${formatMoney(cashback)}% back.`}
+                  , language)} EGP of orders, an effective ${formatMoney(cashback, language)}% back.`}
             </span>
           </div>
 
@@ -385,10 +385,10 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
           {isArabic
             ? `الاستبدال بيبدأ من ${number(settings.minRedeemPoints)} نقطة = ${formatMoney(
                 minRedeemValue
-              )} ج خصم، والرجوع الفعلي ${formatMoney(cashback)}% من قيمة الطلب.`
+              , language)} ج خصم، والرجوع الفعلي ${formatMoney(cashback, language)}% من قيمة الطلب.`
             : `Redemption starts at ${number(settings.minRedeemPoints)} points = ${formatMoney(
                 minRedeemValue
-              )} EGP off, an effective ${formatMoney(cashback)}% back.`}
+              , language)} EGP off, an effective ${formatMoney(cashback, language)}% back.`}
         </p>
       </div>
     </div>

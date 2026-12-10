@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { formatPoints } from "../points/pointsFormat";
 import {
   categorySignalLabel,
   destinationLabelSafe,
@@ -184,7 +185,7 @@ export default function InlineAdsPanel({ canEdit = true }: InlineAdsPanelProps) 
           </p>
         </div>
         <span className="bg-tavila-orange-light text-tavila-text text-[10px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap">
-          {strips.length} شريط · {totalTaps} ضغطة
+          {formatPoints(strips.length)} شريط · {formatPoints(totalTaps)} ضغطة
         </span>
       </div>
 
@@ -221,7 +222,7 @@ export default function InlineAdsPanel({ canEdit = true }: InlineAdsPanelProps) 
                     {strip.active ? "مفعّل" : "متوقف"}
                   </span>
                   <span className="text-tavila-muted">·</span>
-                  <span className="text-tavila-text">{strip.taps} ضغطة</span>
+                  <span className="text-tavila-text">{formatPoints(strip.taps)} ضغطة</span>
                   {!isAdRenderable(strip) && (
                     <span className="text-amber-700">· مش بيظهر في المتجر</span>
                   )}

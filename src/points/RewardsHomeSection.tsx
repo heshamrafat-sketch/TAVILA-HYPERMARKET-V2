@@ -45,14 +45,14 @@ export default function RewardsHomeSection({
         </strong>
         <span>
           {isArabic
-            ? `= ${formatMoney(balanceEgp)} ج خصم · ${formatPoints(
+            ? `= ${formatMoney(balanceEgp, language)} ج خصم · ${formatPoints(
                 pointsForEgp(1, settings),
                 language
-              )} نقطة = ${formatMoney(egpPerUnit)} ج`
-            : `= ${formatMoney(balanceEgp)} EGP off · ${formatPoints(
+              )} نقطة = ${formatMoney(egpPerUnit, language)} ج`
+            : `= ${formatMoney(balanceEgp, language)} EGP off · ${formatPoints(
                 pointsForEgp(1, settings),
                 language
-              )} pts = ${formatMoney(egpPerUnit)} EGP`}
+              )} pts = ${formatMoney(egpPerUnit, language)} EGP`}
         </span>
       </div>
       <span className="pts-strip-demo">{isArabic ? 'ديمو' : 'demo'}</span>

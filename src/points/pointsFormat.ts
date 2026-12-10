@@ -20,18 +20,22 @@ export const formatPoints = (value: number, language: 'ar' | 'en' = 'ar'): strin
   return safe.toLocaleString(language === 'ar' ? 'ar-EG' : 'en-US');
 };
 
-/** المبالغ بالجنيه: منزلتين على الأكثر، والرقم الصحيح من غير كسور. */
-export const formatMoney = (value: number): string => {
+/**
+ * المبالغ بالجنيه: منزلتين على الأكثر، والرقم الصحيح من غير كسور.
+ * كل الأرقام بأرقام عربية في الواجهة العربية، ولاتينية في الإنجليزية.
+ */
+export const formatMoney = (value: number, language: 'ar' | 'en' = 'ar'): string => {
   const rounded = roundMoney(value);
   const hasFraction = Math.abs(rounded - Math.round(rounded)) >= 0.005;
-  return rounded.toLocaleString('en-US', {
+  return rounded.toLocaleString(language === 'ar' ? 'ar-EG' : 'en-US', {
     minimumFractionDigits: hasFraction ? 2 : 0,
     maximumFractionDigits: hasFraction ? 2 : 0
   });
 };
 
-/** المبالغ اللي ممكن تكون كسرية في الواجهة العربية: أرقام لاتينية + ج. */
-export const formatMoneyEgp = (value: number): string => `${formatMoney(value)} ج`;
+/** مبلغ + حرف الجر «ج». */
+export const formatMoneyEgp = (value: number, language: 'ar' | 'en' = 'ar'): string =>
+  `${formatMoney(value, language)} ج`;
 
 /** مدى مبلغ: رقم واحد لو الطرفين زي بعض، وغير كده «من X لـ Y» بالعربي. */
 export const formatMoneyRange = (
@@ -39,8 +43,8 @@ export const formatMoneyRange = (
   max: number,
   language: 'ar' | 'en' = 'ar'
 ): string => {
-  const lo = formatMoney(Math.min(min, max));
-  const hi = formatMoney(Math.max(min, max));
+  const lo = formatMoney(Math.min(min, max), language);
+  const hi = formatMoney(Math.max(min, max), language);
   if (lo === hi) return lo;
   return language === 'ar' ? `من ${lo} لـ ${hi}` : `${lo}–${hi}`;
 };

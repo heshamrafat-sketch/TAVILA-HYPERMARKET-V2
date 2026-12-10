@@ -17,7 +17,7 @@ import {
   summarizePoints,
 } from "./pointsEngine";
 import { DEMO_POINTS_LEDGER, DEMO_POINTS_STATS } from "./demoPoints";
-import { formatMoney } from "./pointsFormat";
+import { formatMoney, formatPoints } from "./pointsFormat";
 
 interface PointsAdminPanelProps {
   /** تعديل الأرقام للمدير العام بس، الأدمن بيشوفها للقراءة */
@@ -114,26 +114,26 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
   const costRows: Array<{ label: string; detail: string; value: string }> = [
     {
       label: `طلب ${formatMoney(averageOrder)} ج (المتوسط)`,
-      detail: `${averageReward.points} نقطة`,
+      detail: `${formatPoints(averageReward.points)} نقطة`,
       value: `${formatMoney(averageReward.valueEgp)} ج`,
     },
     {
       label: `طلب ${formatMoney(largeOrder)} ج`,
-      detail: `${largeReward.points} نقطة`,
+      detail: `${formatPoints(largeReward.points)} نقطة`,
       value: `${formatMoney(largeReward.valueEgp)} ج`,
     },
     {
       label: `أول طلب ${formatMoney(averageOrder)} ج + الهدية`,
-      detail: `${firstOrder.totalPoints} نقطة`,
+      detail: `${formatPoints(firstOrder.totalPoints)} نقطة`,
       value: `${formatMoney(firstOrder.totalValueEgp)} ج`,
     },
     {
-      label: `استبدال ${draftSettings.minRedeemPoints} نقطة`,
+      label: `استبدال ${formatPoints(draftSettings.minRedeemPoints)} نقطة`,
       detail: `من ${formatMoney(draftSettings.minRedeemPoints * draftSettings.egpPerPoint)} ج مشتريات`,
       value: `${formatMoney(minRedemption.valueEgp)} ج`,
     },
     {
-      label: `استبدال ${largeReward.points} نقطة`,
+      label: `استبدال ${formatPoints(largeReward.points)} نقطة`,
       detail: `من ${formatMoney(largeReward.points * draftSettings.egpPerPoint)} ج مشتريات`,
       value: `${formatMoney(bigRedemption.valueEgp)} ج`,
     },
@@ -230,7 +230,7 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
         </div>
         <div>
           {formatMoney(1 / Math.max(draftSettings.pointValueEgp, 0.001))} نقطة = ١ ج، وأقل استبدال{" "}
-          {draftSettings.minRedeemPoints} نقطة = {formatMoney(minRedemption.valueEgp)} ج.
+          {formatPoints(draftSettings.minRedeemPoints)} نقطة = {formatMoney(minRedemption.valueEgp)} ج.
         </div>
       </div>
 
@@ -267,10 +267,10 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
         <div className="font-extrabold text-xs">حجم البرنامج وتكلفته (ديمو)</div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
           {[
-            ["أعضاء نشطين", DEMO_POINTS_STATS.activeMembers.toLocaleString("en-US")],
-            ["نقاط صادرة هذا الشهر", DEMO_POINTS_STATS.pointsIssuedThisMonth.toLocaleString("en-US")],
-            ["نقاط مستبدلة", DEMO_POINTS_STATS.pointsRedeemedThisMonth.toLocaleString("en-US")],
-            ["دعوات أدت لأول طلب", String(DEMO_POINTS_STATS.firstOrdersFromInvites)],
+            ["أعضاء نشطين", formatPoints(DEMO_POINTS_STATS.activeMembers)],
+            ["نقاط صادرة هذا الشهر", formatPoints(DEMO_POINTS_STATS.pointsIssuedThisMonth)],
+            ["نقاط مستبدلة", formatPoints(DEMO_POINTS_STATS.pointsRedeemedThisMonth)],
+            ["دعوات أدت لأول طلب", formatPoints(DEMO_POINTS_STATS.firstOrdersFromInvites)],
           ].map(([label, value]) => (
             <div key={label} className="bg-tavila-bg border border-tavila-border rounded-xl p-2">
               <div className="text-[9.5px] text-tavila-muted leading-tight">{label}</div>
@@ -297,7 +297,7 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
           </div>
         </div>
         <div className="text-[10px] text-tavila-muted leading-relaxed">
-          تكلفة البرنامج كلها على تافيلا. رصيد ديمو العميل الحالي {summary.balance} نقطة ={" "}
+          تكلفة البرنامج كلها على تافيلا. رصيد ديمو العميل الحالي {formatPoints(summary.balance)} نقطة ={" "}
           {formatMoney(egpValueOfPoints(summary.balance, draftSettings))} ج.
         </div>
       </div>
@@ -317,8 +317,8 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
           disabled={!canEdit}
           className="border border-tavila-border bg-white text-tavila-text px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap disabled:opacity-50"
         >
-          رجوع للافتراضي ({DEFAULT_POINTS_SETTINGS.egpPerPoint} ج /{" "}
-          {DEFAULT_POINTS_SETTINGS.minRedeemPoints} نقطة)
+          رجوع للافتراضي ({formatMoney(DEFAULT_POINTS_SETTINGS.egpPerPoint)} ج /{" "}
+          {formatPoints(DEFAULT_POINTS_SETTINGS.minRedeemPoints)} نقطة)
         </button>
       </div>
 

@@ -631,7 +631,6 @@ const initialCampaigns: StorefrontCampaign[] = [
     title: 'عرض خاص على سلة الماركت اليومية',
     subtitle: 'توصيل سريع مباشرة إلى باب منزلك بأفضل جودة',
     badgeText: 'عرض خاص',
-    discountLabel: 'وفر حتى 15%',
     imageUrl:
       'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
     targetCategory: 'الماركت',
@@ -644,7 +643,6 @@ const initialCampaigns: StorefrontCampaign[] = [
     title: 'أوكازيون الأزياء والإلكترونيات الموسمية',
     subtitle: 'تخفيضات قوية على مختارات مختارة من السوق',
     badgeText: 'أوكازيون',
-    discountLabel: 'خصم حتى 30%',
     imageUrl:
       'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85',
     targetCategory: 'الملابس الحريمي',
@@ -1922,9 +1920,21 @@ export default function App() {
     try {
       const raw = safeStorageGet('tavila-campaigns');
       const parsed = raw ? JSON.parse(raw) : null;
-      return Array.isArray(parsed) && parsed.length > 0
-        ? parsed
-        : initialCampaigns;
+      const items: StorefrontCampaign[] =
+        Array.isArray(parsed) && parsed.length > 0 ? parsed : initialCampaigns;
+      // شيل أي نسبة خصم كانت مخترعة في البذرة. النسبة بتتكتب من استوديو الإعلانات بس.
+      if (!safeStorageGet('tavila-campaigns-invented-discount-v1')) {
+        const invented = new Set(['وفر حتى 15%', 'خصم حتى 30%']);
+        const cleaned = items.map((cmp) =>
+          cmp.discountLabel && invented.has(cmp.discountLabel)
+            ? { ...cmp, discountLabel: '' }
+            : cmp
+        );
+        safeStorageSet('tavila-campaigns', JSON.stringify(cleaned));
+        safeStorageSet('tavila-campaigns-invented-discount-v1', '1');
+        return cleaned;
+      }
+      return items;
     } catch {
       return initialCampaigns;
     }

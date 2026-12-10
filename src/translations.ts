@@ -162,7 +162,21 @@ export const translations = {
     whatsappButtonLabel: 'واتساب TAVILA',
     whatsappSubLabel: 'تواصل فوري',
     whatsappDefaultGreeting: 'مرحباً، أتواصل مع خدمة عملاء TAVILA وأحتاج إلى المساعدة.',
-    nearbyStoresLabel: 'المتاجر القريبة'
+    nearbyStoresLabel: 'المتاجر القريبة',
+    benefitsDelivery: 'توصيل سهل',
+    benefitsDeliveryNote: 'إلى عنوانك',
+    benefitsConfidence: 'تسوق بثقة',
+    benefitsConfidenceNote: 'اختيارات متنوعة',
+    benefitsCare: 'خدمة العملاء',
+    benefitsCareNote: 'دعم ومساعدة',
+    cart: 'السلة',
+    cartEmpty: 'سلتك فاضية. ابدأ التسوق وأضف اللي تحتاجه.',
+    total: 'الإجمالي',
+    payment: 'الدفع',
+    paymentMethods: 'طرق الدفع',
+    search: 'بحث',
+    searchForProduct: 'ابحث عن منتج في تافيلا',
+    backToHome: 'رجوع للرئيسية'
   },
   en: {
     welcome: 'Welcome to TAVILA',
@@ -325,7 +339,21 @@ export const translations = {
     whatsappButtonLabel: 'TAVILA WhatsApp',
     whatsappSubLabel: 'Instant Chat',
     whatsappDefaultGreeting: 'Hello, I am contacting TAVILA Customer Service and need assistance.',
-    nearbyStoresLabel: 'Nearby Stores'
+    nearbyStoresLabel: 'Nearby Stores',
+    benefitsDelivery: 'Easy delivery',
+    benefitsDeliveryNote: 'To your address',
+    benefitsConfidence: 'Shop with confidence',
+    benefitsConfidenceNote: 'More choices',
+    benefitsCare: 'Customer care',
+    benefitsCareNote: 'Help and support',
+    cart: 'Cart',
+    cartEmpty: 'Your cart is empty. Start shopping and add what you need.',
+    total: 'Total',
+    payment: 'Payment',
+    paymentMethods: 'Payment methods',
+    search: 'Search',
+    searchForProduct: 'Search for a product at TAVILA',
+    backToHome: 'Back to home'
   }
 } as const;
 

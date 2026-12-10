@@ -2135,6 +2135,7 @@ function ShopFilterBar({
   categories,
   merchants,
   resultCount,
+  activeSort,
   bands,
   showPrice = true,
   showCategory = true,
@@ -2147,6 +2148,8 @@ function ShopFilterBar({
   categories: string[];
   merchants: Array<{ id: string; name: string }>;
   resultCount: number;
+  /** الترتيب الشغال فعلاً، حتى لو العميل مختارش حاجة (الافتراضي التلقائي). */
+  activeSort?: ShopFilters['sort'];
   bands: ShopPriceBand[];
   showPrice?: boolean;
   showCategory?: boolean;
@@ -2377,7 +2380,7 @@ function ShopFilterBar({
               sort: filters.sort === 'price_asc' ? 'default' : 'price_asc'
             })
           }
-          style={chipStyle(filters.sort === 'price_asc')}
+          style={chipStyle((activeSort ?? filters.sort) === 'price_asc')}
         >
           {isAr ? 'الأقل سعرًا' : 'Lowest price'}
         </button>
@@ -2389,7 +2392,7 @@ function ShopFilterBar({
               sort: filters.sort === 'price_desc' ? 'default' : 'price_desc'
             })
           }
-          style={chipStyle(filters.sort === 'price_desc')}
+          style={chipStyle((activeSort ?? filters.sort) === 'price_desc')}
         >
           {isAr ? 'الأعلى سعرًا' : 'Highest price'}
         </button>
@@ -10579,6 +10582,7 @@ liveGeoLocation.longitude !== null ? (
               categories={shopCategories}
               merchants={shopMerchants}
               resultCount={allProductsFiltered.length}
+              activeSort={effectiveSort}
               bands={shopBands}
               showPrice={shopPageSettings.showPriceFilter}
               showCategory={shopPageSettings.showCategoryFilter}
@@ -10872,6 +10876,7 @@ width: 124,
               categories={[]}
               merchants={shopMerchants}
               resultCount={categoryProductsFiltered.length}
+              activeSort={effectiveSort}
               bands={shopBands}
               showPrice={shopPageSettings.showPriceFilter}
               showCategory={shopPageSettings.showCategoryFilter}

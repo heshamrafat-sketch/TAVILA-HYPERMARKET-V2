@@ -4677,6 +4677,17 @@ const availableSubcategories = useMemo(() => {
     0
   );
 
+  // عدد المنتجات الظاهرة في كل قسم (بعد بوابة العرض)، عشان الكروت ما تودّي لقسم فاضي.
+  const visibleCountByCategory = useMemo(() => {
+    const counts = new Map<string, number>();
+    products.forEach((item) => {
+      const key = normalizeMergedCategory(item.category);
+      counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    return counts;
+  }, [products]);
+
+
   const knownTotal = purchasableCartItems.reduce((sum, item) => {
     const price = offerPriceFor(item);
     return sum + (price ?? 0) * cart[item.id];
@@ -6991,16 +7002,6 @@ const availableSubcategories = useMemo(() => {
 
   const showStorefrontCatalogSection =
     !activeRoleWorkspace && !showOwnerRoleConfirmation;
-
-  // عدد المنتجات الظاهرة في كل قسم (بعد بوابة العرض)، عشان الكروت ما تودّي لقسم فاضي.
-  const visibleCountByCategory = useMemo(() => {
-    const counts = new Map<string, number>();
-    products.forEach((item) => {
-      const key = normalizeMergedCategory(item.category);
-      counts.set(key, (counts.get(key) || 0) + 1);
-    });
-    return counts;
-  }, [products]);
 
   // كارت حملة بيوعد بقسم فيه أقل من عشرة منتجات ظاهرة ما بيتعرضش، وبيرجع لوحده
   // لما الكتالوج يتعبّى.

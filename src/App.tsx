@@ -317,6 +317,19 @@ const SPLASH_IMAGE = '/1000252655.png';
 const SAFE_FALLBACK_IMAGE = '/1000252654.png';
 const PRODUCT_PLACEHOLDER_IMAGE =
   'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85';
+
+// Clean brand placeholder for products that have no real photo yet.
+// A calm cream tile with the TAVILA mark, never a stand-in photo or the logo.
+const PRODUCT_IMAGE_PLACEHOLDER = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img">' +
+    '<rect width="400" height="300" fill="#f7f4ee"/>' +
+    '<rect x="1" y="1" width="398" height="298" rx="18" fill="none" stroke="#ece6da"/>' +
+    '<circle cx="200" cy="130" r="62" fill="#e9efe7"/>' +
+    '<path d="M172 124h56l-7 40a11 11 0 0 1-10.8 9h-20.4a11 11 0 0 1-10.8-9z" fill="#14532d" opacity="0.8"/>' +
+    '<path d="M186 124c0-14 6-23 14-23s14 9 14 23" fill="none" stroke="#14532d" stroke-width="6" stroke-linecap="round" opacity="0.45"/>' +
+    '<text x="200" y="222" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Tahoma,sans-serif" font-size="19" font-weight="700" fill="#14532d" opacity="0.45">تافيلا</text>' +
+    '</svg>'
+)}`;
 const ATTACHED_BRAND_BANNER = '/1000252998_2.png';
 
 const MERGED_MARKET_SOURCE_CATEGORIES = new Set([
@@ -1160,34 +1173,6 @@ const requestedSectionProducts: StoreProduct[] = [
   }
 ];
 
-const defaultMarketPriceByCategory: Record<string, number> = {
-  الماركت: 55,
-  الأغذية: 65,
-  'الملابس الرجالي': 320,
-  'الملابس الحريمي': 420,
-  اللانجيري: 290,
-  'ملابس الأطفال': 260,
-  الأحذية: 450,
-  'الشنط الحريمي': 480,
-  'شنط المدارس والسفر': 650,
-  إكسسوارات: 280,
-  المكياج: 290,
-  إلكترونيات: 650,
-  'الخضروات والفاكهة': 30,
-  'اللحوم والدواجن': 240,
-  'الأسماك والمأكولات البحرية': 185,
-  'الألبان والجبن': 55,
-  'البقالة والحبوب': 40,
-  'المشروبات والعصائر': 25,
-  المجمدات: 125,
-  'المخبوزات والمعجنات': 35,
-  'الحلويات والآيس كريم': 45,
-  'المنظفات والمنزل': 65,
-  'العناية الشخصية': 70,
-  'التسالي والمقرمشات والشيبس': 20,
-  'المياه الغازية': 15
-};
-
 const foodCategories = new Set([
   'الماركت',
   'الأغذية',
@@ -1307,14 +1292,18 @@ const detailedProducts: StoreProduct[] = catalogProducts
         ? `${item.category} - ${item.subcategory || 'عام'}`
         : item.subcategory;
 
+    const resolvedRetailPrice =
+      typeof item.retailPrice === 'number' &&
+      Number.isFinite(item.retailPrice) &&
+      item.retailPrice > 0
+        ? item.retailPrice
+        : null;
+
     return {
       id: item.id || `detailed-${idx}`,
       name: item.name,
       description: item.variant,
-      price:
-        item.retailPrice ??
-        defaultMarketPriceByCategory[mappedCategory] ??
-        35,
+      price: resolvedRetailPrice,
       category: mappedCategory,
       subcategory: mappedSubcategory,
       image: resolveSafeImage(
@@ -1328,7 +1317,14 @@ const detailedProducts: StoreProduct[] = catalogProducts
       variant: item.variant,
       packSize: item.packSize,
       availability:
-        item.availability === 'price_pending' ? 'available' : item.availability
+        resolvedRetailPrice === null
+          ? item.availability === 'out_of_stock' ||
+            item.availability === 'coming_soon'
+            ? item.availability
+            : 'price_pending'
+          : item.availability === 'price_pending'
+            ? 'available'
+            : item.availability
     };
   });
 
@@ -1381,7 +1377,7 @@ const additionalCatalogProducts: StoreProduct[] = initialMergedCatalog.flatMap(
           (productName) =>
             !isIsisItem(productName, category.name, subcategory.name)
         )
-        .map((productName, productIndex) => {
+        .map((productName, productIndex): StoreProduct | null => {
           const key = `${category.name}|${normalizeText(
             subcategory.name
           )}|${normalizeText(productName)}`;
@@ -1399,14 +1395,14 @@ const additionalCatalogProducts: StoreProduct[] = initialMergedCatalog.flatMap(
             id: candidateId,
             name: productName,
             description: `${subcategory.name} • ${category.name}`,
-            price: defaultMarketPriceByCategory[category.name] ?? 45,
+            price: null,
             category: category.name,
             subcategory: subcategory.name,
-            image: resolveSafeImage(categoryImages[category.name], LOGO_IMAGE),
+            image: PRODUCT_IMAGE_PLACEHOLDER,
             brand: 'تافيلا',
             variant: subcategory.name,
             packSize: 'متوفر',
-            availability: 'available' as const
+            availability: 'price_pending' as const
           };
         })
         .filter((item): item is StoreProduct => item !== null)
@@ -1516,18 +1512,12 @@ function ProductCardDetails({
           }}
         >
           <img
-            src={resolveSafeImage(
-              item.image || categoryImages[item.category],
-              LOGO_IMAGE
-            )}
+            src={resolveSafeImage(item.image, PRODUCT_IMAGE_PLACEHOLDER)}
             alt={item.name}
             loading="lazy"
             className="tavila-product-top-img"
             onError={(event) => {
-              event.currentTarget.src = resolveSafeImage(
-                categoryImages[item.category],
-                LOGO_IMAGE
-              );
+              event.currentTarget.src = PRODUCT_IMAGE_PLACEHOLDER;
             }}
           />
         </button>
@@ -1560,21 +1550,34 @@ function ProductCardDetails({
               {isAr ? 'سعر المنتج' : 'Product price'}
             </span>
 
-            <strong
-              className="tavila-product-price"
-              style={{
-                display: 'block',
-                color: '#14532d',
-                fontSize: 14,
-                fontWeight: 900
-              }}
-            >
-              {item.price === null
-                ? isAr
-                  ? 'السعر يحدد عند الطلب'
-                  : 'Price on request'
-                : formatMoney(language, item.price)}
-            </strong>
+            {item.price === null ? (
+              <span
+                className="tavila-product-price-pending"
+                style={{
+                  display: 'inline-block',
+                  padding: '3px 10px',
+                  borderRadius: 999,
+                  background: '#fde9d7',
+                  color: '#b45309',
+                  fontSize: 11.5,
+                  fontWeight: 800
+                }}
+              >
+                {isAr ? 'جاري تحديد السعر' : 'Price being set'}
+              </span>
+            ) : (
+              <strong
+                className="tavila-product-price"
+                style={{
+                  display: 'block',
+                  color: '#14532d',
+                  fontSize: 14,
+                  fontWeight: 900
+                }}
+              >
+                {formatMoney(language, item.price)}
+              </strong>
+            )}
           </div>
           <div
             style={{
@@ -1687,15 +1690,41 @@ function ProductCardDetails({
           {isAr ? 'التفاصيل' : 'Details'}
         </button>
 
-        <button
-          type="button"
-          className="tavila-card-btn orange"
-          disabled={!canAddToCart(item)}
-          onClick={() => onAdd(item.id)}
-        >
-          <Plus size={11} style={{ verticalAlign: 'middle' }} />{' '}
-          {isAr ? 'أضف للسلة' : 'Add'}
-        </button>
+        {canAddToCart(item) ? (
+          <button
+            type="button"
+            className="tavila-card-btn orange"
+            onClick={() => onAdd(item.id)}
+          >
+            <Plus size={11} style={{ verticalAlign: 'middle' }} />{' '}
+            {isAr ? 'أضف للسلة' : 'Add'}
+          </button>
+        ) : (
+          <span
+            className="tavila-card-btn muted"
+            aria-disabled="true"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: '#f3f0e9',
+              color: '#8a7f6b',
+              cursor: 'default',
+              fontSize: 11,
+              fontWeight: 800,
+              borderRadius: 9,
+              padding: '7px 10px'
+            }}
+          >
+            {item.price === null
+              ? isAr
+                ? 'قريباً'
+                : 'Soon'
+              : isAr
+                ? 'غير متوفر'
+                : 'Unavailable'}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -3125,13 +3154,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
         );
 
         const resolvedPrice =
-          ov?.price !== undefined
-            ? ov.price
-            : item.merchantDraftId && item.price === null
-              ? null
-              : item.price !== null
-                ? item.price
-                : defaultMarketPriceByCategory[resolvedCat] ?? 35;
+          ov?.price !== undefined ? ov.price : item.price;
 
         if (!ov) {
           return {
@@ -3420,6 +3443,9 @@ const availableSubcategories = useMemo(() => {
   }, [search, selectedCategory, selectedSubcategory, products]);
 
   const cartItems = products.filter((item) => (cart[item.id] || 0) > 0);
+
+  // Only items with a real price can reach the order total or an invoice.
+  const purchasableCartItems = cartItems.filter((item) => canAddToCart(item));
   const cartCount = Object.values(cart).reduce(
     (sum, count) =>
       sum +
@@ -3429,8 +3455,8 @@ const availableSubcategories = useMemo(() => {
     0
   );
 
-  const knownTotal = cartItems.reduce(
-    (sum, item) => sum + (item.price ?? 0) * cart[item.id],
+  const knownTotal = purchasableCartItems.reduce(
+    (sum, item) => sum + (item.price as number) * cart[item.id],
     0
   );
 
@@ -4535,21 +4561,19 @@ const availableSubcategories = useMemo(() => {
           id: `gm-prod-${created.id}`,
           name: created.name,
           description: created.details,
-          price:
-            numericPrice > 0
-              ? numericPrice
-              : defaultMarketPriceByCategory[normalizedCat] ?? 45,
+          price: numericPrice > 0 ? numericPrice : null,
           category: normalizedCat,
           subcategory: created.subcategory || 'عام',
-          image: resolveSafeImage(
-            created.imageUrl,
-            categoryImages[normalizedCat] || LOGO_IMAGE
-          ),
+          image: resolveSafeImage(created.imageUrl, PRODUCT_IMAGE_PLACEHOLDER),
           brand: 'تافيلا',
           variant: created.details,
           packSize: created.weightOrVolume || 'متوفر',
           availability:
-            Number(created.stockCount) > 0 ? 'available' : 'out_of_stock'
+            numericPrice > 0
+              ? Number(created.stockCount) > 0
+                ? 'available'
+                : 'out_of_stock'
+              : 'price_pending'
         };
         setCustomCatalogProducts((prev) => [directProduct, ...prev]);
       }
@@ -5202,7 +5226,7 @@ const availableSubcategories = useMemo(() => {
       isArabic ? 'ar-EG' : 'en-US'
     );
 
-    const orderItems = cartItems.map((item) => {
+    const orderItems = purchasableCartItems.map((item) => {
       const commissionRate = getPlatformCommissionRate(item.category);
       const lineValue =
         typeof item.price === 'number'
@@ -5388,7 +5412,7 @@ const availableSubcategories = useMemo(() => {
     return (
       <div className="app tavila-app" dir={direction} lang={language}>
         <Checkout
-           items={cartItems.map((item) => ({
+           items={purchasableCartItems.map((item) => ({
             id: item.id,
             name: item.name,
             price: item.price,
@@ -9400,13 +9424,13 @@ width: 124,
                   >
                     <img
                       src={resolveSafeImage(
-                        item.image || categoryImages[item.category],
-                        LOGO_IMAGE
+                        item.image,
+                        PRODUCT_IMAGE_PLACEHOLDER
                       )}
                       alt={item.name}
                       loading="lazy"
                       onError={(e) => {
-                        e.currentTarget.src = LOGO_IMAGE;
+                        e.currentTarget.src = PRODUCT_IMAGE_PLACEHOLDER;
                       }}
                       style={{
                         width: 38,
@@ -9418,11 +9442,11 @@ width: 124,
                     />
                     <div>
                       <strong style={{ fontSize: 12 }}>{item.name}</strong>
-                      <div style={{ fontSize: 11, color: '#666' }}>
+                      <div style={{ fontSize: 11, color: item.price === null ? '#b45309' : '#666' }}>
                         {item.price === null
                           ? isArabic
-                            ? 'السعر يحدد عند الطلب'
-                            : 'Price on request'
+                            ? 'جاري تحديد السعر'
+                            : 'Price being set'
                           : formatMoney(language, item.price)}
                       </div>
                     </div>
@@ -9461,8 +9485,8 @@ width: 124,
                 {pendingPriceCount > 0 && (
                   <div style={{ fontSize: 11, color: '#b45309', marginTop: 3 }}>
                     {isArabic
-                      ? `يوجد ${pendingPriceCount} صنف سعرها يحدد عند الطلب.`
-                      : `${pendingPriceCount} item(s) priced on request.`}
+                      ? `يوجد ${pendingPriceCount} صنف جاري تحديد سعره، ومش محسوب في الإجمالي.`
+                      : `${pendingPriceCount} item(s) with a price being set, not counted in the total.`}
                   </div>
                 )}
               </div>
@@ -9660,13 +9684,13 @@ width: 124,
             </div>
             <img
               src={resolveSafeImage(
-                selectedProduct.image || categoryImages[selectedProduct.category],
-                LOGO_IMAGE
+                selectedProduct.image,
+                PRODUCT_IMAGE_PLACEHOLDER
               )}
               alt={selectedProduct.name}
               loading="lazy"
               onError={(e) => {
-                e.currentTarget.src = LOGO_IMAGE;
+                e.currentTarget.src = PRODUCT_IMAGE_PLACEHOLDER;
               }}
               style={{
                 width: '100%',
@@ -9677,13 +9701,23 @@ width: 124,
               }}
             />
             <div style={{ marginTop: 8, fontSize: 12.5 }}>
-              <strong>
-                {selectedProduct.price === null
-                  ? isArabic
-                    ? 'السعر يحدد عند الطلب'
-                    : 'Price on request'
-                  : formatMoney(language, selectedProduct.price)}
-              </strong>
+              {selectedProduct.price === null ? (
+                <span
+                  style={{
+                    display: 'inline-block',
+                    padding: '4px 12px',
+                    borderRadius: 999,
+                    background: '#fde9d7',
+                    color: '#b45309',
+                    fontSize: 12.5,
+                    fontWeight: 800
+                  }}
+                >
+                  {isArabic ? 'جاري تحديد السعر' : 'Price being set'}
+                </span>
+              ) : (
+                <strong>{formatMoney(language, selectedProduct.price)}</strong>
+              )}
             </div>
             
             <div
@@ -9793,7 +9827,7 @@ width: 124,
                         ? isArabic ? 'نفد المخزون' : 'Out of stock'
                         : offer.availability === 'coming_soon'
                           ? isArabic ? 'قريباً' : 'Coming soon'
-                          : isArabic ? 'السعر يحدد عند الطلب' : 'Price on request';
+                          : isArabic ? 'جاري تحديد السعر' : 'Price being set';
 
                   const statusColor =
                     offer.availability === 'available'
@@ -9844,8 +9878,8 @@ width: 124,
                           {offer.price !== null
                             ? formatMoney(language, offer.price)
                             : isArabic
-                              ? 'السعر يحدد عند الطلب'
-                              : 'Price on request'}
+                              ? 'جاري تحديد السعر'
+                              : 'Price being set'}
                         </strong>
                         <span style={{ color: '#555' }}>
                           {isArabic ? 'المخزون: ' : 'Stock: '}
@@ -9858,6 +9892,7 @@ width: 124,
                 </div>
               )}
 
+            {canAddToCart(selectedProduct) && (
             <div
               style={{
                 marginTop: 12,
@@ -9903,19 +9938,44 @@ width: 124,
                 </button>
               </div>
             </div>
+            )}
 
-            <button
-              type="button"
-              className="tavila-primary"
-              style={{ width: '100%', marginTop: 8 }}
-              disabled={!canAddToCart(selectedProduct)}
-              onClick={() => {
-                addToCart(selectedProduct.id, sheetQuantity);
-                closeProductDetails();
-              }}
-            >
-              {translate(language, 'addToCart')}
-            </button>
+            {canAddToCart(selectedProduct) ? (
+              <button
+                type="button"
+                className="tavila-primary"
+                style={{ width: '100%', marginTop: 8 }}
+                onClick={() => {
+                  addToCart(selectedProduct.id, sheetQuantity);
+                  closeProductDetails();
+                }}
+              >
+                {translate(language, 'addToCart')}
+              </button>
+            ) : (
+              <div
+                style={{
+                  width: '100%',
+                  marginTop: 8,
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: '#f7f4ee',
+                  border: '1px solid #ece6da',
+                  color: '#8a7f6b',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  textAlign: 'center'
+                }}
+              >
+                {selectedProduct.price === null
+                  ? isArabic
+                    ? 'جاري تحديد السعر، هيكون متاح للطلب قريباً'
+                    : 'Price being set. Available to order soon.'
+                  : isArabic
+                    ? 'غير متوفر حالياً'
+                    : 'Currently unavailable'}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -10031,8 +10091,8 @@ width: 124,
                         • {it.name} × {it.quantity} —{' '}
                         {it.price === null
                           ? isArabic
-                            ? 'السعر يحدد عند الطلب'
-                            : 'Price on request'
+                            ? 'جاري تحديد السعر'
+                            : 'Price being set'
                           : formatMoney(language, it.price * it.quantity)}
                       </div>
                     ))}

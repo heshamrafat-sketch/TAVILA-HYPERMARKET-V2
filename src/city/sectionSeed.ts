@@ -214,6 +214,18 @@ export const SEED_SECTIONS: SeedSection[] = [
       ["ستائر المناخ", "manakh", "١٠ ص – ٨ م", true, true, "+20663400152"],
     ],
   },
+  {
+    slug: "pets",
+    title: "مستلزمات الحيوانات الأليفة",
+    tagline: "أكل قطط وكلاب، رمل، وإكسسوارات، مع التوصيل.",
+    monogram: "حيو",
+    placeLabel: "محل مستلزمات",
+    places: [
+      ["بيت الحيوانات", "sharq", "١٠ ص – ١٠ م", true, true, "+20663400161", "أكل قطط وكلاب"],
+      ["ركن القطط", "arab", "١٠ ص – ٩ م", true, true, "+20663400162", "رمل ومساحيق"],
+      ["مستلزمات بورفؤاد للحيوانات", "portfouad", "٩ ص – ٨ م", false, true, "+20663400163"],
+    ],
+  },
 ];
 
 export const SEED_TRADES: SeedTrade[] = [

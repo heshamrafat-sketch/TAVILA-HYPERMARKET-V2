@@ -1,5 +1,5 @@
 // شجرة الأقسام: نفس الشكل ونفس الواجهة اللي اتفقنا عليها مع وكيل الكتالوج.
-import { SEED_SECTIONS, SEED_TRADES } from "./sectionSeed";
+import { SEED_SECTIONS, SEED_TRADES, type SeedSection } from "./sectionSeed";
 // التخزين محلي دلوقتي لحد ما تُربط قاعدة البيانات؛ التوقيعات نفسها مش هتتغير.
 
 // كل دالة قراءة أو كتابة بترجّع الشجرة كاملة، فاللوحة والصفحة بيقروا من نسخة واحدة.
@@ -45,7 +45,14 @@ export type CityListing = {
   attrs: NodeAttrs;
 };
 
-type StoreShape = { nodes: SectionNode[]; listings: CityListing[] };
+type StoreShape = {
+  nodes: SectionNode[];
+  listings: CityListing[];
+  // إصدار البذرة: بيسمح إننا نضيف أقسام جديدة مرة واحدة للمخزن اللي موجود.
+  seedVersion?: number;
+};
+
+const CURRENT_SEED_VERSION = 2;
 
 const KEY = "tavila_sections_v1";
 
@@ -55,6 +62,48 @@ const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 const stamp = (prefix: string): string =>
   `${prefix}-${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+
+// قسم واحد من البذرة: عقدة قسم رئيسي + عناصرها.
+const seedSection = (
+  section: SeedSection,
+  order: number,
+  stampTime: string
+): { node: SectionNode; listings: CityListing[] } => {
+  const nodeId = `sec-${section.slug}`;
+  const node: SectionNode = {
+    id: nodeId,
+    parentId: null,
+    kind: "section",
+    slug: section.slug,
+    title: section.title,
+    order,
+    roles: section.pageRole ? ["city_page", section.pageRole] : ["city_page"],
+    active: true,
+    attrs: {
+      tagline: section.tagline,
+      monogram: section.monogram,
+      placeLabel: section.placeLabel,
+    },
+    createdAt: stampTime,
+    updatedAt: stampTime,
+  };
+  const listings: CityListing[] = section.places.map((place, i) => ({
+    id: `lst-${section.slug}-${i + 1}`,
+    nodeId,
+    districtId: place[1],
+    title: place[0],
+    order: i + 1,
+    active: true,
+    attrs: {
+      hours: place[2],
+      openNow: place[3],
+      delivers: place[4],
+      phone: place[5],
+      ...(place[6] ? { note: place[6] } : {}),
+    },
+  }));
+  return { node, listings };
+};
 
 const buildSeed = (): StoreShape => {
   const nodes: SectionNode[] = [];
@@ -66,39 +115,9 @@ const buildSeed = (): StoreShape => {
   };
 
   SEED_SECTIONS.forEach((section, index) => {
-    const nodeId = `sec-${section.slug}`;
-    addNode({
-      id: nodeId,
-      parentId: null,
-      kind: "section",
-      slug: section.slug,
-      title: section.title,
-      order: index + 2,
-      roles: section.pageRole ? ["city_page", section.pageRole] : ["city_page"],
-      active: true,
-      attrs: {
-        tagline: section.tagline,
-        monogram: section.monogram,
-        placeLabel: section.placeLabel,
-      },
-    });
-    section.places.forEach((place, i) => {
-      listings.push({
-        id: `lst-${section.slug}-${i + 1}`,
-        nodeId,
-        districtId: place[1],
-        title: place[0],
-        order: i + 1,
-        active: true,
-        attrs: {
-          hours: place[2],
-          openNow: place[3],
-          delivers: place[4],
-          phone: place[5],
-          ...(place[6] ? { note: place[6] } : {}),
-        },
-      });
-    });
+    const entry = seedSection(section, index + 2, t);
+    nodes.push(entry.node);
+    listings.push(...entry.listings);
   });
 
   const servicesId = "sec-services";
@@ -148,7 +167,28 @@ const buildSeed = (): StoreShape => {
     });
   });
 
-  return { nodes, listings };
+  return { nodes, listings, seedVersion: CURRENT_SEED_VERSION };
+};
+
+// أقسام اتضافت للبذرة بعد ما المخزن اتعمل: بتتضاف مرة واحدة بس، ولو المستخدم
+// حذفها بعد كده مش بترجع تاني.
+const applySeedAdditions = (store: StoreShape): StoreShape => {
+  const existing = new Set(store.nodes.map((node) => node.slug));
+  const missing = SEED_SECTIONS.filter((section) => !existing.has(section.slug));
+  if (missing.length === 0) return { ...store, seedVersion: CURRENT_SEED_VERSION };
+  const nodes = [...store.nodes];
+  const listings = [...store.listings];
+  const t = nowIso();
+  let order = nodes
+    .filter((node) => node.parentId === null)
+    .reduce((max, node) => Math.max(max, node.order), 0);
+  missing.forEach((section) => {
+    order += 1;
+    const entry = seedSection(section, order, t);
+    nodes.push(entry.node);
+    listings.push(...entry.listings);
+  });
+  return { nodes, listings, seedVersion: CURRENT_SEED_VERSION };
 };
 
 const readStore = (): StoreShape => {
@@ -157,7 +197,13 @@ const readStore = (): StoreShape => {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<StoreShape>;
       if (parsed && Array.isArray(parsed.nodes) && Array.isArray(parsed.listings)) {
-        return { nodes: parsed.nodes, listings: parsed.listings };
+        const store: StoreShape = {
+          nodes: parsed.nodes,
+          listings: parsed.listings,
+          seedVersion: parsed.seedVersion,
+        };
+        if ((store.seedVersion ?? 1) >= CURRENT_SEED_VERSION) return store;
+        return writeStore(applySeedAdditions(store));
       }
     }
   } catch {
@@ -169,12 +215,16 @@ const readStore = (): StoreShape => {
 };
 
 const writeStore = (store: StoreShape): StoreShape => {
+  const payload: StoreShape = {
+    ...store,
+    seedVersion: store.seedVersion ?? CURRENT_SEED_VERSION,
+  };
   try {
-    localStorage.setItem(KEY, JSON.stringify(store));
+    localStorage.setItem(KEY, JSON.stringify(payload));
   } catch {
     // لو التخزين مش متاح، التغيير يفضل في الذاكرة للجلسة الحالية
   }
-  return store;
+  return payload;
 };
 
 const slugify = (title: string): string => {

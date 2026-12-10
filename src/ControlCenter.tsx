@@ -1,4 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { products as tavilaProducts } from "./products";
+import {
+  normalizeCommissionRate,
+  readPlatformSettings,
+} from "./platformSettings";
 
 export type UserRole = "GM" | "ADMIN" | "CALL_CENTER" | "MERCHANT" | "COURIER";
 
@@ -103,6 +108,164 @@ interface AuditEntry {
 }
 
 const STORAGE_KEY = "tavila_unified_control_center_v1";
+// تعديلات الكتالوج محفوظة على نفس الجهاز (localStorage) لأن المشروع لا يملك
+// جدول منتجات مشتركاً بعد. نفس الشكل يصلح للتجار والمناديب والطلبات.
+const CATALOG_OVERRIDES_KEY = "tavila_catalog_overrides_v1";
+
+export type CatalogOverride = {
+  price?: number | null;
+  availability?: string;
+  imageUrl?: string;
+  updatedAt?: string;
+};
+
+type EditorFieldDef = {
+  key: string;
+  label: string;
+  kind: "text" | "number" | "select";
+  options?: { value: string; label: string }[];
+  placeholder?: string;
+};
+
+const PRODUCT_AVAILABILITY_OPTIONS = [
+  { value: "available", label: "متاح" },
+  { value: "out_of_stock", label: "غير متاح" },
+  { value: "coming_soon", label: "قريباً" },
+  { value: "price_pending", label: "السعر يحدد لاحقاً" },
+];
+
+// نمط تعديل واحد قابل لإعادة الاستخدام: أي سجل (منتج / تاجر / مندوب / طلب)
+// يوصف بحقول ثم يُعرض بنفس البطاقة ونفس زر الحفظ.
+function RecordEditorCard({
+  title,
+  subtitle,
+  fields,
+  values,
+  onChange,
+  onSave,
+  onReset,
+  dirty,
+}: {
+  title: string;
+  subtitle?: string;
+  fields: EditorFieldDef[];
+  values: Record<string, string>;
+  onChange: (key: string, value: string) => void;
+  onSave: () => void;
+  onReset: () => void;
+  dirty: boolean;
+}) {
+  const labelStyle: React.CSSProperties = {
+    display: "block",
+    fontSize: 11,
+    fontWeight: 700,
+    color: "#6b7280",
+    marginBottom: 3,
+  };
+  const inputStyle: React.CSSProperties = {
+    width: "100%",
+    padding: "7px 9px",
+    border: "1px solid var(--border)",
+    borderRadius: 9,
+    fontSize: 12.5,
+    background: "#fff",
+    color: "var(--text)",
+  };
+  return (
+    <div
+      style={{
+        border: "1px solid var(--border)",
+        borderRadius: 12,
+        background: "#fff",
+        padding: 10,
+        display: "grid",
+        gap: 8,
+      }}
+    >
+      <div>
+        <div style={{ fontSize: 13, fontWeight: 800, color: "var(--green)" }}>
+          {title}
+        </div>
+        {subtitle && (
+          <div style={{ fontSize: 11, color: "#777", marginTop: 2 }}>
+            {subtitle}
+          </div>
+        )}
+      </div>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+          gap: 8,
+        }}
+      >
+        {fields.map((field) => (
+          <label key={field.key}>
+            <span style={labelStyle}>{field.label}</span>
+            {field.kind === "select" ? (
+              <select
+                style={inputStyle}
+                value={values[field.key] ?? ""}
+                onChange={(e) => onChange(field.key, e.target.value)}
+              >
+                {(field.options ?? []).map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                style={inputStyle}
+                type={field.kind === "number" ? "number" : "text"}
+                step={field.kind === "number" ? "0.01" : undefined}
+                placeholder={field.placeholder}
+                value={values[field.key] ?? ""}
+                onChange={(e) => onChange(field.key, e.target.value)}
+              />
+            )}
+          </label>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <button
+          type="button"
+          onClick={onSave}
+          disabled={!dirty}
+          style={{
+            padding: "7px 14px",
+            borderRadius: 9,
+            border: "1px solid var(--green)",
+            background: dirty ? "var(--green)" : "#e5e7eb",
+            color: dirty ? "#fff" : "#6b7280",
+            fontSize: 12,
+            fontWeight: 800,
+            cursor: dirty ? "pointer" : "default",
+          }}
+        >
+          حفظ التعديل
+        </button>
+        <button
+          type="button"
+          onClick={onReset}
+          disabled={!dirty}
+          style={{
+            padding: "7px 12px",
+            borderRadius: 9,
+            border: "1px solid var(--border)",
+            background: "#fffaf6",
+            color: "var(--orange-dark)",
+            fontSize: 12,
+            fontWeight: 700,
+            cursor: dirty ? "pointer" : "default",
+          }}
+        >
+          تراجع
+        </button>
+      </div>
+    </div>
+  );
+}
 
 const INITIAL_SECTIONS: HomeSection[] = [
   { id: "sec-1", title: "بنر الهوية والشعار الرئيسي", visible: true },
@@ -181,6 +344,21 @@ export default function ControlCenter({
   const [showLivePreview, setShowLivePreview] = useState(false);
   const [savedNotice, setSavedNotice] = useState("");
 
+  const [platformCommissionRate, setPlatformCommissionRate] = useState(
+    () => readPlatformSettings().platformCommissionRate
+  );
+  const [commissionDraft, setCommissionDraft] = useState(() =>
+    String(readPlatformSettings().platformCommissionRate)
+  );
+
+  const [catalogOverrides, setCatalogOverrides] = useState<
+    Record<string, CatalogOverride>
+  >({});
+  const [productQuery, setProductQuery] = useState("");
+  const [draftEdits, setDraftEdits] = useState<
+    Record<string, Record<string, string>>
+  >({});
+
   useEffect(() => {
     if (!roleCfg.allowedTabs.includes(activeTab)) {
       setActiveTab(roleCfg.allowedTabs[0]);
@@ -199,10 +377,34 @@ export default function ControlCenter({
       if (parsed.partners) setPartners(parsed.partners);
       if (parsed.whatsappNumber) setWhatsappNumber(parsed.whatsappNumber);
       if (parsed.welcomeMsg) setWelcomeMsg(parsed.welcomeMsg);
+      if (typeof parsed.platformCommissionRate === "number") {
+        setPlatformCommissionRate(parsed.platformCommissionRate);
+        setCommissionDraft(String(parsed.platformCommissionRate));
+      }
     } catch {
       // تجاهل أخطاء التخزين المحلي
     }
   }, []);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(CATALOG_OVERRIDES_KEY);
+      if (raw) setCatalogOverrides(JSON.parse(raw));
+    } catch {
+      // تجاهل أخطاء التخزين المحلي
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        CATALOG_OVERRIDES_KEY,
+        JSON.stringify(catalogOverrides)
+      );
+    } catch {
+      // تجاهل أخطاء التخزين المحلي
+    }
+  }, [catalogOverrides]);
 
   useEffect(() => {
     try {
@@ -216,12 +418,22 @@ export default function ControlCenter({
           partners,
           whatsappNumber,
           welcomeMsg,
+          platformCommissionRate,
         })
       );
     } catch {
       // تجاهل أخطاء التخزين المحلي
     }
-  }, [sections, categories, promos, orders, partners, whatsappNumber, welcomeMsg]);
+  }, [
+    sections,
+    categories,
+    promos,
+    orders,
+    partners,
+    whatsappNumber,
+    welcomeMsg,
+    platformCommissionRate,
+  ]);
 
   const notify = (msg: string) => {
     setSavedNotice(msg);
@@ -267,6 +479,131 @@ export default function ControlCenter({
       attentionOrders,
     };
   }, [orders]);
+
+  const gmOverview = useMemo(() => {
+    const sales = orders
+      .filter((o) => o.status === "تم التسليم")
+      .reduce((acc, o) => acc + o.amount, 0);
+    return {
+      orders: orders.length,
+      sales,
+      profit: Math.round(sales * 0.18),
+      returns: orders.filter((o) => o.status === "مرتجع").length,
+      activeCouriers: partners.filter((p) => p.kind === "مندوب" && p.active)
+        .length,
+      merchants: partners.filter((p) => p.kind === "تاجر" && p.active).length,
+    };
+  }, [orders, partners]);
+
+  const catalogRows = useMemo(() => {
+    const merged = tavilaProducts.map((item) => {
+      const override = catalogOverrides[item.id];
+      return {
+        id: item.id,
+        name: item.name,
+        category: item.category,
+        subcategory: item.subcategory,
+        price:
+          override?.price !== undefined ? override.price : item.retailPrice,
+        availability: override?.availability ?? item.availability,
+        imageUrl: override?.imageUrl ?? item.imageUrl ?? "",
+        overridden: Boolean(override),
+      };
+    });
+    const query = productQuery.trim();
+    const filtered = query
+      ? merged.filter(
+          (row) => row.name.includes(query) || row.category.includes(query)
+        )
+      : merged;
+    return filtered.slice(0, 30);
+  }, [catalogOverrides, productQuery]);
+
+  const catalogOverrideCount = Object.keys(catalogOverrides).length;
+
+  const baselineValuesFor = (row: {
+    id: string;
+    price: number | null;
+    availability: string;
+    imageUrl: string;
+  }): Record<string, string> => ({
+    price: row.price === null ? "" : String(row.price),
+    availability: row.availability,
+    imageUrl: row.imageUrl,
+  });
+
+  const draftValuesFor = (row: {
+    id: string;
+    price: number | null;
+    availability: string;
+    imageUrl: string;
+  }): Record<string, string> =>
+    draftEdits[row.id] ?? baselineValuesFor(row);
+
+  const setDraftValue = (id: string, key: string, value: string) => {
+    const row = catalogRows.find((item) => item.id === id);
+    if (!row) return;
+    setDraftEdits((prev) => ({
+      ...prev,
+      [id]: { ...(prev[id] ?? baselineValuesFor(row)), [key]: value },
+    }));
+  };
+
+  const isDraftDirty = (row: {
+    id: string;
+    price: number | null;
+    availability: string;
+    imageUrl: string;
+  }) => {
+    const draft = draftEdits[row.id];
+    if (!draft) return false;
+    const original = baselineValuesFor(row);
+    return (
+      (draft.price ?? "") !== original.price ||
+      (draft.availability ?? "") !== original.availability ||
+      (draft.imageUrl ?? "") !== original.imageUrl
+    );
+  };
+
+  const saveCatalogRow = (row: {
+    id: string;
+    name: string;
+    price: number | null;
+    availability: string;
+    imageUrl: string;
+  }) => {
+    if (!roleCfg.canEditCatalog) return;
+    const draft = draftValuesFor(row);
+    const priceText = (draft.price ?? "").trim();
+    const parsedPrice = priceText === "" ? null : Number(priceText);
+    if (parsedPrice !== null && (!Number.isFinite(parsedPrice) || parsedPrice <= 0)) {
+      notify("السعر لازم يكون رقماً أكبر من صفر");
+      return;
+    }
+    setCatalogOverrides((prev) => ({
+      ...prev,
+      [row.id]: {
+        price: parsedPrice,
+        availability: draft.availability,
+        imageUrl: (draft.imageUrl ?? "").trim(),
+        updatedAt: new Date().toISOString(),
+      },
+    }));
+    setDraftEdits((prev) => {
+      const next = { ...prev };
+      delete next[row.id];
+      return next;
+    });
+    pushLog(`تعديل منتج: ${row.name}`);
+  };
+
+  const resetCatalogRow = (id: string) => {
+    setDraftEdits((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  };
 
   const moveSection = (index: number, dir: -1 | 1) => {
     if (!roleCfg.canEditCatalog) return;
@@ -535,6 +872,56 @@ export default function ControlCenter({
           </section>
         )}
 
+        {/* شريحة نظرة عامة للمدير العام — فوق التبويبات */}
+        <section
+          style={{
+            background: "#fff",
+            border: "1px solid var(--border)",
+            borderRadius: 16,
+            padding: 12,
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(132px, 1fr))",
+            gap: 8,
+          }}
+        >
+          {[
+            { label: "الطلبات المسجلة", value: String(gmOverview.orders), accent: "var(--green)" },
+            ...(roleCfg.canViewFinance
+              ? [
+                  { label: "المبيعات المحصلة", value: `${gmOverview.sales} ج`, accent: "var(--green)" },
+                  { label: "صافي الربح التقديري", value: `${gmOverview.profit} ج`, accent: "var(--orange-dark)" },
+                ]
+              : []),
+            { label: "المرتجعات", value: String(gmOverview.returns), accent: "var(--orange)" },
+            { label: "مناديب نشطون", value: String(gmOverview.activeCouriers), accent: "var(--green)" },
+            { label: "تجار نشطون", value: String(gmOverview.merchants), accent: "var(--green)" },
+          ].map((card) => (
+            <div
+              key={card.label}
+              style={{
+                border: "1px solid var(--border)",
+                borderRadius: 12,
+                background: "var(--background)",
+                padding: "9px 11px",
+              }}
+            >
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#777" }}>
+                {card.label}
+              </div>
+              <div
+                style={{
+                  fontSize: 19,
+                  fontWeight: 900,
+                  color: card.accent,
+                  marginTop: 2,
+                }}
+              >
+                {card.value}
+              </div>
+            </div>
+          ))}
+        </section>
+
         {/* شريط التبويبات */}
         <nav className="bg-white border border-stone-200 rounded-2xl p-2 flex gap-2 overflow-x-auto">
           {roleCfg.allowedTabs.map((tab) => (
@@ -653,6 +1040,85 @@ export default function ControlCenter({
         {/* 2. الواجهة والأقسام */}
         {activeTab === "catalog" && roleCfg.canEditCatalog && (
           <section className="space-y-4">
+            <div
+              style={{
+                background: "#fff",
+                border: "1px solid var(--border)",
+                borderRadius: 16,
+                padding: 12,
+                display: "grid",
+                gap: 10,
+              }}
+            >
+              <div>
+                <h2 style={{ margin: 0, fontSize: 15, fontWeight: 900, color: "var(--green)" }}>
+                  تعديل المنتجات: السعر والتوفر والصورة
+                </h2>
+                <p style={{ margin: "3px 0 0", fontSize: 11.5, color: "#777" }}>
+                  {tavilaProducts.length} منتج في الكتالوج — {catalogOverrideCount} معدّل يدوياً.
+                  ابحث بالاسم أو القسم ثم عدّل واحفظ.
+                </p>
+              </div>
+              <input
+                type="text"
+                value={productQuery}
+                onChange={(e) => setProductQuery(e.target.value)}
+                placeholder="ابحث باسم المنتج أو القسم..."
+                style={{
+                  width: "100%",
+                  padding: "8px 10px",
+                  border: "1px solid var(--border)",
+                  borderRadius: 10,
+                  fontSize: 12.5,
+                  background: "#fffaf6",
+                }}
+              />
+              <div style={{ display: "grid", gap: 8 }}>
+                {catalogRows.length === 0 && (
+                  <div style={{ fontSize: 12, color: "#777" }}>
+                    لا يوجد منتج مطابق لهذا البحث.
+                  </div>
+                )}
+                {catalogRows.map((row) => {
+                  const draft = draftValuesFor(row);
+                  return (
+                    <RecordEditorCard
+                      key={row.id}
+                      title={row.name}
+                      subtitle={`${row.category} • ${row.subcategory}${
+                        row.overridden ? " • معدّل" : ""
+                      }`}
+                      fields={[
+                        {
+                          key: "price",
+                          label: "سعر البيع (ج.م)",
+                          kind: "number",
+                          placeholder: "اتركه فارغاً للسعر عند الطلب",
+                        },
+                        {
+                          key: "availability",
+                          label: "التوفر",
+                          kind: "select",
+                          options: PRODUCT_AVAILABILITY_OPTIONS,
+                        },
+                        {
+                          key: "imageUrl",
+                          label: "رابط صورة المنتج",
+                          kind: "text",
+                          placeholder: "https://...",
+                        },
+                      ]}
+                      values={draft}
+                      onChange={(key, value) => setDraftValue(row.id, key, value)}
+                      onSave={() => saveCatalogRow(row)}
+                      onReset={() => resetCatalogRow(row.id)}
+                      dirty={isDraftDirty(row)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-3">
               <h2 className="font-extrabold text-base sm:text-lg">
                 إدارة قيم الواجهة وترتيب الظهور
@@ -863,6 +1329,65 @@ export default function ControlCenter({
                 <div className="text-xl font-extrabold mt-1 text-emerald-900">
                   {kpis.estimatedProfit} ج
                 </div>
+              </div>
+            </div>
+
+            <div
+              style={{
+                border: "1px solid var(--border)",
+                borderRadius: 14,
+                background: "#fff",
+                padding: 12,
+                display: "grid",
+                gap: 8,
+              }}
+            >
+              <div style={{ fontSize: 13.5, fontWeight: 900, color: "var(--green)" }}>
+                عمولة المنصة على الطلبات
+              </div>
+              <p style={{ margin: 0, fontSize: 11.5, color: "#777", lineHeight: 1.7 }}>
+                النسبة الحالية: {platformCommissionRate}% — تُحسب على قيمة المنتجات
+                في كل طلب، وتظهر في الفاتورة فقط لو كانت أكبر من صفر. القيمة 0%
+                تعني شراء بدون عمولة والتحصيل عبر اشتراك التاجر.
+              </p>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={0.5}
+                  value={commissionDraft}
+                  onChange={(e) => setCommissionDraft(e.target.value)}
+                  style={{
+                    width: 110,
+                    padding: "7px 9px",
+                    border: "1px solid var(--border)",
+                    borderRadius: 9,
+                    fontSize: 12.5,
+                  }}
+                />
+                <span style={{ fontSize: 12, color: "#777" }}>%</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = normalizeCommissionRate(commissionDraft);
+                    setPlatformCommissionRate(next);
+                    setCommissionDraft(String(next));
+                    pushLog(`تعديل عمولة المنصة إلى ${next}%`);
+                  }}
+                  style={{
+                    padding: "7px 14px",
+                    borderRadius: 9,
+                    border: "1px solid var(--green)",
+                    background: "var(--green)",
+                    color: "#fff",
+                    fontSize: 12,
+                    fontWeight: 800,
+                    cursor: "pointer",
+                  }}
+                >
+                  حفظ النسبة
+                </button>
               </div>
             </div>
           </section>

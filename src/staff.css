@@ -1,0 +1,17 @@
+/* أنماط لوحة الإدارة وبوابة الطاقم فقط — تُحمَّل مع مسار /staff ولا تمس واجهة المتجر */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.staff-shell,
+.staff-shell input,
+.staff-shell select,
+.staff-shell textarea,
+.staff-shell button {
+  font-family: 'Alexandria', sans-serif;
+}
+
+.staff-shell {
+  background: var(--background);
+  color: var(--text);
+}

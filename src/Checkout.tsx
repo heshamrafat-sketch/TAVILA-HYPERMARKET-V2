@@ -171,7 +171,7 @@ export default function Checkout({
       items
         .reduce((sum, item) => {
           const itemValue = (item.price as number) * item.quantity;
-          const rate = item.commissionRate ?? 10;
+          const rate = item.commissionRate ?? 0;
           const itemCommission = (itemValue * rate) / 100;
 
           return sum + Number(itemCommission.toFixed(2));
@@ -507,14 +507,16 @@ export default function Checkout({
           <strong>{money(minOrderTotal)}</strong>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 14, fontSize: 14 }}>
-          <span>عمولة TAVILA حسب فئات المنتجات</span>
-          <strong>
-            {commissionTotal === null
-              ? 'غير محدد'
-              : money(commissionTotal)}
-          </strong>
-        </div>
+        {commissionTotal !== 0 && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 14, fontSize: 14 }}>
+            <span>عمولة TAVILA حسب فئات المنتجات</span>
+            <strong>
+              {commissionTotal === null
+                ? 'غير محدد'
+                : money(commissionTotal)}
+            </strong>
+          </div>
+        )}
 
         {hasPendingOrInvalidPrices && (
           <p style={{ color: '#9a3412', background: '#fff7ed', padding: 11, borderRadius: 10, lineHeight: 1.7, marginTop: 13, fontSize: 13 }}>

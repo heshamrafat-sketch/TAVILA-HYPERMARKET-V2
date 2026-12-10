@@ -1,0 +1,459 @@
+// سجل الصفحات وصلاحيات الأدوار. كل صفحة تعرف الأدوار التي يحق لها فتحها،
+// وهذا هو مصدر الحقيقة لكل من البوابة ومصفوفة الصلاحيات.
+import type { DoorRole } from "./roles";
+
+export type PageSurface = "storefront" | "panel" | "portal";
+export type PanelTab = "operations" | "catalog" | "marketing" | "finance" | "admin";
+
+export interface PageTable {
+  columns: string[];
+  rows: string[][];
+}
+
+export interface PageDef {
+  id: string;
+  title: string;
+  description: string;
+  roles: DoorRole[];
+  surface: PageSurface;
+  storePath?: string;
+  panelTab?: PanelTab;
+  state: "ready" | "soon";
+  table?: PageTable;
+  matrix?: boolean;
+}
+
+const ALL_STAFF: DoorRole[] = ["GM", "ADMIN", "MERCHANT", "PARTNER", "COURIER", "SERVICE"];
+
+export const PAGES: PageDef[] = [
+  // ===== العملاء =====
+  {
+    id: "store-home",
+    title: "الرئيسية",
+    description: "واجهة المتجر كما هي، بدون أي تغيير.",
+    roles: ["CUSTOMER"],
+    surface: "storefront",
+    storePath: "/",
+    state: "ready",
+  },
+  {
+    id: "store-products",
+    title: "تصفح المنتجات",
+    description: "الأقسام والبحث وعروض الشركاء داخل صفحة المنتج.",
+    roles: ["CUSTOMER"],
+    surface: "storefront",
+    storePath: "/products",
+    state: "ready",
+  },
+  {
+    id: "store-checkout",
+    title: "إتمام الطلب",
+    description: "السلة وبيانات التوصيل وطريقة الدفع.",
+    roles: ["CUSTOMER"],
+    surface: "storefront",
+    storePath: "/checkout",
+    state: "ready",
+  },
+  {
+    id: "customer-orders",
+    title: "طلباتي",
+    description: "طلباتك وحالة كل طلب من التجهيز حتى التسليم.",
+    roles: ["CUSTOMER"],
+    surface: "portal",
+    state: "ready",
+    table: {
+      columns: ["رقم الطلب", "التاريخ", "الإجمالي", "الحالة"],
+      rows: [
+        ["TVL-704379", "اليوم ١٠:١٢ ص", "١٦٨٫٩٩ ج", "قيد التجهيز"],
+        ["TVL-693210", "أمس ٧:٤٠ م", "٢٤٥٫٥٠ ج", "تم التسليم"],
+        ["TVL-681144", "٨ ديسمبر", "٩٢٫٢٥ ج", "تم التسليم"],
+      ],
+    },
+  },
+  {
+    id: "customer-account",
+    title: "حسابي",
+    description: "الاسم، رقم الموبايل، والعناوين المحفوظة.",
+    roles: ["CUSTOMER"],
+    surface: "storefront",
+    storePath: "/",
+    state: "ready",
+  },
+
+  // ===== التجار =====
+  {
+    id: "merchant-orders",
+    title: "طلبات متجري",
+    description: "الطلبات الواردة لمتجرك وتحديث حالتها.",
+    roles: ["MERCHANT", "ADMIN", "GM"],
+    surface: "panel",
+    panelTab: "operations",
+    state: "ready",
+  },
+  {
+    id: "merchant-catalog",
+    title: "منتجاتي والأسعار",
+    description: "تعديل سعر المنتج وصورته وتوفره.",
+    roles: ["MERCHANT", "ADMIN", "GM"],
+    surface: "panel",
+    panelTab: "catalog",
+    state: "ready",
+  },
+  {
+    id: "merchant-offers",
+    title: "عروض متجري",
+    description: "العروض التي يراها العميل داخل صفحة المنتج.",
+    roles: ["MERCHANT", "PARTNER", "GM"],
+    surface: "portal",
+    state: "ready",
+    table: {
+      columns: ["العرض", "المنتج", "السعر", "الحالة"],
+      rows: [
+        ["خصم ١٠٪", "لبن جهينة ١ لتر", "٥٠٫٩٥ ج", "نشط"],
+        ["٢ + ١", "جبنة فيتا دومتي ٥٠٠ جم", "٨٨٫٥٠ ج", "نشط"],
+        ["سعر الجملة", "أرز الضحى ٥ كجم", "١٤٩٫٠٠ ج", "موقوف"],
+      ],
+    },
+  },
+  {
+    id: "merchant-settlement",
+    title: "التسويات والمدفوعات",
+    description: "مبيعاتك والعمولة المستحقة وموعد التحويل.",
+    roles: ["MERCHANT", "GM"],
+    surface: "portal",
+    state: "ready",
+    table: {
+      columns: ["الفترة", "المبيعات", "العمولة", "الصافي"],
+      rows: [
+        ["١ – ٧ ديسمبر", "١٢٤٨٠ ج", "٩٩٨ ج", "١١٤٨٢ ج"],
+        ["٨ – ١٠ ديسمبر", "٤٧٣٠ ج", "٣٧٨ ج", "٤٣٥٢ ج"],
+      ],
+    },
+  },
+
+  // ===== الشركاء =====
+  {
+    id: "partner-offers",
+    title: "عروض الشراكة",
+    description: "العروض التي تعرضها على منتجات محددة.",
+    roles: ["PARTNER", "MERCHANT", "GM"],
+    surface: "portal",
+    state: "ready",
+    table: {
+      columns: ["المنتج", "نوع العرض", "العمولة", "الحالة"],
+      rows: [
+        ["مياه غازية ١٫٥ لتر", "عرض شريك", "٦٪", "نشط"],
+        ["شيبسي عائلي", "حملة أسبوعية", "٨٪", "نشط"],
+        ["مجمدات مشكلة", "تخفيض موسمي", "٤٪", "منتهي"],
+      ],
+    },
+  },
+  {
+    id: "partner-commission",
+    title: "العمولة والمستحقات",
+    description: "عمولتك على كل طلب ومستحقاتك الحالية.",
+    roles: ["PARTNER", "GM"],
+    surface: "portal",
+    state: "ready",
+    table: {
+      columns: ["الشهر", "قيمة المبيعات", "العمولة", "المستحق"],
+      rows: [
+        ["ديسمبر", "٩٨٢٠٠ ج", "٥٨٩٢ ج", "٤١٢٠ ج"],
+        ["نوفمبر", "١٤٥٦٠٠ ج", "٨٧٣٦ ج", "تم التحويل"],
+      ],
+    },
+  },
+  {
+    id: "partner-orders",
+    title: "الطلبات عبر الشراكة",
+    description: "الطلبات التي مرّت بعروض الشراكة.",
+    roles: ["PARTNER", "GM"],
+    surface: "panel",
+    panelTab: "operations",
+    state: "ready",
+  },
+
+  // ===== المناديب =====
+  {
+    id: "courier-available",
+    title: "الطلبات المتاحة",
+    description: "طلبات جاهزة للاستلام في منطقتك.",
+    roles: ["COURIER", "GM"],
+    surface: "portal",
+    state: "ready",
+    table: {
+      columns: ["الطلب", "المنطقة", "المسافة", "قيمة التوصيل"],
+      rows: [
+        ["ORD-105", "الضواحي", "٢٫٤ كم", "٢٥ ج"],
+        ["ORD-106", "العرب", "٣٫١ كم", "٣٠ ج"],
+        ["ORD-107", "بورفؤاد", "٤٫٨ كم", "٣٥ ج"],
+      ],
+    },
+  },
+  {
+    id: "courier-mine",
+    title: "توصيلاتي",
+    description: "التوصيلات المسندة إليك وحالتها.",
+    roles: ["COURIER", "GM"],
+    surface: "portal",
+    state: "ready",
+    table: {
+      columns: ["الطلب", "العميل", "الحالة", "الوقت"],
+      rows: [
+        ["ORD-102", "مينا عادل", "في الطريق", "١٠:٤٠ ص"],
+        ["ORD-103", "منى السيد", "تم التسليم", "٩:١٥ ص"],
+      ],
+    },
+  },
+  {
+    id: "courier-earnings",
+    title: "أرباح التوصيل",
+    description: "قيمة التوصيلات والبدلات المستحقة.",
+    roles: ["COURIER", "GM"],
+    surface: "portal",
+    state: "ready",
+    table: {
+      columns: ["اليوم", "عدد التوصيلات", "قيمة التوصيل", "الإكراميات"],
+      rows: [
+        ["اليوم", "٧", "١٨٠ ج", "٢٥ ج"],
+        ["أمس", "١١", "٢٨٥ ج", "٤٠ ج"],
+      ],
+    },
+  },
+  {
+    id: "courier-ops",
+    title: "شاشة التشغيل",
+    description: "لوحة التشغيل المشتركة لمتابعة الطلبات.",
+    roles: ["COURIER", "GM"],
+    surface: "panel",
+    panelTab: "operations",
+    state: "ready",
+  },
+
+  // ===== الخدمات =====
+  {
+    id: "service-requests",
+    title: "طلبات الخدمات",
+    description: "طلبات الخدمة الواردة: سباكة، كهرباء، تنظيف.",
+    roles: ["SERVICE", "GM"],
+    surface: "portal",
+    state: "ready",
+    table: {
+      columns: ["الطلب", "الخدمة", "المنطقة", "الحالة"],
+      rows: [
+        ["SRV-221", "سباكة", "الضواحي", "جديد"],
+        ["SRV-220", "كهرباء", "المناخ", "قيد التنفيذ"],
+        ["SRV-218", "تنظيف", "العرب", "تم"],
+      ],
+    },
+  },
+  {
+    id: "service-providers",
+    title: "مزودو الخدمات",
+    description: "المزودون المعتمدون وتخصصاتهم.",
+    roles: ["SERVICE", "ADMIN", "GM"],
+    surface: "portal",
+    state: "ready",
+    table: {
+      columns: ["المزود", "التخصص", "المنطقة", "الحالة"],
+      rows: [
+        ["مركز طفيلة للخدمات", "سباكة وكهرباء", "بورسعيد", "معتمد"],
+        ["ورشة النور", "تكييف", "الضواحي", "معتمد"],
+        ["فريق نظافة الشرق", "تنظيف", "الشرق", "قيد المراجعة"],
+      ],
+    },
+  },
+  {
+    id: "service-pricing",
+    title: "أسعار الخدمات",
+    description: "سعر كل خدمة قبل الطلب.",
+    roles: ["SERVICE", "ADMIN", "GM"],
+    surface: "portal",
+    state: "ready",
+    table: {
+      columns: ["الخدمة", "سعر الزيارة", "الوقت المتوقع"],
+      rows: [
+        ["سباكة", "١٥٠ ج", "٤٥ دقيقة"],
+        ["كهرباء", "١٧٥ ج", "ساعة"],
+        ["تنظيف", "٣٥٠ ج", "ساعتان"],
+      ],
+    },
+  },
+
+  // ===== الإدارة =====
+  {
+    id: "admin-ops",
+    title: "التشغيل والطلبات",
+    description: "الطلبات والمرتجعات والتواصل مع العميل.",
+    roles: ["ADMIN", "GM"],
+    surface: "panel",
+    panelTab: "operations",
+    state: "ready",
+  },
+  {
+    id: "admin-catalog",
+    title: "الواجهة والأقسام",
+    description: "ترتيب أقسام المتجر وعناصر الرئيسية.",
+    roles: ["ADMIN", "GM"],
+    surface: "panel",
+    panelTab: "catalog",
+    state: "ready",
+  },
+  {
+    id: "admin-marketing",
+    title: "الإعلانات والعروض",
+    description: "البوسترات والحملات النشطة.",
+    roles: ["ADMIN", "GM"],
+    surface: "panel",
+    panelTab: "marketing",
+    state: "ready",
+  },
+  {
+    id: "admin-users",
+    title: "المستخدمون والحسابات",
+    description: "حسابات الطاقم وحالة تفعيلها.",
+    roles: ["ADMIN", "GM"],
+    surface: "portal",
+    state: "ready",
+    table: {
+      columns: ["الاسم", "الدور", "الحالة"],
+      rows: [
+        ["هشام رأفت", "المدير", "نشط"],
+        ["أدمن التشغيل", "الإدارة", "نشط"],
+        ["سارة حسن", "الكول سنتر", "نشط"],
+        ["ماركت بورفؤاد", "تاجر", "نشط"],
+      ],
+    },
+  },
+
+  // ===== المدير =====
+  {
+    id: "gm-finance",
+    title: "الأرباح والحسابات",
+    description: "المبيعات وصافي الربح والمرتجعات.",
+    roles: ["GM"],
+    surface: "panel",
+    panelTab: "finance",
+    state: "ready",
+  },
+  {
+    id: "gm-partners",
+    title: "الشركاء والصلاحيات",
+    description: "إدارة التجار والمناديب وسجل الرقابة.",
+    roles: ["GM"],
+    surface: "panel",
+    panelTab: "admin",
+    state: "ready",
+  },
+  {
+    id: "gm-matrix",
+    title: "مصفوفة الصلاحيات",
+    description: "كل صفحة والأدوار التي يحق لها فتحها.",
+    roles: ["GM"],
+    surface: "portal",
+    state: "ready",
+    matrix: true,
+  },
+  {
+    id: "gm-audit",
+    title: "سجل الرقابة",
+    description: "من دخل ومن عدّل ومتى.",
+    roles: ["GM"],
+    surface: "portal",
+    state: "ready",
+    table: {
+      columns: ["الوقت", "الحساب", "الدور", "الإجراء"],
+      rows: [
+        ["١٠:٤٨ ص", "هشام رأفت", "المدير", "دخول بوابة المدير"],
+        ["١٠:٣٥ ص", "سوق الضواحي", "تاجر", "تعديل سعر منتج"],
+        ["٩:٥٧ ص", "أدمن التشغيل", "الإدارة", "إضافة عرض"],
+      ],
+    },
+  },
+];
+
+export const pagesForRole = (role: DoorRole): PageDef[] =>
+  PAGES.filter((page) => page.roles.includes(role));
+
+export const canOpenPage = (role: DoorRole, pageId: string): boolean => {
+  const page = PAGES.find((item) => item.id === pageId);
+  return Boolean(page && page.roles.includes(role));
+};
+
+export const roleNames = (roles: DoorRole[]): string => {
+  const labels = roles.map((role) => {
+    switch (role) {
+      case "CUSTOMER":
+        return "العملاء";
+      case "MERCHANT":
+        return "التجار";
+      case "PARTNER":
+        return "الشركاء";
+      case "COURIER":
+        return "المناديب";
+      case "SERVICE":
+        return "الخدمات";
+      case "ADMIN":
+        return "الإدارة";
+      default:
+        return "المدير";
+    }
+  });
+  return labels.join(" · ");
+};
+
+export interface RoleKpi {
+  label: string;
+  value: string;
+  hint: string;
+}
+
+export const kpisForRole = (role: DoorRole): RoleKpi[] => {
+  switch (role) {
+    case "CUSTOMER":
+      return [
+        { label: "طلبات جارية", value: "١", hint: "قيد التجهيز الآن" },
+        { label: "طلبات مكتملة", value: "٢", hint: "آخر ٣٠ يوم" },
+        { label: "نقاط الولاء", value: "١٤٠", hint: "تُستخدم على أي طلب" },
+      ];
+    case "MERCHANT":
+      return [
+        { label: "طلبات جديدة", value: "٢", hint: "بانتظار التأكيد" },
+        { label: "منتجات بسعر معلّق", value: "٤", hint: "تحتاج تسعير" },
+        { label: "مبيعات اليوم", value: "٤٧٣٠ ج", hint: "قبل العمولة" },
+      ];
+    case "PARTNER":
+      return [
+        { label: "عروض نشطة", value: "٢", hint: "داخل صفحة المنتج" },
+        { label: "عمولة الشهر", value: "٥٨٩٢ ج", hint: "ديسمبر" },
+        { label: "مستحق", value: "٤١٢٠ ج", hint: "تحويل يوم ١٥" },
+      ];
+    case "COURIER":
+      return [
+        { label: "متاح الآن", value: "٣", hint: "في منطقتك" },
+        { label: "توصيلات اليوم", value: "٧", hint: "٣ مكتملة" },
+        { label: "أرباح اليوم", value: "١٨٠ ج", hint: "+ ٢٥ إكرامية" },
+      ];
+    case "SERVICE":
+      return [
+        { label: "طلبات جديدة", value: "١", hint: "سباكة — الضواحي" },
+        { label: "قيد التنفيذ", value: "١", hint: "كهرباء — المناخ" },
+        { label: "مزودون معتمدون", value: "٢", hint: "واحد قيد المراجعة" },
+      ];
+    case "ADMIN":
+      return [
+        { label: "طلبات اليوم", value: "١٨", hint: "٢ مرتجع" },
+        { label: "أقسام ظاهرة", value: "٦", hint: "على الرئيسية" },
+        { label: "حملات نشطة", value: "٢", hint: "بوسترات الرئيسية" },
+      ];
+    default:
+      return [
+        { label: "مبيعات اليوم", value: "٢٤٬٨٩٠ ج", hint: "صافي بعد العمولة" },
+        { label: "طلبات اليوم", value: "١٨", hint: "٢ مرتجع" },
+        { label: "شركاء نشطون", value: "٤", hint: "تاجر ومناديب" },
+        { label: "حسابات معلّقة", value: "١", hint: "بانتظار الاعتماد" },
+      ];
+  }
+};
+
+export const staffRoles = ALL_STAFF;

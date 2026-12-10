@@ -1,0 +1,473 @@
+import React, { useEffect, useState } from "react";
+import "./access.css";
+// لوحة التحكم تستخدم أصناف Tailwind الموجودة في staff.css، فتُحمَّل مع البوابة.
+import "../staff.css";
+import { DOORS, doorByRole, doorBySlug, type DoorDef, type DoorRole } from "./roles";
+import type { AccessAccount } from "./accounts";
+import {
+  clearSession,
+  createSession,
+  formatRemaining,
+  readSession,
+  type DoorSession,
+} from "./session";
+import {
+  PAGES,
+  kpisForRole,
+  pagesForRole,
+  roleNames,
+  type PageDef,
+} from "./pages";
+import ControlCenter, { type UserRole } from "../ControlCenter";
+import DoorScreen from "./DoorScreen";
+
+interface RolePortalProps {
+  path: string;
+  onNavigate: (path: string) => void;
+  onBackToStore: () => void;
+}
+
+const panelRoleFor = (role: DoorRole): UserRole => {
+  switch (role) {
+    case "ADMIN":
+      return "ADMIN";
+    case "MERCHANT":
+      return "MERCHANT";
+    case "PARTNER":
+      return "PARTNER";
+    case "COURIER":
+      return "COURIER";
+    case "SERVICE":
+      return "SERVICE";
+    default:
+      return "GM";
+  }
+};
+
+// /enter/<slug>/<page-id> — لكل صفحة رابطها، والصلاحية تُفحص عند الفتح.
+const parseRoute = (path: string): { slug: string; pageId: string | null } => {
+  const parts = path.split("/").filter(Boolean);
+  const slug = parts[1] ?? "";
+  const pageId = parts[2] ?? null;
+  return { slug, pageId };
+};
+
+export default function RolePortal({
+  path,
+  onNavigate,
+  onBackToStore,
+}: RolePortalProps) {
+  const { slug, pageId } = parseRoute(path);
+
+  if (!slug) {
+    return (
+      <DoorIndex
+        onPick={(door) => onNavigate(`/enter/${door.slug}`)}
+        onBackToStore={onBackToStore}
+      />
+    );
+  }
+
+  const door = doorBySlug(slug);
+  if (!door) {
+    return (
+      <div dir="rtl" lang="ar" className="door-shell">
+        <div className="door-wrap">
+          <div className="door-card">
+            <div className="door-band">
+              <span className="door-chip">TAVILA</span>
+              <div className="door-title">البوابة غير موجودة</div>
+              <div className="door-subtitle">
+                المسار /enter/{slug} ليس باب دخول معروف.
+              </div>
+            </div>
+            <div className="door-body">
+              <button
+                type="button"
+                className="door-btn"
+                onClick={() => onNavigate("/enter")}
+              >
+                كل أبواب الدخول
+              </button>
+              <button
+                type="button"
+                className="door-btn door-btn-ghost"
+                onClick={onBackToStore}
+              >
+                العودة إلى المتجر
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <DoorGate
+      key={door.role}
+      door={door}
+      initialPageId={pageId}
+      onNavigate={onNavigate}
+      onBackToStore={onBackToStore}
+    />
+  );
+}
+
+function DoorIndex({
+  onPick,
+  onBackToStore,
+}: {
+  onPick: (door: DoorDef) => void;
+  onBackToStore: () => void;
+}) {
+  return (
+    <div dir="rtl" lang="ar" className="door-shell">
+      <div className="door-wrap">
+        <div className="door-card">
+          <div className="door-band">
+            <span className="door-chip">TAVILA</span>
+            <div className="door-title">أبواب الدخول</div>
+            <div className="door-subtitle">
+              كل دور يدخل من بابه وحسابه. هذه الصفحة غير مرتبطة بواجهة المتجر.
+            </div>
+          </div>
+          <div className="door-body">
+            <div className="door-grid">
+              {DOORS.map((door) => (
+                <button
+                  key={door.role}
+                  type="button"
+                  className="door-tile"
+                  onClick={() => onPick(door)}
+                >
+                  <span
+                    className="door-tile-mono"
+                    style={{ background: door.accentSoft, color: door.accent }}
+                  >
+                    {door.monogram}
+                  </span>
+                  <span>
+                    <span className="door-tile-title">{door.title}</span>
+                    <span className="door-tile-sub" style={{ display: "block" }}>
+                      {door.summary}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="door-btn door-btn-ghost" onClick={onBackToStore}>
+              العودة إلى المتجر
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DoorGate({
+  door,
+  initialPageId,
+  onNavigate,
+  onBackToStore,
+}: {
+  door: DoorDef;
+  initialPageId: string | null;
+  onNavigate: (path: string) => void;
+  onBackToStore: () => void;
+}) {
+  const [session, setSession] = useState<DoorSession | null>(() =>
+    readSession(door.role)
+  );
+
+  const handleSignedIn = (account: AccessAccount) => {
+    setSession(createSession(account));
+  };
+
+  const handleLogout = () => {
+    clearSession(door.role);
+    setSession(null);
+    onNavigate(`/enter/${door.slug}`);
+  };
+
+  if (!session) {
+    return (
+      <DoorScreen
+        door={door}
+        onSignedIn={handleSignedIn}
+        onBackToStore={onBackToStore}
+        onOpenIndex={() => onNavigate("/enter")}
+      />
+    );
+  }
+
+  return (
+    <PortalHome
+      door={door}
+      session={session}
+      initialPageId={initialPageId}
+      onLogout={handleLogout}
+      onNavigate={onNavigate}
+      onOpenIndex={() => onNavigate("/enter")}
+      onBackToStore={onBackToStore}
+    />
+  );
+}
+
+function PortalHome({
+  door,
+  session,
+  initialPageId,
+  onLogout,
+  onNavigate,
+  onOpenIndex,
+  onBackToStore,
+}: {
+  door: DoorDef;
+  session: DoorSession;
+  initialPageId: string | null;
+  onLogout: () => void;
+  onNavigate: (path: string) => void;
+  onOpenIndex: () => void;
+  onBackToStore: () => void;
+}) {
+  const [openPageId, setOpenPageId] = useState<string | null>(initialPageId);
+  const pages = pagesForRole(door.role);
+  const kpis = kpisForRole(door.role);
+
+  useEffect(() => {
+    setOpenPageId(initialPageId);
+  }, [initialPageId]);
+
+  const openPage = openPageId
+    ? pages.find((page) => page.id === openPageId) ?? null
+    : null;
+  const denied = Boolean(openPageId) && !openPage;
+
+  const goToPage = (page: PageDef) => {
+    if (page.surface === "storefront" && page.storePath) {
+      onNavigate(page.storePath);
+      return;
+    }
+    onNavigate(`/enter/${door.slug}/${page.id}`);
+  };
+
+  const goHome = () => onNavigate(`/enter/${door.slug}`);
+
+  if (denied) {
+    return (
+      <div dir="rtl" lang="ar" className="portal-shell">
+        <div className="portal-wrap">
+          <div className="door-card">
+            <div className="door-band">
+              <span className="door-chip">TAVILA</span>
+              <div className="door-title">صفحة غير مصرّح بها</div>
+              <div className="door-subtitle">
+                دور «{door.label}» لا يملك صلاحية فتح هذه الصفحة.
+              </div>
+            </div>
+            <div className="door-body">
+              <button type="button" className="door-btn" onClick={goHome}>
+                رجوع إلى بوابة {door.label}
+              </button>
+              <button type="button" className="door-btn door-btn-ghost" onClick={onLogout}>
+                خروج
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (openPage && openPage.surface === "panel" && openPage.panelTab) {
+    return (
+      <div dir="rtl" lang="ar" className="portal-shell">
+        <div className="portal-wrap">
+          <div className="back-bar">
+            <span className="back-bar-title">{openPage.title}</span>
+            <span style={{ display: "flex", gap: 6 }}>
+              <button type="button" className="back-bar-btn" onClick={goHome}>
+                رجوع للبوابة
+              </button>
+              <button type="button" className="back-bar-btn" onClick={onLogout}>
+                خروج
+              </button>
+            </span>
+          </div>
+          <ControlCenter
+            currentUserName={session.name}
+            currentRole={panelRoleFor(door.role)}
+            initialTab={openPage.panelTab}
+            onExit={onLogout}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (openPage) {
+    return (
+      <div dir="rtl" lang="ar" className="portal-shell">
+        <div className="portal-wrap">
+          <PageView page={openPage} onBack={goHome} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div dir="rtl" lang="ar" className="portal-shell">
+      <div className="portal-wrap">
+        <header className="portal-head">
+          <div className="portal-head-row">
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span className="door-monogram">{door.monogram}</span>
+              <div>
+                <div className="portal-name">{session.name}</div>
+                <div className="portal-job">
+                  {session.jobTitle} · الجلسة تنتهي بعد {formatRemaining(session.expiresAt)}
+                </div>
+              </div>
+            </div>
+            <span className="portal-role-chip">{door.label}</span>
+          </div>
+          <div className="portal-actions">
+            <button type="button" className="portal-btn" onClick={onOpenIndex}>
+              تغيير الدور
+            </button>
+            <button type="button" className="portal-btn" onClick={onBackToStore}>
+              المتجر
+            </button>
+            <button type="button" className="portal-btn" onClick={onLogout}>
+              خروج
+            </button>
+          </div>
+        </header>
+
+        <div className="kpi-grid">
+          {kpis.map((kpi) => (
+            <div key={kpi.label} className="kpi-card">
+              <div className="kpi-label">{kpi.label}</div>
+              <div className="kpi-value">{kpi.value}</div>
+              <div className="kpi-hint">{kpi.hint}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="section-title">صفحات {door.label}</div>
+        <div className="page-list">
+          {pages.map((page) => (
+            <button
+              key={page.id}
+              type="button"
+              className="page-card"
+              onClick={() => goToPage(page)}
+            >
+              <span className="page-card-top">
+                <span className="page-card-title">{page.title}</span>
+                <span
+                  className={
+                    page.state === "ready"
+                      ? "page-badge page-badge-ready"
+                      : "page-badge page-badge-soon"
+                  }
+                >
+                  {page.state === "ready" ? "جاهزة" : "قيد الإنشاء"}
+                </span>
+              </span>
+              <span className="page-card-desc">{page.description}</span>
+              <span className="page-card-roles">الأدوار: {roleNames(page.roles)}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="portal-note">
+          صلاحياتك محددة بدور «{door.label}». الصفحات التي لا يظهر لها هذا الدور
+          ممنوعة، ولو فتحت رابطها مباشرة سترفض البوابة الدخول إليها.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PageView({ page, onBack }: { page: PageDef; onBack: () => void }) {
+  return (
+    <>
+      <div className="back-bar">
+        <span className="back-bar-title">{page.title}</span>
+        <button type="button" className="back-bar-btn" onClick={onBack}>
+          رجوع للبوابة
+        </button>
+      </div>
+
+      <div className="door-card">
+        <div className="door-band">
+          <span className="door-chip">TAVILA</span>
+          <div className="door-title">{page.title}</div>
+          <div className="door-subtitle">{page.description}</div>
+        </div>
+        <div className="door-body">
+          <div className="page-card-roles">الأدوار المسموح لها: {roleNames(page.roles)}</div>
+          {page.matrix ? <MatrixList /> : null}
+          {!page.matrix && page.table ? (
+            <div className="table-scroll">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    {page.table.columns.map((column) => (
+                      <th key={column}>{column}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {page.table.rows.map((row, rowIndex) => (
+                    <tr key={`${page.id}-${rowIndex}`}>
+                      {row.map((cell, cellIndex) => (
+                        <td key={`${page.id}-${rowIndex}-${cellIndex}`}>{cell}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+          {!page.matrix && !page.table ? (
+            <div className="door-note">
+              هذه الصفحة تُفتح من بوابة المتجر، وليست جزءاً من لوحة الإدارة.
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function MatrixList() {
+  return (
+    <div className="matrix-list">
+      {PAGES.map((page) => (
+        <div key={page.id} className="matrix-row">
+          <div className="matrix-page">{page.title}</div>
+          <div className="matrix-chips">
+            {DOORS.map((door) => (
+              <span
+                key={`${page.id}-${door.role}`}
+                className={
+                  page.roles.includes(door.role)
+                    ? "matrix-chip matrix-chip-on"
+                    : "matrix-chip"
+                }
+              >
+                {door.label}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export const roleDoorPath = (role: DoorRole): string => `/enter/${doorByRole(role).slug}`;

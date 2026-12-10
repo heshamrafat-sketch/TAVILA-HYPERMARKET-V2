@@ -4,6 +4,12 @@
  * وبتُدار من اللوحة.
  */
 
+import {
+  nodeChainIds,
+  normalizeCatalogCategory,
+  storeSectionOptions
+} from './catalogSections';
+
 export type OfferType = 'coupon' | 'category' | 'merchant' | 'product';
 
 export type OfferDiscountType = 'percent' | 'amount';
@@ -16,6 +22,8 @@ export type OfferRecord = {
   /** كود الكوبون (للكوبون بس)، أو اسم القسم/رقم التاجر/رقم المنتج. */
   code: string;
   target: string;
+  /** عقدة القسم اللي العرض بيشتغل عليها. المقارنة بالـ id مش بالاسم. */
+  targetNodeId?: string;
   label: string;
   discountType: OfferDiscountType;
   /** نسبة مئوية (1-100) أو مبلغ بالجنيه. */
@@ -104,14 +112,48 @@ const demoOffers = (): OfferRecord[] => [
   }
 ];
 
+/**
+ * إصلاح عروض القسم المحفوظة بالاسم: بتربطها بعقدة حقيقية في الشجرة،
+ * عشان العرض اللي اتخزن في متصفح قديم ما يفضلش مطابق صفر منتج.
+ */
+const repairCategoryOffers = (offers: OfferRecord[]): OfferRecord[] => {
+  const sections = storeSectionOptions();
+  const leaves = sections.flatMap((section) =>
+    section.subs.map((sub) => ({ ...sub, parent: section }))
+  );
+  const aliases: Record<string, string> = {
+    'الألبان والأجبان': 'الألبان والجبن',
+    الألبان: 'الألبان والجبن',
+    'الحلويات والآيس كريم': 'الحلويات'
+  };
+  let changed = false;
+  const next = offers.map((offer) => {
+    if (offer.type !== 'category') return offer;
+    if (offer.targetNodeId) return offer;
+    const wanted = offer.target.trim();
+    const alias = normalizeCatalogCategory(aliases[wanted] || wanted);
+    const section =
+      sections.find((item) => item.title.trim() === alias) ||
+      sections.find((item) => item.title.trim().includes(alias));
+    const leaf = leaves.find((item) => item.title.trim() === alias);
+    const nodeId = section?.id || leaf?.parent.id;
+    if (!nodeId) return offer;
+    changed = true;
+    return { ...offer, targetNodeId: nodeId };
+  });
+  return changed ? next : offers;
+};
+
 export const readOffers = (): OfferRecord[] => {
   const stored = readJson<OfferRecord[]>(OFFERS_STORAGE_KEY);
   if (!stored || !Array.isArray(stored) || stored.length === 0) {
-    const seeded = demoOffers();
+    const seeded = repairCategoryOffers(demoOffers());
     writeJson(OFFERS_STORAGE_KEY, seeded);
     return seeded;
   }
-  return stored;
+  const repaired = repairCategoryOffers(stored);
+  if (repaired !== stored) writeJson(OFFERS_STORAGE_KEY, repaired);
+  return repaired;
 };
 
 export const writeOffers = (offers: OfferRecord[]): OfferRecord[] => {
@@ -200,12 +242,19 @@ export const offerForProduct = (
     category?: string | null;
     merchantId?: string | null;
     price: number | null;
+    sectionId?: string | null;
   },
   offers = readOffers()
 ): { offer: OfferRecord; finalPrice: number; discount: number } | null => {
   if (typeof product.price !== 'number') return null;
   const applicable = activeOffers(offers).filter((offer) => {
     if (offer.type === 'category') {
+      // بالعقدة الأول: تغيير اسم القسم أو نقل المنتج مش بيقطع الخصم.
+      if (offer.targetNodeId) {
+        const chain = nodeChainIds(product.sectionId);
+        if (chain.includes(offer.targetNodeId)) return true;
+        if (product.sectionId) return false;
+      }
       const wanted = offer.target.trim();
       const actual = (product.category || '').trim();
       return wanted !== '' && wanted === actual;

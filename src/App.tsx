@@ -81,7 +81,10 @@ import {
   EXPORT_IMPORT_FLAG,
   catalogExportSeed
 } from './lib/catalogImport';
-import { catalogNodePaths } from './lib/catalogSections';
+import {
+  catalogNodePaths,
+  ensureCatalogAssignments
+} from './lib/catalogSections';
 import type { CatalogRecord } from './lib/catalogStore';
 import { profileAddressLine, readSavedProfile } from './lib/savedProfile';
 import type { SavedDeliveryProfile } from './lib/savedProfile';
@@ -2525,13 +2528,15 @@ export default function App() {
     // ملف الأسعار والصور بيدخل مرة واحدة كبيانات أول تشغيل، وكل id زي ما هو.
     mergeCatalogSeed(catalogExportSeed(), EXPORT_IMPORT_FLAG);
     const exportIds = new Set(catalogExportSeed().map((item) => item.id));
-    return readCatalog([
-      ...catalogExportSeed(),
-      ...(baseProducts as unknown as CatalogRecord[]).filter(
-        (item) => !exportIds.has(item.id)
-      ),
-      ...(extra as unknown as CatalogRecord[])
-    ]);
+    return ensureCatalogAssignments(
+      readCatalog([
+        ...catalogExportSeed(),
+        ...(baseProducts as unknown as CatalogRecord[]).filter(
+          (item) => !exportIds.has(item.id)
+        ),
+        ...(extra as unknown as CatalogRecord[])
+      ])
+    );
   });
 
   // أي تعديل من لوحة الكتالوج (إضافة، صورة، نقل، ترتيب) بيوصل للمتجر على طول.
@@ -2546,10 +2551,12 @@ export default function App() {
         extra = [];
       }
       setCatalogRecords(
-        readCatalog([
+        ensureCatalogAssignments(
+          readCatalog([
           ...(baseProducts as unknown as CatalogRecord[]),
           ...(extra as unknown as CatalogRecord[])
         ])
+        )
       );
     };
     window.addEventListener(CATALOG_UPDATED_EVENT, refreshCatalog);
@@ -4251,7 +4258,8 @@ const availableSubcategories = useMemo(() => {
         id: item.id,
         category: item.category,
         merchantId: item.merchantId ?? null,
-        price: item.price
+        price: item.price,
+        sectionId: item.sectionId ?? null
       },
       offerRecords
     );
@@ -10292,7 +10300,8 @@ liveGeoLocation.longitude !== null ? (
                       id: item.id,
                       category: item.category,
                       merchantId: item.merchantId ?? null,
-                      price: item.price
+                      price: item.price,
+                      sectionId: item.sectionId ?? null
                     },
                     offerRecords
                   );

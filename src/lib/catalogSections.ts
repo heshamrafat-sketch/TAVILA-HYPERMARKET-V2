@@ -4,7 +4,17 @@
  * وبعد كده كل منتج بيشاور على عقدته بالـ id.
  */
 import { createSectionNode, readSectionTree } from '../city/sectionStore';
+import { categoryMergeMap } from '../catalog';
+import { readCatalog, writeCatalog } from './catalogStore';
+import type { CatalogRecord } from './catalogStore';
 import type { SectionNode } from '../city/sectionStore';
+
+/** نفس دمج الأقسام اللي المتجر بيعرضه، عشان العقدة والعرض يتكلموا بنفس الاسم. */
+export const normalizeCatalogCategory = (name: string): string => {
+  const clean = (name || '').trim();
+  if (clean === 'الماركت') return 'الماركت والاحتياجات اليومية';
+  return categoryMergeMap[clean] ?? clean;
+};
 
 export type CatalogSectionOption = {
   id: string;
@@ -42,7 +52,11 @@ export const catalogSectionOptions = (
   records: { category?: string | null; subcategory?: string | null }[]
 ): CatalogSectionOption[] => {
   const categories = Array.from(
-    new Set(records.map((item) => (item.category || '').trim()).filter(Boolean))
+    new Set(
+      records
+        .map((item) => normalizeCatalogCategory(item.category || ''))
+        .filter(Boolean)
+    )
   );
 
   let nodes = readSectionTree();
@@ -64,7 +78,7 @@ export const catalogSectionOptions = (
     const subs = Array.from(
       new Set(
         records
-          .filter((item) => (item.category || '').trim() === category)
+          .filter((item) => normalizeCatalogCategory(item.category || '') === category)
           .map((item) => (item.subcategory || 'عام').trim())
           .filter(Boolean)
       )
@@ -144,4 +158,61 @@ export const catalogNodePaths = (): Map<
     }
   }
   return paths;
+};
+
+/** سلسلة العقد من العقدة نفسها لحد الجذر. */
+export const nodeChainIds = (sectionId?: string | null): string[] => {
+  if (!sectionId) return [];
+  const nodes = readSectionTree();
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const chain: string[] = [];
+  let current = byId.get(sectionId);
+  let guard = 0;
+  while (current && guard < 12) {
+    chain.push(current.id);
+    current = current.parentId ? byId.get(current.parentId) : undefined;
+    guard += 1;
+  }
+  return chain;
+};
+
+/**
+ * بتربط كل منتج في الكتالوج بعقدة في الشجرة (لو لسه من غيرها)،
+ * وبترجّع المنتجات بعد ما الـ sectionId يتكتب عليها.
+ */
+export const ensureCatalogAssignments = (
+  records: CatalogRecord[]
+): CatalogRecord[] => {
+  const options = catalogSectionOptions(records);
+  const nodes = readSectionTree();
+  const known = new Set(nodes.map((node) => node.id));
+  let changed = false;
+  const next = records.map((item) => {
+    if (item.sectionId && known.has(item.sectionId)) return item;
+    const leaf = leafIdFor(
+      options,
+      normalizeCatalogCategory(item.category || ''),
+      item.subcategory
+    );
+    if (!leaf) return item;
+    changed = true;
+    return { ...item, sectionId: leaf };
+  });
+  return changed ? writeCatalog(next) : records;
+};
+
+/** كل الأقسام اللي المتجر بيعرضها من الشجرة (من غير إنشاء حاجة). */
+export const storeSectionOptions = (): CatalogSectionOption[] => {
+  const nodes = readSectionTree();
+  const roots = nodes
+    .filter((node) => node.parentId === null && node.roles.includes('store'))
+    .sort((a, b) => a.order - b.order);
+  return roots.map((root) => ({
+    id: root.id,
+    title: root.title,
+    subs: nodes
+      .filter((node) => node.parentId === root.id && node.roles.includes('store'))
+      .sort((a, b) => a.order - b.order)
+      .map((node) => ({ id: node.id, title: node.title }))
+  }));
 };

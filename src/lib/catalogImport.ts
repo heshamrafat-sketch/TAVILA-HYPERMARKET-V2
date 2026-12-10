@@ -27,6 +27,10 @@ export type CatalogExportRow = {
   image_source_url: string | null;
   stock: string;
   status: string;
+  /** مرجع سوق مؤرخ (أرخص سعر سلسلة كبيرة). مش موجود في كل ملف أسعار. */
+  referencePrice?: number | null;
+  referenceSourceUrl?: string | null;
+  referenceDate?: string | null;
 };
 
 export const CATALOG_EXPORT_ROWS = rows as CatalogExportRow[];
@@ -67,7 +71,13 @@ export const exportRowToRecord = (
   priceConfidence: row.price_confidence,
   priceNote: row.price_note || '',
   priceSourceUrl: row.price_source_url || '',
-  imageSourceUrl: row.image_source_url || ''
+  imageSourceUrl: row.image_source_url || '',
+  referencePrice:
+    typeof row.referencePrice === 'number' && row.referencePrice > 0
+      ? row.referencePrice
+      : null,
+  referenceSourceUrl: row.referenceSourceUrl || '',
+  referenceDate: row.referenceDate || ''
 });
 
 export const catalogExportSeed = (): CatalogRecord[] =>
@@ -93,6 +103,9 @@ export type CatalogFilePrice = {
   price: number;
   priceNote?: string;
   priceSourceUrl?: string;
+  referencePrice?: number | null;
+  referenceSourceUrl?: string;
+  referenceDate?: string;
 };
 
 /**
@@ -106,7 +119,13 @@ export const catalogFilePrices = (): Record<string, CatalogFilePrice> => {
     out[row.id] = {
       price: row.price,
       priceNote: row.price_note || undefined,
-      priceSourceUrl: row.price_source_url || undefined
+      priceSourceUrl: row.price_source_url || undefined,
+      referencePrice:
+        typeof row.referencePrice === 'number' && row.referencePrice > 0
+          ? row.referencePrice
+          : null,
+      referenceSourceUrl: row.referenceSourceUrl || '',
+      referenceDate: row.referenceDate || ''
     };
   });
   return out;
@@ -124,6 +143,8 @@ export const CATALOG_PRICE_STAMP = (() => {
       const entry = prices[id];
       return `${id}=${entry.price}|${entry.priceNote || ''}|${
         entry.priceSourceUrl || ''
+      }|${entry.referencePrice || ''}|${entry.referenceSourceUrl || ''}|${
+        entry.referenceDate || ''
       }`;
     })
     .join('\n');

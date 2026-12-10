@@ -378,7 +378,14 @@ const writePanelOverrides = (
  */
 export type CatalogPriceMap = Record<
   string,
-  { price: number; priceNote?: string; priceSourceUrl?: string }
+  {
+    price: number;
+    priceNote?: string;
+    priceSourceUrl?: string;
+    referencePrice?: number | null;
+    referenceSourceUrl?: string;
+    referenceDate?: string;
+  }
 >;
 
 export type PriceSyncResult = {
@@ -432,13 +439,20 @@ export const syncCatalogPrices = (
     const sameNote = (item.priceNote || '') === (entry.priceNote || '');
     const sameSource =
       (item.priceSourceUrl || '') === (entry.priceSourceUrl || '');
-    if (samePrice && sameNote && sameSource) return item;
+    const sameRef =
+      (item.referencePrice ?? null) === (entry.referencePrice ?? null) &&
+      (item.referenceSourceUrl || '') === (entry.referenceSourceUrl || '') &&
+      (item.referenceDate || '') === (entry.referenceDate || '');
+    if (samePrice && sameNote && sameSource && sameRef) return item;
     changed += 1;
     return {
       ...item,
       price: entry.price,
       priceNote: entry.priceNote || '',
       priceSourceUrl: entry.priceSourceUrl || '',
+      referencePrice: entry.referencePrice ?? null,
+      referenceSourceUrl: entry.referenceSourceUrl || '',
+      referenceDate: entry.referenceDate || '',
       availability:
         item.availability === 'price_pending' ? 'available' : item.availability,
       updatedAt: now

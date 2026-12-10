@@ -1717,6 +1717,21 @@ const buildPairingProducts = (
 const getCategoryImage = (name: string): string =>
   resolveSafeImage(categoryImages[name], PRODUCT_PLACEHOLDER_IMAGE);
 
+// لو صورة قسم أو تقسيم فشلت في التحميل، بنعرض علامة داخلية من الحزمة نفسها.
+// مفيش استبدال بصورة تانية، ومفيش تغيير في صور المنتجات.
+const TILE_FALLBACK_IMAGE = '/1000252654.png';
+const handleTileImageError = (
+  event: React.SyntheticEvent<HTMLImageElement>
+): void => {
+  const image = event.currentTarget;
+  const fallback = new URL(TILE_FALLBACK_IMAGE, window.location.href).href;
+  if (image.src === fallback) {
+    image.onerror = null;
+    return;
+  }
+  image.src = TILE_FALLBACK_IMAGE;
+};
+
 const mapDeliveryStageToCustomerStatus = (
   stage: OrderStage,
   returned: boolean
@@ -7749,9 +7764,7 @@ const availableSubcategories = useMemo(() => {
                       src={getDisplayCategoryPhoto(category.name)}
                       alt={getDisplayCategoryName(category.name)}
                       loading="lazy"
-                      onError={(event) => {
-                        event.currentTarget.src = PRODUCT_PLACEHOLDER_IMAGE;
-                      }}
+                      onError={handleTileImageError}
                     />
                     <strong>{getDisplayCategoryName(category.name)}</strong>
                     <small>
@@ -7865,9 +7878,7 @@ const availableSubcategories = useMemo(() => {
                       src={getDisplayCategoryPhoto(cat.name)}
                       alt={getDisplayCategoryName(cat.name)}
                       loading="lazy"
-                      onError={(event) => {
-                        event.currentTarget.src = PRODUCT_PLACEHOLDER_IMAGE;
-                      }}
+                      onError={handleTileImageError}
                     />
                     <strong>{getDisplayCategoryName(cat.name)}</strong>
                     <small>
@@ -11740,7 +11751,7 @@ width: 124
       )?.image || LOGO_IMAGE
     }
     alt={isArabic ? 'كل المنتجات' : 'All products'}
-    
+    onError={handleTileImageError}
     style={{
       width: '100%',
       height: 68,
@@ -11828,18 +11839,7 @@ width: 124,
     LOGO_IMAGE
   }
   alt={subName}
-  onError={(event) => {
-    const fallback =
-      categoryImages[normalizeMergedCategory(selectedCategory || '')] ||
-      LOGO_IMAGE;
-
-    if (event.currentTarget.src !== new URL(fallback, window.location.href).href) {
-      event.currentTarget.src = fallback;
-    } else {
-      event.currentTarget.onerror = null;
-      event.currentTarget.src = LOGO_IMAGE;
-    }
-  }}
+  onError={handleTileImageError}
   
   style={{
     width: '100%',
@@ -13588,9 +13588,7 @@ width: 124,
                           src={getDisplayCategoryPhoto(category.name)}
                           alt={getDisplayCategoryName(category.name)}
                           loading="lazy"
-                          onError={(event) => {
-                            event.currentTarget.src = PRODUCT_PLACEHOLDER_IMAGE;
-                          }}
+                          onError={handleTileImageError}
                         />
                         <strong>{getDisplayCategoryName(category.name)}</strong>
                         <small>

@@ -35,7 +35,7 @@ const FAMILY_SLUGS: Record<string, string> = {
   "أكل وشرب": "food",
   "صحة": "health",
   "سوق وبيت": "market",
-  "خدمات منزلية": "home-services",
+  "مغسلة وتنظيف": "home-services",
   "رياضة وترفيه": "sport",
   "تعليم وأطفال": "education",
   "تقنية وإصلاح": "tech",

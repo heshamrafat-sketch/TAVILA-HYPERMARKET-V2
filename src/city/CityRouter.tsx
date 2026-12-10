@@ -250,8 +250,8 @@ function CityIndex({
       >
         <span className="city-mono">مه</span>
         <span>
-          <span className="city-tile-title">خدمات المنزل والمهن</span>
-          <span className="city-tile-sub">سباكة وكهرباء وتكييف وطلب معاينة</span>
+          <span className="city-tile-title">اطلب صنايعي</span>
+          <span className="city-tile-sub">سباكة وكهرباء وتكييف — طلب زيارة</span>
         </span>
       </button>
 
@@ -694,10 +694,9 @@ function ServicesSection({
     <Shell onNavigate={onNavigate} onBackToStore={onBackToStore}>
       <div className="city-head">
         <span className="city-chip">TAVILA</span>
-        <div className="city-title">خدمات المنزل والمهن</div>
+        <div className="city-title">اطلب صنايعي</div>
         <div className="city-sub">
-          المهن اللي كل بيت في بورسعيد بيحتاجها: سباك، نجار، كهربائي، فني دش،
-          تكييف، نقاش، ألومنيوم وزجاج، نقل عفش، حداد، ومكافحة حشرات.
+          بنبعتلك صنايعي متأكد منه — اختار النوع وابعت طلبك.
         </div>
       </div>
 
@@ -717,26 +716,35 @@ function ServicesSection({
         ))}
       </div>
 
-      <div className="city-grid">
-        {trade.providers.map((provider) => (
-          <div key={provider.id} className="place-card">
-            <div className="place-top">
-              <div>
-                <div className="place-name">{provider.name}</div>
-                <div className="place-area">
-                  {trade.title} · {districtLabel(geo, provider.districtId)}
+      <div className="city-note">{trade.hint}</div>
+
+      {/* الصنايعية بيفضلوا مخفيين لحد ما يبقى فيه مزود متأكد برقمه وسعره. */}
+      {trade.providers.length > 0 ? (
+        <div className="city-grid">
+          {trade.providers.map((provider) => (
+            <div key={provider.id} className="place-card">
+              <div className="place-top">
+                <div>
+                  <div className="place-name">{provider.name}</div>
+                  <div className="place-area">
+                    {trade.title} · {districtLabel(geo, provider.districtId)}
+                  </div>
+                  <div className="place-hours">{provider.jobs}</div>
                 </div>
-                <div className="place-hours">{provider.jobs}</div>
+                <div className="place-badges">
+                  {provider.rating ? (
+                    <span className="badge badge-open">★ {arDigits(provider.rating)}</span>
+                  ) : null}
+                  {trade.priceFrom ? (
+                    <span className="badge badge-deliver">{trade.priceFrom}</span>
+                  ) : null}
+                </div>
               </div>
-              <div className="place-badges">
-                <span className="badge badge-open">★ {arDigits(provider.rating)}</span>
-                <span className="badge badge-deliver">{trade.priceFrom}</span>
-              </div>
+              <div className="place-area">{trade.hint}</div>
             </div>
-            <div className="place-area">{trade.hint}</div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      ) : null}
 
       <div className="place-card">
         <div className="place-name">

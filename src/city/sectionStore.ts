@@ -58,7 +58,7 @@ type StoreShape = {
   seedVersion?: number;
 };
 
-const CURRENT_SEED_VERSION = 10;
+const CURRENT_SEED_VERSION = 11;
 
 // نصوص البذرة اللي اتغيّرت بعد ما ناس كتير فتحوا المخزن: بتتصلّح مرة واحدة،
 // ولو المستخدم عدّلها بنفسه مش بتلمس.
@@ -196,20 +196,8 @@ const buildSeed = (): StoreShape => {
       active: true,
       attrs: {
         hint: trade.hint,
-        priceFrom: trade.priceFrom,
         project: Boolean(trade.project),
       },
-    });
-    trade.providers.forEach((provider, i) => {
-      listings.push({
-        id: `lst-${trade.slug}-${i + 1}`,
-        nodeId: tradeId,
-        districtId: provider[1],
-        title: provider[0],
-        order: i + 1,
-        active: true,
-        attrs: { rating: provider[2], jobs: provider[3] },
-      });
     });
   });
 
@@ -224,7 +212,12 @@ const applyDirectory = (store: StoreShape): StoreShape => {
   const have = new Set(nodes.map((node) => node.id));
 
   directoryFamilyNodes(t).forEach((family) => {
-    if (!have.has(family.id)) nodes.push(family);
+    const index = nodes.findIndex((node) => node.id === family.id);
+    if (index < 0) nodes.push(family);
+    else if (nodes[index].title !== family.title) {
+      // اسم العائلة بيتغير مع الدليل، زي «خدمات منزلية» اللي بقت «مغسلة وتنظيف».
+      nodes[index] = { ...nodes[index], title: family.title, updatedAt: t };
+    }
   });
 
   directorySectionNodes(t).forEach((section) => {
@@ -260,7 +253,18 @@ const applyDirectory = (store: StoreShape): StoreShape => {
       )
       .map((node) => node.id)
   );
-  const keptNodes = removed.size === 0 ? nodes : nodes.filter((node) => !removed.has(node.id));
+  const keptNodes = (removed.size === 0 ? nodes : nodes.filter((node) => !removed.has(node.id))).map(
+    (node) => {
+      if (node.kind !== "home_trade" || !("priceFrom" in node.attrs)) return node;
+      // سعر «يبدأ من» لمهنة من غير صنايعي متأكد بيتشال من العقدة.
+      const attrs = { ...node.attrs };
+      delete attrs.priceFrom;
+      return { ...node, attrs, updatedAt: t };
+    }
+  );
+
+  // مزودو المهن كانوا صنايعية تجريبية بأرقام وأسعار مخترعة: بيتشالوا من المخزن.
+  const tradeIds = new Set(keptNodes.filter((node) => node.kind === "home_trade").map((node) => node.id));
 
   const withRealPlaces = sectionsWithRealPlaces();
   // سطور الدليل بتتستبدل بالكامل في كل إصدار: اللي اتشال من الملف بيختفي من
@@ -269,7 +273,8 @@ const applyDirectory = (store: StoreShape): StoreShape => {
     (listing) =>
       !removed.has(listing.nodeId) &&
       !listing.attrs.verifiedFrom &&
-      !withRealPlaces.has(listing.nodeId)
+      !withRealPlaces.has(listing.nodeId) &&
+      !tradeIds.has(listing.nodeId)
   );
   const listingIds = new Set(listings.map((listing) => listing.id));
   directoryListings().forEach((listing) => {

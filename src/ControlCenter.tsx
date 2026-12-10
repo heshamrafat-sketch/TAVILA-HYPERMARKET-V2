@@ -7,6 +7,7 @@ import {
 import MobileCameraUploader from "./MobileCameraUploader";
 import { downscaleImageDataUrl } from "./lib/imageDownscale";
 import { hasConfiguredSupabase } from "./lib/supabase";
+import { newId, readGeo, writeGeo, type GeoStore } from "./city/geo";
 
 export type UserRole =
   | "GM"
@@ -17,7 +18,13 @@ export type UserRole =
   | "PARTNER"
   | "SERVICE";
 
-export type TabKey = "operations" | "catalog" | "marketing" | "finance" | "admin";
+export type TabKey =
+  | "operations"
+  | "catalog"
+  | "marketing"
+  | "finance"
+  | "admin"
+  | "geo";
 
 interface RoleConfig {
   label: string;
@@ -32,7 +39,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   GM: {
     label: "المدير العام",
     badgeStyle: "bg-tavila-orange-light text-tavila-text border-tavila-orange",
-    allowedTabs: ["operations", "catalog", "marketing", "finance", "admin"],
+    allowedTabs: ["operations", "catalog", "marketing", "finance", "admin", "geo"],
     canManageUsersAndRoles: true,
     canViewFinance: true,
     canEditCatalog: true,
@@ -40,7 +47,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   ADMIN: {
     label: "أدمن التشغيل",
     badgeStyle: "bg-tavila-green-soft text-tavila-green border-tavila-green-soft",
-    allowedTabs: ["operations", "catalog", "marketing", "admin"],
+    allowedTabs: ["operations", "catalog", "marketing", "admin", "geo"],
     canManageUsersAndRoles: false,
     canViewFinance: false,
     canEditCatalog: true,
@@ -377,6 +384,17 @@ export default function ControlCenter({
     "مرحباً، أتواصل مع خدمة عملاء TAVILA وأحتاج إلى المساعدة."
   );
   const [showLivePreview, setShowLivePreview] = useState(false);
+  const [geo, setGeo] = useState<GeoStore>(() => readGeo());
+  const [newCityName, setNewCityName] = useState("");
+  const [newDistrictName, setNewDistrictName] = useState("");
+  const [newCompanyName, setNewCompanyName] = useState("");
+  const [newCourierName, setNewCourierName] = useState("");
+
+  const updateGeo = (next: GeoStore) => {
+    setGeo(next);
+    writeGeo(next);
+    setSavedNotice("تم حفظ بيانات المدن والتوصيل");
+  };
   const [savedNotice, setSavedNotice] = useState("");
 
   const [platformCommissionRate, setPlatformCommissionRate] = useState(
@@ -770,6 +788,7 @@ export default function ControlCenter({
     marketing: { label: "الإعلانات والعروض", hint: "البوسترات والحملات النشطة" },
     finance: { label: "الأرباح والحسابات", hint: "المبيعات وصافي الربح" },
     admin: { label: "الشركاء والصلاحيات", hint: "التجار، المناديب، وسجل الرقابة" },
+    geo: { label: "المدن والتوصيل", hint: "المدن والمناطق وشركات التوصيل ومناديبها" },
   };
 
   return (
@@ -1420,6 +1439,262 @@ export default function ControlCenter({
         )}
 
         {/* 4. الأرباح والحسابات (للمدير العام فقط) */}
+        {activeTab === "geo" && (
+          <section className="bg-white border border-tavila-border rounded-2xl p-4 space-y-4">
+            <div>
+              <h3 className="text-sm font-extrabold">المدن والمناطق</h3>
+              <p className="text-xs text-gray-500 mt-1">
+                كل مدينة ليها مناطقها ورسوم التوصيل. المدينة المفعّلة هي اللي تظهر
+                للعميل في المتجر وأقسام المدينة.
+              </p>
+            </div>
+
+            {geo.cities.map((city) => (
+              <div key={city.id} className="border border-tavila-border rounded-xl p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <div className="text-sm font-extrabold">{city.name}</div>
+                    <div className="text-xs text-gray-500">
+                      {city.governorate} · {city.districts.filter((d) => d.active).length} منطقة مفعّلة
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateGeo({
+                        ...geo,
+                        cities: geo.cities.map((item) =>
+                          item.id === city.id ? { ...item, active: !item.active } : item
+                        ),
+                      })
+                    }
+                    className="text-xs font-bold px-3 py-1.5 rounded-lg border"
+                    style={{
+                      borderColor: city.active ? "var(--green)" : "var(--border)",
+                      background: city.active ? "var(--green-soft)" : "#fff",
+                      color: city.active ? "var(--green)" : "#777",
+                    }}
+                  >
+                    {city.active ? "مفعّلة" : "موقوفة"}
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {city.districts.map((district) => (
+                    <button
+                      key={district.id}
+                      type="button"
+                      onClick={() =>
+                        updateGeo({
+                          ...geo,
+                          cities: geo.cities.map((item) =>
+                            item.id === city.id
+                              ? {
+                                  ...item,
+                                  districts: item.districts.map((d) =>
+                                    d.id === district.id ? { ...d, active: !d.active } : d
+                                  ),
+                                }
+                              : item
+                          ),
+                        })
+                      }
+                      className="text-[11px] font-bold px-2.5 py-1 rounded-lg border"
+                      style={{
+                        borderColor: district.active ? "var(--green-soft)" : "var(--border)",
+                        background: district.active ? "var(--green-soft)" : "#fff",
+                        color: district.active ? "var(--green)" : "#999",
+                      }}
+                    >
+                      {district.name} · {district.deliveryFee} ج
+                    </button>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    value={newDistrictName}
+                    onChange={(e) => setNewDistrictName(e.target.value)}
+                    placeholder="اسم منطقة جديدة"
+                    className="flex-1 border border-tavila-border rounded-lg px-2 py-1.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const name = newDistrictName.trim();
+                      if (!name) return;
+                      updateGeo({
+                        ...geo,
+                        cities: geo.cities.map((item) =>
+                          item.id === city.id
+                            ? {
+                                ...item,
+                                districts: [
+                                  ...item.districts,
+                                  { id: newId("dist"), name, active: true, deliveryFee: 20 },
+                                ],
+                              }
+                            : item
+                        ),
+                      });
+                      setNewDistrictName("");
+                    }}
+                    className="text-xs font-bold px-3 py-1.5 rounded-lg text-white"
+                    style={{ background: "var(--green)" }}
+                  >
+                    إضافة منطقة
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            <div className="flex gap-2">
+              <input
+                value={newCityName}
+                onChange={(e) => setNewCityName(e.target.value)}
+                placeholder="اسم مدينة جديدة"
+                className="flex-1 border border-tavila-border rounded-lg px-2 py-1.5 text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const name = newCityName.trim();
+                  if (!name) return;
+                  updateGeo({
+                    ...geo,
+                    cities: [
+                      ...geo.cities,
+                      { id: newId("city"), name, governorate: name, active: false, districts: [] },
+                    ],
+                  });
+                  setNewCityName("");
+                }}
+                className="text-xs font-bold px-3 py-1.5 rounded-lg text-white"
+                style={{ background: "var(--green)" }}
+              >
+                إضافة مدينة
+              </button>
+            </div>
+
+            <div className="pt-2 border-t border-tavila-border">
+              <h3 className="text-sm font-extrabold">شركات التوصيل</h3>
+              <p className="text-xs text-gray-500 mt-1">
+                كل شركة حساب لوحده، وليها مناديبها ومناطقها.
+              </p>
+            </div>
+
+            {geo.companies.map((company) => (
+              <div key={company.id} className="border border-tavila-border rounded-xl p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <div className="text-sm font-extrabold">{company.name}</div>
+                    <div className="text-xs text-gray-500">
+                      {company.couriers.length} مندوب ·{" "}
+                      {company.districts.join(" / ") || "كل المناطق"}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateGeo({
+                        ...geo,
+                        companies: geo.companies.map((item) =>
+                          item.id === company.id ? { ...item, active: !item.active } : item
+                        ),
+                      })
+                    }
+                    className="text-xs font-bold px-3 py-1.5 rounded-lg border"
+                    style={{
+                      borderColor: company.active ? "var(--green)" : "var(--border)",
+                      background: company.active ? "var(--green-soft)" : "#fff",
+                      color: company.active ? "var(--green)" : "#777",
+                    }}
+                  >
+                    {company.active ? "نشطة" : "موقوفة"}
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {company.couriers.map((courier) => (
+                    <span
+                      key={courier.id}
+                      className="text-[11px] font-bold px-2.5 py-1 rounded-lg"
+                      style={{ background: "var(--background)", color: "var(--text)" }}
+                    >
+                      {courier.name} · {courier.district}
+                    </span>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    value={newCourierName}
+                    onChange={(e) => setNewCourierName(e.target.value)}
+                    placeholder="اسم مندوب جديد"
+                    className="flex-1 border border-tavila-border rounded-lg px-2 py-1.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const name = newCourierName.trim();
+                      if (!name) return;
+                      updateGeo({
+                        ...geo,
+                        companies: geo.companies.map((item) =>
+                          item.id === company.id
+                            ? {
+                                ...item,
+                                couriers: [
+                                  ...item.couriers,
+                                  {
+                                    id: newId("cur"),
+                                    name,
+                                    phone: "",
+                                    district: item.districts[0] || "",
+                                    active: true,
+                                  },
+                                ],
+                              }
+                            : item
+                        ),
+                      });
+                      setNewCourierName("");
+                    }}
+                    className="text-xs font-bold px-3 py-1.5 rounded-lg text-white"
+                    style={{ background: "var(--green)" }}
+                  >
+                    إضافة مندوب
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            <div className="flex gap-2">
+              <input
+                value={newCompanyName}
+                onChange={(e) => setNewCompanyName(e.target.value)}
+                placeholder="اسم شركة توصيل جديدة"
+                className="flex-1 border border-tavila-border rounded-lg px-2 py-1.5 text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const name = newCompanyName.trim();
+                  if (!name) return;
+                  updateGeo({
+                    ...geo,
+                    companies: [
+                      ...geo.companies,
+                      { id: newId("comp"), name, phone: "", districts: [], active: true, couriers: [] },
+                    ],
+                  });
+                  setNewCompanyName("");
+                }}
+                className="text-xs font-bold px-3 py-1.5 rounded-lg text-white"
+                style={{ background: "var(--green)" }}
+              >
+                إضافة شركة
+              </button>
+            </div>
+          </section>
+        )}
+
         {activeTab === "finance" && roleCfg.canViewFinance && (
           <section className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-3">
             <h2 className="font-extrabold text-base sm:text-lg">الأرباح والخسائر وكشف الحساب</h2>

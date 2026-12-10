@@ -6,6 +6,7 @@ import {
   sectionBySlug,
   type CityPlace,
 } from "./cityData";
+import { activeCities, activeDistrictNames, readGeo } from "./geo";
 
 interface CityRouterProps {
   path: string;
@@ -168,13 +169,22 @@ function SectionPage({
 }) {
   const section = sectionBySlug(slug);
   const [filter, setFilter] = useState<Filter>("all");
+  // المدن والمناطق تُقرأ من بيانات اللوحة، مش من قائمة مثبّتة في الكود.
+  const geo = useMemo(() => readGeo(), []);
+  const cities = activeCities(geo);
+  const [cityId, setCityId] = useState<string>(cities[0]?.id ?? "");
+  const city = cities.find((item) => item.id === cityId) ?? cities[0];
+  const districts = activeDistrictNames(city);
+  const [district, setDistrict] = useState<string>("all");
 
   const places = useMemo(() => {
     if (!section) return [];
-    if (filter === "open") return section.places.filter((place) => place.openNow);
-    if (filter === "delivers") return section.places.filter((place) => place.delivers);
-    return section.places;
-  }, [section, filter]);
+    let list = section.places;
+    if (district !== "all") list = list.filter((place) => place.area === district);
+    if (filter === "open") list = list.filter((place) => place.openNow);
+    if (filter === "delivers") list = list.filter((place) => place.delivers);
+    return list;
+  }, [section, filter, district]);
 
   if (!section) return null;
 
@@ -185,6 +195,52 @@ function SectionPage({
         <div className="city-title">{section.title}</div>
         <div className="city-sub">{section.tagline}</div>
       </div>
+
+      {cities.length === 0 ? (
+        <div className="city-note">
+          مفيش مدينة مفعّلة حالياً. فعّل مدينة ومناطقها من لوحة الإدارة ← المدن والتوصيل.
+        </div>
+      ) : null}
+
+      {cities.length > 1 ? (
+        <div className="city-filters">
+          {cities.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={item.id === cityId ? "city-filter city-filter-on" : "city-filter"}
+              onClick={() => {
+                setCityId(item.id);
+                setDistrict("all");
+              }}
+            >
+              {item.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {districts.length > 0 ? (
+        <div className="city-filters">
+          <button
+            type="button"
+            className={district === "all" ? "city-filter city-filter-on" : "city-filter"}
+            onClick={() => setDistrict("all")}
+          >
+            كل المناطق
+          </button>
+          {districts.map((name) => (
+            <button
+              key={name}
+              type="button"
+              className={district === name ? "city-filter city-filter-on" : "city-filter"}
+              onClick={() => setDistrict(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="city-filters">
         <button

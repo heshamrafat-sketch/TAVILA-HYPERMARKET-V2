@@ -4,7 +4,13 @@ import type { DoorRole } from "./roles";
 import { CITY_SECTIONS } from "../city/cityData";
 
 export type PageSurface = "storefront" | "panel" | "portal";
-export type PanelTab = "operations" | "catalog" | "marketing" | "finance" | "admin";
+export type PanelTab =
+  | "operations"
+  | "catalog"
+  | "marketing"
+  | "finance"
+  | "admin"
+  | "geo";
 
 export interface PageTable {
   columns: string[];
@@ -307,6 +313,15 @@ export const PAGES: PageDef[] = [
     roles: ["ADMIN", "GM"],
     surface: "panel",
     panelTab: "marketing",
+    state: "ready",
+  },
+  {
+    id: "admin-geo",
+    title: "المدن والتوصيل",
+    description: "المدن والمناطق ورسومها وشركات التوصيل ومناديبها.",
+    roles: ["ADMIN", "GM"],
+    surface: "panel",
+    panelTab: "geo",
     state: "ready",
   },
   {

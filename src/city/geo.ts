@@ -1,0 +1,138 @@
+// المدن والمناطق وشركات التوصيل: بيانات تُدار من اللوحة، لا شيء منها مثبّت في الكود.
+// تُخزَّن في localStorage لحد ما تُربط قاعدة البيانات، وكل الشاشات تقرأ منها.
+
+export type District = {
+  id: string;
+  name: string;
+  active: boolean;
+  deliveryFee: number;
+};
+
+export type City = {
+  id: string;
+  name: string;
+  governorate: string;
+  active: boolean;
+  districts: District[];
+};
+
+export type CompanyCourier = {
+  id: string;
+  name: string;
+  phone: string;
+  district: string;
+  active: boolean;
+};
+
+export type DeliveryCompany = {
+  id: string;
+  name: string;
+  phone: string;
+  districts: string[];
+  active: boolean;
+  couriers: CompanyCourier[];
+};
+
+export type GeoStore = {
+  cities: City[];
+  companies: DeliveryCompany[];
+};
+
+const GEO_KEY = "tavila_geo_v1";
+
+export const DEFAULT_GEO: GeoStore = {
+  cities: [
+    {
+      id: "portsaid",
+      name: "بورسعيد",
+      governorate: "بورسعيد",
+      active: true,
+      districts: [
+        { id: "sharq", name: "الشرق", active: true, deliveryFee: 20 },
+        { id: "arab", name: "العرب", active: true, deliveryFee: 20 },
+        { id: "manakh", name: "المناخ", active: true, deliveryFee: 20 },
+        { id: "dawahi", name: "الضواحي", active: true, deliveryFee: 25 },
+        { id: "portfouad", name: "بورفؤاد", active: true, deliveryFee: 30 },
+        { id: "zohour", name: "الزهور", active: true, deliveryFee: 20 },
+        { id: "ganoub", name: "الجنوب", active: true, deliveryFee: 25 },
+        { id: "salam", name: "السلام", active: true, deliveryFee: 25 },
+      ],
+    },
+    {
+      id: "ismailia",
+      name: "الإسماعيلية",
+      governorate: "الإسماعيلية",
+      active: false,
+      districts: [
+        { id: "ism-1", name: "حي أول", active: false, deliveryFee: 25 },
+        { id: "ism-2", name: "حي ثان", active: false, deliveryFee: 25 },
+      ],
+    },
+    {
+      id: "suez",
+      name: "السويس",
+      governorate: "السويس",
+      active: false,
+      districts: [
+        { id: "suez-1", name: "الأربعين", active: false, deliveryFee: 25 },
+        { id: "suez-2", name: "فيصل", active: false, deliveryFee: 25 },
+      ],
+    },
+  ],
+  companies: [
+    {
+      id: "comp-nile",
+      name: "النيل للتوصيل السريع",
+      phone: "+20663400101",
+      districts: ["الشرق", "العرب", "المناخ"],
+      active: true,
+      couriers: [
+        { id: "c-1", name: "كريم سمير", phone: "01111112233", district: "الشرق", active: true },
+        { id: "c-2", name: "تامر حسن", phone: "01122223344", district: "العرب", active: true },
+      ],
+    },
+    {
+      id: "comp-port",
+      name: "بورسعيد إكسبريس",
+      phone: "+20663400102",
+      districts: ["بورفؤاد", "الضواحي", "الزهور"],
+      active: true,
+      couriers: [
+        { id: "c-3", name: "يوسف عادل", phone: "01133334455", district: "بورفؤاد", active: true },
+      ],
+    },
+  ],
+};
+
+const clone = (value: GeoStore): GeoStore => JSON.parse(JSON.stringify(value)) as GeoStore;
+
+export const readGeo = (): GeoStore => {
+  try {
+    const raw = localStorage.getItem(GEO_KEY);
+    if (!raw) return clone(DEFAULT_GEO);
+    const parsed = JSON.parse(raw) as Partial<GeoStore>;
+    if (!parsed || !Array.isArray(parsed.cities) || !Array.isArray(parsed.companies)) {
+      return clone(DEFAULT_GEO);
+    }
+    return { cities: parsed.cities, companies: parsed.companies };
+  } catch {
+    return clone(DEFAULT_GEO);
+  }
+};
+
+export const writeGeo = (value: GeoStore): void => {
+  try {
+    localStorage.setItem(GEO_KEY, JSON.stringify(value));
+  } catch {
+    // لو التخزين مش متاح، التغيير يفضل على الشاشة بس
+  }
+};
+
+export const activeCities = (geo: GeoStore): City[] =>
+  geo.cities.filter((city) => city.active);
+
+export const activeDistrictNames = (city: City | undefined): string[] =>
+  city ? city.districts.filter((district) => district.active).map((district) => district.name) : [];
+
+export const newId = (prefix: string): string =>
+  `${prefix}-${Date.now().toString(36).slice(-5)}`;

@@ -2291,6 +2291,9 @@ const shopFiltersAreActive = (filters: ShopFilters): boolean =>
   filters.minPrice.trim() !== '' ||
   filters.maxPrice.trim() !== '';
 
+const arabicDigits = (value: number | string): string =>
+  String(value).replace(/[0-9]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
+
 function ShopFilterBar({
   language,
   filters,
@@ -2481,7 +2484,9 @@ function ShopFilterBar({
             whiteSpace: 'nowrap'
           }}
         >
-          {isAr ? `${resultCount} منتج` : `${resultCount} products`}
+          {isAr
+            ? `${arabicDigits(resultCount)} منتج`
+            : `${resultCount} products`}
         </span>
       </div>
 
@@ -4618,6 +4623,29 @@ const availableSubcategories = useMemo(() => {
       )
     );
   }, [search, activeCategories, renamedCategories, language]);
+
+  // عدد الأقسام الفرعية الجاهزة لكل قسم رئيسي: صف له سعر وصورة بس.
+  // القاعدة: اللي مالهوش سعر أو مالهوش صورة مايتعدّش ومايتعرضش.
+  const sectionReadyCounts = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    for (const row of catalogRecords) {
+      const rawPrice =
+        typeof row.price === 'number'
+          ? row.price
+          : parseFloat(String(row.price ?? '').replace(/[^0-9.]/g, ''));
+      const hasPrice = Number.isFinite(rawPrice) && rawPrice > 0;
+      const hasImage =
+        typeof row.image === 'string' && row.image.trim().length > 0;
+      if (!hasPrice || !hasImage) continue;
+      const sectionName = normalizeMergedCategory((row.category || '').trim());
+      if (!sectionName) continue;
+      const subName = (row.subcategory || '').trim();
+      const set = map.get(sectionName) || new Set<string>();
+      set.add(subName);
+      map.set(sectionName, set);
+    }
+    return map;
+  }, [catalogRecords]);
 
   // نتيجة البحث بتيجي من محرك البحث الموحّد (مرادفات عربي/إنجليزي وأخطاء كتابة)،
   // وهنا بنستخدمها كفلتر جوه القسم.
@@ -8059,6 +8087,37 @@ const availableSubcategories = useMemo(() => {
           scrollbar-width:none;
         }
         .tavila-category-grid-3x3::-webkit-scrollbar { display:none; }
+        /* شيت الأقسام: شبكة رأسية بعمودين، من غير قلب أفقي */
+        .tavila-sections-sheet-grid {
+          display:grid;
+          grid-template-columns:repeat(2,minmax(0,1fr));
+          gap:8px;
+          padding:2px 2px 4px;
+        }
+        .tavila-sections-sheet-grid .tavila-category-tile {
+          scroll-snap-align:none;
+          padding:6px;
+        }
+        .tavila-sections-sheet-grid .tavila-category-tile img {
+          width:100%;
+          height:52px;
+          object-fit:cover;
+          object-position:center;
+          border-radius:9px;
+        }
+        .tavila-sections-sheet-grid .tavila-category-tile strong {
+          font-size:11px;
+          line-height:1.3;
+        }
+        .tavila-sections-sheet-grid .tavila-category-tile small {
+          font-size:10px;
+          font-weight:800;
+          color:#b45309;
+        }
+        .tavila-sections-sheet-grid .tavila-category-tile.section-not-ready {
+          opacity:.72;
+          cursor:default;
+        }
         .tavila-interesting-two-row-card { background:#fffaf5; border:1.5px solid var(--tavila-border); border-radius:13px; padding:8px; box-shadow:0 3px 10px #f9731610; }
         .tavila-interesting-two-row-wrap { display:flex; align-items:center; gap:4px; }
         .tavila-interesting-grid-2x { display:grid; grid-template-rows:repeat(2,minmax(0,1fr)); grid-auto-flow:column; grid-auto-columns:calc((100% - 10px) / 3); gap:6px; overflow-x:auto; flex:1; padding:1px 1px 5px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
@@ -13359,35 +13418,63 @@ width: 124,
             )}
 
             {bottomPanel === 'sections' && (
-              <div className="tavila-category-grid-3x3">
-                {filteredCategories.map((category) => (
-                  <button
-                    type="button"
-                    className={`tavila-category-tile ${
-                      category.name === 'الماركت' ? 'market-center-tile' : ''
-                    }`}
-                    key={category.name}
-                    onClick={() => {
-                      setBottomPanel(null);
-                      openCategory(category.name);
-                    }}
-                  >
-                    <img
-                      src={getDisplayCategoryPhoto(category.name)}
-                      alt={getDisplayCategoryName(category.name)}
-                      loading="lazy"
-                      onError={(event) => {
-                        event.currentTarget.src = PRODUCT_PLACEHOLDER_IMAGE;
-                      }}
-                    />
-                    <strong>{getDisplayCategoryName(category.name)}</strong>
-                    <small>
-                      {category.subcategories.length}{' '}
-                      {isArabic ? 'قسم فرعي' : 'subcategories'}
-                    </small>
-                  </button>
-                ))}
-              </div>
+              <>
+                <p
+                  style={{
+                    margin: '0 0 8px',
+                    fontSize: 11.5,
+                    fontWeight: 800,
+                    color: '#777'
+                  }}
+                >
+                  {isArabic
+                    ? `${arabicDigits(filteredCategories.length)} قسم`
+                    : `${filteredCategories.length} sections`}
+                </p>
+                <div className="tavila-sections-sheet-grid">
+                  {filteredCategories.map((category) => {
+                    const readySubs =
+                      sectionReadyCounts.get(
+                        normalizeMergedCategory(category.name)
+                      )?.size || 0;
+                    const hasReady = readySubs > 0;
+                    return (
+                      <button
+                        type="button"
+                        className={`tavila-category-tile ${
+                          category.name === 'الماركت' ? 'market-center-tile' : ''
+                        }${hasReady ? '' : ' section-not-ready'}`}
+                        key={category.name}
+                        aria-disabled={!hasReady}
+                        onClick={() => {
+                          if (!hasReady) return;
+                          setBottomPanel(null);
+                          openCategory(category.name);
+                        }}
+                      >
+                        <img
+                          src={getDisplayCategoryPhoto(category.name)}
+                          alt={getDisplayCategoryName(category.name)}
+                          loading="lazy"
+                          onError={(event) => {
+                            event.currentTarget.src = PRODUCT_PLACEHOLDER_IMAGE;
+                          }}
+                        />
+                        <strong>{getDisplayCategoryName(category.name)}</strong>
+                        <small>
+                          {hasReady
+                            ? isArabic
+                              ? `${arabicDigits(readySubs)} قسم فرعي`
+                              : `${readySubs} subcategories`
+                            : isArabic
+                              ? 'قريباً'
+                              : 'Coming soon'}
+                        </small>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
             )}
 
             {bottomPanel === 'payment' && (

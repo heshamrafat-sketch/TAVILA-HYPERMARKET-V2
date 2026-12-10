@@ -159,8 +159,9 @@ export default function Checkout({
         landmark: profile.landmark
       });
       // عنوان محفوظ بمنطقة موجودة في القائمة: نختارها لوحدنا بدل ما نطلب منه يعيد الاختيار.
+      // بس منطقة رسومها متحددة: منطقة من غير رسوم مش بتتختار لوحدها.
       const matchedArea = readDeliveryAreas().find(
-        (area) => area.name.trim() === profile.district.trim()
+        (area) => area.name.trim() === profile.district.trim() && area.fee !== null
       );
       if (matchedArea) setAreaId(matchedArea.id);
       if (profile.latitude !== null && profile.longitude !== null) {
@@ -335,7 +336,9 @@ export default function Checkout({
       setError(
         areas.length === 0
           ? 'لسه مفيش مناطق توصيل متسجلة في اللوحة، فمش ممكن نحسب رسوم التوصيل. تواصل مع الإدارة.'
-          : 'اختر منطقة التوصيل عشان نحسب رسوم التوصيل قبل تأكيد الطلب.'
+          : selectedArea && selectedArea.fee === null
+            ? 'الإدارة لسه ما حددتش رسوم التوصيل للمنطقة دي، فمش ممكن نأكد الطلب عليها.'
+            : 'اختر منطقة التوصيل عشان نحسب رسوم التوصيل قبل تأكيد الطلب.'
       );
       return;
     }
@@ -668,17 +671,21 @@ export default function Checkout({
               {areas.length === 0 ? 'لسه مفيش مناطق متسجلة' : 'اختر منطقتك'}
             </option>
             {areas.map((area) => (
-              <option key={area.id} value={area.id}>
-                {area.name} — {money(area.fee)}
+              <option key={area.id} value={area.id} disabled={area.fee === null}>
+                {area.fee === null
+                  ? `${area.name} — الرسوم لسه متحددتش`
+                  : `${area.name} — ${money(area.fee)}`}
               </option>
             ))}
           </select>
           <span style={{ display: 'block', marginTop: 6, fontSize: 12, lineHeight: 1.7, color: '#8a6a3f' }}>
             {areas.length === 0
               ? 'الإدارة لسه مضافتش مناطق التوصيل، فمش ممكن نحسب الرسوم دلوقتي.'
-              : selectedArea
-                ? `رسوم التوصيل ${money(deliveryFee as number)}.`
-                : 'الرسوم بتتحدد من المنطقة، عشان كده لازم تختارها قبل التأكيد.'}
+              : selectedArea && selectedArea.fee === null
+                ? 'الإدارة لسه ما حددتش رسوم التوصيل للمنطقة دي، فمش ممكن نأكد الطلب عليها. اختار منطقة تانية أو كلّم الإدارة.'
+                : selectedArea
+                  ? `رسوم التوصيل ${money(deliveryFee as number)}.`
+                  : 'الرسوم بتتحدد من المنطقة، عشان كده لازم تختارها قبل التأكيد.'}
             {areas.length > 0 && !selectedArea
               ? ' لو منطقتك مش موجودة، اكتب اسمها في علامة مميزة والفريق هيتواصل معاك.'
               : ''}
@@ -1027,7 +1034,9 @@ export default function Checkout({
               ? money(deliveryFee as number)
               : areas.length === 0
                 ? 'هتتأكد من الفريق — لسه مفيش مناطق متسجلة'
-                : 'اختر منطقة التوصيل'}
+                : selectedArea && selectedArea.fee === null
+                  ? 'لسه متحددتش للمنطقة دي'
+                  : 'اختر منطقة التوصيل'}
           </strong>
         </div>
 

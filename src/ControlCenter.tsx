@@ -220,10 +220,8 @@ import {
 } from "./lib/catalogStore";
 import { catalogFilePrices } from "./lib/catalogImport";
 import {
-  DELIVERY_FEE_MAX,
-  DELIVERY_FEE_MIN,
   makeDeliveryAreaId,
-  normalizeAreaFee,
+  parseAreaFee,
   readDeliveryAreas,
   writeDeliveryAreas
 } from "./lib/deliveryAreas";
@@ -472,7 +470,8 @@ export default function ControlCenter({
     persistAreas(
       [
         ...deliveryAreas,
-        { id: makeDeliveryAreaId(), name: "منطقة جديدة", fee: normalizeAreaFee(45) }
+        // منطقة جديدة بتبدأ من غير رسوم: الرقم بيتكتب بإيد الإدارة، مش من الكود.
+        { id: makeDeliveryAreaId(), name: "منطقة جديدة", fee: null }
       ],
       "تمت إضافة منطقة — غيّر اسمها ورسومها."
     );
@@ -2417,11 +2416,12 @@ export default function ControlCenter({
                 </button>
               </div>
               <p className="text-xs text-tavila-text leading-relaxed">
-                كل منطقة ليها رسوم توصيل من {DELIVERY_FEE_MIN} لـ {DELIVERY_FEE_MAX} جنيه،
-                والافتراضي {45} جنيه. العميل بيختار منطقته في صفحة الطلب، والرسوم
-                بتتسجل مع الطلب وقتها، فتغيير الرسوم بعد كده مش بيغيّر طلب قديم.
-                رسوم التوصيل بتتحصل على كل طلب، ومفيش توصيل مجاني على أي مبلغ —
-                الحافز على الطلبات الكبيرة نقاط، مش إلغاء للرسوم.
+                رسوم التوصيل هي اللي بتتكتب هنا وبس، بالرقم اللي تحبه. مفيش رقم
+                افتراضي ومفيش حد أدنى أو أقصى من الكود. المنطقة اللي من غير رسوم
+                مش بتظهر كاختيار في صفحة الطلب لحد ما تحددلها رسوم، والعميل
+                بيشوف سطر واضح إن الرسوم لسه متحددتش. العميل بيختار منطقته في
+                صفحة الطلب، والرسوم بتتسجل مع الطلب وقتها، فتغيير الرسوم بعد
+                كده مش بيغيّر طلب قديم.
               </p>
               {deliveryAreas.length === 0 ? (
                 <p className="text-xs font-bold text-tavila-orange-dark">
@@ -2445,20 +2445,25 @@ export default function ControlCenter({
                       />
                       <input
                         type="number"
-                        min={DELIVERY_FEE_MIN}
-                        max={DELIVERY_FEE_MAX}
+                        min={0}
                         step={0.5}
-                        value={area.fee}
+                        value={area.fee ?? ""}
                         onChange={(e) =>
                           updateDeliveryArea(area.id, {
-                            fee: normalizeAreaFee(e.target.value)
+                            fee: parseAreaFee(e.target.value)
                           })
                         }
+                        placeholder="الرسوم"
                         className="w-24 px-3 py-2 rounded-lg border border-tavila-border text-xs font-bold"
                       />
                       <span className="text-[11px] font-bold text-tavila-text">
                         جنيه
                       </span>
+                      {area.fee === null && (
+                        <span className="px-2 py-1 rounded-full bg-tavila-orange-light text-tavila-orange-dark text-[10px] font-extrabold">
+                          بحاجة لرسوم
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => removeDeliveryArea(area.id)}

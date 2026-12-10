@@ -8,18 +8,23 @@ import { ADMIN_SETTINGS_STORAGE_KEY } from '../platformSettings';
 export type DeliveryArea = {
   id: string;
   name: string;
-  /** رسوم التوصيل بالجنيه للمنطقة دي. */
-  fee: number;
+  /**
+   * رسوم التوصيل بالجنيه للمنطقة دي زي ما الإدارة كتبتها.
+   * null يعني الإدارة لسه ما حددتش رسوم، والمنطقة دي مش بتتختار في الدفع.
+   */
+  fee: number | null;
 };
 
-export const DELIVERY_FEE_MIN = 35;
-export const DELIVERY_FEE_MAX = 55;
-export const DELIVERY_FEE_DEFAULT = 45;
-
-export const normalizeAreaFee = (value: unknown): number => {
+/**
+ * الرسوم زي ما الإدارة كتبتها بالظبط: مفيش سقف ولا أرضية ولا رقم افتراضي.
+ * أي قيمة مش رقم أو سالبة بترجع null، وnull معناها «الرسوم لسه متحددتش»،
+ * مش إن الكود يحط رقم من عنده.
+ */
+export const parseAreaFee = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === '') return null;
   const parsed = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(parsed)) return DELIVERY_FEE_DEFAULT;
-  return Math.min(DELIVERY_FEE_MAX, Math.max(DELIVERY_FEE_MIN, Math.round(parsed * 100) / 100));
+  if (!Number.isFinite(parsed) || parsed < 0) return null;
+  return Math.round(parsed * 100) / 100;
 };
 
 const readStore = (): Record<string, unknown> => {
@@ -44,7 +49,7 @@ export const readDeliveryAreas = (): DeliveryArea[] => {
       return {
         id: typeof item.id === 'string' && item.id ? item.id : `area-${index + 1}`,
         name,
-        fee: normalizeAreaFee(item.fee)
+        fee: parseAreaFee(item.fee)
       };
     })
     .filter((row): row is DeliveryArea => row !== null);
@@ -55,7 +60,7 @@ export const writeDeliveryAreas = (areas: DeliveryArea[]): DeliveryArea[] => {
     .map((area, index) => ({
       id: area.id || `area-${index + 1}`,
       name: area.name.trim(),
-      fee: normalizeAreaFee(area.fee)
+      fee: parseAreaFee(area.fee)
     }))
     .filter((area) => area.name !== '');
   try {
@@ -82,5 +87,5 @@ export const deliveryFeeFor = (
   area: DeliveryArea | null
 ): { fee: number | null } => {
   if (!area) return { fee: null };
-  return { fee: normalizeAreaFee(area.fee) };
+  return { fee: parseAreaFee(area.fee) };
 };

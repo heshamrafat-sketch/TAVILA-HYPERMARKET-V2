@@ -1479,6 +1479,12 @@ const baseProducts: StoreProduct[] = [
   ...additionalCatalogProducts
 ];
 
+/** أرقام الواجهة: عربي-هندي في العربي، لاتيني في الإنجليزي، زي باقي الشاشة. */
+const formatCount = (value: number, language: Language): string =>
+  language === 'ar'
+    ? Math.max(0, Math.round(value)).toLocaleString('ar-EG')
+    : String(Math.max(0, Math.round(value)));
+
 const canAddToCart = (item: StoreProduct): boolean => {
   return (
     item.availability === 'available' &&
@@ -1995,7 +2001,7 @@ function ProductCardDetails({
                 textAlign: 'center'
               }}
             >
-              {quantityInCart}
+              {formatCount(quantityInCart, language)}
             </strong>
             <button
               type="button"
@@ -2070,7 +2076,7 @@ function ProductCardDetails({
                   padding: '0 4px'
                 }}
               >
-                {quantityInCart}
+                {formatCount(quantityInCart, language)}
               </span>
             )}
           </button>
@@ -8200,7 +8206,7 @@ const availableSubcategories = useMemo(() => {
                   boxShadow: '0 0 0 2px #fffaf6'
                 }}
               >
-                {cartCount}
+                {formatCount(cartCount, language)}
               </span>
             )}
           </button>
@@ -11394,7 +11400,7 @@ width: 124,
                 {translate(language, 'shoppingCart')}
               </h2>
               <span className="tavila-cart-sheet-count">
-                {cartCount} {isArabic ? 'صنف' : 'items'}
+                {formatCount(cartCount, language)} {isArabic ? 'صنف' : 'items'}
               </span>
             </div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -11623,7 +11629,7 @@ width: 124,
                       >
                         <Minus size={13} />
                       </button>
-                      <span>{cart[item.id]}</span>
+                      <span>{formatCount(cart[item.id] || 0, language)}</span>
                       <button
                         type="button"
                         onClick={() => changeQuantity(item.id, 1)}
@@ -11650,7 +11656,7 @@ width: 124,
                           whiteSpace: 'nowrap'
                         }}
                       >
-                        {cart[item.id] || 0} ×{' '}
+                        {formatCount(cart[item.id] || 0, language)} ×{' '}
                         {formatMoney(
                           language,
                           (offerPriceFor(item) ?? item.price) as number
@@ -13751,7 +13757,9 @@ width: 124,
           }}
         >
           <strong style={{ fontSize: 12.5, fontWeight: 900 }}>
-            {isArabic ? `السلة (${cartCount})` : `Cart (${cartCount})`}
+            {isArabic
+              ? `السلة (${formatCount(cartCount, language)})`
+              : `Cart (${formatCount(cartCount, language)})`}
           </strong>
           <button
             type="button"
@@ -13834,7 +13842,7 @@ width: 124,
         >
           <ShoppingCart size={18} />
           <span>
-            {translate(language, 'cart')} ({cartCount})
+            {translate(language, 'cart')} ({formatCount(cartCount, language)})
           </span>
         </button>
       </nav>

@@ -5034,6 +5034,59 @@ const availableSubcategories = useMemo(() => {
     []
   );
 
+  // شريط السلة تحت، مستخدم في الصفحة الرئيسية وصفحة المنتج على السواسية.
+  const renderCartBar = () =>
+    cartBarVisible && !showCart && cartCount > 0 ? (
+  <div
+            className="tavila-cart-bar"
+            role="status"
+            aria-live="polite"
+            dir={direction}
+            style={{
+              position: 'fixed',
+              insetInline: 10,
+              bottom: 'calc(66px + env(safe-area-inset-bottom))',
+              marginInline: 'auto',
+              maxWidth: 420,
+              zIndex: 10050,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              padding: '9px 12px',
+              borderRadius: 14,
+              background: '#14532d',
+              color: '#ffffff',
+              boxShadow: '0 10px 26px #0000002e'
+            }}
+          >
+            <strong style={{ fontSize: 12.5, fontWeight: 900 }}>
+              {isArabic
+                ? `السلة (${formatCount(cartCount, language)})`
+                : `Cart (${formatCount(cartCount, language)})`}
+            </strong>
+            <button
+              type="button"
+              onClick={() => {
+                setCartBarVisible(false);
+                setShowCart(true);
+              }}
+              style={{
+                border: 'none',
+                borderRadius: 10,
+                padding: '7px 12px',
+                background: '#f97316',
+                color: '#ffffff',
+                fontSize: 12,
+                fontWeight: 900,
+                cursor: 'pointer'
+              }}
+            >
+              {isArabic ? 'اذهب للسلة' : 'Go to cart'}
+            </button>
+          </div>
+    ) : null;
+
   const decreaseCartQuantity = (id: string) => {
     setCart((old) => {
       const current = Math.max(0, Number(old[id]) || 0);
@@ -5068,11 +5121,28 @@ const availableSubcategories = useMemo(() => {
   // Remember where the shopper came from so رجوع returns there, not to the browser
   // entry the SPA happened to push last.
   const productReturnPath = useRef('/products');
+  const productListScroll = useRef<number | null>(null);
+  // رجوع من صفحة منتج (زرار رجوع أو رجوع المتصفح): نرجّع الليستة لمكانها.
+  useEffect(() => {
+    if (currentPath.startsWith('/product/')) return;
+    if (
+      productListScroll.current !== null &&
+      currentPath === productReturnPath.current
+    ) {
+      const restoreTo = productListScroll.current;
+      productListScroll.current = null;
+      requestAnimationFrame(() => window.scrollTo(0, restoreTo));
+    }
+  }, [currentPath]);
+
   const openProductPage = (id: string) => {
     if (!currentPath.startsWith('/product/')) {
       productReturnPath.current = currentPath || '/products';
+      // نحفظ مكان الليستة عشان الرجوع يرجّعه، وصفحة المنتج نفسها تبدأ من فوق.
+      productListScroll.current = window.scrollY;
     }
     navigateToPath(`/product/${encodeURIComponent(id)}`);
+    window.scrollTo(0, 0);
   };
 
   const handleReorderItems = (
@@ -6914,7 +6984,14 @@ const availableSubcategories = useMemo(() => {
               setShowCart(true);
             }}
             onChangeQuantity={changeQuantity}
-            onBack={() => navigateToPath(productReturnPath.current)}
+            onBack={() => {
+              navigateToPath(productReturnPath.current);
+              const restoreTo = productListScroll.current;
+              productListScroll.current = null;
+              if (restoreTo !== null) {
+                window.setTimeout(() => window.scrollTo(0, restoreTo), 0);
+              }
+            }}
             onAdd={addToCartQuick}
             onOpen={openProductPage}
           />
@@ -6938,6 +7015,7 @@ const availableSubcategories = useMemo(() => {
             </button>
           </div>
         )}
+        {renderCartBar()}
         {cartToast && (
           <CartToast
             key={cartToast.seq}
@@ -13733,56 +13811,7 @@ width: 124,
         {translate(language, 'allRightsReserved')}
       </footer>
 
-      {cartBarVisible && !showCart && cartCount > 0 && (
-        <div
-          className="tavila-cart-bar"
-          role="status"
-          aria-live="polite"
-          dir={direction}
-          style={{
-            position: 'fixed',
-            insetInline: 10,
-            bottom: 'calc(66px + env(safe-area-inset-bottom))',
-            marginInline: 'auto',
-            maxWidth: 420,
-            zIndex: 10050,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 10,
-            padding: '9px 12px',
-            borderRadius: 14,
-            background: '#14532d',
-            color: '#ffffff',
-            boxShadow: '0 10px 26px #0000002e'
-          }}
-        >
-          <strong style={{ fontSize: 12.5, fontWeight: 900 }}>
-            {isArabic
-              ? `السلة (${formatCount(cartCount, language)})`
-              : `Cart (${formatCount(cartCount, language)})`}
-          </strong>
-          <button
-            type="button"
-            onClick={() => {
-              setCartBarVisible(false);
-              setShowCart(true);
-            }}
-            style={{
-              border: 'none',
-              borderRadius: 10,
-              padding: '7px 12px',
-              background: '#f97316',
-              color: '#ffffff',
-              fontSize: 12,
-              fontWeight: 900,
-              cursor: 'pointer'
-            }}
-          >
-            {isArabic ? 'اذهب للسلة' : 'Go to cart'}
-          </button>
-        </div>
-      )}
+      {renderCartBar()}
 
       {cartToast && !showCart && (
         <CartToast

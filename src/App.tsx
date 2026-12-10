@@ -71,6 +71,8 @@ import type { ShopPageSettings, ShopPriceBand } from './lib/shopSettings';
 import { offerForProduct, offerStatus, readOffers } from './lib/offers';
 import type { OfferRecord } from './lib/offers';
 import {
+  CATALOG_UPDATED_EVENT,
+  PRODUCT_IMAGE_PLACEHOLDER,
   readCatalog,
   upsertCatalogProduct
 } from './lib/catalogStore';
@@ -351,18 +353,6 @@ const SAFE_FALLBACK_IMAGE = '/1000252654.png';
 const PRODUCT_PLACEHOLDER_IMAGE =
   'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85';
 
-// Clean brand placeholder for products that have no real photo yet.
-// A calm cream tile with the TAVILA mark, never a stand-in photo or the logo.
-const PRODUCT_IMAGE_PLACEHOLDER = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img">' +
-    '<rect width="400" height="300" fill="#f7f4ee"/>' +
-    '<rect x="1" y="1" width="398" height="298" rx="18" fill="none" stroke="#ece6da"/>' +
-    '<circle cx="200" cy="130" r="62" fill="#e9efe7"/>' +
-    '<path d="M172 124h56l-7 40a11 11 0 0 1-10.8 9h-20.4a11 11 0 0 1-10.8-9z" fill="#14532d" opacity="0.8"/>' +
-    '<path d="M186 124c0-14 6-23 14-23s14 9 14 23" fill="none" stroke="#14532d" stroke-width="6" stroke-linecap="round" opacity="0.45"/>' +
-    '<text x="200" y="222" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Tahoma,sans-serif" font-size="19" font-weight="700" fill="#14532d" opacity="0.45">تافيلا</text>' +
-    '</svg>'
-)}`;
 const ATTACHED_BRAND_BANNER = '/1000252998_2.png';
 
 const MERGED_MARKET_SOURCE_CATEGORIES = new Set([
@@ -2529,6 +2519,29 @@ export default function App() {
       ...(extra as unknown as CatalogRecord[])
     ]);
   });
+
+  // أي تعديل من لوحة الكتالوج (إضافة، صورة، نقل، ترتيب) بيوصل للمتجر على طول.
+  useEffect(() => {
+    const refreshCatalog = () => {
+      let extra: StoreProduct[] = [];
+      try {
+        const raw = safeStorageGet('tavila-custom-products');
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) extra = parsed as StoreProduct[];
+      } catch {
+        extra = [];
+      }
+      setCatalogRecords(
+        readCatalog([
+          ...(baseProducts as unknown as CatalogRecord[]),
+          ...(extra as unknown as CatalogRecord[])
+        ])
+      );
+    };
+    window.addEventListener(CATALOG_UPDATED_EVENT, refreshCatalog);
+    return () =>
+      window.removeEventListener(CATALOG_UPDATED_EVENT, refreshCatalog);
+  }, []);
 
   const [customCatalogProducts, setCustomCatalogProducts] = useState<
     StoreProduct[]

@@ -1065,142 +1065,227 @@ const extraEgyptCategories: CatalogCategoryDef[] = [
 ];
 
 const categoryImages: Record<string, string> = {
-  // علامات داخلية بدل صور من مواقع تانية: كل قسم ليه مربع بلون الهوية وحرفه.
-  'الماركت والاحتياجات اليومية': '/category-marks/mark-01.svg',
-  'المطاعم والوجبات الجاهزة': '/category-marks/mark-02.svg',
-  'المنزل والمنظفات والأدوات المنزلية': '/category-marks/mark-03.svg',
-  'الصحة والعناية الشخصية والتجميل': '/category-marks/mark-04.svg',
-  'الأطفال والرضع': '/category-marks/mark-05.svg',
-  'الحيوانات الأليفة': '/category-marks/mark-06.svg',
-  'الملابس والأزياء والأحذية والحقائب': '/category-marks/mark-07.svg',
-  'الإكسسوارات والهدايا': '/category-marks/mark-08.svg',
-  'التعليم والمكتبات والألعاب': '/category-marks/mark-09.svg',
-  'الإلكترونيات والموبايلات والأجهزة': '/category-marks/mark-10.svg',
-  'الأثاث والمفروشات والديكور': '/category-marks/mark-11.svg',
-  'الأدوات والصيانة والسيارات': '/category-marks/mark-12.svg',
-  'الزهور والنباتات': '/category-marks/mark-13.svg',
-  'التوريدات والجملة والمصانع': '/category-marks/mark-14.svg',
-  الماركت: '/category-marks/mark-15.svg',
-  الأغذية: '/category-marks/mark-16.svg',
-  'الخضروات والفاكهة': '/category-marks/mark-17.svg',
-  'اللحوم والدواجن': '/category-marks/mark-18.svg',
-  'الأسماك والمأكولات البحرية': '/category-marks/mark-19.svg',
-  'الألبان والجبن': '/category-marks/mark-20.svg',
-  'البقالة والحبوب': '/category-marks/mark-21.svg',
-  'المشروبات والعصائر': '/category-marks/mark-22.svg',
-  المجمدات: '/category-marks/mark-23.svg',
-  'المخبوزات والمعجنات': '/category-marks/mark-24.svg',
-  'الحلويات والآيس كريم': '/category-marks/mark-25.svg',
-  'التسالي والمقرمشات والشيبس': '/category-marks/mark-26.svg',
-  'المياه الغازية': '/category-marks/mark-27.svg',
-  'البيتزا والفطائر': '/category-marks/mark-28.svg',
-  'الكافيهات والمشروبات الساخنة': '/category-marks/mark-29.svg',
-  'المنظفات والمنزل': '/category-marks/mark-30.svg',
-  'الأدوات المنزلية والمطبخ': '/category-marks/mark-31.svg',
-  'العناية الشخصية': '/category-marks/mark-32.svg',
-  'مستحضرات التجميل والعناية بالبشرة': '/category-marks/mark-33.svg',
-  المكياج: '/category-marks/mark-34.svg',
-  'الملابس الرجالي': '/category-marks/mark-35.svg',
-  'الملابس الحريمي': '/category-marks/mark-36.svg',
-  اللانجيري: '/category-marks/mark-37.svg',
-  'ملابس الأطفال': '/category-marks/mark-38.svg',
-  الأحذية: '/category-marks/mark-39.svg',
-  'الشنط الحريمي': '/category-marks/mark-40.svg',
-  'شنط المدارس والسفر': '/category-marks/mark-41.svg',
-  إلكترونيات: '/category-marks/mark-42.svg',
-  'الموبايلات والإكسسوارات': '/category-marks/mark-43.svg',
-  'الأجهزة المنزلية والإلكترونيات': '/category-marks/mark-44.svg',
-  إكسسوارات: '/category-marks/mark-45.svg',
-  'الأدوات المكتبية والمدرسية': '/category-marks/mark-46.svg',
-  'الكتب والقرطاسية': '/category-marks/mark-47.svg',
-  'الألعاب والترفيه': '/category-marks/mark-48.svg',
-  'العدد والأدوات ومستلزمات الصيانة': '/category-marks/mark-49.svg',
-  'مستلزمات السيارات': '/category-marks/mark-50.svg',
-  'مستلزمات المطاعم والفنادق': '/category-marks/mark-51.svg',
-  'مستلزمات السوبر ماركت والتجار': '/category-marks/mark-52.svg',
-  'منتجات المصانع والموردين': '/category-marks/mark-53.svg',
+  // الأقسام الرئيسية
+  'الماركت والاحتياجات اليومية':
+    'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
+  'المطاعم والوجبات الجاهزة':
+    'https://data.eu.cntmbr.com/objev-brno/objev-brno/6b15e74e-6591-43a6-bbd8-76d66dee1270.jpeg',
+  'المنزل والمنظفات والأدوات المنزلية':
+    'https://images.unsplash.com/photo-1563453392212-326f5e854473?auto=format&fit=crop&w=700&q=85',
+  'الصحة والعناية الشخصية والتجميل':
+    'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=700&q=85',
+  'الأطفال والرضع':
+    'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=700&q=85',
+  'الحيوانات الأليفة':
+    'https://images.unsplash.com/photo-1450778869180-41d0601e046e?auto=format&fit=crop&w=700&q=85',
+  'الملابس والأزياء والأحذية والحقائب':
+    'https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=700&q=85',
+  'الإكسسوارات والهدايا':
+    'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=85',
+  'التعليم والمكتبات والألعاب':
+    'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=700&q=85',
+  'الإلكترونيات والموبايلات والأجهزة':
+    'https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=700&q=85',
+  'الأثاث والمفروشات والديكور':
+    'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=700&q=85',
+  'الأدوات والصيانة والسيارات':
+    'https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=700&q=85',
+  'الزهور والنباتات':
+    'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=85',
+  'التوريدات والجملة والمصانع':
+    'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=700&q=85',
+
+  // الماركت والأغذية
+  الماركت:
+    'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
+  الأغذية:
+    'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=700&q=85',
+  'الخضروات والفاكهة':
+    'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=700&q=85',
+  'اللحوم والدواجن':
+    'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=700&q=85',
+  'الأسماك والمأكولات البحرية':
+    'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=700&q=85',
+  'الألبان والجبن':
+    'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=700&q=85',
+  'البقالة والحبوب':
+    'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85',
+  'المشروبات والعصائر':
+    'https://images.unsplash.com/photo-1544145945-f9045340c7ee?auto=format&fit=crop&w=700&q=85',
+  المجمدات: '/1795931586770.jpg',
+  'المخبوزات والمعجنات':
+    'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=85',
+  'الحلويات والآيس كريم':
+    'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=85',
+  'التسالي والمقرمشات والشيبس':
+    'https://images.unsplash.com/photo-1621447504864-d8686e12698c?auto=format&fit=crop&w=700&q=85',
+  'المياه الغازية':
+    'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=700&q=85',
+
+  // المطاعم والكافيهات
+  'البيتزا والفطائر':
+    'https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?auto=format&fit=crop&w=700&q=85',
+  'الكافيهات والمشروبات الساخنة':
+    'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=700&q=85',
+
+  // المنزل والتنظيف
+  'المنظفات والمنزل':
+    'https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=700&q=85',
+  'الأدوات المنزلية والمطبخ':
+    'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=700&q=85',
+
+  // العناية والتجميل
+  'العناية الشخصية':
+    'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=700&q=85',
+  'مستحضرات التجميل والعناية بالبشرة':
+    'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=85',
+  المكياج:
+    'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=85',
+
+  // الملابس والحقائب
+  'الملابس الرجالي':
+    'https://images.unsplash.com/photo-1617137968427-85924c800a22?auto=format&fit=crop&w=700&q=85',
+  'الملابس الحريمي':
+    'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85',
+  اللانجيري:
+    'https://images.unsplash.com/photo-1582538885592-e70a5d7ab3d3?auto=format&fit=crop&w=700&q=85',
+  'ملابس الأطفال':
+    'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=700&q=85',
+  الأحذية:
+    'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=700&q=85',
+  'الشنط الحريمي':
+    'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=700&q=85',
+  'شنط المدارس والسفر':
+    'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=700&q=85',
+
+  // الإلكترونيات والأجهزة
+  إلكترونيات:
+    'https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=700&q=85',
+  'الموبايلات والإكسسوارات':
+    'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=85',
+  'الأجهزة المنزلية والإلكترونيات':
+    'https://images.unsplash.com/photo-1558008258-3256797b43f3?auto=format&fit=crop&w=700&q=85',
+
+  // باقي الأقسام
+  إكسسوارات:
+    'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=85',
+  'الأدوات المكتبية والمدرسية':
+    'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=700&q=85',
+  'الكتب والقرطاسية':
+    'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=700&q=85',
+  'الألعاب والترفيه':
+    'https://images.unsplash.com/photo-1558877385-81a1e7e3c9a4?auto=format&fit=crop&w=700&q=85',
+  'العدد والأدوات ومستلزمات الصيانة':
+    'https://images.unsplash.com/photo-1581147036324-c1c89c2c8b5c?auto=format&fit=crop&w=700&q=85',
+  'مستلزمات السيارات':
+    'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=700&q=85',
+  'مستلزمات المطاعم والفنادق':
+    'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=700&q=85',
+  'مستلزمات السوبر ماركت والتجار':
+    'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=700&q=85',
+  'منتجات المصانع والموردين':
+    'https://images.unsplash.com/photo-1567789884554-0b844b597180?auto=format&fit=crop&w=700&q=85'
 };
 
 const subcategoryImages: Record<string, string> = {
-  // نفس علامات الأقسام: أيقونات داخلية بدل صور من Unsplash.
-  'الخضروات الطازجة': '/category-marks/sub-01.svg',
-  'الفاكهة الطازجة': '/category-marks/sub-02.svg',
-  'الأعشاب والخضروات الورقية': '/category-marks/sub-03.svg',
-  'الفاكهة المجففة والمكسرات': '/category-marks/sub-04.svg',
-  'اللحوم الحمراء': '/category-marks/sub-05.svg',
-  الدواجن: '/category-marks/sub-06.svg',
-  'المصنعات واللحوم الجاهزة': '/category-marks/sub-07.svg',
-  'الأحشاء ومستلزمات الطبخ': '/category-marks/sub-08.svg',
-  'الأسماك الطازجة': '/category-marks/sub-09.svg',
-  'المأكولات البحرية': '/category-marks/sub-10.svg',
-  'الأسماك المجمدة': '/category-marks/sub-11.svg',
-  'الأسماك المملحة والمدخنة': '/category-marks/sub-12.svg',
-  الألبان: '/category-marks/sub-13.svg',
-  'الجبن الأبيض': '/category-marks/sub-14.svg',
-  'الجبن المطبوخ': '/category-marks/sub-15.svg',
-  'منتجات الألبان': '/category-marks/sub-16.svg',
-  البيض: '/category-marks/sub-17.svg',
-  'الأرز والمكرونة': '/category-marks/sub-18.svg',
-  'الزيوت والسمن': '/category-marks/sub-19.svg',
-  'السكر والمحليات': '/category-marks/sub-20.svg',
-  'البقوليات والحبوب': '/category-marks/sub-21.svg',
-  'الدقيق ومستلزمات الخبز': '/category-marks/sub-22.svg',
-  المعلبات: '/category-marks/sub-23.svg',
-  'التوابل والصلصات': '/category-marks/sub-24.svg',
-  'الشاي والقهوة والمشروبات الساخنة': '/category-marks/sub-25.svg',
-  'الخضروات المجمدة': '/category-marks/sub-26.svg',
-  'البطاطس والمقبلات': '/category-marks/sub-27.svg',
-  'الدواجن واللحوم المجمدة': '/category-marks/sub-28.svg',
-  'العجين والمخبوزات المجمدة': '/category-marks/sub-29.svg',
-  الخبز: '/category-marks/sub-30.svg',
-  المعجنات: '/category-marks/sub-31.svg',
-  'الحلويات الشرقية': '/category-marks/sub-32.svg',
-  'الحلويات الغربية': '/category-marks/sub-33.svg',
-  'الآيس كريم': '/category-marks/sub-34.svg',
-  'الوجبات المصرية': '/category-marks/sub-35.svg',
-  'الوجبات السريعة': '/category-marks/sub-36.svg',
-  'الوجبات الصحية': '/category-marks/sub-37.svg',
-  'الوجبات العائلية': '/category-marks/sub-38.svg',
-  البيتزا: '/category-marks/sub-39.svg',
-  'الفطائر الحادقة': '/category-marks/sub-40.svg',
-  'الفطائر الحلوة': '/category-marks/sub-41.svg',
-  القهوة: '/category-marks/sub-42.svg',
-  الشاي: '/category-marks/sub-43.svg',
-  'المشروبات الباردة': '/category-marks/sub-44.svg',
-  'منظفات الملابس': '/category-marks/sub-45.svg',
-  'منظفات المطبخ': '/category-marks/sub-46.svg',
-  'منظفات الحمام': '/category-marks/sub-47.svg',
-  'أدوات النظافة': '/category-marks/sub-48.svg',
-  'العناية بالشعر': '/category-marks/sub-49.svg',
-  'العناية بالبشرة': '/category-marks/sub-50.svg',
-  'العناية بالجسم': '/category-marks/sub-51.svg',
-  'العناية بالفم والأسنان': '/category-marks/sub-52.svg',
-  الحلاقة: '/category-marks/sub-53.svg',
-  المكياج: '/category-marks/sub-54.svg',
-  العطور: '/category-marks/sub-55.svg',
-  الحفاضات: '/category-marks/sub-56.svg',
-  'طعام الأطفال': '/category-marks/sub-57.svg',
-  'مستلزمات الرضاعة': '/category-marks/sub-58.svg',
-  'طعام القطط': '/category-marks/sub-59.svg',
-  'طعام الكلاب': '/category-marks/sub-60.svg',
-  'ملابس رجالي': '/category-marks/sub-61.svg',
-  'ملابس حريمي': '/category-marks/sub-62.svg',
-  'ملابس أطفال': '/category-marks/sub-63.svg',
-  الأحذية: '/category-marks/sub-64.svg',
-  الحقائب: '/category-marks/sub-65.svg',
-  الهواتف: '/category-marks/sub-66.svg',
-  'إكسسوارات الموبايل': '/category-marks/sub-67.svg',
-  'أجهزة المطبخ': '/category-marks/sub-68.svg',
-  الأثاث: '/category-marks/sub-69.svg',
-  الديكور: '/category-marks/sub-70.svg',
-  الكتابة: '/category-marks/sub-71.svg',
-  'الكراسات والورق': '/category-marks/sub-72.svg',
-  'الكتب التعليمية': '/category-marks/sub-73.svg',
-  'الكتب العامة': '/category-marks/sub-74.svg',
-  'ألعاب الأطفال': '/category-marks/sub-75.svg',
-  'العدد اليدوية': '/category-marks/sub-76.svg',
-  'الزهور الطبيعية': '/category-marks/sub-77.svg',
-  'النباتات المنزلية': '/category-marks/sub-78.svg',
+  // الخضروات والفاكهة
+  'الخضروات الطازجة':
+    'https://images.unsplash.com/photo-1767978529638-ff1faefa00c5?auto=format&fit=crop&w=700&q=85',
+  'الفاكهة الطازجة':
+    'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=700&q=85',
+  'الأعشاب والخضروات الورقية':
+    'https://lineageceramics.com/cdn/shop/articles/Heart-Herbs-Garden.jpg?v=1649394076',
+  'الفاكهة المجففة والمكسرات': 'https://images.unsplash.com/photo-1608797178974-15b35a64ede9?auto=format&fit=crop&w=600&q=85',
+
+  // اللحوم والدواجن والأسماك
+  'اللحوم الحمراء': 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=600&q=85',
+  'الدواجن': 'https://images.unsplash.com/photo-1587593810167-a84920ea0781?auto=format&fit=crop&w=600&q=85',
+  'المصنعات واللحوم الجاهزة': 'https://images.unsplash.com/photo-1529692236671-f1f6cf9683ba?auto=format&fit=crop&w=600&q=85',
+  'الأحشاء ومستلزمات الطبخ': 'https://images.unsplash.com/photo-1602470520998-f4a52199a3d6?auto=format&fit=crop&w=600&q=85',
+  'الأسماك الطازجة': 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=600&q=85',
+  'المأكولات البحرية': 'https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=600&q=85',
+  'الأسماك المجمدة': 'https://images.unsplash.com/photo-1498654896293-37aaffe113fd?auto=format&fit=crop&w=600&q=85',
+  'الأسماك المملحة والمدخنة': 'https://images.unsplash.com/photo-1535399831218-d5bd36d1a6b3?auto=format&fit=crop&w=600&q=85',
+
+  // الألبان والبقالة
+  'الألبان': 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=600&q=85',
+  'الجبن الأبيض': 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?auto=format&fit=crop&w=600&q=85',
+  'الجبن المطبوخ': 'https://images.unsplash.com/photo-1452195100486-9cc805987862?auto=format&fit=crop&w=600&q=85',
+  'منتجات الألبان': 'https://images.unsplash.com/photo-1571212515416-fef01fc43637?auto=format&fit=crop&w=600&q=85',
+  'البيض': 'https://images.unsplash.com/photo-1506976785307-8732e854ad03?auto=format&fit=crop&w=600&q=85',
+  'الأرز والمكرونة': 'https://images.unsplash.com/photo-1551462147-ff29053bfc14?auto=format&fit=crop&w=600&q=85',
+  'الزيوت والسمن': 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=600&q=85',
+  'السكر والمحليات': 'https://images.unsplash.com/photo-1581441363689-1f3c3c414635?auto=format&fit=crop&w=600&q=85',
+  'البقوليات والحبوب': 'https://images.unsplash.com/photo-1515543904379-3d757afe72e4?auto=format&fit=crop&w=600&q=85',
+  'الدقيق ومستلزمات الخبز': 'https://images.unsplash.com/photo-1627485937980-221c88ac04f9?auto=format&fit=crop&w=600&q=85',
+  'المعلبات': 'https://images.unsplash.com/photo-1584263347416-85a696b4eda7?auto=format&fit=crop&w=600&q=85',
+  'التوابل والصلصات': 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=600&q=85',
+  'الشاي والقهوة والمشروبات الساخنة': 'https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=600&q=85',
+
+  // المجمدات والمخبوزات والحلويات
+  'الخضروات المجمدة': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=85',
+  'البطاطس والمقبلات': 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=600&q=85',
+  'الدواجن واللحوم المجمدة': 'https://images.unsplash.com/photo-1604503468506-a8da13d82791?auto=format&fit=crop&w=600&q=85',
+  'العجين والمخبوزات المجمدة': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=85',
+  'الخبز': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=85',
+  'المعجنات': 'https://images.unsplash.com/photo-1509365465985-25d11c17e812?auto=format&fit=crop&w=600&q=85',
+  'الحلويات الشرقية': 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=600&q=85',
+  'الحلويات الغربية': 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=600&q=85',
+  'الآيس كريم': 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=600&q=85',
+
+  // المطاعم والمشروبات
+  'الوجبات المصرية': 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=600&q=85',
+  'الوجبات السريعة': 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=85',
+  'الوجبات الصحية': 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=85',
+  'الوجبات العائلية': 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=600&q=85',
+  'البيتزا': 'https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?auto=format&fit=crop&w=600&q=85',
+  'الفطائر الحادقة': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=85',
+  'الفطائر الحلوة': 'https://images.unsplash.com/photo-1509365465985-25d11c17e812?auto=format&fit=crop&w=600&q=85',
+  'القهوة': 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=85',
+  'الشاي': 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=85',
+  'المشروبات الباردة': 'https://images.unsplash.com/photo-1544145945-f9045340c7ee?auto=format&fit=crop&w=600&q=85',
+
+  // المنزل والعناية
+  'منظفات الملابس': 'https://images.unsplash.com/photo-1604335399105-a0c585fd81a1?auto=format&fit=crop&w=600&q=85',
+  'منظفات المطبخ': 'https://images.unsplash.com/photo-1563453392212-326f5e854473?auto=format&fit=crop&w=600&q=85',
+  'منظفات الحمام': 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=600&q=85',
+  'أدوات النظافة': 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=600&q=85',
+  'العناية بالشعر': 'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=600&q=85',
+  'العناية بالبشرة': 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=600&q=85',
+  'العناية بالجسم': 'https://images.unsplash.com/photo-1601049541289-9b1b7bbbfe19?auto=format&fit=crop&w=600&q=85',
+  'العناية بالفم والأسنان': 'https://images.unsplash.com/photo-1609840114035-3c981b782dfe?auto=format&fit=crop&w=600&q=85',
+  'الحلاقة': 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=600&q=85',
+  'المكياج': 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=600&q=85',
+  'العطور': 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=600&q=85',
+
+  // الأطفال والحيوانات
+  'الحفاضات': 'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=600&q=85',
+  'طعام الأطفال': 'https://images.unsplash.com/photo-1566004100631-35d015d6a491?auto=format&fit=crop&w=600&q=85',
+  'مستلزمات الرضاعة': 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&w=600&q=85',
+  'طعام القطط': 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=600&q=85',
+  'طعام الكلاب': 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?auto=format&fit=crop&w=600&q=85',
+
+  // الملابس والإلكترونيات
+  'ملابس رجالي': 'https://images.unsplash.com/photo-1617137968427-85924c800a22?auto=format&fit=crop&w=600&q=85',
+  'ملابس حريمي': 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=600&q=85',
+  'ملابس أطفال': 'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=600&q=85',
+  'الأحذية': 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=600&q=85',
+  'الحقائب': 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=600&q=85',
+  'الهواتف': 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=600&q=85',
+  'إكسسوارات الموبايل': 'https://images.unsplash.com/photo-1605236453806-6ff36851218e?auto=format&fit=crop&w=600&q=85',
+  'أجهزة المطبخ': 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=600&q=85',
+  'الأثاث': 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=600&q=85',
+  'الديكور': 'https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&w=600&q=85',
+
+  // الكتب والألعاب والأدوات
+  'الكتابة': 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=600&q=85',
+  'الكراسات والورق': 'https://images.unsplash.com/photo-1531346878377-a5be20888e57?auto=format&fit=crop&w=600&q=85',
+  'الكتب التعليمية': 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=600&q=85',
+  'الكتب العامة': 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=600&q=85',
+  'ألعاب الأطفال': 'https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=600&q=85',
+  'العدد اليدوية': 'https://images.unsplash.com/photo-1581147036324-c1c89c2c8b5c?auto=format&fit=crop&w=600&q=85',
+  'الزهور الطبيعية': 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=600&q=85',
+  'النباتات المنزلية': 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&w=600&q=85'
 };
 
 const requestedSectionProducts: StoreProduct[] = [

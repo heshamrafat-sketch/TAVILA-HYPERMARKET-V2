@@ -6878,7 +6878,24 @@ const availableSubcategories = useMemo(() => {
   const showStorefrontCatalogSection =
     !activeRoleWorkspace && !showOwnerRoleConfirmation;
 
-  const activeCampaigns = campaigns.filter((c) => c.active);
+  // عدد المنتجات الظاهرة في كل قسم (بعد بوابة العرض)، عشان الكروت ما تودّي لقسم فاضي.
+  const visibleCountByCategory = useMemo(() => {
+    const counts = new Map<string, number>();
+    products.forEach((item) => {
+      const key = normalizeMergedCategory(item.category);
+      counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    return counts;
+  }, [products]);
+
+  // كارت حملة بيوعد بقسم فيه أقل من عشرة منتجات ظاهرة ما بيتعرضش، وبيرجع لوحده
+  // لما الكتالوج يتعبّى.
+  const activeCampaigns = campaigns.filter(
+    (c) =>
+      c.active &&
+      (visibleCountByCategory.get(normalizeMergedCategory(c.targetCategory)) ||
+        0) >= 10
+  );
 
   // شريط إعلاني مصمّم في الصفحة (مش صورة) عشان العربي يطلع نضيف وحدّ.
   const renderInlineAdCard = (key: string) => (
@@ -6941,7 +6958,7 @@ const availableSubcategories = useMemo(() => {
         {translate(language, 'adLabel')}
       </span>
       <img
-        src="/tavila-strip.png"
+        src="/tavila-logo-transparent.png"
         alt="TAVILA"
         loading="lazy"
         style={{

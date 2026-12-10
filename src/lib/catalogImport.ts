@@ -31,7 +31,7 @@ export type CatalogExportRow = {
 
 export const CATALOG_EXPORT_ROWS = rows as CatalogExportRow[];
 
-export const EXPORT_IMPORT_FLAG = 'tavila-catalog-export-v2';
+export const EXPORT_IMPORT_FLAG = 'tavila-catalog-export-v3';
 
 export const PRICE_CONFIDENCE_LABELS: Record<ExportPriceConfidence, string> = {
   sourced: 'سعر من صفحة المنتج',

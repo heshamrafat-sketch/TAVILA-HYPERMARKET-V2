@@ -256,7 +256,7 @@ function PortalHome({
 }) {
   const [openPageId, setOpenPageId] = useState<string | null>(initialPageId);
   const pages = pagesForRole(door.role);
-  const kpis = kpisForRole(door.role);
+  const kpis = kpisForRole(door.role, session.name);
 
   useEffect(() => {
     setOpenPageId(initialPageId);

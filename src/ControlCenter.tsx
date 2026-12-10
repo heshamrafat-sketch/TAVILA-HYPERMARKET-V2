@@ -327,8 +327,8 @@ const INITIAL_ORDERS: OrderRecord[] = [
 ];
 
 const INITIAL_PARTNERS: PartnerAccount[] = [
-  { id: "PRT-1", name: "سوق الضواحي", kind: "تاجر", zone: "الضواحي", commissionOrFee: "عمولة 8%", active: true },
-  { id: "PRT-2", name: "ماركت بورفؤاد", kind: "تاجر", zone: "بورفؤاد", commissionOrFee: "عمولة 10%", active: true },
+  { id: "PRT-1", name: "سوق الضواحي", kind: "تاجر", zone: "الضواحي", commissionOrFee: "بدون عمولة", active: true },
+  { id: "PRT-2", name: "ماركت بورفؤاد", kind: "تاجر", zone: "بورفؤاد", commissionOrFee: "بدون عمولة", active: true },
   { id: "PRT-3", name: "كريم سمير", kind: "مندوب", zone: "الضواحي / العرب", commissionOrFee: "توصيل 25 ج", active: true },
   { id: "PRT-4", name: "تامر حسن", kind: "مندوب", zone: "بورفؤاد", commissionOrFee: "توصيل 30 ج", active: true },
 ];
@@ -1513,7 +1513,7 @@ export default function ControlCenter({
                       <th className="p-3">الاسم</th>
                       <th className="p-3">النوع</th>
                       <th className="p-3">المنطقة</th>
-                      <th className="p-3">العمولة / التوصيل</th>
+                      <th className="p-3">الاشتراك / التوصيل</th>
                       <th className="p-3">الحالة</th>
                       <th className="p-3">إجراء</th>
                     </tr>

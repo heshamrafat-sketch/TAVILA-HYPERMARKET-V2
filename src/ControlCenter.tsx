@@ -407,8 +407,8 @@ const INITIAL_CATEGORIES: CategoryItem[] = [
 ];
 
 const INITIAL_PROMOS: PromoBanner[] = [
-  { id: "prm-1", badge: "عرض خاص", title: "عرض خاص على سلة الماركت اليومية (وفر حتى 15%)", active: true },
-  { id: "prm-2", badge: "أوكازيون", title: "أوكازيون الأزياء والإلكترونيات الموسمية (خصم حتى 30%)", active: true },
+  { id: "prm-1", badge: "عرض خاص", title: "عرض خاص على سلة الماركت اليومية", active: true },
+  { id: "prm-2", badge: "أوكازيون", title: "أوكازيون الأزياء والإلكترونيات الموسمية", active: true },
 ];
 
 const INITIAL_ORDERS: OrderRecord[] = [

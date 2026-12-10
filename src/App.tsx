@@ -726,7 +726,6 @@ const initialCampaigns: StorefrontCampaign[] = [
     title: 'عرض خاص على سلة الماركت اليومية',
     subtitle: 'توصيل سريع مباشرة إلى باب منزلك بأفضل جودة',
     badgeText: 'عرض خاص',
-    discountLabel: 'وفر حتى 15%',
     imageUrl:
       'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85',
     targetCategory: 'الماركت',
@@ -739,7 +738,6 @@ const initialCampaigns: StorefrontCampaign[] = [
     title: 'أوكازيون الأزياء والإلكترونيات الموسمية',
     subtitle: 'تخفيضات قوية على مختارات مختارة من السوق',
     badgeText: 'أوكازيون',
-    discountLabel: 'خصم حتى 30%',
     imageUrl:
       'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85',
     targetCategory: 'الملابس الحريمي',
@@ -2893,9 +2891,21 @@ export default function App() {
     try {
       const raw = safeStorageGet('tavila-campaigns');
       const parsed = raw ? JSON.parse(raw) : null;
-      return Array.isArray(parsed) && parsed.length > 0
-        ? parsed
-        : initialCampaigns;
+      if (!Array.isArray(parsed) || parsed.length === 0) return initialCampaigns;
+      // نسبة خصم اتكتبت في نسخة قديمة من غير ما حد يحددها: بتتشال مرة واحدة.
+      // النسب اللي هو بيدخلها من اللوحة بتفضل زي ما هي.
+      const seededDiscounts: Record<string, string> = {
+        'CMP-1': 'وفر حتى 15%',
+        'CMP-2': 'خصم حتى 30%'
+      };
+      return parsed.map((campaign: StorefrontCampaign) => {
+        const seeded = seededDiscounts[campaign.id];
+        if (seeded && campaign.discountLabel === seeded) {
+          const { discountLabel, ...rest } = campaign;
+          return rest;
+        }
+        return campaign;
+      });
     } catch {
       return initialCampaigns;
     }

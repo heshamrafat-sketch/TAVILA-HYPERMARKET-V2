@@ -2,7 +2,13 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import AppErrorBoundary from './AppErrorBoundary';
+import { purgeLegacyPersonalStorage } from './lib/sessionOnlyStorage';
 import './index.css';
+
+// أول حاجة بتحصل: مسح أي بيانات شخصية أو أسرار كانت نسخة قديمة من الموقع
+// خزنتها على الجهاز (باسوردات، رقم قومي، صور مستندات، طلبات، عناوين،
+// إحداثيات، رقم كارت). التطبيق الجديد مش بيكتبها خالص.
+purgeLegacyPersonalStorage();
 
 const installWindow = window as Window & {
   __tavilaInstallPrompt?: Event;

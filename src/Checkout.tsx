@@ -12,6 +12,7 @@ import {
   Building2
 } from 'lucide-react';
 import { matchGovernorateByName, readGeo, writeCustomerGeo } from './city/geo';
+import { sessionOnlyGet } from './lib/sessionOnlyStorage';
 
 export type CheckoutItem = {
   id: string;
@@ -114,8 +115,9 @@ export default function Checkout({
   const [confirmedOrderId, setConfirmedOrderId] = useState<string | null>(null);
 
   useEffect(() => {
+    // إحداثيات العميل في الذاكرة للجلسة دي بس، مش على الجهاز.
     try {
-      const saved = localStorage.getItem('tavila-customer-location');
+      const saved = sessionOnlyGet('tavila-customer-location');
       if (saved) {
         const parsed = JSON.parse(saved) as CustomerLocation;
         setLocation(parsed);

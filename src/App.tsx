@@ -46,6 +46,11 @@ import {
   normalizeInternationalPhone,
   supabase
 } from './lib/supabase';
+import {
+  sessionOnlyGet,
+  sessionOnlyRemove,
+  sessionOnlySet
+} from './lib/sessionOnlyStorage';
 
 import CallCenterDashboard, {
   CallCenterActivityLogRecord,
@@ -1747,46 +1752,26 @@ export default function App() {
     }
   );
 
+  // ملفات موظفي الكول سنتر فيها باسورد وصور بطاقة هوية، فمش بتتخزن على الجهاز
+  // خالص: بتفضل في الذاكرة للجلسة دي، ومصدرها الحقيقي السيرفر.
   const [callCenterPartners, setCallCenterPartners] = useState<
     CallCenterPartnerRecord[]
-  >(() => {
-    try {
-      const raw = safeStorageGet('tavila-cc-partners');
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
+  >([]);
   const [activeCallCenterAgentId, setActiveCallCenterAgentId] = useState<
     string | null
   >(null);
   const [ccLoginIdentifier, setCcLoginIdentifier] = useState('');
   const [ccLoginPassword, setCcLoginPassword] = useState('');
 
+  // الشكاوى فيها اسم العميل ورقمه وتفاصيل شكوته: للجلسة دي بس.
   const [callCenterComplaints, setCallCenterComplaints] = useState<
     CallCenterComplaintRecord[]
-  >(() => {
-    try {
-      const raw = safeStorageGet('tavila-cc-complaints');
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
+  >([]);
 
+  // سجل نشاط الكول سنتر بيمسك أرقام العملاء في الملاحظات: للجلسة دي بس.
   const [callCenterActivityLogs, setCallCenterActivityLogs] = useState<
     CallCenterActivityLogRecord[]
-  >(() => {
-    try {
-      const raw = safeStorageGet('tavila-cc-logs');
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
+  >([]);
 
   const [renamedCategories, setRenamedCategories] = useState<
     Record<string, string>
@@ -1989,18 +1974,6 @@ export default function App() {
   }, [showNearbyStoresSection]);
 
   useEffect(() => {
-    safeStorageSet('tavila-cc-partners', JSON.stringify(callCenterPartners));
-  }, [callCenterPartners]);
-
-  useEffect(() => {
-    safeStorageSet('tavila-cc-complaints', JSON.stringify(callCenterComplaints));
-  }, [callCenterComplaints]);
-
-  useEffect(() => {
-    safeStorageSet('tavila-cc-logs', JSON.stringify(callCenterActivityLogs));
-  }, [callCenterActivityLogs]);
-
-  useEffect(() => {
     safeStorageSet('tavila-custom-categories', JSON.stringify(customCategories));
   }, [customCategories]);
 
@@ -2175,14 +2148,9 @@ export default function App() {
   const [pendingOwnerRoleChoice, setPendingOwnerRoleChoice] =
     useState<ActiveWorkspaceRole>('super_admin');
 
+  // حساب العميل فيه باسورد وعنوان وتليفون، فمش بيتخزن على الجهاز: بيتفضل
+  // في الذاكرة للجلسة دي بس، وأي حساب حقيقي مكانه السيرفر.
   const [customerSub, setCustomerSub] = useState<CustomerSubscriptionData>(() => {
-    try {
-      const raw = safeStorageGet('tavila-customer-sub');
-      const saved = raw ? JSON.parse(raw) : null;
-      if (saved && typeof saved === 'object') return saved;
-    } catch {
-      // تجاهل خطأ التحليل
-    }
     return {
       name: '',
       email: '',
@@ -2219,15 +2187,10 @@ export default function App() {
     loading: false
   }));
 
-  const [customerOrders, setCustomerOrders] = useState<CustomerOrderRecord[]>(() => {
-    try {
-      const raw = safeStorageGet('tavila-customer-orders');
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
+  // الطلبات فيها اسم العميل ورقمه وعنوانه وإحداثياته: للجلسة دي بس.
+  const [customerOrders, setCustomerOrders] = useState<CustomerOrderRecord[]>(
+    []
+  );
 
   const [unreadNotificationsCount, setUnreadNotificationsCount] =
     useState<number>(0);
@@ -2450,7 +2413,8 @@ export default function App() {
   };
 
   useEffect(() => {
-    safeStorageSet('tavila-customer-orders', JSON.stringify(customerOrders));
+    // الطلبات بتفضل في الذاكرة للجلسة دي بس: مفيش نسخة على الجهاز، ولسه
+    // مفيش نسخة على السيرفر كمان.
     setUnreadNotificationsCount(customerOrders.length);
   }, [customerOrders]);
 
@@ -2535,30 +2499,14 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   useState('');
   const [partnerCodeInput, setPartnerCodeInput] = useState('');
 
+  // سجل الشركاء فيه باسورد وصور سجل تجاري وبطاقة هوية ورخص: للجلسة دي بس.
   const [partnerRecords, setPartnerRecords] = useState<
     PartnerSubscriptionRecord[]
-  >(() => {
-    try {
-      const raw = safeStorageGet('tavila-partner-records');
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
+  >([]);
 
+  // سجل التوصيل فيه بيانات العميل والمندوب: للجلسة دي بس.
   const [deliveryOrders, setDeliveryOrders] = useState<DeliveryOrderRecord[]>(
-    () => {
-      try {
-        const raw = safeStorageGet('tavila-delivery-orders');
-        const saved = raw ? JSON.parse(raw) : null;
-        return Array.isArray(saved) && saved.length > 0
-          ? saved
-          : initialDeliveryOrders;
-      } catch {
-        return initialDeliveryOrders;
-      }
-    }
+    () => initialDeliveryOrders
   );
   const [highlightedOrderIds, setHighlightedOrderIds] = useState<
     Record<string, boolean>
@@ -2606,17 +2554,15 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
       ) as PaymentMethodOption | null;
       return saved || 'visa';
     });
-  const [paymentCardNumber, setPaymentCardNumber] = useState<string>(
-    () => safeStorageGet('tavila-card-number') || ''
-  );
-  const [paymentCardExpiry, setPaymentCardExpiry] = useState<string>(
-    () => safeStorageGet('tavila-card-expiry') || ''
-  );
+  // رقم الكارت وتاريخه ورقم المحفظة: في الذاكرة للجلسة دي بس، وعمرهم ما
+  // بيتخزنوا على الجهاز.
+  const [paymentCardNumber, setPaymentCardNumber] = useState<string>('');
+  const [paymentCardExpiry, setPaymentCardExpiry] = useState<string>('');
   const [walletOrInstapayPhone, setWalletOrInstapayPhone] = useState<string>(
-    () => safeStorageGet('tavila-wallet-instapay-phone') || ''
+    ''
   );
   const [otherPaymentOptionText, setOtherPaymentOptionText] = useState<string>(
-    () => safeStorageGet('tavila-other-payment-text') || ''
+    ''
   );
   const [cardEnabledForLater, setCardEnabledForLater] = useState<boolean>(
     () => safeStorageGet('tavila-card-enabled-later') !== 'false'
@@ -3289,15 +3235,10 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     document.documentElement.dir = direction;
   }, [language, direction]);
 
+  // بيانات العميل والشركاء والطلبات وسجل التوصيل مالهاش نسخة على الجهاز:
+  // بتفضل في الذاكرة للجلسة دي بس.
   useEffect(() => {
-    safeStorageSet('tavila-customer-sub', JSON.stringify(customerSub));
-  }, [customerSub]);
-
-  useEffect(() => {
-    safeStorageSet('tavila-partner-records', JSON.stringify(partnerRecords));
-  }, [partnerRecords]);
-    useEffect(() => {
-    const merchantSessionId = safeStorageGet('tavila-merchant-session');
+    const merchantSessionId = sessionOnlyGet('tavila-merchant-session');
 
     if (!merchantSessionId) return;
 
@@ -3312,33 +3253,28 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
       setAuthenticatedMemberRole('merchant');
       setActiveRoleWorkspace('merchant');
     } else {
-      safeStorageRemove('tavila-merchant-session');
+      sessionOnlyRemove('tavila-merchant-session');
     }
   }, [partnerRecords]);
-
-  useEffect(() => {
-    safeStorageSet('tavila-delivery-orders', JSON.stringify(deliveryOrders));
-  }, [deliveryOrders]);
 
   useEffect(() => {
     safeStorageSet('tavila-merchant-drafts', JSON.stringify(merchantDrafts));
   }, [merchantDrafts]);
 
   useEffect(() => {
+    // طريقة الدفع المختارة والإعدادات بس. رقم الكارت وتاريخه ورقم المحفظة
+    // عمرهم ما بيتخزنوا على الجهاز.
     safeStorageSet('tavila-payment-method', selectedPaymentMethod);
-    safeStorageSet('tavila-card-number', paymentCardNumber);
-    safeStorageSet('tavila-card-expiry', paymentCardExpiry);
-    safeStorageSet('tavila-wallet-instapay-phone', walletOrInstapayPhone);
-    safeStorageSet('tavila-other-payment-text', otherPaymentOptionText);
     safeStorageSet('tavila-card-enabled-later', String(cardEnabledForLater));
-  }, [
-    selectedPaymentMethod,
-    paymentCardNumber,
-    paymentCardExpiry,
-    walletOrInstapayPhone,
-    otherPaymentOptionText,
-    cardEnabledForLater
-  ]);
+  }, [selectedPaymentMethod, cardEnabledForLater]);
+
+  // مسح أي رقم كارت أو رقم محفظة كان متخزن على الجهاز من نسخة قديمة.
+  useEffect(() => {
+    safeStorageRemove('tavila-card-number');
+    safeStorageRemove('tavila-card-expiry');
+    safeStorageRemove('tavila-wallet-instapay-phone');
+    safeStorageRemove('tavila-other-payment-text');
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -3927,13 +3863,8 @@ const availableSubcategories = useMemo(() => {
     };
     setCustomerSub(freshSub);
 
-    safeStorageRemove('tavila-customer-sub');
-    safeStorageRemove('tavila-temp-subscription');
-    try {
-      sessionStorage.removeItem('tavila-temp-subscription');
-    } catch {
-      // تجاهل خطأ sessionStorage
-    }
+    sessionOnlyRemove('tavila-customer-sub');
+    sessionOnlyRemove('tavila-temp-subscription');
     navigateToPath('/');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -4257,7 +4188,7 @@ const availableSubcategories = useMemo(() => {
       return;
     }
 
-    safeStorageSet('tavila-merchant-session', found.id);
+    sessionOnlySet('tavila-merchant-session', found.id);
 
     setAuthenticatedMemberRole('merchant');
     setActiveRoleWorkspace('merchant');
@@ -4524,7 +4455,7 @@ const availableSubcategories = useMemo(() => {
         id: `MP-${Date.now().toString().slice(-4)}`,
         merchantId:
           activeRoleWorkspace === 'merchant'
-            ? safeStorageGet('tavila-merchant-session') || undefined
+            ? sessionOnlyGet('tavila-merchant-session') || undefined
             : undefined,
         catalogProductId: selectedCatalogProductId || undefined,
         name: sanitizeInput(newProdName.trim()),
@@ -10123,6 +10054,22 @@ width: 124,
                   </div>
                 </div>
 
+                <div
+                  className="tavila-order-card"
+                  style={{ background: '#fff7ed', borderColor: '#fb923c' }}
+                >
+                  <strong style={{ color: '#9a3412' }}>
+                    {isArabic
+                      ? 'مهم: الطلب ده متسجل في الجلسة دي بس'
+                      : 'Important: this order is kept for this session only'}
+                  </strong>
+                  <div style={{ fontSize: 12, lineHeight: 1.7, marginTop: 4 }}>
+                    {isArabic
+                      ? 'مفيش نسخة من الطلب على السيرفر لسه، ومفيش نسخة على جهازك كمان. خد رقم الطلب ده، ولو قفلت الصفحة كلّم خدمة العملاء عليه.'
+                      : 'There is no copy of this order on the server yet, and none stored on your device. Keep this order number, and if you close the page contact customer service with it.'}
+                  </div>
+                </div>
+
                 {canCancelOrderWithin5Mins(activeOrderInvoice) && (
                   <div
                     className="tavila-order-card"
@@ -11047,6 +10994,22 @@ width: 124,
                       : `Enter code (${partnerActivationCode})`
                   }
                 />
+                <p
+                  style={{
+                    fontSize: 11,
+                    lineHeight: 1.75,
+                    color: '#7c2d12',
+                    background: '#fff7ed',
+                    border: '1px solid #fb923c',
+                    borderRadius: 10,
+                    padding: '8px 10px',
+                    margin: 0
+                  }}
+                >
+                  {isArabic
+                    ? 'صور المستندات بتروح للتخزين على السيرفر، وعمرها ما بتتخزن على جهازك. بيانات التسجيل (الاسم والرقم والعنوان والباسورد) بتفضل للجلسة دي بس لحد ما يبقى فيه حساب شريك على السيرفر، فلو قفلت الصفحة هتحتاج تعيد التسجيل.'
+                    : 'Document photos go to server storage and are never saved on your device. The registration details (name, phone, address, password) are kept for this session only until partner accounts exist on the server, so closing the page means registering again.'}
+                </p>
                 <button type="submit" className="tavila-primary">
                   {partnerRole === 'call_center_partner'
                     ? isArabic

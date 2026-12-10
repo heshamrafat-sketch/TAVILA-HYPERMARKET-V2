@@ -455,8 +455,8 @@ export default function ControlCenter({
       if (parsed.sections) setSections(parsed.sections);
       if (parsed.categories) setCategories(parsed.categories);
       if (parsed.promos) setPromos(parsed.promos);
-      if (parsed.orders) setOrders(parsed.orders);
-      if (parsed.partners) setPartners(parsed.partners);
+      // الطلبات والشركاء في اللوحة بيانات فيها أسماء عملاء، فمش بتتخزن على
+      // الجهاز: بترجع للبيانات التجريبية كل ما الصفحة تفتح.
       if (typeof parsed.platformCommissionRate === "number") {
         setPlatformCommissionRate(parsed.platformCommissionRate);
         setCommissionDraft(String(parsed.platformCommissionRate));
@@ -494,8 +494,6 @@ export default function ControlCenter({
           sections,
           categories,
           promos,
-          orders,
-          partners,
           platformCommissionRate,
         })
       );
@@ -506,8 +504,6 @@ export default function ControlCenter({
     sections,
     categories,
     promos,
-    orders,
-    partners,
     platformCommissionRate,
   ]);
 

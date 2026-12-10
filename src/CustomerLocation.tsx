@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react';
 import { MapPin, Navigation, X } from 'lucide-react';
+import { sessionOnlyGet, sessionOnlySet } from './lib/sessionOnlyStorage';
 
 type SavedCustomerLocation = {
   address: string;
@@ -45,8 +46,8 @@ export default function CustomerLocation() {
     dialog: isArabic ? 'اختيار عنوان التوصيل' : 'Choose delivery address',
     close: isArabic ? 'إغلاق' : 'Close',
     description: isArabic
-      ? 'استخدم موقعك الحالي أو اكتب عنوانك يدويًا. لن يتم طلب موقعك إلا بعد الضغط على الزر والسماح من المتصفح.'
-      : 'Use your current location or enter your address manually. Your location will only be requested after you press the button and allow it in your browser.',
+      ? 'استخدم موقعك الحالي أو اكتب عنوانك يدويًا. لن يتم طلب موقعك إلا بعد الضغط على الزر والسماح من المتصفح. العنوان بيتحفظ للجلسة دي بس، ومش بيتخزن على جهازك.'
+      : 'Use your current location or enter your address manually. Your location is only requested after you press the button and allow it in your browser. The address is kept for this session only and is not stored on your device.',
     locating: isArabic ? 'جارٍ تحديد الموقع...' : 'Locating...',
     useLocation: isArabic ? 'استخدم موقعي الحالي' : 'Use my current location',
     or: isArabic ? 'أو اكتب عنوانك' : 'Or enter your address',
@@ -55,11 +56,11 @@ export default function CustomerLocation() {
       : 'Area, street, building number...',
     save: isArabic ? 'حفظ العنوان' : 'Save address',
     savedGps: isArabic
-      ? 'إحداثيات موقعك محفوظة على هذا الجهاز لاستخدامها لاحقًا في تحديد أقرب متجر.'
-      : 'Your location coordinates are saved on this device for finding the nearest store later.',
+      ? 'إحداثيات موقعك محفوظة للجلسة دي لاستخدامها في تحديد أقرب متجر.'
+      : 'Your location coordinates are kept for this session to find the nearest store.',
     savedManual: isArabic
-      ? 'العنوان محفوظ على هذا الجهاز. تحديد أقرب متجر بدقة يحتاج إحداثيات أو تحديدًا على الخريطة.'
-      : 'Your address is saved on this device. Accurate nearest-store detection requires coordinates or map selection.',
+      ? 'العنوان محفوظ للجلسة دي. تحديد أقرب متجر بدقة يحتاج إحداثيات أو تحديدًا على الخريطة.'
+      : 'Your address is kept for this session. Accurate nearest-store detection requires coordinates or map selection.',
     empty: isArabic ? 'اكتب عنوان التوصيل أولًا.' : 'Enter your delivery address first.',
     unsupported: isArabic
       ? 'المتصفح لا يدعم تحديد الموقع. اكتب عنوانك يدويًا.'
@@ -74,14 +75,15 @@ export default function CustomerLocation() {
       ? 'تعذر تحديد الموقع حاليًا. حاول مرة أخرى أو اكتب العنوان.'
       : 'Unable to detect your location. Try again or enter your address.',
     storageError: isArabic
-      ? 'تم تحديد الموقع لهذه الجلسة، لكن تعذر حفظه على الجهاز.'
-      : 'Location was set for this session, but could not be saved on this device.',
+      ? 'تم تحديد الموقع للجلسة دي بس.'
+      : 'Location is set for this session only.',
     currentLocation: isArabic ? 'موقعي الحالي' : 'My current location'
   };
 
   useEffect(() => {
+    // العنوان والإحداثيات في الذاكرة للجلسة دي بس: مفيش نسخة على الجهاز.
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
+      const stored = sessionOnlyGet(STORAGE_KEY);
 
       if (stored) {
         const parsed = JSON.parse(stored) as SavedCustomerLocation;
@@ -92,7 +94,7 @@ export default function CustomerLocation() {
         }
       }
     } catch {
-      // Ignore invalid stored data
+      // تجاهل محتوى قديم تالف
     }
   }, []);
 
@@ -101,11 +103,7 @@ export default function CustomerLocation() {
     setAddress(location.address);
     setMessage('');
 
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(location));
-    } catch {
-      setMessage(t.storageError);
-    }
+    sessionOnlySet(STORAGE_KEY, JSON.stringify(location));
 
     // إشعار قسم المتاجر بتغيير موقع العميل لإعادة تحميل النتائج.
     window.dispatchEvent(new Event(LOCATION_UPDATED_EVENT));

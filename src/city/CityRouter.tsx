@@ -692,20 +692,8 @@ function ServicesSection({
       ...(trade.project ? { workType, size } : {}),
       createdAt: new Date().toISOString(),
     };
-    // نسخة على الجهاز الأول، عشان لو النت قطع كلام العميل ما يضيعش.
-    try {
-      const raw = localStorage.getItem("tavila_service_requests_v1");
-      const list = raw ? (JSON.parse(raw) as unknown[]) : [];
-      list.push(record);
-      localStorage.setItem("tavila_service_requests_v1", JSON.stringify(list));
-    } catch {
-      // لو التخزين مش متاح، الطلب يظهر على الشاشة بس
-    }
-    setSavedId(id);
-    setSendNote("");
-    setName("");
-    setPhone("");
-    setAddress("");
+    // مفيش نسخة محلية من الطلب: الاسم والرقم والعنوان مش بيتخزنوا على جهاز
+    // العميل. الطلب مصدره السيرفر، ولو مش وصل يبقى العميل يعيد الإرسال.
     const sent = await submitServiceRequest({
       ref: record.id,
       trade: record.trade,
@@ -716,18 +704,28 @@ function ServicesSection({
       preferredTime: record.when,
       notes,
     });
-    if (!sent.ok && sent.reason !== "not_configured") {
-      if ((sent.reason || "").includes("governorate_unresolved")) {
-        // السيرفر رفض المحافظة بدل ما يحوّل الطلب لمحافظة تانية من نفسه.
-        setSavedId("");
-        setSendNote(
-          "المحافظة اللي اختارتها مش مفتوحة للخدمة دلوقتي. اختار محافظة تانية، أو كلّمنا ونوصلك."
-        );
-      } else {
-        setSendNote(
-          "الطلب محفوظ على الجهاز ده، ولسه ما وصلش للسيرفر. جرّب تبعته تاني لما النت يرجع."
-        );
-      }
+    if (sent.ok) {
+      setSavedId(id);
+      setSendNote("");
+      setName("");
+      setPhone("");
+      setAddress("");
+      return;
+    }
+    setSavedId("");
+    if ((sent.reason || "").includes("governorate_unresolved")) {
+      // السيرفر رفض المحافظة بدل ما يحوّل الطلب لمحافظة تانية من نفسه.
+      setSendNote(
+        "المحافظة اللي اختارتها مش مفتوحة للخدمة دلوقتي. اختار محافظة تانية، أو كلّمنا ونوصلك."
+      );
+    } else if (sent.reason === "not_configured") {
+      setSendNote(
+        "الطلبات مش متوصلة بقاعدة البيانات دلوقتي، فطلبك ما اتسجلش. بياناتك مش متخزنة على جهازك، فكلّمنا ونوصلك."
+      );
+    } else {
+      setSendNote(
+        "الطلب ما وصلش للسيرفر. بياناتك مش متخزنة على الجهاز، فجرّب تبعته تاني قبل ما تقفل الصفحة."
+      );
     }
   };
 

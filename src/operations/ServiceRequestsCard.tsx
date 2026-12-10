@@ -20,16 +20,6 @@ type LocalRequest = {
   createdAt: string;
 };
 
-const readLocalRequests = (): LocalRequest[] => {
-  try {
-    const raw = localStorage.getItem("tavila_service_requests_v1");
-    const list = raw ? (JSON.parse(raw) as unknown[]) : [];
-    return list as LocalRequest[];
-  } catch {
-    return [];
-  }
-};
-
 const formatWhen = (iso: string): string => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
@@ -47,7 +37,6 @@ const formatWhen = (iso: string): string => {
 
 export default function ServiceRequestsCard() {
   const configured = isDatabaseConfigured();
-  const [local, setLocal] = useState<LocalRequest[]>([]);
   const [rows, setRows] = useState<ServiceRequestRow[]>([]);
   const [staffEmail, setStaffEmail] = useState<string | null>(null);
   const [emailInput, setEmailInput] = useState("");
@@ -75,7 +64,6 @@ export default function ServiceRequestsCard() {
   }, []);
 
   useEffect(() => {
-    setLocal(readLocalRequests());
     if (!configured) return;
     void (async () => {
       const email = await readStaffEmail();
@@ -234,42 +222,6 @@ export default function ServiceRequestsCard() {
             </table>
           </div>
         )
-      ) : null}
-
-      {(!configured || !staffEmail) && local.length > 0 ? (
-        <div className="space-y-2">
-          <div className="text-[11px] font-bold text-tavila-muted">
-            طلبات محفوظة على الجهاز ده ({local.length})
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-right border-collapse min-w-[560px]">
-              <thead>
-                <tr className="bg-tavila-bg text-tavila-muted border-b border-tavila-border">
-                  <th className="p-2">الطلب</th>
-                  <th className="p-2">المهنة</th>
-                  <th className="p-2">العميل</th>
-                  <th className="p-2">الموبايل</th>
-                  <th className="p-2">العنوان</th>
-                  <th className="p-2">الميعاد</th>
-                </tr>
-              </thead>
-              <tbody>
-                {local.map((request) => (
-                  <tr key={request.id} className="border-b border-tavila-bg">
-                    <td className="p-2 font-bold whitespace-nowrap">{request.id}</td>
-                    <td className="p-2 whitespace-nowrap">{request.trade}</td>
-                    <td className="p-2">{request.name}</td>
-                    <td className="p-2 whitespace-nowrap" dir="ltr">
-                      {request.phone}
-                    </td>
-                    <td className="p-2">{request.address}</td>
-                    <td className="p-2 whitespace-nowrap">{request.when}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
       ) : null}
     </div>
   );

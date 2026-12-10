@@ -1,32 +1,16 @@
 // src/lib/supabase.ts
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import {
+  hasConfiguredSupabase,
+  supabaseAnonKey,
+  supabaseUrl
+} from './supabaseEnv';
 
-export type NormalizedPhoneResult = {
-  raw: string;
-  digits: string;
-  e164: string;
-  telHref: string;
-  isValid: boolean;
-};
-
-const envObj: Record<string, string | undefined> =
-  typeof import.meta !== 'undefined' &&
-  (import.meta as unknown as { env?: Record<string, string | undefined> }).env
-    ? (import.meta as unknown as { env: Record<string, string | undefined> }).env
-    : {};
-
-const supabaseUrl = (envObj.VITE_SUPABASE_URL || '').trim();
-const supabaseAnonKey = (
-  envObj.VITE_SUPABASE_ANON_KEY ||
-  envObj.VITE_SUPABASE_PUBLISHABLE_KEY ||
-  ''
-).trim();
-
-export const hasConfiguredSupabase: boolean = Boolean(
-  supabaseUrl &&
-    supabaseAnonKey &&
-    /^https:\/\/[a-zA-Z0-9-]+\.supabase\.co$/i.test(supabaseUrl)
-);
+// الإعدادات والأرقام اتنقلوا لملفات صغيرة مستقلة، والتصدير هنا للتوافق مع
+// أي ملف قديم بيستوردهم من المكان ده.
+export { hasConfiguredSupabase } from './supabaseEnv';
+export { normalizeInternationalPhone } from './phone';
+export type { NormalizedPhoneResult } from './phone';
 
 const createSafeClient = (): SupabaseClient | null => {
   if (!hasConfiguredSupabase) return null;
@@ -57,50 +41,6 @@ export const supabase: SupabaseClient =
       }
     }
   ) as unknown as SupabaseClient);
-
-export const normalizeInternationalPhone = (
-  rawInput: string | null | undefined,
-  defaultCountryCode = '20'
-): NormalizedPhoneResult => {
-  const raw = String(rawInput || '').trim();
-  const digitsOnly = raw.replace(/\D/g, '');
-
-  if (!digitsOnly) {
-    return {
-      raw,
-      digits: '',
-      e164: '',
-      telHref: '',
-      isValid: false
-    };
-  }
-
-  let normalizedDigits = digitsOnly;
-  if (normalizedDigits.startsWith('00')) {
-    normalizedDigits = normalizedDigits.slice(2);
-  } else if (
-    defaultCountryCode === '20' &&
-    /^01[0125][0-9]{8}$/.test(normalizedDigits)
-  ) {
-    normalizedDigits = `20${normalizedDigits.slice(1)}`;
-  } else if (
-    defaultCountryCode === '20' &&
-    /^1[0125][0-9]{8}$/.test(normalizedDigits)
-  ) {
-    normalizedDigits = `20${normalizedDigits}`;
-  }
-
-  const isValid = /^[1-9][0-9]{7,14}$/.test(normalizedDigits);
-  const e164 = isValid ? `+${normalizedDigits}` : '';
-
-  return {
-    raw,
-    digits: normalizedDigits,
-    e164,
-    telHref: isValid ? `tel:${e164}` : '',
-    isValid
-  };
-};
 
 export const PRODUCT_IMAGE_BUCKET = 'product-images';
 

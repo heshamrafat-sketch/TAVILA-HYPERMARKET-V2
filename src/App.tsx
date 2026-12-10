@@ -34,24 +34,57 @@ import {
 } from 'lucide-react';
 import GlobalProductSearch from './GlobalProductSearch';
 import { searchProducts } from './lib/productSearch';
+import { logSearchMiss } from './lib/searchMissLog';
 import { catalog, categoryMergeMap } from './catalog';
 import { products as catalogProducts } from './products';
 import {
   MIN_ORDER_TOTAL,
   getPlatformCommissionRate
 } from './platformSettings';
-import CustomerLocation from './CustomerLocation';
-import Checkout from './Checkout';
-import PartnerLogin from './PartnerLogin';
-import ProductPage from './ProductPage';
+import type CustomerLocationType from './CustomerLocation';
+import type CheckoutType from './Checkout';
+import type PartnerLoginType from './PartnerLogin';
+import type ProductPageType from './ProductPage';
+import type MobileCameraUploaderType from './MobileCameraUploader';
+import type CallCenterDashboardType from './CallCenterDashboard';
+// الشاشات اللي مش أول حاجة العميل بيشوفها بتتحمّل لوحدها: صفحة المنتج، الدفع،
+// تسجيل الشريك، الكاميرا، والموقع. كده أول شاشة بتوصل قبل باقي المتجر.
+const LazyCheckout = React.lazy(() => import('./Checkout'));
+const LazyProductPage = React.lazy(() => import('./ProductPage'));
+const LazyPartnerLogin = React.lazy(() => import('./PartnerLogin'));
+const LazyMobileCameraUploader = React.lazy(
+  () => import('./MobileCameraUploader')
+);
+const LazyCallCenterDashboard = React.lazy(() => import('./CallCenterDashboard'));
+const LazyCustomerLocation = React.lazy(() => import('./CustomerLocation'));
+
+// غلاف بسيط بيفضل نفس الاسم والخصائص، فالاستخدام في الشاشات ما اتغيرش.
+const CustomerLocation = (
+  props: React.ComponentProps<typeof CustomerLocationType>
+) => (
+  <React.Suspense fallback={null}>
+    <LazyCustomerLocation {...props} />
+  </React.Suspense>
+);
+const MobileCameraUploader = (
+  props: React.ComponentProps<typeof MobileCameraUploaderType>
+) => (
+  <React.Suspense fallback={null}>
+    <LazyMobileCameraUploader {...props} />
+  </React.Suspense>
+);
+const CallCenterDashboard = (
+  props: React.ComponentProps<typeof CallCenterDashboardType>
+) => (
+  <React.Suspense fallback={null}>
+    <LazyCallCenterDashboard {...props} />
+  </React.Suspense>
+);
 const StaffGate = React.lazy(() => import('./StaffGate'));
 import { translate, translateCategory, formatMoney } from './translations';
-import MobileCameraUploader from './MobileCameraUploader';
-import {
-  hasConfiguredSupabase,
-  normalizeInternationalPhone,
-  supabase
-} from './lib/supabase';
+import { hasConfiguredSupabase } from './lib/supabaseEnv';
+import { normalizeInternationalPhone } from './lib/phone';
+import { getSupabaseClient } from './lib/supabaseClientLazy';
 import {
   CODE_CHECK_MESSAGES,
   PARTNER_KIND_LABELS,
@@ -105,7 +138,7 @@ import type { CatalogRecord } from './lib/catalogStore';
 import { profileAddressLine, readSavedProfile } from './lib/savedProfile';
 import type { SavedDeliveryProfile } from './lib/savedProfile';
 
-import CallCenterDashboard, {
+import type {
   CallCenterActivityLogRecord,
   CallCenterComplaintRecord,
   CallCenterComplaintStatus,
@@ -2926,12 +2959,13 @@ export default function App() {
   useEffect(() => {
     if (!hasConfiguredSupabase) return;
     let active = true;
-    supabase
-      .from('tavila_homepage_settings')
-      .select('*')
-      .eq('id', 'default')
-      .maybeSingle()
-      .then(({ data }) => {
+    void (async () => {
+      const client = await getSupabaseClient();
+      const { data } = await client
+        .from('tavila_homepage_settings')
+        .select('*')
+        .eq('id', 'default')
+        .maybeSingle();
         if (!active || !data) return;
         if (typeof data.customer_service_phone === 'string') {
           setCustomerServicePhone(data.customer_service_phone);
@@ -2951,7 +2985,7 @@ export default function App() {
         if (typeof data.nearby_stores_visible === 'boolean') {
           setShowNearbyStoresSection(data.nearby_stores_visible);
         }
-      });
+    })();
     return () => {
       active = false;
     };
@@ -3116,7 +3150,8 @@ export default function App() {
     setCallCenterActivityLogs((prev) => [record, ...prev]);
 
     if (hasConfiguredSupabase) {
-      supabase
+      void getSupabaseClient().then((client) =>
+        client
         .from('call_center_activity_logs')
         .insert({
           actor_name: record.actorName,
@@ -3126,7 +3161,8 @@ export default function App() {
           action_result: record.actionResult,
           notes: record.notes
         })
-        .then(() => undefined);
+        .then(() => undefined)
+      );
     }
   };
 
@@ -4490,6 +4526,20 @@ const availableSubcategories = useMemo(() => {
     return new Set(searchProducts(products, search).map((item) => item.id));
   }, [products, search]);
 
+  // بحث من غير ولا نتيجة: بيتسجل على الجهاز عشان القاموس يكبر من اللي
+  // العميل كتبه فعلًا (السجل في lib/searchMissLog.ts وبيتعرض في لوحة المتجر).
+  useEffect(() => {
+    const typed = search.trim();
+    if (typed.length < 2) return;
+    if (searchMatchedIds && searchMatchedIds.size === 0) {
+      const timer = window.setTimeout(() => {
+        logSearchMiss(typed, 'صفحة المنتجات', 0);
+      }, 900);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [search, searchMatchedIds]);
+
   const filteredProducts = useMemo(() => {
     const targetCat = selectedCategory
       ? normalizeMergedCategory(selectedCategory)
@@ -4754,7 +4804,8 @@ const availableSubcategories = useMemo(() => {
     setWhatsappWelcomeMessage(cleanMsg);
 
     if (hasConfiguredSupabase) {
-      await supabase.from('tavila_homepage_settings').upsert({
+      const client = await getSupabaseClient();
+      await client.from('tavila_homepage_settings').upsert({
         id: 'default',
         customer_service_phone: cleanCs,
         whatsapp_number: cleanWa,
@@ -5646,7 +5697,8 @@ const availableSubcategories = useMemo(() => {
       setCallCenterPartners((prev) => [newCcPartner, ...prev]);
 
       if (hasConfiguredSupabase) {
-        await supabase.from('call_center_profiles').insert({
+        const client = await getSupabaseClient();
+        await client.from('call_center_profiles').insert({
           full_name: newCcPartner.name,
           phone: newCcPartner.phone,
           whatsapp: newCcPartner.whatsapp,
@@ -6958,7 +7010,8 @@ const availableSubcategories = useMemo(() => {
     return (
       <div className="app tavila-app" dir={direction} lang={language}>
         {pageProduct ? (
-          <ProductPage
+          <React.Suspense fallback={null}>
+          <LazyProductPage
             product={pageProduct}
             similar={buildSimilarProducts(products, pageProduct)}
             pairings={buildPairingProducts(products, pageProduct)}
@@ -6990,6 +7043,7 @@ const availableSubcategories = useMemo(() => {
             onAdd={addToCartQuick}
             onOpen={openProductPage}
           />
+          </React.Suspense>
         ) : (
           <div style={{ padding: '48px 18px', textAlign: 'center' }}>
             <h2 style={{ color: '#14532d', fontSize: 18, margin: '0 0 6px' }}>
@@ -7040,7 +7094,9 @@ const availableSubcategories = useMemo(() => {
   if (currentPath === '/partner/login') {
     return (
       <div className="app tavila-app" dir={direction} lang={language}>
-        <PartnerLogin />
+        <React.Suspense fallback={null}>
+          <LazyPartnerLogin />
+        </React.Suspense>
       </div>
     );
   }
@@ -7048,7 +7104,8 @@ const availableSubcategories = useMemo(() => {
   if (currentPath === '/checkout') {
     return (
       <div className="app tavila-app" dir={direction} lang={language}>
-        <Checkout
+        <React.Suspense fallback={null}>
+        <LazyCheckout
            items={purchasableCartItems.map((item) => ({
             id: item.id,
             name: item.name,
@@ -7063,6 +7120,7 @@ const availableSubcategories = useMemo(() => {
           }}
           onSubmitOrder={(details?: any) => handleCompleteOrderSubmission(details)}
         />
+        </React.Suspense>
       </div>
     );
   }

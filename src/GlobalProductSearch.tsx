@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Search, X, FolderOpen, Sparkles } from 'lucide-react';
 import { normalizeSearch, searchProducts } from './lib/productSearch';
+import { logSearchMiss } from './lib/searchMissLog';
 
 export type SearchableProduct = {
   id: string;
@@ -86,6 +87,17 @@ export default function GlobalProductSearch({
     // نفس محرك بحث المتجر: مرادفات عربي/إنجليزي، أخطاء كتابة، وكيبورد عربي.
     return searchProducts(products, searchValue).slice(0, 12);
   }, [products, searchValue]);
+
+  // كلمة عمرها ما جابت نتيجة بتتسجل، عشان قاموس المرادفات يكبر من الاستخدام.
+  useEffect(() => {
+    const typed = searchValue.trim();
+    if (typed.length < 2) return undefined;
+    if (results.length > 0) return undefined;
+    const timer = window.setTimeout(() => {
+      logSearchMiss(typed, 'مربع البحث', 0);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [searchValue, results]);
 
   // اقتراحات وقت الكتابة: أقسام وأقسام فرعية وماركات مطابقة لحروف البحث.
   const suggestions = useMemo(() => {

@@ -5729,7 +5729,7 @@ const availableSubcategories = useMemo(() => {
               src="/banners/partners-desktop.png"
               alt={
                 isArabic
-                  ? 'انضمام الشركاء والتجار بدون عمولة على البيع - سجّل كشريك الآن'
+                  ? 'انضمام الشركاء والتجار - سجّل كشريك الآن'
                   : 'Join TAVILA as a partner or merchant - register now'
               }
               width={2400}

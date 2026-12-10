@@ -1,6 +1,7 @@
 // سجل الصفحات وصلاحيات الأدوار. كل صفحة تعرف الأدوار التي يحق لها فتحها،
 // وهذا هو مصدر الحقيقة لكل من البوابة ومصفوفة الصلاحيات.
 import type { DoorRole } from "./roles";
+import { CITY_SECTIONS } from "../city/cityData";
 
 export type PageSurface = "storefront" | "panel" | "portal";
 export type PanelTab = "operations" | "catalog" | "marketing" | "finance" | "admin";
@@ -371,6 +372,29 @@ export const PAGES: PageDef[] = [
     },
   },
 ];
+
+// أقسام المدينة: كل قسم صفحة مستقلة للعميل، وقسم المهن مشترك مع بوابة الخدمات.
+PAGES.push({
+  id: "city-services",
+  title: "خدمات المنزل والمهن",
+  description: "سباك، نجار، كهربائي، فني دش، تكييف، نقاش، ألومنيوم، نقل عفش.",
+  roles: ["CUSTOMER", "SERVICE"],
+  surface: "storefront",
+  storePath: "/city/services",
+  state: "ready",
+});
+
+CITY_SECTIONS.forEach((section) => {
+  PAGES.push({
+    id: `city-${section.slug}`,
+    title: section.title,
+    description: section.tagline,
+    roles: section.roles,
+    surface: "storefront",
+    storePath: `/city/${section.slug}`,
+    state: "ready",
+  });
+});
 
 export const pagesForRole = (role: DoorRole): PageDef[] =>
   PAGES.filter((page) => page.roles.includes(role));

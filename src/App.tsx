@@ -37,6 +37,7 @@ import { getPlatformCommissionRate } from './platformSettings';
 import CustomerLocation from './CustomerLocation';
 import Checkout from './Checkout';
 const RolePortal = React.lazy(() => import('./access/RolePortal'));
+const CityRouter = React.lazy(() => import('./city/CityRouter'));
 import { translate, translateCategory, formatMoney } from './translations';
 import MobileCameraUploader from './MobileCameraUploader';
 import {
@@ -5373,6 +5374,20 @@ const availableSubcategories = useMemo(() => {
     setShowOrderSuccessModal(Boolean(customerSub.isVerified));
     navigateToPath('/');
   };
+
+  if (currentPath === '/city' || currentPath.startsWith('/city/')) {
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        <React.Suspense fallback={null}>
+          <CityRouter
+            path={currentPath}
+            onNavigate={navigateToPath}
+            onBackToStore={() => navigateToPath('/')}
+          />
+        </React.Suspense>
+      </div>
+    );
+  }
 
   if (currentPath === '/enter' || currentPath.startsWith('/enter/')) {
     return (

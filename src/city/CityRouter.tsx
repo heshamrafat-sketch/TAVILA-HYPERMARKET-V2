@@ -1,0 +1,426 @@
+import React, { useMemo, useState } from "react";
+import "./city.css";
+import {
+  CITY_SECTIONS,
+  HOME_TRADES,
+  sectionBySlug,
+  type CityPlace,
+} from "./cityData";
+
+interface CityRouterProps {
+  path: string;
+  onNavigate: (path: string) => void;
+  onBackToStore: () => void;
+}
+
+type Filter = "all" | "open" | "delivers";
+
+const mapsUrl = (place: CityPlace): string =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${place.name} بورسعيد`
+  )}`;
+
+const telUrl = (phone: string): string => `tel:${phone.replace(/\s+/g, "")}`;
+
+export default function CityRouter({
+  path,
+  onNavigate,
+  onBackToStore,
+}: CityRouterProps) {
+  const parts = path.split("/").filter(Boolean);
+  const slug = parts[1] ?? "";
+
+  if (!slug) {
+    return <CityIndex onNavigate={onNavigate} onBackToStore={onBackToStore} />;
+  }
+
+  if (slug === "services") {
+    return (
+      <ServicesSection
+        tradeSlug={parts[2] ?? ""}
+        onNavigate={onNavigate}
+        onBackToStore={onBackToStore}
+      />
+    );
+  }
+
+  const section = sectionBySlug(slug);
+  if (!section) {
+    return (
+      <Shell onBackToStore={onBackToStore} onNavigate={onNavigate}>
+        <div className="city-head">
+          <span className="city-chip">TAVILA</span>
+          <div className="city-title">القسم غير موجود</div>
+          <div className="city-sub">المسار /city/{slug} مش قسم معروف.</div>
+        </div>
+        <button type="button" className="act act-primary" onClick={() => onNavigate("/city")}>
+          كل الأقسام
+        </button>
+      </Shell>
+    );
+  }
+
+  return (
+    <SectionPage
+      slug={section.slug}
+      onNavigate={onNavigate}
+      onBackToStore={onBackToStore}
+    />
+  );
+}
+
+function Shell({
+  children,
+  onNavigate,
+  onBackToStore,
+}: {
+  children: React.ReactNode;
+  onNavigate: (path: string) => void;
+  onBackToStore: () => void;
+}) {
+  return (
+    <div dir="rtl" lang="ar" className="city-shell">
+      <div className="city-wrap">
+        <div className="city-top">
+          <span className="city-brand">
+            <span className="city-brand-mark">ط</span>
+            TAVILA · أقسام المدينة
+          </span>
+          <span style={{ display: "flex", gap: 6 }}>
+            <button type="button" className="city-btn-ghost" onClick={() => onNavigate("/city")}>
+              الأقسام
+            </button>
+            <button type="button" className="city-btn-ghost" onClick={onBackToStore}>
+              المتجر
+            </button>
+          </span>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function CityIndex({
+  onNavigate,
+  onBackToStore,
+}: {
+  onNavigate: (path: string) => void;
+  onBackToStore: () => void;
+}) {
+  return (
+    <Shell onNavigate={onNavigate} onBackToStore={onBackToStore}>
+      <div className="city-head">
+        <span className="city-chip">TAVILA</span>
+        <div className="city-title">أقسام المدينة</div>
+        <div className="city-sub">
+          المطاعم والصيدليات والمستشفيات والمهن المنزلية وباقي اللي البيت محتاجه،
+          كل قسم في صفحته.
+        </div>
+      </div>
+
+      <div className="city-grid">
+        <button
+          type="button"
+          className="city-tile"
+          onClick={() => onNavigate("/city/services")}
+        >
+          <span className="city-mono">مه</span>
+          <span>
+            <span className="city-tile-title">خدمات المنزل والمهن</span>
+            <span className="city-tile-sub">
+              سباك، نجار، كهربائي، فني دش، تكييف، نقاش، ألومنيوم، نقل عفش
+            </span>
+          </span>
+        </button>
+
+        {CITY_SECTIONS.map((section) => (
+          <button
+            key={section.slug}
+            type="button"
+            className="city-tile"
+            onClick={() => onNavigate(`/city/${section.slug}`)}
+          >
+            <span className="city-mono">{section.monogram}</span>
+            <span>
+              <span className="city-tile-title">{section.title}</span>
+              <span className="city-tile-sub">{section.tagline}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className="city-note">
+        البيانات المعروضة تجريبية للعرض لحد ما تُربط قاعدة البيانات.
+      </div>
+    </Shell>
+  );
+}
+
+function SectionPage({
+  slug,
+  onNavigate,
+  onBackToStore,
+}: {
+  slug: string;
+  onNavigate: (path: string) => void;
+  onBackToStore: () => void;
+}) {
+  const section = sectionBySlug(slug);
+  const [filter, setFilter] = useState<Filter>("all");
+
+  const places = useMemo(() => {
+    if (!section) return [];
+    if (filter === "open") return section.places.filter((place) => place.openNow);
+    if (filter === "delivers") return section.places.filter((place) => place.delivers);
+    return section.places;
+  }, [section, filter]);
+
+  if (!section) return null;
+
+  return (
+    <Shell onNavigate={onNavigate} onBackToStore={onBackToStore}>
+      <div className="city-head">
+        <span className="city-chip">TAVILA</span>
+        <div className="city-title">{section.title}</div>
+        <div className="city-sub">{section.tagline}</div>
+      </div>
+
+      <div className="city-filters">
+        <button
+          type="button"
+          className={filter === "all" ? "city-filter city-filter-on" : "city-filter"}
+          onClick={() => setFilter("all")}
+        >
+          الكل ({section.places.length})
+        </button>
+        <button
+          type="button"
+          className={filter === "open" ? "city-filter city-filter-on" : "city-filter"}
+          onClick={() => setFilter("open")}
+        >
+          مفتوح الآن
+        </button>
+        <button
+          type="button"
+          className={filter === "delivers" ? "city-filter city-filter-on" : "city-filter"}
+          onClick={() => setFilter("delivers")}
+        >
+          بيوصل
+        </button>
+      </div>
+
+      <div className="city-grid">
+        {places.map((place) => (
+          <div key={place.name} className="place-card">
+            <div className="place-top">
+              <div>
+                <div className="place-name">{place.name}</div>
+                <div className="place-area">
+                  {section.placeLabel} · {place.area}
+                </div>
+                <div className="place-hours">المواعيد: {place.hours}</div>
+              </div>
+              <div className="place-badges">
+                <span className={place.openNow ? "badge badge-open" : "badge badge-closed"}>
+                  {place.openNow ? "مفتوح الآن" : "مقفول"}
+                </span>
+                {place.delivers ? <span className="badge badge-deliver">بيوصل</span> : null}
+              </div>
+            </div>
+            {place.note ? <div className="place-area">{place.note}</div> : null}
+            <div className="place-actions">
+              <a className="act act-primary" href={telUrl(place.phone)}>
+                اتصل
+              </a>
+              <a className="act" href={mapsUrl(place)} target="_blank" rel="noreferrer">
+                الاتجاهات
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {places.length === 0 ? (
+        <div className="city-note">مفيش نتيجة بالفلتر ده. جرّب «الكل».</div>
+      ) : null}
+
+      <div className="city-note">
+        البيانات تجريبية للعرض. الطلب أونلاين هيشتغل مع ربط قاعدة البيانات.
+      </div>
+    </Shell>
+  );
+}
+
+function ServicesSection({
+  tradeSlug,
+  onNavigate,
+  onBackToStore,
+}: {
+  tradeSlug: string;
+  onNavigate: (path: string) => void;
+  onBackToStore: () => void;
+}) {
+  const [activeTrade, setActiveTrade] = useState<string>(tradeSlug || HOME_TRADES[0].slug);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [when, setWhen] = useState("في أقرب وقت");
+  const [savedId, setSavedId] = useState("");
+
+  const trade = HOME_TRADES.find((item) => item.slug === activeTrade) ?? HOME_TRADES[0];
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!name.trim() || !phone.trim() || !address.trim()) return;
+    const id = `SRV-${Math.floor(1000 + Math.random() * 9000)}`;
+    try {
+      const raw = localStorage.getItem("tavila_service_requests_v1");
+      const list = raw ? (JSON.parse(raw) as unknown[]) : [];
+      list.push({
+        id,
+        trade: trade.title,
+        name: name.trim(),
+        phone: phone.trim(),
+        address: address.trim(),
+        when,
+        createdAt: new Date().toISOString(),
+      });
+      localStorage.setItem("tavila_service_requests_v1", JSON.stringify(list));
+    } catch {
+      // لو التخزين مش متاح، الطلب يظهر على الشاشة بس
+    }
+    setSavedId(id);
+    setName("");
+    setPhone("");
+    setAddress("");
+  };
+
+  return (
+    <Shell onNavigate={onNavigate} onBackToStore={onBackToStore}>
+      <div className="city-head">
+        <span className="city-chip">TAVILA</span>
+        <div className="city-title">خدمات المنزل والمهن</div>
+        <div className="city-sub">
+          المهن اللي كل بيت في بورسعيد بيحتاجها: سباك، نجار، كهربائي، فني دش،
+          تكييف، نقاش، ألومنيوم وزجاج، نقل عفش، حداد، ومكافحة حشرات.
+        </div>
+      </div>
+
+      <div className="trades">
+        {HOME_TRADES.map((item) => (
+          <button
+            key={item.slug}
+            type="button"
+            className={item.slug === activeTrade ? "trade-chip trade-chip-on" : "trade-chip"}
+            onClick={() => {
+              setActiveTrade(item.slug);
+              onNavigate(`/city/services/${item.slug}`);
+            }}
+          >
+            {item.title}
+          </button>
+        ))}
+      </div>
+
+      <div className="city-grid">
+        {trade.providers.map((provider) => (
+          <div key={provider.name} className="place-card">
+            <div className="place-top">
+              <div>
+                <div className="place-name">{provider.name}</div>
+                <div className="place-area">
+                  {trade.title} · {provider.area}
+                </div>
+                <div className="place-hours">{provider.jobs}</div>
+              </div>
+              <div className="place-badges">
+                <span className="badge badge-open">★ {provider.rating}</span>
+                <span className="badge badge-deliver">{trade.priceFrom}</span>
+              </div>
+            </div>
+            <div className="place-area">{trade.hint}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="place-card">
+        <div className="place-name">اطلب {trade.title}</div>
+        <div className="place-area">
+          اكتب بياناتك والمهندس بيتواصل معاك. الطلب بيتحفظ على الجهاز لحد ما
+          تُربط قاعدة البيانات.
+        </div>
+        {savedId ? (
+          <div className="city-done">
+            تم تسجيل الطلب {savedId} — {trade.title}. هنكلمك على {phone || "الرقم اللي كتبته"}.
+          </div>
+        ) : null}
+        <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+          <div className="form-row">
+            <label className="form-label" htmlFor="srv-name">
+              الاسم
+            </label>
+            <input
+              id="srv-name"
+              className="form-input"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="اسمك"
+              required
+            />
+          </div>
+          <div className="form-row">
+            <label className="form-label" htmlFor="srv-phone">
+              الموبايل
+            </label>
+            <input
+              id="srv-phone"
+              className="form-input"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              placeholder="01xxxxxxxxx"
+              inputMode="tel"
+              required
+            />
+          </div>
+          <div className="form-row">
+            <label className="form-label" htmlFor="srv-address">
+              العنوان
+            </label>
+            <input
+              id="srv-address"
+              className="form-input"
+              value={address}
+              onChange={(event) => setAddress(event.target.value)}
+              placeholder="الحي / الشارع / رقم العمارة"
+              required
+            />
+          </div>
+          <div className="form-row">
+            <label className="form-label" htmlFor="srv-when">
+              الميعاد
+            </label>
+            <select
+              id="srv-when"
+              className="form-input"
+              value={when}
+              onChange={(event) => setWhen(event.target.value)}
+            >
+              <option>في أقرب وقت</option>
+              <option>النهاردة بعد العصر</option>
+              <option>بكرة الصبح</option>
+              <option>أحدد ميعاد لاحقاً</option>
+            </select>
+          </div>
+          <button type="submit" className="act act-primary">
+            اطلب {trade.title}
+          </button>
+        </form>
+      </div>
+
+      <div className="city-note">
+        نفس الطلبات بتظهر لبوانب الخدمات في بوابة «الخدمات» داخل /enter/services.
+      </div>
+    </Shell>
+  );
+}

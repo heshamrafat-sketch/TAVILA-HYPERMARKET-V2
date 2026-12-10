@@ -25,6 +25,7 @@ import type { OfferRecord } from './lib/offers';
 import type { SavedDeliveryProfile } from './lib/savedProfile';
 import { matchGovernorateByName, readGeo, writeCustomerGeo } from './city/geo';
 import { sessionOnlyGet } from './lib/sessionOnlyStorage';
+import { readCustomerArea } from './location/customerArea';
 
 
 export type CheckoutItem = {
@@ -117,7 +118,16 @@ export default function Checkout({
   const [phone, setPhone] = useState('');
   const [addressParts, setAddressParts] = useState<AddressParts>(emptyAddress);
   const [areas, setAreas] = useState<DeliveryArea[]>(() => readDeliveryAreas());
-  const [areaId, setAreaId] = useState('');
+  // منطقة التوصيل بتبدأ من المكان اللي العميل اختاره من الشريط، لو موجود.
+  const [areaId, setAreaId] = useState<string>(() => {
+    const chosen = readCustomerArea();
+    if (!chosen) return '';
+    const geo = readGeo();
+    const city = geo.cities.find((item) => item.id === chosen.cityId);
+    const district = city?.districts.find((item) => item.id === chosen.districtId);
+    // اسم المنطقة مؤقتاً: بيتحوّل لمعرّف منطقة توصيل أول ما القايمة تتحمّل.
+    return district ? `name:${district.name}` : '';
+  });
   const [location, setLocation] = useState<CustomerLocation | null>(null);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -255,6 +265,16 @@ export default function Checkout({
   const couponDiscount = appliedCoupon ? appliedCoupon.discount : 0;
 
   // الرسوم بتيجي من منطقة التوصيل اللي العميل اختارها، أو مجاناً فوق الحد.
+  // لو الاختيار جاي من شريط المكان، بنطابق اسم المنطقة مع منطقة توصيل حقيقية
+  // مرة واحدة بعد ما القايمة تتحمّل، وبعدها المعرّف هو اللي بيمشي.
+  useEffect(() => {
+    if (!areaId.startsWith('name:')) return;
+    const wanted = areaId.slice(5).trim();
+    const match = areas.find((area) => area.name.trim() === wanted);
+    setAreaId(match ? match.id : '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [areas]);
+
   const selectedArea = areas.find((area) => area.id === areaId) ?? null;
   const feePlan = deliveryFeeFor(selectedArea);
   const deliveryFee =

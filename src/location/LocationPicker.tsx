@@ -115,7 +115,9 @@ export default function LocationPicker({
           background: "#fffaf6",
           borderTopLeftRadius: 20,
           borderTopRightRadius: 20,
-          padding: "14px 14px calc(14px + env(safe-area-inset-bottom, 0px))",
+          // مساحة تحت تساوي شريط التنقل السفلي + منطقة الأمان، عشان آخر خيار
+          // في أي خطوة يبقى قابل للضغط ومش تحت الشريط.
+          padding: "14px 14px calc(14px + 72px + env(safe-area-inset-bottom, 0px))",
           boxShadow: "0 -8px 25px rgba(80,45,20,.18)"
         }}
       >

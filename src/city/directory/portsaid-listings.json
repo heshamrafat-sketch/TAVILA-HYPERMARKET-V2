@@ -475,7 +475,11 @@
         "placeId": "ChIJV-hBe_eb-RQR3aLB9_fMhks",
         "address": "7726+HR5, 23-Dec, الزهور، Al Zohour, Port Said Governorate 8541405, Egypt",
         "rating": 4.3,
-        "reviews": 51
+        "reviews": 51,
+        "phone": "0663670455",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Port-Said+Mental+Health+Hospital&query_place_id=ChIJV-hBe_eb-RQR3aLB9_fMhks",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -515,7 +519,11 @@
         "placeId": "ChIJ_U3i-16c-RQRICd4tjKStMo",
         "address": "أمام ستاد بورسعيد، ش 23-Jul, El Manakh, Port Said Governorate 8563130, Egypt",
         "rating": 4.3,
-        "reviews": 6
+        "reviews": 6,
+        "phone": "0663246449",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Portsaid+Chest+Hospital&query_place_id=ChIJ_U3i-16c-RQRICd4tjKStMo",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -10859,6 +10867,106 @@
         "placeId": "ChIJ3WOpTlKd-RQRUV-DsfGZVfY",
         "address": "7866+6FJ, Shokri Al Kowatli, Port Fouad City, Port Said Governorate 8573115, Egypt",
         "rating": 4.1,
+        "reviews": 8
+      },
+      "demo": false
+    },
+    {
+      "id": "lst-tiles-r4",
+      "nodeSlug": "tiles",
+      "nodeId": "sec-tiles",
+      "districtId": "",
+      "title": "سيراميكا نادر البولاقي",
+      "order": 4,
+      "active": true,
+      "attrs": {
+        "governorate": "بورسعيد",
+        "city": "بورسعيد",
+        "verifiedFrom": "google_maps",
+        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=%D8%B3%D9%8A%D8%B1%D8%A7%D9%85%D9%8A%D9%83%D8%A7+%D9%86%D8%A7%D8%AF%D8%B1+%D8%A7%D9%84%D8%A8%D9%88%D9%84%D8%A7%D9%82%D9%8A&query_place_id=ChIJO3YpYHCc-RQRmy8BIxlSD5o",
+        "placeId": "ChIJO3YpYHCc-RQRmy8BIxlSD5o",
+        "address": "778F+RF9, Al Asher Men Ramadan, Al Zehour, El Manakh, Port Said Governorate 8543740, Egypt",
+        "rating": 3.8,
+        "reviews": 12
+      },
+      "demo": false
+    },
+    {
+      "id": "lst-tiles-r5",
+      "nodeSlug": "tiles",
+      "nodeId": "sec-tiles",
+      "districtId": "sharq",
+      "title": "Reem Center",
+      "order": 5,
+      "active": true,
+      "attrs": {
+        "governorate": "بورسعيد",
+        "city": "بورسعيد",
+        "verifiedFrom": "google_maps",
+        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Reem+Center&query_place_id=ChIJD5e-5lCc-RQRD7jasAgB59U",
+        "placeId": "ChIJD5e-5lCc-RQRD7jasAgB59U",
+        "address": "7872+GP8، حى الشرق، قسم الشرق، محافظة بورسعيد 8572020, Egypt",
+        "rating": 3.8,
+        "reviews": 47
+      },
+      "demo": false
+    },
+    {
+      "id": "lst-tiles-r6",
+      "nodeSlug": "tiles",
+      "nodeId": "sec-tiles",
+      "districtId": "",
+      "title": "صابر سنتر",
+      "order": 6,
+      "active": true,
+      "attrs": {
+        "governorate": "بورسعيد",
+        "city": "بورسعيد",
+        "verifiedFrom": "google_maps",
+        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D8%A7%D8%A8%D8%B1+%D8%B3%D9%86%D8%AA%D8%B1&query_place_id=ChIJw7GtuMWd-RQRijAT5QjJ6Tg",
+        "placeId": "ChIJw7GtuMWd-RQRijAT5QjJ6Tg",
+        "address": "أبو هريرة، الزهور، قسم المناخ،، Al Zehour, Al Zohour, Port Said Governorate 42111, Egypt",
+        "rating": 3.8,
+        "reviews": 14
+      },
+      "demo": false
+    },
+    {
+      "id": "lst-tiles-r7",
+      "nodeSlug": "tiles",
+      "nodeId": "sec-tiles",
+      "districtId": "sharq",
+      "title": "شركه المشرق لتجاره الادوات الصحيه",
+      "order": 7,
+      "active": true,
+      "attrs": {
+        "governorate": "بورسعيد",
+        "city": "بورسعيد",
+        "verifiedFrom": "google_maps",
+        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=%D8%B4%D8%B1%D9%83%D9%87+%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%82+%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%87+%D8%A7%D9%84%D8%A7%D8%AF%D9%88%D8%A7%D8%AA+%D8%A7%D9%84%D8%B5%D8%AD%D9%8A%D9%87&query_place_id=ChIJx_zBzmWd-RQRSd5cnIzJOHY",
+        "placeId": "ChIJx_zBzmWd-RQRSd5cnIzJOHY",
+        "address": "Al Shohadaa, El Sharq, Port Said Governorate 8571020, Egypt",
+        "rating": 5,
+        "reviews": 2
+      },
+      "demo": false
+    },
+    {
+      "id": "lst-tiles-r8",
+      "nodeSlug": "tiles",
+      "nodeId": "sec-tiles",
+      "districtId": "manakh",
+      "title": "Founder Ezabi Sanitary Ware Trading",
+      "order": 8,
+      "active": true,
+      "attrs": {
+        "governorate": "بورسعيد",
+        "city": "بورسعيد",
+        "verifiedFrom": "google_maps",
+        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Founder+Ezabi+Sanitary+Ware+Trading&query_place_id=ChIJh7TiemGc-RQRLc1LbcuVJy4",
+        "placeId": "ChIJh7TiemGc-RQRLc1LbcuVJy4",
+        "address": "77FM+35P, Saad Zaghloul, El Manakh, Port Said Governorate 8563102, Egypt",
+        "rating": 3.8,
         "reviews": 8
       },
       "demo": false

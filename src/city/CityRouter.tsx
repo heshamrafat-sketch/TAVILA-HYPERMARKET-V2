@@ -152,6 +152,18 @@ function CityIndex({
   const [customerGeo, setCustomerGeo] = useState(readCustomerGeo());
   const governorates = activeGovernorates(geo);
   const governorate = customerGeo ? findGovernorate(geo, customerGeo.governorateId) : null;
+  // محافظة واحدة مفعّلة = مفيش سؤال: بنسجلها على طول من غير ما نطلب ضغطة.
+  useEffect(() => {
+    if (!customerGeo && governorates.length === 1) {
+      const city = geo.cities.find(
+        (item) => item.governorateId === governorates[0].id && item.active
+      );
+      const next = { governorateId: governorates[0].id, cityId: city?.id ?? "" };
+      writeCustomerGeo(next);
+      setCustomerGeo(next);
+    }
+  }, [customerGeo, governorates, geo]);
+
   const pickGovernorate = (id: string) => {
     const city = geo.cities.find((item) => item.governorateId === id && item.active);
     const next = { governorateId: id, cityId: city?.id ?? "" };
@@ -186,7 +198,7 @@ function CityIndex({
               تغيير
             </button>
           </div>
-        ) : (
+        ) : governorates.length > 1 ? (
           <>
             <div className="city-gov-label">
               إنت فين؟ اختار محافظتك عشان نعرضلك خدمات ومحلات محافظتك، وهنفتكرها.
@@ -203,12 +215,11 @@ function CityIndex({
                 </button>
               ))}
             </div>
-            {governorates.length === 0 ? (
-              <div className="city-gov-label">
-                مفيش محافظة مفعّلة دلوقتي. فعّلها من لوحة الإدارة ← المدن والتوصيل.
-              </div>
-            ) : null}
           </>
+        ) : (
+          <div className="city-gov-label">
+            مفيش محافظة مفعّلة دلوقتي. فعّلها من لوحة الإدارة ← المدن والتوصيل.
+          </div>
         )}
       </div>
 

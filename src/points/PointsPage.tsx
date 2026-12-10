@@ -307,16 +307,18 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
             <Ticket size={12} />
             <span>
               {isArabic
-                ? `كل ${number(settings.minRedeemPoints)} نقطة بتاخد ${formatMoney(
+                ? `${number(settings.minRedeemPoints)} نقطة بتاخد ${formatMoney(
                     redemption.valueEgp
-                  )} ج من الطلب، وده ${formatMoney(redemption.percentOfOrder)}% من متوسط طلب ${
-                    formatMoney(exampleOrder)
-                  } ج.`
-                : `Every ${number(settings.minRedeemPoints)} points takes ${formatMoney(
+                  )} ج خصم، والـ${number(settings.minRedeemPoints)} نقطة دي اتلمّت من ${formatMoney(
+                    redemption.points * settings.egpPerPoint
+                  )} ج مشتريات، يعني ${formatMoney(cashback)}% رجوع.`
+                : `${number(settings.minRedeemPoints)} points take ${formatMoney(
                     redemption.valueEgp
-                  )} EGP off the order, which is ${formatMoney(
-                    redemption.percentOfOrder
-                  )}% of a ${formatMoney(exampleOrder)} EGP average order.`}
+                  )} EGP off, and those ${number(
+                    settings.minRedeemPoints
+                  )} points came from ${formatMoney(
+                    redemption.points * settings.egpPerPoint
+                  )} EGP of orders, an effective ${formatMoney(cashback)}% back.`}
             </span>
           </div>
 

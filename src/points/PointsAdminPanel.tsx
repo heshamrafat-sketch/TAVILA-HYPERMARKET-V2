@@ -129,12 +129,12 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
     },
     {
       label: `استبدال ${draftSettings.minRedeemPoints} نقطة`,
-      detail: `${formatMoney(minRedemption.percentOfOrder)}% من متوسط طلب`,
+      detail: `من ${formatMoney(draftSettings.minRedeemPoints * draftSettings.egpPerPoint)} ج مشتريات`,
       value: `${formatMoney(minRedemption.valueEgp)} ج`,
     },
     {
       label: `استبدال ${largeReward.points} نقطة`,
-      detail: `${formatMoney(bigRedemption.percentOfOrder)}% من متوسط طلب`,
+      detail: `من ${formatMoney(largeReward.points * draftSettings.egpPerPoint)} ج مشتريات`,
       value: `${formatMoney(bigRedemption.valueEgp)} ج`,
     },
   ];

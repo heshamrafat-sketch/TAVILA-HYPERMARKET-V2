@@ -1,6 +1,6 @@
 // إدارة جلسة الدخول وقفل المحاولات. الجلسة لكل دور على حدة:
 // دخول المدير لا يفتح بوابة التجار، والعكس.
-import type { AccessAccount } from "./accounts";
+import type { AccessAccount, PanelRole } from "./accounts";
 import type { DoorRole } from "./roles";
 
 export interface DoorSession {
@@ -8,6 +8,7 @@ export interface DoorSession {
   name: string;
   jobTitle: string;
   role: DoorRole;
+  panelRole?: PanelRole;
   issuedAt: number;
   expiresAt: number;
 }
@@ -50,6 +51,7 @@ export const createSession = (account: AccessAccount): DoorSession => {
     name: account.name,
     jobTitle: account.jobTitle,
     role: account.role,
+    panelRole: account.panelRole,
     issuedAt: now,
     expiresAt: now + SESSION_TTL_MS,
   };

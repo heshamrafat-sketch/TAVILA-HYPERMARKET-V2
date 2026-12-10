@@ -136,7 +136,7 @@ type BottomPanel =
   | 'payment'
   | 'partner'
   | 'merchant_login'
-  | 'call_center_login'
+  | 'sections'
   | null;
 type PartnerRole = 'merchant' | 'courier' | 'delivery_company' | 'call_center_partner';
 type PaymentMethodOption =
@@ -1768,8 +1768,6 @@ export default function App() {
   const [activeCallCenterAgentId, setActiveCallCenterAgentId] = useState<
     string | null
   >(null);
-  const [ccLoginIdentifier, setCcLoginIdentifier] = useState('');
-  const [ccLoginPassword, setCcLoginPassword] = useState('');
 
   const [callCenterComplaints, setCallCenterComplaints] = useState<
     CallCenterComplaintRecord[]
@@ -4323,66 +4321,6 @@ const availableSubcategories = useMemo(() => {
     setMerchantLoginIdentifier('');
     setMerchantLoginPassword('');
     setPanelFeedback('');
-  };
-
-  const handleCallCenterAgentLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanId =
-      normalizeDigits(ccLoginIdentifier) ||
-      ccLoginIdentifier.trim().toLowerCase();
-    const ccMatch = callCenterPartners.find((p) => {
-      const phoneMatch =
-        normalizeDigits(p.phone) === cleanId ||
-        normalizeDigits(p.whatsapp) === cleanId;
-      const emailMatch = p.email && p.email.trim().toLowerCase() === cleanId;
-      return Boolean(phoneMatch || emailMatch);
-    });
-
-    if (ccMatch && !ccMatch.password) {
-      setPanelFeedback(
-        isArabic
-          ? 'الحساب موجود على الجهاز، بس كلمة السر مش بتتحفظ هنا لأسباب أمان. سجّل الدخول من الجهاز اللي عملت عليه الحساب، أو كلّم الإدارة.'
-          : 'The account exists on this device, but passwords are not stored here for security. Sign in from the device where you created it, or contact the administration.'
-      );
-      return;
-    }
-
-    const found =
-      ccMatch && ccMatch.password === ccLoginPassword ? ccMatch : undefined;
-
-    if (!found) {
-      setPanelFeedback(
-        isArabic
-          ? 'بيانات دخول موظف خدمة العملاء غير صحيحة.'
-          : 'Invalid Call Center staff login credentials.'
-      );
-      return;
-    }
-
-    if (found.status === 'pending_approval') {
-      setPanelFeedback(translate(language, 'callCenterPendingNotice'));
-      return;
-    }
-
-    if (found.status === 'suspended' || found.status === 'rejected') {
-      setPanelFeedback(translate(language, 'callCenterSuspendedNotice'));
-      return;
-    }
-
-    setActiveCallCenterAgentId(found.id);
-    setAuthenticatedMemberRole('call_center');
-    setActiveRoleWorkspace('call_center');
-    setBottomPanel(null);
-    setCcLoginPassword('');
-    setPanelFeedback('');
-    appendCallCenterLog({
-      actorName: found.name,
-      actorRole: 'call_center',
-      orderId: '-',
-      actionType: 'تسجيل دخول موظف خدمة عملاء',
-      actionResult: 'ناجح',
-      notes: ''
-    });
   };
 
   const handleConfirmOwnerRoleEntry = () => {
@@ -9623,6 +9561,18 @@ width: 124,
   {translate(language, 'proceedToCheckout') ||
     (language === 'ar' ? 'استكمال بيانات الطلب' : 'Continue to Checkout')}
 </button>
+              <button
+                type="button"
+                className="tavila-view-all"
+                style={{ marginTop: 6 }}
+                onClick={() => {
+                  setShowCart(false);
+                  setPanelFeedback('');
+                  setBottomPanel('payment');
+                }}
+              >
+                <CreditCard size={13} /> {translate(language, 'paymentMethods')}
+              </button>
             </>
           )}
         </section>
@@ -10434,13 +10384,11 @@ width: 124,
                 
                 {bottomPanel === 'account'
                   ? translate(language, 'myAccount')
-                  : bottomPanel === 'payment'
-                    ? translate(language, 'paymentMethods')
-                    : bottomPanel === 'call_center_login'
-                      ? isArabic
-                        ? 'دخول موظفي خدمة العملاء / الكول سنتر'
-                        : 'Call Center Staff Login'
-                      : bottomPanel === 'merchant_login'
+                  : bottomPanel === 'sections'
+                    ? translate(language, 'sections')
+                    : bottomPanel === 'payment'
+                      ? translate(language, 'paymentMethods')
+                    : bottomPanel === 'merchant_login'
                         ? isArabic
                           ? 'تسجيل دخول التاجر'
                           : 'Merchant Login'
@@ -10508,17 +10456,29 @@ width: 124,
                         </button>
                       ))}
                     </div>
-                    <button
-                      type="button"
-                      className="tavila-primary"
-                      onClick={() => {
-                        setCustomerConfirmedWelcome(false);
-                        setBottomPanel(null);
-                        goToHome();
-                      }}
-                    >
-                      {isArabic ? 'تصفح كل الأقسام' : 'Browse All Categories'}
-                    </button>
+                    <div className="tavila-role-row">
+                      <button
+                        type="button"
+                        className="tavila-primary"
+                        onClick={() => {
+                          setCustomerConfirmedWelcome(false);
+                          setBottomPanel(null);
+                          goToHome();
+                        }}
+                      >
+                        {isArabic ? 'تصفح كل الأقسام' : 'Browse All Categories'}
+                      </button>
+                      <button
+                        type="button"
+                        className="tavila-role-chip"
+                        onClick={() => {
+                          setPanelFeedback('');
+                          setBottomPanel('payment');
+                        }}
+                      >
+                        {translate(language, 'paymentMethods')}
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <form
@@ -10630,6 +10590,15 @@ width: 124,
                       ? 'اشتراك شريك (تاجر • مندوب • شركة توصيل • كول سنتر)'
                       : 'Partner Subscription'}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPanelFeedback('');
+                      setBottomPanel('payment');
+                    }}
+                  >
+                    {translate(language, 'paymentMethods')}
+                  </button>
                 </div>
               </>
             )}
@@ -10690,54 +10659,36 @@ width: 124,
               </form>
             )}
 
-            {bottomPanel === 'call_center_login' && (
-              <form
-                onSubmit={handleCallCenterAgentLogin}
-                style={{ display: 'grid', gap: 7 }}
-              >
-                <p style={{ fontSize: 11.5, color: '#4b5563', margin: 0 }}>
-                  {isArabic
-                    ? 'أدخل رقم الهاتف/واتساب أو البريد الإلكتروني وكلمة المرور المعتمدين بعد موافقة الإدارة.'
-                    : 'Enter your approved phone/WhatsApp or email and password.'}
-                </p>
-                <input
-                  type="text"
-                  required
-                  className="tavila-input"
-                  value={ccLoginIdentifier}
-                  onChange={(e) => setCcLoginIdentifier(e.target.value)}
-                  placeholder={
-                    isArabic
-                      ? 'رقم الهاتف / واتساب أو البريد الإلكتروني'
-                      : 'Phone / WhatsApp or Email'
-                  }
-                />
-                <input
-                  type="password"
-                  required
-                  className="tavila-input"
-                  value={ccLoginPassword}
-                  onChange={(e) => setCcLoginPassword(e.target.value)}
-                  placeholder={isArabic ? 'كلمة المرور' : 'Password'}
-                />
-                <button type="submit" className="tavila-primary">
-                  {isArabic
-                    ? 'دخول لوحة تحكم الكول سنتر'
-                    : 'Enter Call Center Dashboard'}
-                </button>
-                <button
-                  type="button"
-                  className="tavila-role-chip"
-                  onClick={() => {
-                    setPartnerRole('call_center_partner');
-                    setBottomPanel('partner');
-                  }}
-                >
-                  {isArabic
-                    ? 'تقديم طلب انضمام جديد كموظف خدمة عملاء'
-                    : 'Apply as New Call Center Staff'}
-                </button>
-              </form>
+            {bottomPanel === 'sections' && (
+              <div className="tavila-category-grid-3x3">
+                {filteredCategories.map((category) => (
+                  <button
+                    type="button"
+                    className={`tavila-category-tile ${
+                      category.name === 'الماركت' ? 'market-center-tile' : ''
+                    }`}
+                    key={category.name}
+                    onClick={() => {
+                      setBottomPanel(null);
+                      openCategory(category.name);
+                    }}
+                  >
+                    <img
+                      src={getDisplayCategoryPhoto(category.name)}
+                      alt={getDisplayCategoryName(category.name)}
+                      loading="lazy"
+                      onError={(event) => {
+                        event.currentTarget.src = PRODUCT_PLACEHOLDER_IMAGE;
+                      }}
+                    />
+                    <strong>{getDisplayCategoryName(category.name)}</strong>
+                    <small>
+                      {category.subcategories.length}{' '}
+                      {isArabic ? 'قسم فرعي' : 'subcategories'}
+                    </small>
+                  </button>
+                ))}
+              </div>
             )}
 
             {bottomPanel === 'payment' && (
@@ -11353,40 +11304,45 @@ width: 124,
         <button
           type="button"
           className={`tavila-nav-item ${
-            bottomPanel === 'account' ? 'active' : ''
+            bottomPanel === 'sections' ? 'active' : ''
           }`}
           onClick={() => {
             setPanelFeedback('');
-            setBottomPanel('account');
+            setShowCart(false);
+            setBottomPanel('sections');
           }}
         >
-          <User size={18} />
-          <span>{translate(language, 'myAccount')}</span>
-        </button>
-
-        <button
-          type="button"
-          className={`tavila-nav-item ${
-            bottomPanel === 'payment' ? 'active' : ''
-          }`}
-          onClick={() => {
-            setPanelFeedback('');
-            setBottomPanel('payment');
-          }}
-        >
-          <CreditCard size={18} />
-          <span>{translate(language, 'payment')}</span>
+          <Layers size={18} />
+          <span>{translate(language, 'sections')}</span>
         </button>
 
         <button
           type="button"
           className={`tavila-nav-item cart-nav ${showCart ? 'active' : ''}`}
-          onClick={() => setShowCart((open) => !open)}
+          onClick={() => {
+            setBottomPanel(null);
+            setShowCart((open) => !open);
+          }}
         >
           <ShoppingCart size={18} />
           <span>
             {translate(language, 'cart')} ({cartCount})
           </span>
+        </button>
+
+        <button
+          type="button"
+          className={`tavila-nav-item ${
+            bottomPanel === 'account' ? 'active' : ''
+          }`}
+          onClick={() => {
+            setPanelFeedback('');
+            setShowCart(false);
+            setBottomPanel('account');
+          }}
+        >
+          <User size={18} />
+          <span>{translate(language, 'myAccount')}</span>
         </button>
       </nav>
     </div>

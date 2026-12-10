@@ -1,6 +1,7 @@
 // سجل الصفحات وصلاحيات الأدوار. كل صفحة تعرف الأدوار التي يحق لها فتحها،
 // وهذا هو مصدر الحقيقة لكل من البوابة ومصفوفة الصلاحيات.
 import type { DoorRole } from "./roles";
+import type { PanelRole } from "./accounts";
 import { citySections } from "../city/cityData";
 
 export type PageSurface = "storefront" | "panel" | "portal";
@@ -423,8 +424,17 @@ citySections().forEach((section) => {
   });
 });
 
-export const pagesForRole = (role: DoorRole): PageDef[] =>
-  PAGES.filter((page) => page.roles.includes(role));
+export const pagesForRole = (
+  role: DoorRole,
+  panelRole?: PanelRole
+): PageDef[] => {
+  const allowed = PAGES.filter((page) => page.roles.includes(role));
+  // الكول سنتر بيدخل من باب الأدمن، لكنه بيشوف صفحة التشغيل والطلبات بس.
+  if (panelRole === "CALL_CENTER") {
+    return allowed.filter((page) => page.panelTab === "operations");
+  }
+  return allowed;
+};
 
 export const canOpenPage = (role: DoorRole, pageId: string): boolean => {
   const page = PAGES.find((item) => item.id === pageId);

@@ -233,7 +233,7 @@ function PortalHome({
   onBackToStore: () => void;
 }) {
   const [openPageId, setOpenPageId] = useState<string | null>(initialPageId);
-  const pages = pagesForRole(door.role);
+  const pages = pagesForRole(door.role, session.panelRole);
   const kpis = kpisForRole(door.role);
 
   useEffect(() => {
@@ -298,7 +298,7 @@ function PortalHome({
           </div>
           <ControlCenter
             currentUserName={session.name}
-            currentRole={panelRoleFor(door.role)}
+            currentRole={session.panelRole ?? panelRoleFor(door.role)}
             initialTab={openPage.panelTab}
             onExit={onLogout}
           />

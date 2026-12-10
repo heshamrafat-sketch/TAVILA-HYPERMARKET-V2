@@ -36,7 +36,7 @@ import { products as catalogProducts } from './products';
 import { getPlatformCommissionRate } from './platformSettings';
 import CustomerLocation from './CustomerLocation';
 import Checkout from './Checkout';
-const StaffGate = React.lazy(() => import('./StaffGate'));
+const RolePortal = React.lazy(() => import('./access/RolePortal'));
 import { translate, translateCategory, formatMoney } from './translations';
 import MobileCameraUploader from './MobileCameraUploader';
 import {
@@ -5374,11 +5374,30 @@ const availableSubcategories = useMemo(() => {
     navigateToPath('/');
   };
 
+  if (currentPath === '/enter' || currentPath.startsWith('/enter/')) {
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        <React.Suspense fallback={null}>
+          <RolePortal
+            path={currentPath}
+            onNavigate={navigateToPath}
+            onBackToStore={() => navigateToPath('/')}
+          />
+        </React.Suspense>
+      </div>
+    );
+  }
+
+  // /staff القديم يفتح بوابة الإدارة الجديدة بنفس الحساب والصلاحيات.
   if (currentPath === '/staff') {
     return (
       <div className="app tavila-app" dir={direction} lang={language}>
         <React.Suspense fallback={null}>
-          <StaffGate onBackToStore={() => navigateToPath('/')} />
+          <RolePortal
+            path="/enter/admin"
+            onNavigate={navigateToPath}
+            onBackToStore={() => navigateToPath('/')}
+          />
         </React.Suspense>
       </div>
     );

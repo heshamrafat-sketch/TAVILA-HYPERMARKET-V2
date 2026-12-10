@@ -8,9 +8,16 @@ import MobileCameraUploader from "./MobileCameraUploader";
 import { downscaleImageDataUrl } from "./lib/imageDownscale";
 import { hasConfiguredSupabase } from "./lib/supabase";
 
-export type UserRole = "GM" | "ADMIN" | "CALL_CENTER" | "MERCHANT" | "COURIER";
+export type UserRole =
+  | "GM"
+  | "ADMIN"
+  | "CALL_CENTER"
+  | "MERCHANT"
+  | "COURIER"
+  | "PARTNER"
+  | "SERVICE";
 
-type TabKey = "operations" | "catalog" | "marketing" | "finance" | "admin";
+export type TabKey = "operations" | "catalog" | "marketing" | "finance" | "admin";
 
 interface RoleConfig {
   label: string;
@@ -57,6 +64,22 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   COURIER: {
     label: "المندوب / التوصيل",
     badgeStyle: "bg-tavila-border text-tavila-text border-tavila-border",
+    allowedTabs: ["operations"],
+    canManageUsersAndRoles: false,
+    canViewFinance: false,
+    canEditCatalog: false,
+  },
+  PARTNER: {
+    label: "الشريك",
+    badgeStyle: "bg-tavila-orange-light text-tavila-text border-tavila-orange",
+    allowedTabs: ["operations"],
+    canManageUsersAndRoles: false,
+    canViewFinance: false,
+    canEditCatalog: false,
+  },
+  SERVICE: {
+    label: "الخدمات",
+    badgeStyle: "bg-tavila-green-soft text-tavila-green border-tavila-green-soft",
     allowedTabs: ["operations"],
     canManageUsersAndRoles: false,
     canViewFinance: false,
@@ -314,16 +337,22 @@ interface ControlCenterProps {
   currentUserName?: string;
   currentRole?: UserRole;
   onExit?: () => void;
+  initialTab?: TabKey;
 }
 
 export default function ControlCenter({
   currentUserName = "هشام رأفت",
   currentRole = "GM",
   onExit,
+  initialTab,
 }: ControlCenterProps) {
   const roleCfg = ROLE_PERMISSIONS[currentRole];
 
-  const [activeTab, setActiveTab] = useState<TabKey>(roleCfg.allowedTabs[0]);
+  const [activeTab, setActiveTab] = useState<TabKey>(
+    initialTab && roleCfg.allowedTabs.includes(initialTab)
+      ? initialTab
+      : roleCfg.allowedTabs[0]
+  );
   const [sections, setSections] = useState<HomeSection[]>(INITIAL_SECTIONS);
   const [categories, setCategories] = useState<CategoryItem[]>(INITIAL_CATEGORIES);
   const [promos, setPromos] = useState<PromoBanner[]>(INITIAL_PROMOS);

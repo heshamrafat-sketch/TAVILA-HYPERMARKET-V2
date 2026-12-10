@@ -47,7 +47,14 @@ export const readCreatedAccounts = (): AccessAccount[] => {
   }
 };
 
-export const allAccounts = (): AccessAccount[] => [...ACCESS_ACCOUNTS, ...readCreatedAccounts()];
+// الحساب المعدّل (كود جديد مثلاً) بياخد الأولوية على نسخته المبدئية.
+export const allAccounts = (): AccessAccount[] => {
+  const created = readCreatedAccounts();
+  const byId = new Map<string, AccessAccount>();
+  ACCESS_ACCOUNTS.forEach((account) => byId.set(account.id, account));
+  created.forEach((account) => byId.set(account.id, account));
+  return [...byId.values()];
+};
 
 export const saveCreatedAccount = (account: AccessAccount): void => {
   try {

@@ -52,6 +52,15 @@ const codePrefixFor = (role: CreateableRole): string => {
   }
 };
 
+const codePrefixForAccount = (account: AccessAccount): string => {
+  if (account.panelRole === "CALL_CENTER") return "TVL-CC";
+  // الأدمن (بما فيهم أدمن المحافظة) ليه بادئة الأدمن، والكول سنتر ليه بادئته.
+  if (account.role === "ADMIN") return "TVL-ADM";
+  const found = CREATEABLE_ROLES.find((item) => item.role === account.role);
+  if (found) return codePrefixFor(found);
+  return "TVL-ADM";
+};
+
 export default function AccountsPage({
   session,
   onBack,
@@ -69,6 +78,7 @@ export default function AccountsPage({
   const [gmGovernorate, setGmGovernorate] = useState(geo.governorates[0]?.id ?? "");
   const [error, setError] = useState("");
   const [created, setCreated] = useState<{ name: string; code: string; role: string } | null>(null);
+  const [resetResult, setResetResult] = useState<{ name: string; code: string } | null>(null);
 
   const rows = useMemo(() => {
     const accounts = allAccounts();
@@ -124,6 +134,17 @@ export default function AccountsPage({
     setRefresh((value) => value + 1);
   };
 
+  // إعادة تعيين الكود: الكود القديم بيتلغى، والجديد يظهر مرة واحدة وبصمته بس هي اللي تتخزن.
+  const resetCode = async (account: AccessAccount) => {
+    setError("");
+    setCreated(null);
+    const code = randomCode(codePrefixForAccount(account));
+    const codeHash = await sha256Hex(`${account.id}:${code}`);
+    saveCreatedAccount({ ...account, codeHash });
+    setResetResult({ name: account.name, code });
+    setRefresh((value) => value + 1);
+  };
+
   return (
     <>
       <div className="back-bar">
@@ -160,7 +181,18 @@ export default function AccountsPage({
               <tbody>
                 {rows.map((account) => (
                   <tr key={account.id}>
-                    <td>{account.name}</td>
+                    <td>
+                      <div>{account.name}</div>
+                      {account.role === "GM" ? null : (
+                        <button
+                          type="button"
+                          className="acct-reset"
+                          onClick={() => resetCode(account)}
+                        >
+                          إعادة تعيين الكود
+                        </button>
+                      )}
+                    </td>
                     <td>{roleLabelFor(account)}</td>
                     <td>
                       {isGlobalScope(account.governorateIds)
@@ -172,6 +204,19 @@ export default function AccountsPage({
               </tbody>
             </table>
           </div>
+
+          <div className="door-note">
+            الكود ما ينفعش يظهر تاني بعد ما يتعرض مرة واحدة — محفوظ عندنا كبصمة بس.
+            لو اتنسى، «إعادة تعيين الكود» بيولّد واحد جديد ويعرضه مرة واحدة.
+          </div>
+
+          {resetResult ? (
+            <div className="door-note">
+              كود جديد لـ «{resetResult.name}»:{" "}
+              <strong dir="ltr">{resetResult.code}</strong> — الكود القديم بقى لاغي. ده آخر
+              مرة يظهر فيها.
+            </div>
+          ) : null}
 
           <form onSubmit={create} className="space-y-3 pt-2">
             <div className="door-field">
@@ -230,7 +275,7 @@ export default function AccountsPage({
             </div>
             {!viewerIsGM && (
               <div className="door-note">
-                بتقدر تنشئ تجار ومناديب وشركاء ومزوّدي خدمة وكول سنتر في محافظتك بس.
+                بتقدر تنشئ تجار ومندوبين وشركاء ومزوّدي خدمة وكول سنتر في محافظتك بس.
                 أدمن المحافظة بيتعمل من المدير العام.
               </div>
             )}

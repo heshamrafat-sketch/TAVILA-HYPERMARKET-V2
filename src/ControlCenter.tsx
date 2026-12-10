@@ -2113,7 +2113,7 @@ export default function ControlCenter({
                         color: district.active ? "var(--green)" : "#999",
                       }}
                     >
-                      {district.name} · {arDigits(district.deliveryFee)} ج
+                      {district.name} · {district.deliveryFee === null ? "لسه متحددتش" : `${arDigits(district.deliveryFee)} ج`}
                     </button>
                   ))}
                 </div>
@@ -2137,7 +2137,7 @@ export default function ControlCenter({
                                 ...item,
                                 districts: [
                                   ...item.districts,
-                                  { id: newId("dist"), name, active: true, deliveryFee: 20 },
+                                  { id: newId("dist"), name, active: true, deliveryFee: null },
                                 ],
                               }
                             : item

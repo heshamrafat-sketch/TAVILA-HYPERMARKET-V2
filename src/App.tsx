@@ -7056,10 +7056,12 @@ const availableSubcategories = useMemo(() => {
     // الرسوم بتيجي من صفحة الطلب (منطقة التوصيل). مفيش رقم افتراضي بيتحسب
     // من غير ما حد يحدده.
     const deliveryFee =
-      typeof checkoutPayload?.deliveryFee === 'number'
+      typeof checkoutPayload?.deliveryFee === 'number' &&
+      Number.isFinite(checkoutPayload.deliveryFee) &&
+      checkoutPayload.deliveryFee >= 0
         ? checkoutPayload.deliveryFee
-        : 0;
-    const total = subtotal + commissionTotal + deliveryFee;
+        : null;
+    const total = subtotal + commissionTotal + (deliveryFee ?? 0);
     const isFailed =
       Boolean(checkoutPayload?.simulateFailure) || orderItems.length === 0;
 
@@ -7086,7 +7088,8 @@ const availableSubcategories = useMemo(() => {
       items: orderItems,
       subtotal,
       commissionTotal,
-      deliveryFee,
+      // الرسوم هنا رقم مؤكد: الطلب مش بيتسجل من غير رسوم متحددة.
+      deliveryFee: deliveryFee as number,
       total,
       paymentMethod:
         checkoutPayload?.paymentMethod ||
@@ -7153,7 +7156,10 @@ const availableSubcategories = useMemo(() => {
     let serverStatus: 'saved' | 'failed' | undefined;
     let serverError: string | undefined;
 
-    if (!isFailed) {
+    if (!isFailed && deliveryFee === null) {
+      serverStatus = 'failed';
+      serverError = 'fee_unresolved';
+    } else if (!isFailed) {
       const governorateId = await resolveOrderGovernorateId(
         checkoutPayload?.location?.address || liveGeoLocation.city
       );
@@ -7166,7 +7172,7 @@ const availableSubcategories = useMemo(() => {
           customerPhone: resolvedPhone,
           deliveryAddress: resolvedAddress,
           governorateId,
-          deliveryFee,
+          deliveryFee: deliveryFee as number,
           paymentMethod: newOrder.paymentMethod,
           latitude: checkoutPayload?.location?.latitude ?? null,
           longitude: checkoutPayload?.location?.longitude ?? null,
@@ -7196,6 +7202,8 @@ const availableSubcategories = useMemo(() => {
           ? 'الطلب ما اتحفظش، فمش متسجل. سلة الطلب زي ما هي، جرّب تاني.'
           : serverError === 'governorate_unresolved'
             ? 'مش قادرين نحدد المحافظة من العنوان، فمش ممكن نسجل الطلب. راجع العنوان وجرّب تاني.'
+              : serverError === 'fee_unresolved'
+                ? 'منطقة التوصيل دي لسه من غير رسوم متحددة، فمش ممكن نسعّر الطلب. اختار منطقة تانية أو كلّمنا.'
             : 'الطلب ما وصلش للسيرفر، فمش متسجل. سلة الطلب زي ما هي، وجرّب تاني بعد شوية.'
       };
     }
@@ -7227,7 +7235,8 @@ const availableSubcategories = useMemo(() => {
           .join(' | '),
         dateTime: nowFormatted,
         amount: total,
-        deliveryFee,
+        // مستحيل نوصل هنا والرسوم null: البوابة فوق بترجع قبل كده.
+        deliveryFee: deliveryFee as number,
         cashCollected: false,
         settledToManagement: false,
         returned: false,
@@ -12875,17 +12884,9 @@ width: 124,
                   {activeOrderInvoice.createdAt}
                 </p>
               </div>
-              {activeOrderInvoice.serverStatus === 'failed' ? (
-                <p style={{ color: '#b91c1c', fontWeight: 800 }}>
-                  {isArabic
-                    ? `الطلب لسه ما وصلش للسيرفر (${activeOrderInvoice.serverError || 'خطأ'}). جرّب تبعته تاني.`
-                    : `The order has not reached the server yet (${activeOrderInvoice.serverError || 'error'}). Try again.`}
-                </p>
-              ) : activeOrderInvoice.serverStatus === 'saved' ? (
-                <p style={{ color: '#166534', fontWeight: 800 }}>
-                  {isArabic ? 'الطلب متسجل على السيرفر ومحفوظ.' : 'Order saved on the server.'}
-                </p>
-              ) : null}
+              <p style={{ color: '#166534', fontWeight: 800 }}>
+                {isArabic ? 'الطلب متسجل على السيرفر ومحفوظ.' : 'Order saved on the server.'}
+              </p>
               <button
                 type="button"
                 className="tavila-view-all"
@@ -12983,22 +12984,6 @@ width: 124,
                       {isArabic ? 'الإجمالي:' : 'Total:'}{' '}
                       {formatMoney(language, activeOrderInvoice.total)}
                     </strong>
-                  </div>
-                </div>
-
-                <div
-                  className="tavila-order-card"
-                  style={{ background: '#fff7ed', borderColor: '#fb923c' }}
-                >
-                  <strong style={{ color: '#9a3412' }}>
-                    {isArabic
-                      ? 'مهم: الطلب ده متسجل في الجلسة دي بس'
-                      : 'Important: this order is kept for this session only'}
-                  </strong>
-                  <div style={{ fontSize: 12, lineHeight: 1.7, marginTop: 4 }}>
-                    {isArabic
-                      ? 'مفيش نسخة من الطلب على السيرفر لسه، ومفيش نسخة على جهازك كمان. خد رقم الطلب ده، ولو قفلت الصفحة كلّم خدمة العملاء عليه.'
-                      : 'There is no copy of this order on the server yet, and none stored on your device. Keep this order number, and if you close the page contact customer service with it.'}
                   </div>
                 </div>
 

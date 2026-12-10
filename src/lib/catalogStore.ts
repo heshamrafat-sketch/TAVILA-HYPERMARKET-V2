@@ -50,11 +50,17 @@ export type CatalogRecord = {
 export const CATALOG_STORAGE_KEY = 'tavila-catalog-v1';
 export const CATALOG_UPDATED_EVENT = 'tavila-catalog-updated';
 
-/**
- * صورة المنتج اللي لسه من غير صورة: صورة البراند اللي بعتها الإدارة، وسط
- * خلفية الكارت نفسها، من غير قص ولا تمديد (الـ CSS بيستخدم contain).
- */
-export const PRODUCT_IMAGE_PLACEHOLDER = '/tavila-placeholder.jpg';
+/** بلاسهولدر محايد للمنتج اللي لسه من غير صورة: مربع كريمي، مش لوجو. */
+export const PRODUCT_IMAGE_PLACEHOLDER = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img">' +
+    '<rect width="400" height="300" fill="#f7f4ee"/>' +
+    '<rect x="1" y="1" width="398" height="298" rx="18" fill="none" stroke="#ece6da"/>' +
+    '<circle cx="200" cy="130" r="62" fill="#e9efe7"/>' +
+    '<path d="M172 124h56l-7 40a11 11 0 0 1-10.8 9h-20.4a11 11 0 0 1-10.8-9z" fill="#14532d" opacity="0.8"/>' +
+    '<path d="M186 124c0-14 6-23 14-23s14 9 14 23" fill="none" stroke="#14532d" stroke-width="6" stroke-linecap="round" opacity="0.45"/>' +
+    '<text x="200" y="222" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Tahoma,sans-serif" font-size="19" font-weight="700" fill="#14532d" opacity="0.45">تافيلا</text>' +
+    '</svg>'
+)}`;
 
 const readRaw = (): CatalogRecord[] | null => {
   try {

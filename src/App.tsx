@@ -34,7 +34,7 @@ import { products as catalogProducts } from './products';
 import { getPlatformCommissionRate } from './platformSettings';
 import CustomerLocation from './CustomerLocation';
 import Checkout from './Checkout';
-import StaffGate from './StaffGate';
+const StaffGate = React.lazy(() => import('./StaffGate'));
 import { translate, translateCategory, formatMoney } from './translations';
 import MobileCameraUploader from './MobileCameraUploader';
 import {
@@ -5347,7 +5347,9 @@ const availableSubcategories = useMemo(() => {
   if (currentPath === '/staff') {
     return (
       <div className="app tavila-app" dir={direction} lang={language}>
-        <StaffGate onBackToStore={() => navigateToPath('/')} />
+        <React.Suspense fallback={null}>
+          <StaffGate onBackToStore={() => navigateToPath('/')} />
+        </React.Suspense>
       </div>
     );
   }

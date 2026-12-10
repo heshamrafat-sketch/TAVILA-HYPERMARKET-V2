@@ -21,7 +21,7 @@ interface RoleConfig {
 const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   GM: {
     label: "المدير العام",
-    badgeStyle: "bg-amber-100 text-amber-950 border-amber-300",
+    badgeStyle: "bg-tavila-orange-light text-tavila-text border-tavila-orange",
     allowedTabs: ["operations", "catalog", "marketing", "finance", "admin"],
     canManageUsersAndRoles: true,
     canViewFinance: true,
@@ -29,7 +29,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   },
   ADMIN: {
     label: "أدمن التشغيل",
-    badgeStyle: "bg-emerald-100 text-emerald-950 border-emerald-300",
+    badgeStyle: "bg-tavila-green-soft text-tavila-green border-tavila-green-soft",
     allowedTabs: ["operations", "catalog", "marketing", "admin"],
     canManageUsersAndRoles: false,
     canViewFinance: false,
@@ -37,7 +37,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   },
   CALL_CENTER: {
     label: "الكول سنتر وخدمة العملاء",
-    badgeStyle: "bg-sky-100 text-sky-950 border-sky-300",
+    badgeStyle: "bg-tavila-green-soft text-tavila-green border-tavila-green-soft",
     allowedTabs: ["operations"],
     canManageUsersAndRoles: false,
     canViewFinance: false,
@@ -45,7 +45,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   },
   MERCHANT: {
     label: "التاجر / الشريك",
-    badgeStyle: "bg-orange-100 text-orange-950 border-orange-300",
+    badgeStyle: "bg-tavila-orange-light text-orange-950 border-orange-300",
     allowedTabs: ["operations", "catalog"],
     canManageUsersAndRoles: false,
     canViewFinance: false,
@@ -53,7 +53,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   },
   COURIER: {
     label: "المندوب / التوصيل",
-    badgeStyle: "bg-stone-200 text-stone-900 border-stone-300",
+    badgeStyle: "bg-tavila-border text-tavila-text border-tavila-border",
     allowedTabs: ["operations"],
     canManageUsersAndRoles: false,
     canViewFinance: false,
@@ -236,8 +236,8 @@ function RecordEditorCard({
             padding: "7px 14px",
             borderRadius: 9,
             border: "1px solid var(--green)",
-            background: dirty ? "var(--green)" : "#e5e7eb",
-            color: dirty ? "#fff" : "#6b7280",
+            background: dirty ? "var(--green)" : "var(--border)",
+            color: dirty ? "#fff" : "var(--muted)",
             fontSize: 12,
             fontWeight: 800,
             cursor: dirty ? "pointer" : "default",
@@ -707,15 +707,15 @@ export default function ControlCenter({
   const statusBadgeClass = (status: OrderRecord["status"]) => {
     switch (status) {
       case "تم التسليم":
-        return "bg-emerald-100 text-emerald-900 border border-emerald-200";
+        return "bg-tavila-green-soft text-tavila-green border border-tavila-green-soft";
       case "في الطريق":
-        return "bg-sky-100 text-sky-900 border border-sky-200";
+        return "bg-tavila-green-soft text-tavila-green border border-tavila-green-soft";
       case "قيد التجهيز":
-        return "bg-amber-100 text-amber-950 border border-amber-200";
+        return "bg-tavila-orange-light text-tavila-text border border-tavila-orange-light";
       case "مرتجع":
-        return "bg-red-100 text-red-900 border border-red-200";
+        return "bg-tavila-orange-light text-tavila-orange-dark border border-tavila-orange";
       default:
-        return "bg-stone-100 text-stone-800 border border-stone-200";
+        return "bg-tavila-bg text-tavila-text border border-tavila-border";
     }
   };
 
@@ -728,14 +728,14 @@ export default function ControlCenter({
   };
 
   return (
-    <div dir="rtl" className="min-h-screen bg-stone-100 text-stone-900 p-3 sm:p-6">
+    <div dir="rtl" className="min-h-screen bg-tavila-bg text-tavila-text p-3 sm:p-6">
       <div className="max-w-6xl mx-auto space-y-4">
         {/* ترويسة تنفيذية واضحة */}
-        <header className="bg-gradient-to-l from-emerald-950 via-emerald-900 to-stone-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm">
+        <header className="bg-gradient-to-l from-tavila-green via-tavila-green to-tavila-text text-white rounded-2xl p-4 sm:p-5 shadow-tavila">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="bg-amber-400 text-stone-950 text-xs font-extrabold px-3 py-1 rounded-full whitespace-nowrap">
+                <span className="bg-tavila-orange text-tavila-text text-xs font-extrabold px-3 py-1 rounded-full whitespace-nowrap">
                   TAVILA V2
                 </span>
                 <span
@@ -747,7 +747,7 @@ export default function ControlCenter({
               <h1 className="text-lg sm:text-2xl font-extrabold pt-1">
                 {currentUserName}
               </h1>
-              <p className="text-xs text-emerald-100/85">
+              <p className="text-xs text-tavila-green-soft/85">
                 {tabMeta[activeTab].hint}
               </p>
             </div>
@@ -756,7 +756,7 @@ export default function ControlCenter({
               <button
                 type="button"
                 onClick={() => setShowLivePreview((prev) => !prev)}
-                className="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 hover:bg-amber-300 text-stone-950 whitespace-nowrap transition"
+                className="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-tavila-orange hover:bg-tavila-orange text-tavila-text whitespace-nowrap transition"
               >
                 {showLivePreview ? "إغلاق المعاينة" : "شاشة معاينة للتعديل"}
               </button>
@@ -775,12 +775,12 @@ export default function ControlCenter({
 
         {/* إشعار فوري عند أي حفظ أو تعديل */}
         {savedNotice && (
-          <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-between">
+          <div className="bg-tavila-green-soft border border-tavila-green-soft text-tavila-green px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-between">
             <span>✓ {savedNotice}</span>
             <button
               type="button"
               onClick={() => setSavedNotice("")}
-              className="text-xs text-emerald-700"
+              className="text-xs text-tavila-green"
             >
               إغلاق
             </button>
@@ -789,15 +789,15 @@ export default function ControlCenter({
 
         {/* شاشة المعاينة الحية عند الطلب فقط */}
         {showLivePreview && (
-          <section className="bg-white border-2 border-amber-300 rounded-2xl p-4 space-y-3 shadow-sm">
+          <section className="bg-white border-2 border-tavila-orange rounded-2xl p-4 space-y-3 shadow-tavila">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-extrabold text-sm sm:text-base text-stone-900">
+              <h2 className="font-extrabold text-sm sm:text-base text-tavila-text">
                 معاينة ترتيب عناصر الواجهة الحية (الظاهرة للعملاء)
               </h2>
               <button
                 type="button"
                 onClick={() => setShowLivePreview(false)}
-                className="text-xs font-bold px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 whitespace-nowrap"
+                className="text-xs font-bold px-2.5 py-1 rounded-lg bg-tavila-bg text-tavila-text whitespace-nowrap"
               >
                 إخفاء ×
               </button>
@@ -808,7 +808,7 @@ export default function ControlCenter({
                 .map((s, idx) => (
                   <span
                     key={s.id}
-                    className="bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap"
+                    className="bg-tavila-green-soft border border-tavila-green-soft text-tavila-green text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap"
                   >
                     {idx + 1}. {s.title}
                   </span>
@@ -819,27 +819,27 @@ export default function ControlCenter({
 
         {/* مؤشرات الأداء العلوية */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="bg-white border border-stone-200 border-r-4 border-r-emerald-700 rounded-2xl p-4">
-            <div className="text-xs font-semibold text-stone-500">إجمالي الطلبات</div>
-            <div className="text-2xl font-extrabold mt-1 text-stone-900">{kpis.ordersCount}</div>
+          <div className="bg-white border border-tavila-border border-r-4 border-r-tavila-green rounded-2xl p-4">
+            <div className="text-xs font-semibold text-tavila-muted">إجمالي الطلبات</div>
+            <div className="text-2xl font-extrabold mt-1 text-tavila-text">{kpis.ordersCount}</div>
           </div>
-          <div className="bg-white border border-stone-200 border-r-4 border-r-amber-500 rounded-2xl p-4">
-            <div className="text-xs font-semibold text-stone-500">تم التسليم / المرتجع</div>
-            <div className="text-2xl font-extrabold mt-1 text-stone-900">
+          <div className="bg-white border border-tavila-border border-r-4 border-r-tavila-orange rounded-2xl p-4">
+            <div className="text-xs font-semibold text-tavila-muted">تم التسليم / المرتجع</div>
+            <div className="text-2xl font-extrabold mt-1 text-tavila-text">
               {kpis.deliveredCount} / {kpis.returnsCount}
             </div>
           </div>
           {roleCfg.canViewFinance && (
             <>
-              <div className="bg-white border border-stone-200 border-r-4 border-r-sky-600 rounded-2xl p-4">
-                <div className="text-xs font-semibold text-stone-500">المبيعات المحصلة</div>
-                <div className="text-2xl font-extrabold mt-1 text-stone-900">
+              <div className="bg-white border border-tavila-border border-r-4 border-r-tavila-green rounded-2xl p-4">
+                <div className="text-xs font-semibold text-tavila-muted">المبيعات المحصلة</div>
+                <div className="text-2xl font-extrabold mt-1 text-tavila-text">
                   {kpis.totalSales} ج
                 </div>
               </div>
-              <div className="bg-white border border-stone-200 border-r-4 border-r-emerald-600 rounded-2xl p-4">
-                <div className="text-xs font-semibold text-stone-500">صافي الربح التقديري</div>
-                <div className="text-2xl font-extrabold mt-1 text-emerald-700">
+              <div className="bg-white border border-tavila-border border-r-4 border-r-tavila-green rounded-2xl p-4">
+                <div className="text-xs font-semibold text-tavila-muted">صافي الربح التقديري</div>
+                <div className="text-2xl font-extrabold mt-1 text-tavila-green">
                   {kpis.estimatedProfit} ج
                 </div>
               </div>
@@ -849,9 +849,9 @@ export default function ControlCenter({
 
         {/* صندوق المتابعة العاجلة للمدير العام والأدمن */}
         {(currentRole === "GM" || currentRole === "ADMIN") && (
-          <section className="bg-white border border-stone-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <section className="bg-white border border-tavila-border rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
-              <div className="text-xs font-extrabold text-amber-800">
+              <div className="text-xs font-extrabold text-tavila-orange-dark">
                 نقاط تحتاج متابعة فورية ({kpis.attentionOrders.length})
               </div>
               {kpis.attentionOrders.length > 0 ? (
@@ -859,14 +859,14 @@ export default function ControlCenter({
                   {kpis.attentionOrders.map((item) => (
                     <span
                       key={item.id}
-                      className="text-xs font-semibold bg-amber-50 border border-amber-200 text-amber-950 px-3 py-1 rounded-full whitespace-nowrap"
+                      className="text-xs font-semibold bg-tavila-orange-light border border-tavila-orange-light text-tavila-text px-3 py-1 rounded-full whitespace-nowrap"
                     >
                       {item.id} — {item.customer} ({item.status} / {item.courier})
                     </span>
                   ))}
                 </div>
               ) : (
-                <div className="text-xs text-stone-500">كل الطلبات والمهام منتظمة حالياً.</div>
+                <div className="text-xs text-tavila-muted">كل الطلبات والمهام منتظمة حالياً.</div>
               )}
             </div>
           </section>
@@ -923,7 +923,7 @@ export default function ControlCenter({
         </section>
 
         {/* شريط التبويبات */}
-        <nav className="bg-white border border-stone-200 rounded-2xl p-2 flex gap-2 overflow-x-auto">
+        <nav className="bg-white border border-tavila-border rounded-2xl p-2 flex gap-2 overflow-x-auto">
           {roleCfg.allowedTabs.map((tab) => (
             <button
               key={tab}
@@ -931,8 +931,8 @@ export default function ControlCenter({
               onClick={() => setActiveTab(tab)}
               className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition ${
                 activeTab === tab
-                  ? "bg-emerald-800 text-white shadow-sm"
-                  : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+                  ? "bg-tavila-green text-white shadow-tavila"
+                  : "bg-tavila-bg text-tavila-text hover:bg-tavila-border"
               }`}
             >
               {tabMeta[tab].label}
@@ -943,14 +943,14 @@ export default function ControlCenter({
         {/* 1. التشغيل والطلبات */}
         {activeTab === "operations" && (
           <section className="space-y-4">
-            <div className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-3">
               <h2 className="font-extrabold text-base sm:text-lg">
                 متابعة الطلبات والمرتجعات والتوصيل
               </h2>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs sm:text-sm text-right border-collapse min-w-[660px]">
                   <thead>
-                    <tr className="bg-stone-50 text-stone-600 border-b border-stone-200">
+                    <tr className="bg-tavila-bg text-tavila-muted border-b border-tavila-border">
                       <th className="p-3">الطلب</th>
                       <th className="p-3">العميل والمنطقة</th>
                       <th className="p-3">التاجر</th>
@@ -962,11 +962,11 @@ export default function ControlCenter({
                   </thead>
                   <tbody>
                     {orders.map((o) => (
-                      <tr key={o.id} className="border-b border-stone-100 hover:bg-stone-50/70">
+                      <tr key={o.id} className="border-b border-tavila-bg hover:bg-tavila-bg/70">
                         <td className="p-3 font-extrabold whitespace-nowrap">{o.id}</td>
                         <td className="p-3">
                           <span className="font-semibold">{o.customer}</span> —{" "}
-                          <span className="text-stone-500">{o.area}</span>
+                          <span className="text-tavila-muted">{o.area}</span>
                         </td>
                         <td className="p-3">{o.merchant}</td>
                         <td className="p-3">{o.courier}</td>
@@ -984,7 +984,7 @@ export default function ControlCenter({
                           <button
                             type="button"
                             onClick={() => cycleOrderStatus(o.id)}
-                            className="px-3 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-xs font-bold whitespace-nowrap transition"
+                            className="px-3 py-1.5 rounded-xl border border-tavila-border bg-white hover:bg-tavila-bg text-xs font-bold whitespace-nowrap transition"
                           >
                             تحديث الحالة
                           </button>
@@ -997,38 +997,38 @@ export default function ControlCenter({
             </div>
 
             {(currentRole === "GM" || currentRole === "ADMIN" || currentRole === "CALL_CENTER") && (
-              <div className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-3">
+              <div className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-3">
                 <h3 className="font-extrabold text-sm sm:text-base">
                   إعدادات التواصل وخدمة العملاء
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-stone-600 mb-1">
+                    <label className="block text-xs font-bold text-tavila-muted mb-1">
                       رقم واتساب TAVILA
                     </label>
                     <input
                       type="text"
                       value={whatsappNumber}
                       onChange={(e) => setWhatsappNumber(e.target.value)}
-                      className="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm"
+                      className="w-full border border-tavila-border rounded-xl px-3 py-2 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-stone-600 mb-1">
+                    <label className="block text-xs font-bold text-tavila-muted mb-1">
                       رسالة الترحيب التلقائية
                     </label>
                     <input
                       type="text"
                       value={welcomeMsg}
                       onChange={(e) => setWelcomeMsg(e.target.value)}
-                      className="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm"
+                      className="w-full border border-tavila-border rounded-xl px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => pushLog("حفظ إعدادات التواصل وخدمة العملاء")}
-                  className="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition"
+                  className="bg-tavila-orange hover:bg-tavila-orange-dark text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition"
                 >
                   حفظ إعدادات التواصل
                 </button>
@@ -1093,7 +1093,7 @@ export default function ControlCenter({
                           key: "price",
                           label: "سعر البيع (ج.م)",
                           kind: "number",
-                          placeholder: "اتركه فارغاً للسعر عند الطلب",
+                          placeholder: "اتركه فارغاً",
                         },
                         {
                           key: "availability",
@@ -1119,7 +1119,7 @@ export default function ControlCenter({
               </div>
             </div>
 
-            <div className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-3">
               <h2 className="font-extrabold text-base sm:text-lg">
                 إدارة قيم الواجهة وترتيب الظهور
               </h2>
@@ -1129,12 +1129,12 @@ export default function ControlCenter({
                   value={newSectionTitle}
                   onChange={(e) => setNewSectionTitle(e.target.value)}
                   placeholder="أضف عنصراً أو قسماً جديداً للواجهة..."
-                  className="flex-1 min-w-[220px] border border-stone-300 rounded-xl px-3 py-2 text-sm"
+                  className="flex-1 min-w-[220px] border border-tavila-border rounded-xl px-3 py-2 text-sm"
                 />
                 <button
                   type="button"
                   onClick={addSection}
-                  className="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition"
+                  className="bg-tavila-orange hover:bg-tavila-orange-dark text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition"
                 >
                   + إضافة
                 </button>
@@ -1144,10 +1144,10 @@ export default function ControlCenter({
                 {sections.map((sec, idx) => (
                   <div
                     key={sec.id}
-                    className="border border-stone-200 rounded-xl p-3 flex items-center justify-between gap-2 flex-wrap bg-stone-50"
+                    className="border border-tavila-border rounded-xl p-3 flex items-center justify-between gap-2 flex-wrap bg-tavila-bg"
                   >
                     <div className="font-bold text-xs sm:text-sm">
-                      <span className="text-emerald-800 ml-1.5">#{idx + 1}</span>
+                      <span className="text-tavila-green ml-1.5">#{idx + 1}</span>
                       {sec.title}
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -1156,8 +1156,8 @@ export default function ControlCenter({
                         onClick={() => toggleSection(sec.id)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap ${
                           sec.visible
-                            ? "bg-emerald-700 text-white"
-                            : "bg-stone-300 text-stone-800"
+                            ? "bg-tavila-green text-white"
+                            : "bg-tavila-border text-tavila-text"
                         }`}
                       >
                         {sec.visible ? "ظاهر" : "مخفي"}
@@ -1165,21 +1165,21 @@ export default function ControlCenter({
                       <button
                         type="button"
                         onClick={() => moveSection(idx, -1)}
-                        className="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-xs font-bold whitespace-nowrap"
+                        className="px-2.5 py-1.5 rounded-lg border border-tavila-border bg-white hover:bg-tavila-bg text-xs font-bold whitespace-nowrap"
                       >
                         ↑
                       </button>
                       <button
                         type="button"
                         onClick={() => moveSection(idx, 1)}
-                        className="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-xs font-bold whitespace-nowrap"
+                        className="px-2.5 py-1.5 rounded-lg border border-tavila-border bg-white hover:bg-tavila-bg text-xs font-bold whitespace-nowrap"
                       >
                         ↓
                       </button>
                       <button
                         type="button"
                         onClick={() => deleteSection(sec.id)}
-                        className="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold whitespace-nowrap"
+                        className="px-3 py-1.5 rounded-lg border border-tavila-orange bg-tavila-orange-light hover:bg-tavila-orange-light text-tavila-orange-dark text-xs font-bold whitespace-nowrap"
                       >
                         حذف
                       </button>
@@ -1189,7 +1189,7 @@ export default function ControlCenter({
               </div>
             </div>
 
-            <div className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-3">
               <h3 className="font-extrabold text-base">إدارة الأقسام الرئيسية والفرعية</h3>
               <div className="flex gap-2 flex-wrap">
                 <input
@@ -1197,12 +1197,12 @@ export default function ControlCenter({
                   value={newCategoryName}
                   onChange={(e) => setNewCategoryName(e.target.value)}
                   placeholder="اسم القسم الرئيسي الجديد..."
-                  className="flex-1 min-w-[220px] border border-stone-300 rounded-xl px-3 py-2 text-sm"
+                  className="flex-1 min-w-[220px] border border-tavila-border rounded-xl px-3 py-2 text-sm"
                 />
                 <button
                   type="button"
                   onClick={addCategory}
-                  className="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition"
+                  className="bg-tavila-orange hover:bg-tavila-orange-dark text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition"
                 >
                   إنشاء القسم الرئيسي
                 </button>
@@ -1212,11 +1212,11 @@ export default function ControlCenter({
                 {categories.map((cat, idx) => (
                   <div
                     key={cat.id}
-                    className="border border-stone-200 rounded-xl p-3 flex items-center justify-between gap-2 bg-stone-50/60"
+                    className="border border-tavila-border rounded-xl p-3 flex items-center justify-between gap-2 bg-tavila-bg/60"
                   >
                     <span className="text-xs sm:text-sm font-bold">
                       #{idx + 1} {cat.name}{" "}
-                      <span className="text-stone-500 font-normal">({cat.subCount} فرعي)</span>
+                      <span className="text-tavila-muted font-normal">({cat.subCount} فرعي)</span>
                     </span>
                     <button
                       type="button"
@@ -1224,7 +1224,7 @@ export default function ControlCenter({
                         setCategories((prev) => prev.filter((c) => c.id !== cat.id));
                         pushLog(`حذف القسم: ${cat.name}`);
                       }}
-                      className="px-3 py-1 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold whitespace-nowrap"
+                      className="px-3 py-1 rounded-lg border border-tavila-orange bg-tavila-orange-light hover:bg-tavila-orange-light text-tavila-orange-dark text-xs font-bold whitespace-nowrap"
                     >
                       حذف
                     </button>
@@ -1237,7 +1237,7 @@ export default function ControlCenter({
 
         {/* 3. الإعلانات والعروض */}
         {activeTab === "marketing" && (
-          <section className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-4">
+          <section className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-4">
             <h2 className="font-extrabold text-base sm:text-lg">
               استوديو الإعلانات والبوسترات والعروض
             </h2>
@@ -1245,7 +1245,7 @@ export default function ControlCenter({
               <select
                 value={promoBadge}
                 onChange={(e) => setPromoBadge(e.target.value)}
-                className="border border-stone-300 rounded-xl px-3 py-2 text-sm bg-white"
+                className="border border-tavila-border rounded-xl px-3 py-2 text-sm bg-white"
               >
                 <option value="عرض خاص">عرض خاص</option>
                 <option value="أوكازيون">أوكازيون</option>
@@ -1256,13 +1256,13 @@ export default function ControlCenter({
                 value={promoTitle}
                 onChange={(e) => setPromoTitle(e.target.value)}
                 placeholder="عنوان الإعلان أو العرض..."
-                className="sm:col-span-2 border border-stone-300 rounded-xl px-3 py-2 text-sm"
+                className="sm:col-span-2 border border-tavila-border rounded-xl px-3 py-2 text-sm"
               />
             </div>
             <button
               type="button"
               onClick={addPromo}
-              className="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition"
+              className="bg-tavila-orange hover:bg-tavila-orange-dark text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition"
             >
               نشر الإعلان / العرض في الواجهة
             </button>
@@ -1271,10 +1271,10 @@ export default function ControlCenter({
               {promos.map((p) => (
                 <div
                   key={p.id}
-                  className="border border-stone-200 rounded-xl p-3 flex items-center justify-between gap-2 flex-wrap bg-stone-50/60"
+                  className="border border-tavila-border rounded-xl p-3 flex items-center justify-between gap-2 flex-wrap bg-tavila-bg/60"
                 >
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="bg-amber-100 text-amber-950 text-xs font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap">
+                    <span className="bg-tavila-orange-light text-tavila-text text-xs font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap">
                       {p.badge}
                     </span>
                     <span className="text-xs sm:text-sm font-bold">{p.title}</span>
@@ -1291,8 +1291,8 @@ export default function ControlCenter({
                       }
                       className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap ${
                         p.active
-                          ? "bg-emerald-700 text-white"
-                          : "bg-stone-300 text-stone-800"
+                          ? "bg-tavila-green text-white"
+                          : "bg-tavila-border text-tavila-text"
                       }`}
                     >
                       {p.active ? "نشط" : "متوقف"}
@@ -1300,7 +1300,7 @@ export default function ControlCenter({
                     <button
                       type="button"
                       onClick={() => setPromos((prev) => prev.filter((item) => item.id !== p.id))}
-                      className="px-3 py-1 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold whitespace-nowrap"
+                      className="px-3 py-1 rounded-lg border border-tavila-orange bg-tavila-orange-light hover:bg-tavila-orange-light text-tavila-orange-dark text-xs font-bold whitespace-nowrap"
                     >
                       حذف
                     </button>
@@ -1313,20 +1313,20 @@ export default function ControlCenter({
 
         {/* 4. الأرباح والحسابات (للمدير العام فقط) */}
         {activeTab === "finance" && roleCfg.canViewFinance && (
-          <section className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-3">
+          <section className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-3">
             <h2 className="font-extrabold text-base sm:text-lg">الأرباح والخسائر وكشف الحساب</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-              <div className="border border-stone-200 rounded-xl p-4 bg-stone-50">
-                <div className="text-xs text-stone-500">إجمالي الطلبات المكتملة</div>
+              <div className="border border-tavila-border rounded-xl p-4 bg-tavila-bg">
+                <div className="text-xs text-tavila-muted">إجمالي الطلبات المكتملة</div>
                 <div className="text-xl font-extrabold mt-1">{kpis.totalSales} ج</div>
               </div>
-              <div className="border border-stone-200 rounded-xl p-4 bg-stone-50">
-                <div className="text-xs text-stone-500">عدد المرتجعات</div>
+              <div className="border border-tavila-border rounded-xl p-4 bg-tavila-bg">
+                <div className="text-xs text-tavila-muted">عدد المرتجعات</div>
                 <div className="text-xl font-extrabold mt-1">{kpis.returnsCount} طلب</div>
               </div>
-              <div className="border border-emerald-200 rounded-xl p-4 bg-emerald-50">
-                <div className="text-xs text-emerald-800">صافي الأرباح التقديرية</div>
-                <div className="text-xl font-extrabold mt-1 text-emerald-900">
+              <div className="border border-tavila-green-soft rounded-xl p-4 bg-tavila-green-soft">
+                <div className="text-xs text-tavila-green">صافي الأرباح التقديرية</div>
+                <div className="text-xl font-extrabold mt-1 text-tavila-green">
                   {kpis.estimatedProfit} ج
                 </div>
               </div>
@@ -1396,12 +1396,12 @@ export default function ControlCenter({
         {/* 5. الشركاء والصلاحيات وسجل الرقابة */}
         {activeTab === "admin" && (
           <section className="space-y-4">
-            <div className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-3">
               <h2 className="font-extrabold text-base sm:text-lg">إدارة التجار والمناديب</h2>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs sm:text-sm text-right border-collapse min-w-[580px]">
                   <thead>
-                    <tr className="bg-stone-50 text-stone-600 border-b border-stone-200">
+                    <tr className="bg-tavila-bg text-tavila-muted border-b border-tavila-border">
                       <th className="p-3">الاسم</th>
                       <th className="p-3">النوع</th>
                       <th className="p-3">المنطقة</th>
@@ -1412,7 +1412,7 @@ export default function ControlCenter({
                   </thead>
                   <tbody>
                     {partners.map((p) => (
-                      <tr key={p.id} className="border-b border-stone-100">
+                      <tr key={p.id} className="border-b border-tavila-bg">
                         <td className="p-3 font-bold">{p.name}</td>
                         <td className="p-3">{p.kind}</td>
                         <td className="p-3">{p.zone}</td>
@@ -1421,8 +1421,8 @@ export default function ControlCenter({
                           <span
                             className={`px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap ${
                               p.active
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-red-100 text-red-800"
+                                ? "bg-tavila-green-soft text-tavila-green"
+                                : "bg-tavila-orange-light text-tavila-orange-dark"
                             }`}
                           >
                             {p.active ? "نشط" : "موقوف"}
@@ -1432,7 +1432,7 @@ export default function ControlCenter({
                           <button
                             type="button"
                             onClick={() => togglePartnerActive(p.id)}
-                            className="px-3 py-1 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-xs font-bold whitespace-nowrap"
+                            className="px-3 py-1 rounded-lg border border-tavila-border bg-white hover:bg-tavila-bg text-xs font-bold whitespace-nowrap"
                           >
                             {p.active ? "إيقاف" : "تفعيل"}
                           </button>
@@ -1444,19 +1444,19 @@ export default function ControlCenter({
               </div>
             </div>
 
-            <div className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-2">
+            <div className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-2">
               <h3 className="font-extrabold text-sm sm:text-base">سجل الرقابة والتعديلات الأخيرة</h3>
               <div className="space-y-1.5 max-h-56 overflow-y-auto">
                 {auditLogs.map((log) => (
                   <div
                     key={log.id}
-                    className="text-xs border-b border-stone-100 pb-1.5 flex items-center justify-between gap-2"
+                    className="text-xs border-b border-tavila-bg pb-1.5 flex items-center justify-between gap-2"
                   >
                     <span>
                       <strong>{log.actor}</strong> ({ROLE_PERMISSIONS[log.role].label}):{" "}
                       {log.action}
                     </span>
-                    <span className="text-stone-400 whitespace-nowrap">{log.time}</span>
+                    <span className="text-tavila-muted whitespace-nowrap">{log.time}</span>
                   </div>
                 ))}
               </div>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import ControlCenter, { UserRole } from "./ControlCenter";
+import "./staff.css";
 
 export interface StaffAccount {
   id: string;
@@ -115,35 +116,37 @@ export default function StaffGate({
 
   if (activeSession) {
     return (
-      <ControlCenter
-        currentUserName={activeSession.name}
-        currentRole={activeSession.role}
-        onExit={handleLogout}
-      />
+      <div className="staff-shell min-h-screen bg-tavila-bg text-tavila-text">
+        <ControlCenter
+          currentUserName={activeSession.name}
+          currentRole={activeSession.role}
+          onExit={handleLogout}
+        />
+      </div>
     );
   }
 
   return (
     <div
       dir="rtl"
-      className="min-h-screen bg-stone-100 text-stone-900 flex items-center justify-center p-4"
+      className="staff-shell min-h-screen bg-tavila-bg text-tavila-text flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-md bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-sm">
-        <div className="bg-gradient-to-l from-emerald-950 via-emerald-900 to-stone-900 text-white p-5 space-y-1">
-          <span className="inline-block bg-amber-400 text-stone-950 text-xs font-extrabold px-3 py-1 rounded-full whitespace-nowrap">
+      <div className="w-full max-w-md bg-white border border-tavila-border rounded-2xl overflow-hidden shadow-tavila">
+        <div className="bg-gradient-to-l from-tavila-green via-tavila-green to-tavila-text text-white p-5 space-y-1">
+          <span className="inline-block bg-tavila-orange text-tavila-text text-xs font-extrabold px-3 py-1 rounded-full whitespace-nowrap">
             TAVILA STAFF GATE
           </span>
           <h1 className="text-lg sm:text-xl font-extrabold pt-1">
             بوابة دخول الإدارة والشركاء
           </h1>
-          <p className="text-xs text-emerald-100/85">
+          <p className="text-xs text-tavila-green-soft/85">
             وصول محمي بصلاحيات الدور؛ العملاء لا يملكون صلاحية الدخول إلى هذه اللوحات.
           </p>
         </div>
 
         <form onSubmit={handleLogin} className="p-5 space-y-4">
           <div>
-            <label className="block text-xs font-bold text-stone-700 mb-1.5">
+            <label className="block text-xs font-bold text-tavila-text mb-1.5">
               اختر الحساب / الدور الوظيفي
             </label>
             <select
@@ -152,7 +155,7 @@ export default function StaffGate({
                 setSelectedAccountId(e.target.value);
                 setErrorMsg("");
               }}
-              className="w-full border border-stone-300 rounded-xl px-3 py-2.5 text-sm bg-white"
+              className="w-full border border-tavila-border rounded-xl px-3 py-2.5 text-sm bg-white"
             >
               {availableAccounts.map((acc) => (
                 <option key={acc.id} value={acc.id}>
@@ -163,7 +166,7 @@ export default function StaffGate({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-stone-700 mb-1.5">
+            <label className="block text-xs font-bold text-tavila-text mb-1.5">
               رمز الدخول السري
             </label>
             <input
@@ -174,20 +177,20 @@ export default function StaffGate({
                 setErrorMsg("");
               }}
               placeholder="أدخل رمز الدخول الخاص بالدور"
-              className="w-full border border-stone-300 rounded-xl px-3 py-2.5 text-sm"
+              className="w-full border border-tavila-border rounded-xl px-3 py-2.5 text-sm"
               required
             />
           </div>
 
           {errorMsg && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-bold rounded-xl p-3">
+            <div className="bg-tavila-orange-light border border-tavila-orange text-tavila-orange-dark text-xs font-bold rounded-xl p-3">
               {errorMsg}
             </div>
           )}
 
           <button
             type="submit"
-            className="w-full bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold py-2.5 rounded-xl text-sm transition whitespace-nowrap"
+            className="w-full bg-tavila-green hover:bg-tavila-green text-white font-extrabold py-2.5 rounded-xl text-sm transition whitespace-nowrap"
           >
             دخول إلى اللوحة المخصصة
           </button>
@@ -196,7 +199,7 @@ export default function StaffGate({
             <button
               type="button"
               onClick={onBackToStore}
-              className="w-full border border-stone-300 bg-stone-50 hover:bg-stone-100 text-stone-700 font-bold py-2 rounded-xl text-xs transition whitespace-nowrap"
+              className="w-full border border-tavila-border bg-tavila-bg hover:bg-tavila-bg text-tavila-text font-bold py-2 rounded-xl text-xs transition whitespace-nowrap"
             >
               العودة إلى واجهة المتجر
             </button>

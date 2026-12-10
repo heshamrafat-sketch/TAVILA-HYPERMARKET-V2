@@ -1571,7 +1571,7 @@ function ProductCardDetails({
                 style={{
                   display: 'block',
                   color: '#14532d',
-                  fontSize: 14,
+                  fontSize: 15.5,
                   fontWeight: 900
                 }}
               >

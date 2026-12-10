@@ -359,6 +359,16 @@ export function formatMoney(language: Language, value: number | null): string {
     return language === 'ar' ? 'السعر غير محدد' : 'Price not specified';
   }
 
-  const formatted = value.toLocaleString(language === 'ar' ? 'ar-EG' : 'en-US');
-  return language === 'ar' ? `${formatted} جنيه` : `EGP ${formatted}`;
+  // Money always uses Latin digits with a point and comma. Arabic-Indic digits
+  // made ٥٠٤٫٩٩ read as ٠٤,٩٩ on a phone, because ٥ and ٠ look alike at price
+  // size and the Arabic separators draw like commas. Latin digits are the norm
+  // in Egyptian retail and cannot be misread or reordered inside RTL text.
+  const formatted = value.toLocaleString('en-US');
+
+  if (language === 'ar') {
+    // Isolate the number so surrounding Arabic can never reorder its digits.
+    return `\u2066${formatted}\u2069 جنيه`;
+  }
+
+  return `EGP ${formatted}`;
 }

@@ -24,6 +24,7 @@ import {
   districtLabel,
   findDistrict,
   findGovernorate,
+  matchGovernorateByName,
   readCustomerGeo,
   readGeo,
   writeCustomerGeo,
@@ -644,6 +645,7 @@ function ServicesSection({
   const [workType, setWorkType] = useState("تشطيب شقة");
   const [size, setSize] = useState("حتى ١٠٠ م²");
   const [savedId, setSavedId] = useState("");
+  const [geoError, setGeoError] = useState("");
 
   const trade = homeTradeBySlug(activeTrade) ?? trades[0];
 
@@ -651,6 +653,17 @@ function ServicesSection({
     event.preventDefault();
     if (!trade) return;
     if (!name.trim() || !phone.trim() || !address.trim()) return;
+    // محافظة الطلب: من المحافظة اللي العميل اختارها، وإلا من اسم المحافظة في العنوان.
+    // مفيش طلب بدون محافظة، لأن كل حساب مسؤول بيشوف محافظته بس.
+    const governorateId =
+      readCustomerGeo()?.governorateId ||
+      matchGovernorateByName(geo, address)?.id ||
+      "";
+    if (!governorateId) {
+      setGeoError("محتاجين نعرف محافظتك الأول: اكتب اسم المحافظة في العنوان (مثال: بورسعيد) أو اختارها من أعلى الصفحة.");
+      return;
+    }
+    setGeoError("");
     const id = `SRV-${Math.floor(1000 + Math.random() * 9000)}`;
     try {
       const raw = localStorage.getItem("tavila_service_requests_v1");
@@ -662,6 +675,7 @@ function ServicesSection({
         phone: phone.trim(),
         address: address.trim(),
         when,
+        governorateId,
         ...(trade.project ? { workType, size } : {}),
         createdAt: new Date().toISOString(),
       });
@@ -853,6 +867,7 @@ function ServicesSection({
               <option>أحدد ميعاد لاحقاً</option>
             </select>
           </div>
+          {geoError ? <div className="city-note">{geoError}</div> : null}
           <button type="submit" className="act act-primary">
             {trade.project ? "اطلب معاينة" : `اطلب ${trade.title}`}
           </button>

@@ -9,7 +9,7 @@ export interface DoorSession {
   jobTitle: string;
   role: DoorRole;
   panelRole?: PanelRole;
-  governorateId?: string | null;
+  governorateIds: string[];
   issuedAt: number;
   expiresAt: number;
 }
@@ -53,7 +53,7 @@ export const createSession = (account: AccessAccount): DoorSession => {
     jobTitle: account.jobTitle,
     role: account.role,
     panelRole: account.panelRole,
-    governorateId: account.governorateId ?? null,
+    governorateIds: account.governorateIds ?? [],
     issuedAt: now,
     expiresAt: now + SESSION_TTL_MS,
   };
@@ -68,6 +68,7 @@ export const createSession = (account: AccessAccount): DoorSession => {
 export const readSession = (role: DoorRole): DoorSession | null => {
   const parsed = readJson<DoorSession>(safeStorage("session"), sessionKey(role));
   if (!parsed) return null;
+  if (!Array.isArray(parsed.governorateIds)) parsed.governorateIds = [];
   if (typeof parsed.expiresAt !== "number" || parsed.expiresAt <= Date.now()) {
     clearSession(role);
     return null;

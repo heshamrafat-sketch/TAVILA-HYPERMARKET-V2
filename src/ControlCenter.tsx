@@ -22,6 +22,7 @@ import {
   type GeoStore,
 } from "./city/geo";
 import SectionTreeEditor from "./sections/SectionTreeEditor";
+import { scopeAllows, scopeLabel, scopedRows } from "./access/scope";
 
 export type UserRole =
   | "GM"
@@ -62,7 +63,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   ADMIN: {
     label: "أدمن التشغيل",
     badgeStyle: "bg-tavila-green-soft text-tavila-green border-tavila-green-soft",
-    allowedTabs: ["operations", "catalog", "sections", "marketing", "admin", "geo"],
+    allowedTabs: ["operations", "catalog", "sections", "marketing", "geo"],
     canManageUsersAndRoles: false,
     canViewFinance: false,
     canEditCatalog: true,
@@ -132,6 +133,8 @@ interface OrderRecord {
   id: string;
   customer: string;
   area: string;
+  // محافظة الطلب: بتتحدد من مدينة العميل وقت الإنشاء، ومفيش طلب بدونها.
+  governorateId: string;
   merchant: string;
   courier: string;
   amount: number;
@@ -142,6 +145,7 @@ interface PartnerAccount {
   id: string;
   name: string;
   kind: "تاجر" | "مندوب";
+  governorateId: string;
   zone: string;
   commissionOrFee: string;
   active: boolean;
@@ -342,17 +346,21 @@ const INITIAL_PROMOS: PromoBanner[] = [
 ];
 
 const INITIAL_ORDERS: OrderRecord[] = [
-  { id: "ORD-101", customer: "أحمد محمود", area: "الضواحي", merchant: "سوق الضواحي", courier: "كريم سمير", amount: 640, status: "جديد" },
-  { id: "ORD-102", customer: "مينا عادل", area: "بورفؤاد", merchant: "ماركت بورفؤاد", courier: "تامر حسن", amount: 920, status: "في الطريق" },
-  { id: "ORD-103", customer: "منى السيد", area: "العرب", merchant: "سوق الضواحي", courier: "كريم سمير", amount: 410, status: "تم التسليم" },
-  { id: "ORD-104", customer: "سارة إبراهيم", area: "المناخ", merchant: "ماركت بورفؤاد", courier: "غير معيّن", amount: 310, status: "مرتجع" },
+  { id: "ORD-101", customer: "أحمد محمود", area: "الضواحي", governorateId: "gov-portsaid", merchant: "سوق الضواحي", courier: "كريم سمير", amount: 640, status: "جديد" },
+  { id: "ORD-102", customer: "مينا عادل", area: "بورفؤاد", governorateId: "gov-portsaid", merchant: "ماركت بورفؤاد", courier: "تامر حسن", amount: 920, status: "في الطريق" },
+  { id: "ORD-103", customer: "منى السيد", area: "العرب", governorateId: "gov-portsaid", merchant: "سوق الضواحي", courier: "كريم سمير", amount: 410, status: "تم التسليم" },
+  { id: "ORD-104", customer: "سارة إبراهيم", area: "المناخ", governorateId: "gov-portsaid", merchant: "ماركت بورفؤاد", courier: "غير معيّن", amount: 310, status: "مرتجع" },
+  { id: "ORD-105", customer: "طارق عبد الله", area: "الشيخ زايد", governorateId: "gov-ismailia", merchant: "ماركت الإسماعيلية", courier: "حسن فتحي", amount: 520, status: "جديد" },
+  { id: "ORD-106", customer: "نهى رمضان", area: "حي الأمل", governorateId: "gov-ismailia", merchant: "ماركت الإسماعيلية", courier: "غير معيّن", amount: 275, status: "قيد التجهيز" },
 ];
 
 const INITIAL_PARTNERS: PartnerAccount[] = [
-  { id: "PRT-1", name: "سوق الضواحي", kind: "تاجر", zone: "الضواحي", commissionOrFee: "عمولة 8%", active: true },
-  { id: "PRT-2", name: "ماركت بورفؤاد", kind: "تاجر", zone: "بورفؤاد", commissionOrFee: "عمولة 10%", active: true },
-  { id: "PRT-3", name: "كريم سمير", kind: "مندوب", zone: "الضواحي / العرب", commissionOrFee: "توصيل 25 ج", active: true },
-  { id: "PRT-4", name: "تامر حسن", kind: "مندوب", zone: "بورفؤاد", commissionOrFee: "توصيل 30 ج", active: true },
+  { id: "PRT-1", name: "سوق الضواحي", kind: "تاجر", governorateId: "gov-portsaid", zone: "الضواحي", commissionOrFee: "عمولة 8%", active: true },
+  { id: "PRT-2", name: "ماركت بورفؤاد", kind: "تاجر", governorateId: "gov-portsaid", zone: "بورفؤاد", commissionOrFee: "عمولة 10%", active: true },
+  { id: "PRT-3", name: "كريم سمير", kind: "مندوب", governorateId: "gov-portsaid", zone: "الضواحي / العرب", commissionOrFee: "توصيل 25 ج", active: true },
+  { id: "PRT-4", name: "تامر حسن", kind: "مندوب", governorateId: "gov-portsaid", zone: "بورفؤاد", commissionOrFee: "توصيل 30 ج", active: true },
+  { id: "PRT-5", name: "ماركت الإسماعيلية", kind: "تاجر", governorateId: "gov-ismailia", zone: "الشيخ زايد", commissionOrFee: "عمولة 9%", active: true },
+  { id: "PRT-6", name: "حسن فتحي", kind: "مندوب", governorateId: "gov-ismailia", zone: "حي الأمل", commissionOrFee: "توصيل 25 ج", active: true },
 ];
 
 interface ControlCenterProps {
@@ -360,8 +368,8 @@ interface ControlCenterProps {
   currentRole?: UserRole;
   onExit?: () => void;
   initialTab?: TabKey;
-  // نطاق المحافظة للحساب. فاضي = كل المحافظات (المدير العام).
-  governorateId?: string | null;
+  // محافظات الحساب. فاضية = كل المحافظات، للمدير العام وحده.
+  governorateIds?: string[];
 }
 
 export default function ControlCenter({
@@ -369,7 +377,7 @@ export default function ControlCenter({
   currentRole = "GM",
   onExit,
   initialTab,
-  governorateId = null,
+  governorateIds = [],
 }: ControlCenterProps) {
   const roleCfg = ROLE_PERMISSIONS[currentRole];
 
@@ -392,6 +400,8 @@ export default function ControlCenter({
       phone: string;
       address: string;
       when: string;
+      // محافظة الطلب، بتتحدد من مدينة العميل وقت الإرسال.
+      governorateId: string;
       createdAt: string;
     }>
   >([]);
@@ -399,8 +409,16 @@ export default function ControlCenter({
   useEffect(() => {
     try {
       const raw = localStorage.getItem("tavila_service_requests_v1");
-      const list = raw ? (JSON.parse(raw) as unknown[]) : [];
-      setServiceRequests(list as never);
+      const list = raw ? (JSON.parse(raw) as Array<Record<string, unknown>>) : [];
+      setServiceRequests(
+        list.map((item) => ({
+          ...item,
+          governorateId:
+            typeof item.governorateId === "string" && item.governorateId
+              ? item.governorateId
+              : "gov-portsaid",
+        })) as never
+      );
     } catch {
       setServiceRequests([]);
     }
@@ -431,29 +449,35 @@ export default function ControlCenter({
   const [showLivePreview, setShowLivePreview] = useState(false);
   const [geo, setGeo] = useState<GeoStore>(() => readGeo());
 
-  // الحساب المربوط بمحافظة بيشوف محافظته بس: مدنها وأحياءها وشركات التوصيل اللي بتشتغل فيها.
+  // الحساب المربوط بمحافظة (أو أكتر) بيشوف محافظاته بس: مدنها وأحياءها وشركات التوصيل اللي بتشتغل فيها.
   const scopedGeo = useMemo(() => {
-    if (!governorateId) return geo;
-    const cityIds = new Set(
-      geo.cities.filter((city) => city.governorateId === governorateId).map((city) => city.id)
-    );
-    const districtIds = new Set(
-      geo.cities
-        .filter((city) => city.governorateId === governorateId)
-        .flatMap((city) => city.districts.map((district) => district.id))
-    );
+    if (governorateIds.length === 0) return geo;
+    const cities = geo.cities.filter((city) => governorateIds.includes(city.governorateId));
+    const districtIds = new Set(cities.flatMap((city) => city.districts.map((district) => district.id)));
     return {
-      governorates: geo.governorates.filter((item) => item.id === governorateId),
-      cities: geo.cities.filter((city) => cityIds.has(city.id)),
+      governorates: geo.governorates.filter((item) => governorateIds.includes(item.id)),
+      cities,
       companies: geo.companies.filter((company) =>
         company.districtIds.some((id) => districtIds.has(id))
       ),
     };
-  }, [geo, governorateId]);
+  }, [geo, governorateIds]);
 
-  const scopeName = governorateId
-    ? geo.governorates.find((item) => item.id === governorateId)?.name ?? governorateId
-    : null;
+  const scopeName = scopeLabel(governorateIds, geo);
+
+  // كل قائمة أو عدّاد في اللوحة بيقرا من النسخة المقيّدة، مش من كل الصفوف.
+  const visibleOrders = useMemo(
+    () => scopedRows(orders, governorateIds, (order) => order.governorateId),
+    [orders, governorateIds]
+  );
+  const visiblePartners = useMemo(
+    () => scopedRows(partners, governorateIds, (partner) => partner.governorateId),
+    [partners, governorateIds]
+  );
+  const visibleServiceRequests = useMemo(
+    () => scopedRows(serviceRequests, governorateIds, (request) => request.governorateId),
+    [serviceRequests, governorateIds]
+  );
   const [newGovernorateName, setNewGovernorateName] = useState("");
   const [newCityName, setNewCityName] = useState("");
   const [newCityGovernorateId, setNewCityGovernorateId] = useState("");
@@ -502,8 +526,22 @@ export default function ControlCenter({
       if (parsed.sections) setSections(parsed.sections);
       if (parsed.categories) setCategories(parsed.categories);
       if (parsed.promos) setPromos(parsed.promos);
-      if (parsed.orders) setOrders(parsed.orders);
-      if (parsed.partners) setPartners(parsed.partners);
+      // بيانات قديمة اتخزنت قبل ما نضيف المحافظة: كلها بورسعيد، فبنثبتها مرة واحدة
+      // بدل ما تختفي من الحسابات المقيّدة.
+      if (parsed.orders)
+        setOrders(
+          (parsed.orders as OrderRecord[]).map((order) => ({
+            ...order,
+            governorateId: order.governorateId || "gov-portsaid",
+          }))
+        );
+      if (parsed.partners)
+        setPartners(
+          (parsed.partners as PartnerAccount[]).map((partner) => ({
+            ...partner,
+            governorateId: partner.governorateId || "gov-portsaid",
+          }))
+        );
       if (typeof parsed.platformCommissionRate === "number") {
         setPlatformCommissionRate(parsed.platformCommissionRate);
         setCommissionDraft(String(parsed.platformCommissionRate));
@@ -584,39 +622,39 @@ export default function ControlCenter({
   };
 
   const kpis = useMemo(() => {
-    const totalSales = orders
+    const totalSales = visibleOrders
       .filter((o) => o.status === "تم التسليم")
       .reduce((acc, o) => acc + o.amount, 0);
-    const returnsCount = orders.filter((o) => o.status === "مرتجع").length;
-    const deliveredCount = orders.filter((o) => o.status === "تم التسليم").length;
+    const returnsCount = visibleOrders.filter((o) => o.status === "مرتجع").length;
+    const deliveredCount = visibleOrders.filter((o) => o.status === "تم التسليم").length;
     const estimatedProfit = Math.round(totalSales * 0.18);
-    const attentionOrders = orders.filter(
+    const attentionOrders = visibleOrders.filter(
       (o) => o.status === "مرتجع" || o.courier === "غير معيّن"
     );
     return {
-      ordersCount: orders.length,
+      ordersCount: visibleOrders.length,
       deliveredCount,
       returnsCount,
       totalSales,
       estimatedProfit,
       attentionOrders,
     };
-  }, [orders]);
+  }, [visibleOrders]);
 
   const gmOverview = useMemo(() => {
-    const sales = orders
+    const sales = visibleOrders
       .filter((o) => o.status === "تم التسليم")
       .reduce((acc, o) => acc + o.amount, 0);
     return {
-      orders: orders.length,
+      orders: visibleOrders.length,
       sales,
       profit: Math.round(sales * 0.18),
-      returns: orders.filter((o) => o.status === "مرتجع").length,
-      activeCouriers: partners.filter((p) => p.kind === "مندوب" && p.active)
+      returns: visibleOrders.filter((o) => o.status === "مرتجع").length,
+      activeCouriers: visiblePartners.filter((p) => p.kind === "مندوب" && p.active)
         .length,
-      merchants: partners.filter((p) => p.kind === "تاجر" && p.active).length,
+      merchants: visiblePartners.filter((p) => p.kind === "تاجر" && p.active).length,
     };
-  }, [orders, partners]);
+  }, [visibleOrders, visiblePartners]);
 
   const catalogRows = useMemo(() => {
     const merged = tavilaProducts.map((item) => {
@@ -879,7 +917,7 @@ export default function ControlCenter({
                   {roleCfg.label}
                 </span>
                 <span className="text-xs font-bold px-3 py-1 rounded-full bg-white/10 border border-white/25 whitespace-nowrap">
-                  {scopeName ? `نطاق: ${scopeName}` : "نطاق: كل المحافظات"}
+                  {`نطاق: ${scopeName}`}
                 </span>
               </div>
               <h1 className="text-lg sm:text-2xl font-extrabold pt-1">
@@ -1102,7 +1140,7 @@ export default function ControlCenter({
                     </tr>
                   </thead>
                   <tbody>
-                    {orders.map((o) => (
+                    {visibleOrders.map((o) => (
                       <tr key={o.id} className="border-b border-tavila-bg hover:bg-tavila-bg/70">
                         <td className="p-3 font-extrabold whitespace-nowrap">{o.id}</td>
                         <td className="p-3">
@@ -1143,8 +1181,10 @@ export default function ControlCenter({
                 دي الطلبات اللي العملاء بيبعتوها من صفحة «اطلب صنايعي» في المتجر
                 (/city/services). كل طلب فيه النوع والاسم والرقم والعنوان والميعاد.
               </p>
-              {serviceRequests.length === 0 ? (
-                <div className="text-xs text-tavila-muted">مفيش طلبات خدمة لسه.</div>
+              {visibleServiceRequests.length === 0 ? (
+                <div className="text-xs text-tavila-muted">
+                  مفيش طلبات خدمة لسه في نطاق حسابك.
+                </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs sm:text-sm text-right border-collapse min-w-[560px]">
@@ -1159,7 +1199,7 @@ export default function ControlCenter({
                       </tr>
                     </thead>
                     <tbody>
-                      {serviceRequests.map((request) => (
+                      {visibleServiceRequests.map((request) => (
                         <tr key={request.id} className="border-b border-tavila-bg">
                           <td className="p-2 font-bold whitespace-nowrap">{request.id}</td>
                           <td className="p-2 whitespace-nowrap">{request.trade}</td>
@@ -2025,7 +2065,7 @@ export default function ControlCenter({
                     </tr>
                   </thead>
                   <tbody>
-                    {partners.map((p) => (
+                    {visiblePartners.map((p) => (
                       <tr key={p.id} className="border-b border-tavila-bg">
                         <td className="p-3 font-bold">{p.name}</td>
                         <td className="p-3">{p.kind}</td>

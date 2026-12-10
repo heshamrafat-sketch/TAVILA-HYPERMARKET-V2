@@ -78,7 +78,7 @@
         "city_page"
       ],
       "existing": true,
-      "realPlaces": 8,
+      "realPlaces": 7,
       "keepsDemo": false
     },
     {
@@ -264,7 +264,7 @@
     },
     {
       "slug": "cafes",
-      "title": "الكافيهات والقهوة",
+      "title": "الكافيهات والقهاوي",
       "tagline": "قهوة ومشروبات وحلويات، وقعدة برة.",
       "mono": "كه",
       "label": "كافيه",
@@ -441,7 +441,7 @@
         "city_page"
       ],
       "existing": false,
-      "realPlaces": 8,
+      "realPlaces": 7,
       "keepsDemo": false
     },
     {
@@ -486,7 +486,7 @@
         "city_page"
       ],
       "existing": false,
-      "realPlaces": 8,
+      "realPlaces": 3,
       "keepsDemo": false
     },
     {
@@ -638,7 +638,7 @@
         "city_page"
       ],
       "existing": false,
-      "realPlaces": 5,
+      "realPlaces": 3,
       "keepsDemo": false
     },
     {
@@ -700,7 +700,7 @@
         "city_page"
       ],
       "existing": false,
-      "realPlaces": 8,
+      "realPlaces": 7,
       "keepsDemo": false
     },
     {
@@ -806,7 +806,7 @@
         "city_page"
       ],
       "existing": false,
-      "realPlaces": 8,
+      "realPlaces": 7,
       "keepsDemo": false
     },
     {

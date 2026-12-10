@@ -38,7 +38,11 @@
         "placeId": "ChIJeZGOdNSd-RQRSFeLi1WFiEo",
         "address": "المول التجاري امام, فندق الباتروس, الشهيد عاطف السادات، قسم الشرق، محافظة بورسعيد 8574015, Egypt",
         "rating": 4.8,
-        "reviews": 2245
+        "reviews": 2245,
+        "phone": "01200034310",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Oldies+comfort+food&query_place_id=ChIJeZGOdNSd-RQRSFeLi1WFiEo",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -58,7 +62,11 @@
         "placeId": "ChIJHcewSiKd-RQR1HiuCq9J9WQ",
         "address": "78C4+7X2, El Sharq, Port Said Governorate 8575001, Egypt",
         "rating": 4.7,
-        "reviews": 884
+        "reviews": 884,
+        "phone": "01011507967",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Big+Pizza&query_place_id=ChIJHcewSiKd-RQR1HiuCq9J9WQ",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -78,7 +86,11 @@
         "placeId": "ChIJBzm0mPic-RQR_xcUQ1U6dMw",
         "address": "El-Shaheed Atef El-Sadat Street, El Manakh, Behind Al Masry Club Stadium, قسم المناخ، محافظة بورسعيد 42511, Egypt",
         "rating": 4.6,
-        "reviews": 3013
+        "reviews": 3013,
+        "phone": "0663207887",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=High+Burger&query_place_id=ChIJBzm0mPic-RQR_xcUQ1U6dMw",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -98,7 +110,11 @@
         "placeId": "ChIJjy05Q0ad-RQRHOQyUYobAIo",
         "address": "7877+444 El Sharq, مطعم وكافية بوخارست, بوخارست بلاك فرع بورسعيد, Portsaid, محافظة بورسعيد 42511, Egypt",
         "rating": 4.7,
-        "reviews": 159
+        "reviews": 159,
+        "phone": "01214444108",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D8%A8%D9%88%D8%AE%D8%A7%D8%B1%D8%B3%D8%AA+%D8%A8%D9%84%D8%A7%D9%83+%D9%81%D8%B1%D8%B9+%D8%A8%D9%88%D8%B1%D8%B3%D8%B9%D9%8A%D8%AF&query_place_id=ChIJjy05Q0ad-RQRHOQyUYobAIo",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -118,7 +134,11 @@
         "placeId": "ChIJeYUEUrGd-RQRK5hPxr3ZS_8",
         "address": "أمام مسجد الشاطئ، Tarh Al Bahr, Al Arab, Port Said Governorate 8567231, Egypt",
         "rating": 4.4,
-        "reviews": 552
+        "reviews": 552,
+        "phone": "01205181940",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Alfa+Piatto&query_place_id=ChIJeYUEUrGd-RQRK5hPxr3ZS_8",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -138,7 +158,11 @@
         "placeId": "ChIJFxUQ7b2d-RQR7EVd56SayIw",
         "address": "وأحمد شوقى ميدان المنشية, رمسيس، قسم الشرق، محافظة بورسعيد 8572109, Egypt",
         "rating": 4.3,
-        "reviews": 256
+        "reviews": 256,
+        "phone": "01096962800",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Hook+Sea+Food+Restaurant+%D9%85%D8%B7%D8%B9%D9%85+%D9%87%D9%88%D9%83+%D9%84%D9%84%D8%A7%D8%B3%D9%85%D8%A7%D9%83&query_place_id=ChIJFxUQ7b2d-RQR7EVd56SayIw",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -158,7 +182,11 @@
         "placeId": "ChIJgfdR-pSd-RQRCypG6IRqz2Y",
         "address": "امام حديقه الفرما، Al Shohadaa, Al Arab, Port Said Governorate 8566231, Egypt",
         "rating": 4.4,
-        "reviews": 76
+        "reviews": 76,
+        "phone": "01207879000",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D9%85%D8%B7%D8%B9%D9%85+%D9%85%D9%88%D9%83%D8%A7+%D9%84%D9%84%D9%85%D8%B4%D8%A7%D9%88%D9%8A+%D8%B4%D9%8A%D9%81%2F%D9%85%D8%AD%D9%85%D8%AF+%D8%AC%D8%A8%D8%B1&query_place_id=ChIJgfdR-pSd-RQRCypG6IRqz2Y",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -178,7 +206,13 @@
         "placeId": "ChIJmWiOT1ic-RQRPVRsF0AareI",
         "address": "بجوار توكيل أريستون للأجهزة المنزلية, شارع 23 يوليو, Al Arab, Port Said Governorate 42523, Egypt",
         "rating": 4.4,
-        "reviews": 89
+        "reviews": 89,
+        "phone": "01210019121",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Al-Abdellatif+Altarshouby+Pharmacy+%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9+%D8%A2%D9%84+%D8%B9%D8%A8%D8%AF+%D8%A7%D9%84%D9%84%D8%B7%D9%8A%D9%81+%D8%A7%D9%84%D8%B7%D8%B1%D8%B4%D9%88%D8%A8%D9%8A&query_place_id=ChIJmWiOT1ic-RQRPVRsF0AareI",
+        "phoneReadAt": "2026-12-10",
+        "hours": "٢٤ ساعة",
+        "delivers": true
       },
       "demo": false
     },
@@ -198,7 +232,13 @@
         "placeId": "ChIJD6xdKlSc-RQR2pMpVtPZLjQ",
         "address": "53 Orabi St Four Season Tower, El sharq district, El Sharq, Port Said Governorate 42511, Egypt",
         "rating": 4.3,
-        "reviews": 71
+        "reviews": 71,
+        "phone": "0235317347",
+        "phoneKind": "مركزي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=El+Ezaby+Pharmacy&query_place_id=ChIJD6xdKlSc-RQR2pMpVtPZLjQ",
+        "phoneReadAt": "2026-12-10",
+        "hours": "٢٤ ساعة",
+        "delivers": true
       },
       "demo": false
     },
@@ -218,7 +258,12 @@
         "placeId": "ChIJHVIYAS-d-RQRwOf0jHrnlTg",
         "address": "شارع، البازار و بنما امام ماركت محمود الفار بجوار حديقة فريال، خلف فرن الكومبراتيف، El Sharq, Port Said Governorate 42511, Egypt",
         "rating": 5,
-        "reviews": 6
+        "reviews": 6,
+        "phone": "01200640649",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9+%D8%B3%D8%B9%D8%AF%D8%A9&query_place_id=ChIJHVIYAS-d-RQRwOf0jHrnlTg",
+        "phoneReadAt": "2026-12-10",
+        "delivers": true
       },
       "demo": false
     },
@@ -258,7 +303,12 @@
         "placeId": "ChIJ5wmNpVuc-RQR6yxkQvNB5nQ",
         "address": "777W+R59، تقاطع ش الزقازيق، العرب، بور سعيد، Port Said Governorate 8566132, Egypt",
         "rating": 4.2,
-        "reviews": 31
+        "reviews": 31,
+        "phone": "0663336860",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=El+Shaab+Pharmacy&query_place_id=ChIJ5wmNpVuc-RQR6yxkQvNB5nQ",
+        "phoneReadAt": "2026-12-10",
+        "delivers": true
       },
       "demo": false
     },
@@ -278,7 +328,13 @@
         "placeId": "ChIJE2XvS8Wd-RQRBh3__jsKmrg",
         "address": "شارع طرح البحر أمام مسجد الشاطئ، بجوار جراند أوتيل، Al Arab, Port Said Governorate 42535, Egypt",
         "rating": 4.8,
-        "reviews": 6
+        "reviews": 6,
+        "phone": "01000706277",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9+%D8%A3%D8%B3%D8%A7%D9%85%D8%A9+%D8%A7%D9%84%D8%B7%D9%8A%D8%A8%D9%8A+-+%D8%A8%D9%88%D8%B1+%D8%B3%D8%B9%D9%8A%D8%AF+1&query_place_id=ChIJE2XvS8Wd-RQRBh3__jsKmrg",
+        "phoneReadAt": "2026-12-10",
+        "hours": "٢٤ ساعة",
+        "delivers": true
       },
       "demo": false
     },
@@ -298,7 +354,12 @@
         "placeId": "ChIJAapgef-c-RQR7K5jvJk6wCc",
         "address": "7895+M2H, El-Zahraa, حى الشرق، Port Fouad City, Port Said Governorate 8574014, Egypt",
         "rating": 4.3,
-        "reviews": 15
+        "reviews": 15,
+        "phone": "0663357500",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Saleh+Pharmacy&query_place_id=ChIJAapgef-c-RQR7K5jvJk6wCc",
+        "phoneReadAt": "2026-12-10",
+        "delivers": true
       },
       "demo": false
     },
@@ -318,7 +379,13 @@
         "placeId": "ChIJzTHgU02d-RQRpVP5AWdBPUY",
         "address": "2 Palestine St, EL SHARK DISTRICT, Port Said Governorate 8576001, Egypt",
         "rating": 5,
-        "reviews": 3
+        "reviews": 3,
+        "phone": "0663206677",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A7%D8%AA+%D8%B3%D9%8A%D9%81+%D9%81%D8%B1%D8%B9+%D8%A8%D9%88%D8%B1+%D8%B3%D8%B9%D9%8A%D8%AF+-+Seif+Pharmacies&query_place_id=ChIJzTHgU02d-RQRpVP5AWdBPUY",
+        "phoneReadAt": "2026-12-10",
+        "hours": "٢٤ ساعة",
+        "delivers": true
       },
       "demo": false
     },
@@ -358,7 +425,12 @@
         "placeId": "ChIJsWlY8uGd-RQRV8SPvbhNiOg",
         "address": "والثلاثيني أعلى صيدلية د.إيناس عبدالحليم، Al Shohadaa, Al Arab, Port Said Governorate 8566535, Egypt",
         "rating": 5,
-        "reviews": 12
+        "reviews": 12,
+        "phone": "01500434496",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D9%85%D8%B3%D8%AA%D8%B4%D9%81%D9%89+%D8%A7%D9%84%D8%B5%D9%81%D8%A7+%D8%A7%D9%84%D8%AA%D8%AE%D8%B5%D8%B5%D9%8A&query_place_id=ChIJsWlY8uGd-RQRV8SPvbhNiOg",
+        "phoneReadAt": "2026-12-10",
+        "hours": "٢٤ ساعة"
       },
       "demo": false
     },
@@ -378,7 +450,12 @@
         "placeId": "ChIJBZVT01Cc-RQRPgQf8uUW9lM",
         "address": "شارع 23 يوليو - بورسعيد - بورسعيد - مصر، Abd El-Salam Aref, Port Fouad City, Port Said Governorate 8567011, Egypt",
         "rating": 4.3,
-        "reviews": 58
+        "reviews": 58,
+        "phone": "0663221790",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=El+Tadamon+Specialized+Hospital&query_place_id=ChIJBZVT01Cc-RQRPgQf8uUW9lM",
+        "phoneReadAt": "2026-12-10",
+        "hours": "٢٤ ساعة"
       },
       "demo": false
     },
@@ -478,7 +555,12 @@
         "placeId": "ChIJ2X7xE0Gc-RQRHcKPzu6SIwA",
         "address": "773V+P83, El Sharq, Port Said Governorate 8571004, Egypt",
         "rating": 4,
-        "reviews": 22
+        "reviews": 22,
+        "phone": "0663244083",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Omar+ibn+el+khattab+hospital&query_place_id=ChIJ2X7xE0Gc-RQRHcKPzu6SIwA",
+        "phoneReadAt": "2026-12-10",
+        "hours": "٢٤ ساعة"
       },
       "demo": false
     },
@@ -498,7 +580,11 @@
         "placeId": "ChIJpUpOZFmc-RQRkzyk8QevFDc",
         "address": "779W+28M, Safeya Zaghloul, Port Fouad City, Port Said Governorate 8567110, Egypt",
         "rating": 4.5,
-        "reviews": 75
+        "reviews": 75,
+        "phone": "0663220365",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Dr.+Ahmed+Ellawah+Lab&query_place_id=ChIJpUpOZFmc-RQRkzyk8QevFDc",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -518,7 +604,11 @@
         "placeId": "ChIJnXr0tImd-RQR1AYbgdboH0U",
         "address": "شارع ١٢ - مساكن ابو بكر - عمارة ١٦ مدخل ج - الدور الارضي امام عمارة اللوا - خلف المدرسه الصناعية, بور فؤاد، محافظة بورسعيد 8584231, Egypt",
         "rating": 5,
-        "reviews": 20
+        "reviews": 20,
+        "phone": "01025581880",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Vitro+Labs+-+%D9%85%D8%B9%D8%A7%D9%85%D9%84+%D9%81%D9%8A%D8%AA%D8%B1%D9%88+%D9%84%D9%84%D8%AA%D8%AD%D8%A7%D9%84%D9%8A%D9%84+%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%A9&query_place_id=ChIJnXr0tImd-RQR1AYbgdboH0U",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -538,7 +628,11 @@
         "placeId": "ChIJN2Y9C1mc-RQRFcsk2yBGZEg",
         "address": "ش عرابي وإبراهيم، سالم بجوار معرض دولار، Ahmed Oraby, Al Arab, Port Said Governorate 8567110, Egypt",
         "rating": 4.7,
-        "reviews": 21
+        "reviews": 21,
+        "phone": "01277486548",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Bahaie+Medical+Laboratory&query_place_id=ChIJN2Y9C1mc-RQRFcsk2yBGZEg",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -578,7 +672,11 @@
         "placeId": "ChIJudJmN_ad-RQR0ktxNkdWSic",
         "address": "شارع الثلاثيني - برج النهى - أمام مجمع أبو إسماعيل - الدور الأول حي الشرق, قسم الشرق، محافظة بورسعيد 8573002, Egypt",
         "rating": 5,
-        "reviews": 9
+        "reviews": 9,
+        "phone": "01099543881",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Vitro+Labs+-+%D9%85%D8%B9%D8%A7%D9%85%D9%84+%D9%81%D9%8A%D8%AA%D8%B1%D9%88+%D9%84%D9%84%D8%AA%D8%AD%D8%A7%D9%84%D9%8A%D9%84+%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%A9&query_place_id=ChIJudJmN_ad-RQR0ktxNkdWSic",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -618,7 +716,11 @@
         "placeId": "ChIJGyK5h8ad-RQRWUeu_wnE6qA",
         "address": "15 شارع الجيش و رقم 3 عمارة 15 الدور الأول امام كنتاكى فوق، مسجد الحسن، Port Fouad City, Port Said Governorate 42523, Egypt",
         "rating": 5,
-        "reviews": 9
+        "reviews": 9,
+        "phone": "01285783835",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Ultra+Labs+for+Medical+Analysis&query_place_id=ChIJGyK5h8ad-RQRWUeu_wnE6qA",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -638,7 +740,11 @@
         "placeId": "ChIJ0Q6sPZ-d-RQRrMUBDkKwY1Q",
         "address": "El-Gomhoreya, El Sharq, Port Said Governorate 8573130, Egypt",
         "rating": 4.3,
-        "reviews": 35
+        "reviews": 35,
+        "phone": "0663238898",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D9%85%D8%B9%D8%A7%D9%85%D9%84+%D8%A7%D9%84%D9%81%D8%A7+%D9%84%D8%A7%D8%A8+%D9%85%D8%B5%D8%B1+%D9%81%D8%B1%D8%B9+%D8%A8%D9%88%D8%B1%D8%B3%D8%B9%D9%8A%D8%AF&query_place_id=ChIJ0Q6sPZ-d-RQRrMUBDkKwY1Q",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -658,7 +764,11 @@
         "placeId": "ChIJm9BHLQqd-RQRPOz2FnnhD-M",
         "address": "صلاح سالم و, Abd El-Salam Aref, El Sharq, Port Said Governorate 8574002, Egypt",
         "rating": 4.9,
-        "reviews": 4563
+        "reviews": 4563,
+        "phone": "01202425555",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Brooklyn%E2%80%99s&query_place_id=ChIJm9BHLQqd-RQRPOz2FnnhD-M",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -678,7 +788,11 @@
         "placeId": "ChIJhS_ClMWd-RQRyZSS6ufuBqY",
         "address": "7894+2RW, Port Said - Port Fouad, Port Fouad City, Port Said Governorate 8574002, Egypt",
         "rating": 4.6,
-        "reviews": 897
+        "reviews": 897,
+        "phone": "0663237320",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Taby%E2%80%99s+bakery&query_place_id=ChIJhS_ClMWd-RQRyZSS6ufuBqY",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -698,7 +812,11 @@
         "placeId": "ChIJB7nqsyGd-RQRpHg6EDr5xUI",
         "address": "29 Abd El-Salam Aref, El Sharq, Port Said Governorate 8574107, Egypt",
         "rating": 4.5,
-        "reviews": 726
+        "reviews": 726,
+        "phone": "0663261168",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Chimney+Cake&query_place_id=ChIJB7nqsyGd-RQRpHg6EDr5xUI",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -718,27 +836,12 @@
         "placeId": "ChIJ54HljvKd-RQReoXAme0BA-U",
         "address": "بور سعيد، المناخ،، 7798+QR8, Al Zehour, Al Zohour, Port Said Governorate 8543605, Egypt",
         "rating": 4.5,
-        "reviews": 311
-      },
-      "demo": false
-    },
-    {
-      "id": "lst-bakeries-r5",
-      "nodeSlug": "bakeries",
-      "nodeId": "sec-bakeries",
-      "districtId": "",
-      "title": "Bor Saeed Bakery",
-      "order": 5,
-      "active": true,
-      "attrs": {
-        "governorate": "بورسعيد",
-        "city": "بورسعيد",
-        "verifiedFrom": "google_maps",
-        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Bor+Saeed+Bakery&query_place_id=ChIJJeKPd-lfGxURkAxVuWgX0m4",
-        "placeId": "ChIJJeKPd-lfGxURkAxVuWgX0m4",
-        "address": "Amman, Jordan",
-        "rating": 4.3,
-        "reviews": 1404
+        "reviews": 311,
+        "phone": "01069617780",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D9%85%D8%AE%D8%A8%D8%B2+%D8%A7%D9%84%D9%85%D8%B3%D8%B9%D8%AF&query_place_id=ChIJ54HljvKd-RQReoXAme0BA-U",
+        "phoneReadAt": "2026-12-10",
+        "hours": "٢٤ ساعة"
       },
       "demo": false
     },
@@ -758,7 +861,11 @@
         "placeId": "ChIJT0wQeJyd-RQRoSSisWs6Lyo",
         "address": "البازار الجديد, El-Sabah, Al Arab, Port Said Governorate 42519, Egypt",
         "rating": 4.4,
-        "reviews": 134
+        "reviews": 134,
+        "phone": "01028313222",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D8%AD%D9%84%D9%88%D8%A7%D9%86%D9%89+%D8%B3%D8%A7%D9%85%D9%89+%D8%B3%D8%A7%D9%84%D9%85+%28%D9%81%D8%B1%D8%B9+%D8%A7%D9%84%D8%B5%D8%A8%D8%A7%D8%AD%29&query_place_id=ChIJT0wQeJyd-RQRoSSisWs6Lyo",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -778,7 +885,11 @@
         "placeId": "ChIJh2FlylOc-RQRteHNVasoNq0",
         "address": "7864+QH8, Salah El-Deen, El Sharq, Port Said Governorate 8573101, Egypt",
         "rating": 4.3,
-        "reviews": 378
+        "reviews": 378,
+        "phone": "01227371761",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D9%85%D8%AE%D8%A8%D8%B2+%D8%B3%D8%A7%D9%86+%D8%AC%D9%88%D8%B1%D8%AC+%D8%A8%D9%88%D8%B1%D8%B3%D8%B9%D9%8A%D8%AF&query_place_id=ChIJh2FlylOc-RQRteHNVasoNq0",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -798,7 +909,12 @@
         "placeId": "ChIJOe_MhFyc-RQRZkrmkqQFccA",
         "address": "بورسعيد :السواحل و اسوان،, قسم المناخ، محافظة بورسعيد 8566024, Egypt",
         "rating": 4.2,
-        "reviews": 1147
+        "reviews": 1147,
+        "phone": "01028275666",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D8%AD%D9%84%D9%88%D8%A7%D9%86%D9%89+%D8%B3%D8%A7%D9%85%D9%89+%D8%B3%D8%A7%D9%84%D9%85&query_place_id=ChIJOe_MhFyc-RQRZkrmkqQFccA",
+        "phoneReadAt": "2026-12-10",
+        "hours": "٢٤ ساعة"
       },
       "demo": false
     },
@@ -978,7 +1094,12 @@
         "placeId": "ChIJ7RPTpcqd-RQR1aO-9PgsyV8",
         "address": "77CP+GR2 ٢٣ يوليو، El Manakh, Port Said Governorate 8562455, Egypt",
         "rating": 4.2,
-        "reviews": 604
+        "reviews": 604,
+        "phone": "01284041202",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Mahmoud+Elfar&query_place_id=ChIJ7RPTpcqd-RQR1aO-9PgsyV8",
+        "phoneReadAt": "2026-12-10",
+        "hours": "٢٤ ساعة"
       },
       "demo": false
     },
@@ -2950,7 +3071,11 @@
         "placeId": "ChIJ_cX1e0qd-RQRV6joQE3Fkd0",
         "address": "شارع ٢٣ يوليو، امتداد حي المناخ، بسور نادي الجميل, قسم المناخ، محافظة بورسعيد 42311, Egypt",
         "rating": 4.2,
-        "reviews": 1482
+        "reviews": 1482,
+        "phone": "01204444602",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Portofish&query_place_id=ChIJ_cX1e0qd-RQRV6joQE3Fkd0",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -2970,7 +3095,11 @@
         "placeId": "ChIJ_db1vVOc-RQRRlUMTMyjxm4",
         "address": "الشهيد عطوط وبابل سوق حلقة السمك، Salah El-Deen, El Sharq, Port Said Governorate 8573110, Egypt",
         "rating": 4.2,
-        "reviews": 1396
+        "reviews": 1396,
+        "phone": "01003004554",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D8%B9%D8%A7%D9%84%D9%85+%D8%A7%D9%84%D8%A8%D8%AD%D8%A7%D8%B1&query_place_id=ChIJ_db1vVOc-RQRRlUMTMyjxm4",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -3050,7 +3179,11 @@
         "placeId": "ChIJfcOvk8ed-RQRjlsf4WE-NEA",
         "address": "68VF+6C5, Port Fouad City, Port Said Governorate 8584231, Egypt",
         "rating": 4.5,
-        "reviews": 371
+        "reviews": 371,
+        "phone": "0663401172",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Barakat&query_place_id=ChIJfcOvk8ed-RQRjlsf4WE-NEA",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -3070,7 +3203,12 @@
         "placeId": "ChIJgRaltjed-RQRroaXO9DiZQU",
         "address": "Modern Market, El-Sabah, St, Al Arab, Port Said Governorate 8565210, Egypt",
         "rating": 4.6,
-        "reviews": 96
+        "reviews": 96,
+        "phone": "01070560190",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Arab+DownTown+-+%D9%87%D8%A7%D9%8A%D8%A8%D8%B1+%D8%AF%D8%A7%D9%88%D9%86+%D8%AA%D8%A7%D9%88%D9%86+%D8%A7%D9%84%D8%B9%D8%B1%D8%A8&query_place_id=ChIJgRaltjed-RQRroaXO9DiZQU",
+        "phoneReadAt": "2026-12-10",
+        "hours": "٢٤ ساعة"
       },
       "demo": false
     },
@@ -3090,7 +3228,11 @@
         "placeId": "ChIJ5xnphkWd-RQRQfPuaa73alI",
         "address": "Al Zehour, Al Zohour, Port Said Governorate 8543611, Egypt",
         "rating": 4.4,
-        "reviews": 144
+        "reviews": 144,
+        "phone": "0663680387",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D8%A7%D9%84%D9%85%D9%84%D9%83+%D9%85%D8%A7%D8%B1%D9%83%D8%AA&query_place_id=ChIJ5xnphkWd-RQRQfPuaa73alI",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -3110,7 +3252,12 @@
         "placeId": "ChIJp8DtWzKd-RQRtWdriWysPjw",
         "address": "779R+425, Mohammed Farid Bek, El Manakh, Port Said Governorate 8562237, Egypt",
         "rating": 4.3,
-        "reviews": 326
+        "reviews": 326,
+        "phone": "0663246799",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Hegazy+Market+-+%D8%AD%D8%AC%D8%A7%D8%B2%D9%8A+%D9%85%D8%A7%D8%B1%D9%83%D8%AA+%D8%A8%D9%88%D8%B1%D8%B3%D8%B9%D9%8A%D8%AF&query_place_id=ChIJp8DtWzKd-RQRtWdriWysPjw",
+        "phoneReadAt": "2026-12-10",
+        "hours": "٢٤ ساعة"
       },
       "demo": false
     },
@@ -3130,7 +3277,11 @@
         "placeId": "ChIJPf-iLqud-RQRGpCIRoqieqg",
         "address": "شارع الجيش، El Sharq, Port Said Governorate 8573131, Egypt",
         "rating": 4.2,
-        "reviews": 970
+        "reviews": 970,
+        "phone": "0663251410",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=Metro+Market&query_place_id=ChIJPf-iLqud-RQRGpCIRoqieqg",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -3150,7 +3301,11 @@
         "placeId": "ChIJbeLJQ2Od-RQRDpHAUY5kiho",
         "address": "ارض الجولف بجوار بنزينه التعاون بورسعيد, قسم الشرق، محافظة بورسعيد 42511, Egypt",
         "rating": 4.2,
-        "reviews": 423
+        "reviews": 423,
+        "phone": "01212222802",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D9%87%D8%A7%D9%8A%D8%A8%D8%B1+%D9%85%D8%AD%D9%85%D9%88%D8%AF+%D8%A7%D9%84%D9%81%D8%A7%D8%B1+%D8%A7%D8%B1%D8%B6+%D8%A7%D9%84%D8%AC%D9%88%D9%84%D9%81&query_place_id=ChIJbeLJQ2Od-RQRDpHAUY5kiho",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -3170,7 +3325,12 @@
         "placeId": "ChIJZYYy1lac-RQRV97JI7SckVk",
         "address": "محمد على (الشهداء امام، Al Abassi Mosque, El Sharq, Port Said Governorate 8573013, Egypt",
         "rating": 4.2,
-        "reviews": 361
+        "reviews": 361,
+        "phone": "0663242320",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D8%A7%D9%84%D8%AD%D8%B1%D9%85%D9%8A%D9%86+%D9%85%D8%A7%D8%B1%D9%83%D8%AA&query_place_id=ChIJZYYy1lac-RQRV97JI7SckVk",
+        "phoneReadAt": "2026-12-10",
+        "hours": "٢٤ ساعة"
       },
       "demo": false
     },
@@ -3190,7 +3350,12 @@
         "placeId": "ChIJBfIN_Bic-RQRAlwjUHbMhho",
         "address": "67RP+G6X, Al Dawahi, Port Said Governorate 8554101, Egypt",
         "rating": 4.2,
-        "reviews": 244
+        "reviews": 244,
+        "phone": "01145580165",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D8%B3%D9%88%D8%A8%D8%B1+%D9%85%D8%A7%D8%B1%D9%83%D8%AA+%D8%B1%D9%88%D9%81%D9%8A%D8%AF%D8%A9&query_place_id=ChIJBfIN_Bic-RQRAlwjUHbMhho",
+        "phoneReadAt": "2026-12-10",
+        "hours": "٢٤ ساعة"
       },
       "demo": false
     },
@@ -3470,7 +3635,11 @@
         "placeId": "ChIJA7SZ_Xad-RQR4OLR1daWwFE",
         "address": "شارع الجمهورية مع, برج الواحة, محمد محمود، قسم الشرق، محافظة بورسعيد 42511, Egypt",
         "rating": 4.9,
-        "reviews": 49
+        "reviews": 49,
+        "phone": "01099955353",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=PLINERA+Clinic+-+%D8%B9%D9%8A%D8%A7%D8%AF%D8%A7%D8%AA+%D8%A8%D9%84%D9%8A%D9%86%D9%8A%D8%B1%D8%A7&query_place_id=ChIJA7SZ_Xad-RQR4OLR1daWwFE",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -3490,7 +3659,11 @@
         "placeId": "ChIJ66EoGI-d-RQRahRHJ_V75VY",
         "address": "بورسعيد - شارع الثلاثيني والقليوبية بجوار مسجد التوفيقي، أعلي كبابجي الوهيبي، Al Arab, Port Said Governorate 8567102, Egypt",
         "rating": 4.9,
-        "reviews": 19
+        "reviews": 19,
+        "phone": "01090470687",
+        "phoneKind": "موبايل",
+        "phoneSource": "https://www.google.com/maps/search/?api=1&query=%D8%B9%D9%8A%D8%A7%D8%AF%D8%A7%D8%AA+%D8%A7%D9%84%D8%B2%D9%87%D8%B1%D8%A7%D8%A1+%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%A9+%D8%A8%D8%A8%D9%88%D8%B1%D8%B3%D8%B9%D9%8A%D8%AF+Al-zahraa+medical+center&query_place_id=ChIJ66EoGI-d-RQRahRHJ_V75VY",
+        "phoneReadAt": "2026-12-10"
       },
       "demo": false
     },
@@ -4215,26 +4388,6 @@
       "demo": false
     },
     {
-      "id": "lst-furniture-r3",
-      "nodeSlug": "furniture",
-      "nodeId": "sec-furniture",
-      "districtId": "",
-      "title": "Metwally ElEraky Furniture",
-      "order": 3,
-      "active": true,
-      "attrs": {
-        "governorate": "بورسعيد",
-        "city": "بورسعيد",
-        "verifiedFrom": "google_maps",
-        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Metwally+ElEraky+Furniture&query_place_id=ChIJSaB2mXSa-RQRkviI1RfRi5E",
-        "placeId": "ChIJSaB2mXSa-RQRkviI1RfRi5E",
-        "address": "Port Saeed, Shatt Gheit an Nadara, Damietta Desert, Damietta Governorate 8056001, Egypt",
-        "rating": 4.4,
-        "reviews": 200
-      },
-      "demo": false
-    },
-    {
       "id": "lst-furniture-r4",
       "nodeSlug": "furniture",
       "nodeId": "sec-furniture",
@@ -4655,46 +4808,6 @@
       "demo": false
     },
     {
-      "id": "lst-tiles-r1",
-      "nodeSlug": "tiles",
-      "nodeId": "sec-tiles",
-      "districtId": "",
-      "title": "المشرقي للسيراميك والأدوات الصحية",
-      "order": 1,
-      "active": true,
-      "attrs": {
-        "governorate": "بورسعيد",
-        "city": "بورسعيد",
-        "verifiedFrom": "google_maps",
-        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%82%D9%8A+%D9%84%D9%84%D8%B3%D9%8A%D8%B1%D8%A7%D9%85%D9%8A%D9%83+%D9%88%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D8%A7%D8%AA+%D8%A7%D9%84%D8%B5%D8%AD%D9%8A%D8%A9&query_place_id=ChIJSdA_E45AWBQRm1wysB34ztg",
-        "placeId": "ChIJSdA_E45AWBQRm1wysB34ztg",
-        "address": "35 Kamel Sedky, Al Fagalah, Al Azbakeya, Cairo Governorate 11522, Egypt",
-        "rating": 4.5,
-        "reviews": 2543
-      },
-      "demo": false
-    },
-    {
-      "id": "lst-tiles-r2",
-      "nodeSlug": "tiles",
-      "nodeId": "sec-tiles",
-      "districtId": "sharq",
-      "title": "معرض العشرى للسيراميك و الادوات الصحية",
-      "order": 2,
-      "active": true,
-      "attrs": {
-        "governorate": "بورسعيد",
-        "city": "بورسعيد",
-        "verifiedFrom": "google_maps",
-        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=%D9%85%D8%B9%D8%B1%D8%B6+%D8%A7%D9%84%D8%B9%D8%B4%D8%B1%D9%89+%D9%84%D9%84%D8%B3%D9%8A%D8%B1%D8%A7%D9%85%D9%8A%D9%83+%D9%88+%D8%A7%D9%84%D8%A7%D8%AF%D9%88%D8%A7%D8%AA+%D8%A7%D9%84%D8%B5%D8%AD%D9%8A%D8%A9&query_place_id=ChIJs0wv2zIr-BQRLxI1hdwgBSQ",
-        "placeId": "ChIJs0wv2zIr-BQRLxI1hdwgBSQ",
-        "address": "شارع البحر مقابل مدرسه عمر ابن الخطاب الابتدائية مباشرة، Awlad Saqr, Al-Sharqia Governorate 7362804, Egypt",
-        "rating": 4.6,
-        "reviews": 24
-      },
-      "demo": false
-    },
-    {
       "id": "lst-tiles-r3",
       "nodeSlug": "tiles",
       "nodeId": "sec-tiles",
@@ -4731,66 +4844,6 @@
         "address": "10 رئيسى، Port Fouad City, Port Said Governorate 42523, Egypt",
         "rating": 4.2,
         "reviews": 34
-      },
-      "demo": false
-    },
-    {
-      "id": "lst-tiles-r5",
-      "nodeSlug": "tiles",
-      "nodeId": "sec-tiles",
-      "districtId": "",
-      "title": "معرض عبده طه للسيراميك والأدوات الصحية",
-      "order": 5,
-      "active": true,
-      "attrs": {
-        "governorate": "بورسعيد",
-        "city": "بورسعيد",
-        "verifiedFrom": "google_maps",
-        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=%D9%85%D8%B9%D8%B1%D8%B6+%D8%B9%D8%A8%D8%AF%D9%87+%D8%B7%D9%87+%D9%84%D9%84%D8%B3%D9%8A%D8%B1%D8%A7%D9%85%D9%8A%D9%83+%D9%88%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D8%A7%D8%AA+%D8%A7%D9%84%D8%B5%D8%AD%D9%8A%D8%A9&query_place_id=ChIJFbmOB8fB-RQREGmFS9SSVdk",
-        "placeId": "ChIJFbmOB8fB-RQREGmFS9SSVdk",
-        "address": "الطريق الزراعي، الطوابره، المنزلة، الدقهلية،، Al Amarenah, El Manzala, Dakahlia Governorate 7875367, Egypt",
-        "rating": 4,
-        "reviews": 96
-      },
-      "demo": false
-    },
-    {
-      "id": "lst-tiles-r6",
-      "nodeSlug": "tiles",
-      "nodeId": "sec-tiles",
-      "districtId": "",
-      "title": "معرض الفرسان للسيراميك و الادوات الصحيه",
-      "order": 6,
-      "active": true,
-      "attrs": {
-        "governorate": "بورسعيد",
-        "city": "بورسعيد",
-        "verifiedFrom": "google_maps",
-        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=%D9%85%D8%B9%D8%B1%D8%B6+%D8%A7%D9%84%D9%81%D8%B1%D8%B3%D8%A7%D9%86+%D9%84%D9%84%D8%B3%D9%8A%D8%B1%D8%A7%D9%85%D9%8A%D9%83+%D9%88+%D8%A7%D9%84%D8%A7%D8%AF%D9%88%D8%A7%D8%AA+%D8%A7%D9%84%D8%B5%D8%AD%D9%8A%D9%87&query_place_id=ChIJo_ygrCPn-RQR7of1zsdxlUk",
-        "placeId": "ChIJo_ygrCPn-RQR7of1zsdxlUk",
-        "address": "Awlad Khalaf, Faraskur, Damietta Governorate 7983224, Egypt",
-        "rating": 4.1,
-        "reviews": 20
-      },
-      "demo": false
-    },
-    {
-      "id": "lst-tiles-r7",
-      "nodeSlug": "tiles",
-      "nodeId": "sec-tiles",
-      "districtId": "sharq",
-      "title": "معرض مشمش للادوات الصحية والسيراميك",
-      "order": 7,
-      "active": true,
-      "attrs": {
-        "governorate": "بورسعيد",
-        "city": "بورسعيد",
-        "verifiedFrom": "google_maps",
-        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=%D9%85%D8%B9%D8%B1%D8%B6+%D9%85%D8%B4%D9%85%D8%B4+%D9%84%D9%84%D8%A7%D8%AF%D9%88%D8%A7%D8%AA+%D8%A7%D9%84%D8%B5%D8%AD%D9%8A%D8%A9+%D9%88%D8%A7%D9%84%D8%B3%D9%8A%D8%B1%D8%A7%D9%85%D9%8A%D9%83&query_place_id=ChIJpfWrL_0l-BQRFgW3gQSF6s4",
-        "placeId": "ChIJpfWrL_0l-BQRFgW3gQSF6s4",
-        "address": "شارع الجوزات القديم، Ad Daydamoun, مركز فاقوس، Al-Sharqia Governorate 7324252, Egypt",
-        "rating": 4.1,
-        "reviews": 17
       },
       "demo": false
     },
@@ -6091,46 +6144,6 @@
       "demo": false
     },
     {
-      "id": "lst-motorcycles-r3",
-      "nodeSlug": "motorcycles",
-      "nodeId": "sec-motorcycles",
-      "districtId": "",
-      "title": "الحاج بلبل لقطع غيار الموتوسيكلات والفيسبا والتوك توك",
-      "order": 3,
-      "active": true,
-      "attrs": {
-        "governorate": "بورسعيد",
-        "city": "بورسعيد",
-        "verifiedFrom": "google_maps",
-        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=%D8%A7%D9%84%D8%AD%D8%A7%D8%AC+%D8%A8%D9%84%D8%A8%D9%84+%D9%84%D9%82%D8%B7%D8%B9+%D8%BA%D9%8A%D8%A7%D8%B1+%D8%A7%D9%84%D9%85%D9%88%D8%AA%D9%88%D8%B3%D9%8A%D9%83%D9%84%D8%A7%D8%AA+%D9%88%D8%A7%D9%84%D9%81%D9%8A%D8%B3%D8%A8%D8%A7+%D9%88%D8%A7%D9%84%D8%AA%D9%88%D9%83+%D8%AA%D9%88%D9%83&query_place_id=ChIJcQ1Gosrg-RQRHbksQfsWRfQ",
-        "placeId": "ChIJcQ1Gosrg-RQRHbksQfsWRfQ",
-        "address": "Madinet Faraskour, Faraskur, Damietta Governorate 7982156, Egypt",
-        "rating": 4.7,
-        "reviews": 6
-      },
-      "demo": false
-    },
-    {
-      "id": "lst-motorcycles-r4",
-      "nodeSlug": "motorcycles",
-      "nodeId": "sec-motorcycles",
-      "districtId": "",
-      "title": "الكرم لتجارة التوك توك والموتوسيكلات والتروسيكلات",
-      "order": 4,
-      "active": true,
-      "attrs": {
-        "governorate": "بورسعيد",
-        "city": "بورسعيد",
-        "verifiedFrom": "google_maps",
-        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=%D8%A7%D9%84%D9%83%D8%B1%D9%85+%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D8%A9+%D8%A7%D9%84%D8%AA%D9%88%D9%83+%D8%AA%D9%88%D9%83+%D9%88%D8%A7%D9%84%D9%85%D9%88%D8%AA%D9%88%D8%B3%D9%8A%D9%83%D9%84%D8%A7%D8%AA+%D9%88%D8%A7%D9%84%D8%AA%D8%B1%D9%88%D8%B3%D9%8A%D9%83%D9%84%D8%A7%D8%AA&query_place_id=ChIJA9JrcV6r-RQR4-TYkrYCY6I",
-        "placeId": "ChIJA9JrcV6r-RQR4-TYkrYCY6I",
-        "address": "R8X4+FRV, Ateya Ghoneim, El Qantara, Ismailia Governorate 8386602, Egypt",
-        "rating": 5,
-        "reviews": 2
-      },
-      "demo": false
-    },
-    {
       "id": "lst-motorcycles-r5",
       "nodeSlug": "motorcycles",
       "nodeId": "sec-motorcycles",
@@ -6705,26 +6718,6 @@
         "address": "7739+7VP, Al Dawahi, Port Said Governorate 8550202, Egypt",
         "rating": 4.3,
         "reviews": 12
-      },
-      "demo": false
-    },
-    {
-      "id": "lst-schools-r5",
-      "nodeSlug": "schools",
-      "nodeId": "sec-schools",
-      "districtId": "",
-      "title": "مدارس بورسعيد للغات‎",
-      "order": 5,
-      "active": true,
-      "attrs": {
-        "governorate": "بورسعيد",
-        "city": "بورسعيد",
-        "verifiedFrom": "google_maps",
-        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=%D9%85%D8%AF%D8%A7%D8%B1%D8%B3+%D8%A8%D9%88%D8%B1%D8%B3%D8%B9%D9%8A%D8%AF+%D9%84%D9%84%D8%BA%D8%A7%D8%AA%E2%80%8E&query_place_id=ChIJc8nInuNAWBQRqbjX-fr4-tk",
-        "placeId": "ChIJc8nInuNAWBQRqbjX-fr4-tk",
-        "address": "7 Taha Hussein, Mohammed Mazhar, Zamalek, Cairo Governorate 4271140, Egypt",
-        "rating": 4,
-        "reviews": 127
       },
       "demo": false
     },
@@ -7759,26 +7752,6 @@
         "address": "Al Habashi, El Sharq, Port Said Governorate 8573113, Egypt",
         "rating": 5,
         "reviews": 4
-      },
-      "demo": false
-    },
-    {
-      "id": "lst-shoes-r8",
-      "nodeSlug": "shoes",
-      "nodeId": "sec-shoes",
-      "districtId": "",
-      "title": "Port Said Abu Ala ActiveX",
-      "order": 8,
-      "active": true,
-      "attrs": {
-        "governorate": "بورسعيد",
-        "city": "بورسعيد",
-        "verifiedFrom": "google_maps",
-        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Port+Said+Abu+Ala+ActiveX&query_place_id=ChIJW1rrP12c-RQRHeOz775uf7g",
-        "placeId": "ChIJW1rrP12c-RQRHeOz775uf7g",
-        "address": "100 El-Arab, Gesr Shubra, بور فؤاد، Cairo Governorate 8565030, Egypt",
-        "rating": 4,
-        "reviews": 1674
       },
       "demo": false
     },

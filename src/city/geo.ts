@@ -337,5 +337,20 @@ export const writeCustomerGeo = (value: CustomerGeo): void => {
   }
 };
 
+// محافظة العميل من نص العنوان اللي كتبه في الشيك أوت.
+export const matchGovernorateByName = (geo: GeoStore, text: string): Governorate | null => {
+  const written = text.trim();
+  if (!written) return null;
+  return geo.governorates.find((item) => item.active && written.includes(item.name.trim())) ?? null;
+};
+
+export const clearCustomerGeo = (): void => {
+  try {
+    localStorage.removeItem(CUSTOMER_GEO_KEY);
+  } catch {
+    // تجاهل أخطاء التخزين
+  }
+};
+
 export const newId = (prefix: string): string =>
   `${prefix}-${Date.now().toString(36).slice(-5)}`;

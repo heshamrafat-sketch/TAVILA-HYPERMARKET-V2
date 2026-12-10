@@ -16,7 +16,18 @@ import {
   type CityPlaceView,
   type CitySectionView,
 } from "./cityData";
-import { activeCities, districtLabel, findDistrict, readGeo } from "./geo";
+import {
+  activeCities,
+  activeCitiesIn,
+  activeGovernorates,
+  clearCustomerGeo,
+  districtLabel,
+  findDistrict,
+  findGovernorate,
+  readCustomerGeo,
+  readGeo,
+  writeCustomerGeo,
+} from "./geo";
 
 interface CityRouterProps {
   path: string;
@@ -136,13 +147,69 @@ function CityIndex({
   onBackToStore: () => void;
 }) {
   const families = cityFamilies();
+  // محافظة العميل: بتتقرأ لو معروفة، ولو مش معروفة بنسألها مرة واحدة وبنفتكرها.
+  const geo = useMemo(() => readGeo(), []);
+  const [customerGeo, setCustomerGeo] = useState(readCustomerGeo());
+  const governorates = activeGovernorates(geo);
+  const governorate = customerGeo ? findGovernorate(geo, customerGeo.governorateId) : null;
+  const pickGovernorate = (id: string) => {
+    const city = geo.cities.find((item) => item.governorateId === id && item.active);
+    const next = { governorateId: id, cityId: city?.id ?? "" };
+    writeCustomerGeo(next);
+    setCustomerGeo(next);
+  };
 
   return (
     <Shell onNavigate={onNavigate} onBackToStore={onBackToStore}>
       <div className="city-head">
         <span className="city-chip">TAVILA</span>
-        <div className="city-title">كل خدمات ومحلات بورسعيد</div>
+        <div className="city-title">
+          {governorate
+            ? `كل خدمات ومحلات ${governorate.name}`
+            : "كل خدمات ومحلات محافظتك"}
+        </div>
         <div className="city-sub">اختار عائلة، وبعدها القسم، وبعدها المكان.</div>
+      </div>
+
+      <div className="city-gov">
+        {governorate ? (
+          <div className="city-gov-row">
+            <span className="city-gov-label">محافظتك: {governorate.name}</span>
+            <button
+              type="button"
+              className="city-btn-ghost"
+              onClick={() => {
+                clearCustomerGeo();
+                setCustomerGeo(null);
+              }}
+            >
+              تغيير
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="city-gov-label">
+              إنت فين؟ اختار محافظتك عشان نعرضلك خدمات ومحلات محافظتك، وهنفتكرها.
+            </div>
+            <div className="city-filters">
+              {governorates.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="city-filter"
+                  onClick={() => pickGovernorate(item.id)}
+                >
+                  {item.name}
+                </button>
+              ))}
+            </div>
+            {governorates.length === 0 ? (
+              <div className="city-gov-label">
+                مفيش محافظة مفعّلة دلوقتي. فعّلها من لوحة الإدارة ← المدن والتوصيل.
+              </div>
+            ) : null}
+          </>
+        )}
       </div>
 
       <div className="city-grid city-grid-tiles">
@@ -264,8 +331,18 @@ function SectionPage({
   const [filter, setFilter] = useState<Filter>("all");
   // المدن والمناطق تُقرأ من بيانات اللوحة، مش من قائمة مثبّتة في الكود.
   const geo = useMemo(() => readGeo(), []);
-  const cities = activeCities(geo);
-  const [cityId, setCityId] = useState<string>(cities[0]?.id ?? "");
+  // مدن المحافظة اللي اختارها العميل، ولو مفيش اختيار أو المحافظة مفيهاش مدن
+  // مفعّلة بنرجع لكل المدن المفعّلة بدل ما الصفحة تفضل فاضية.
+  const customerGeo = useMemo(() => readCustomerGeo(), []);
+  const cities = useMemo(() => {
+    const scoped = customerGeo ? activeCitiesIn(geo, customerGeo.governorateId) : [];
+    return scoped.length > 0 ? scoped : activeCities(geo);
+  }, [geo, customerGeo]);
+  const [cityId, setCityId] = useState<string>(
+    (customerGeo && cities.some((item) => item.id === customerGeo.cityId)
+      ? customerGeo.cityId
+      : cities[0]?.id) ?? ""
+  );
   const city = cities.find((item) => item.id === cityId) ?? cities[0];
 
   // العناصر بتتقص على المدينة المختارة: المدينة بتتحدد من منطقة العنصر، واللي
@@ -354,6 +431,7 @@ function SectionPage({
   // الفلاتر اللي مالهاش بيانات متعرضش: مفيش «مفتوح الآن» من غير مواعيد، ومفيش
   // «بيوصل» من غير شرط توصيل متسجل.
   const hasHours = allPlaces.some((place) => place.hours);
+  const hasOpenState = allPlaces.some((place) => place.hasOpenState);
   const hasDelivers = allPlaces.some((place) => place.delivers);
 
   return (
@@ -420,7 +498,7 @@ function SectionPage({
         >
           الكل ({arDigits(allPlaces.length)})
         </button>
-        {hasHours ? (
+        {hasOpenState ? (
           <button
             type="button"
             className={filter === "open" ? "city-filter city-filter-on" : "city-filter"}
@@ -452,6 +530,14 @@ function SectionPage({
                 {place.hours ? (
                   <div className="place-hours">المواعيد: {place.hours}</div>
                 ) : null}
+                {place.phone ? (
+                  <div className="place-phone">
+                    <span dir="ltr">{place.phone}</span>
+                    {place.phoneKind === "مركزي" ? (
+                      <span className="place-phone-tag">خط مركزي</span>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
               <div className="place-badges">
                 {(() => {
@@ -467,7 +553,7 @@ function SectionPage({
                     {place.reviews ? ` · ${place.reviews}` : ""}
                   </span>
                 ) : null}
-                {place.hours ? (
+                {place.hasOpenState ? (
                   <span className={place.openNow ? "badge badge-open" : "badge badge-closed"}>
                     {place.openNow ? "مفتوح الآن" : "مقفول"}
                   </span>

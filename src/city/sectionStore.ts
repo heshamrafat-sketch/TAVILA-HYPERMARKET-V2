@@ -58,7 +58,7 @@ type StoreShape = {
   seedVersion?: number;
 };
 
-const CURRENT_SEED_VERSION = 7;
+const CURRENT_SEED_VERSION = 8;
 
 // نصوص البذرة اللي اتغيّرت بعد ما ناس كتير فتحوا المخزن: بتتصلّح مرة واحدة،
 // ولو المستخدم عدّلها بنفسه مش بتلمس.
@@ -246,8 +246,10 @@ const applyDirectory = (store: StoreShape): StoreShape => {
   });
 
   const withRealPlaces = sectionsWithRealPlaces();
+  // سطور الدليل بتتستبدل بالكامل في كل إصدار: اللي اتشال من الملف بيختفي من
+  // المخزن (زي الصفوف اللي طلعت بره المحافظة)، والجديد بيتضاف.
   const listings = store.listings.filter(
-    (listing) => !(withRealPlaces.has(listing.nodeId) && !listing.attrs.verifiedFrom)
+    (listing) => !listing.attrs.verifiedFrom && !(withRealPlaces.has(listing.nodeId))
   );
   const listingIds = new Set(listings.map((listing) => listing.id));
   directoryListings().forEach((listing) => {

@@ -11,6 +11,7 @@ import {
   Map,
   Building2
 } from 'lucide-react';
+import { matchGovernorateByName, readGeo, writeCustomerGeo } from './city/geo';
 
 export type CheckoutItem = {
   id: string;
@@ -62,6 +63,16 @@ type CheckoutProps = {
 };
 
 const money = (value: number) => `${value.toLocaleString('ar-EG')} جنيه`;
+
+// عنوان التوصيل هو الفيصل في محافظة العميل: لو كتب محافظة معروفة، بنسجلها
+// عشان دليل الخدمات يفتح على محافظته من غير ما نسأله تاني.
+const rememberGovernorateFromAddress = (parts: AddressParts): void => {
+  const geo = readGeo();
+  const match = matchGovernorateByName(geo, `${parts.governorate} ${parts.city}`);
+  if (!match) return;
+  const city = geo.cities.find((item) => item.governorateId === match.id && item.active);
+  writeCustomerGeo({ governorateId: match.id, cityId: city?.id ?? '' });
+};
 
 const isValidPositivePrice = (price: number | null): price is number =>
   typeof price === 'number' && Number.isFinite(price) && price > 0;
@@ -246,6 +257,7 @@ export default function Checkout({
       return;
     }
 
+    rememberGovernorateFromAddress(addressParts);
     setIsSubmitting(true);
     try {
           const result = await onSubmitOrder({

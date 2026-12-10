@@ -23,8 +23,12 @@ export type CityPlaceView = {
   cityId: string;
   hours: string;
   openNow: boolean;
+  // مفيش حالة مفتوح/مقفول غير لما تكون متسجلة صريحة.
+  hasOpenState: boolean;
   delivers: boolean;
   phone: string;
+  // «مركزي» يعني الرقم خط مركزي مش خط الفرع، وبيتقال للعميل صريح.
+  phoneKind: string;
   // بيانات المحل الحقيقية جاية من خرائط جوجل، والسطور اللي مش موجودة بتتشال
   // من الكارت بدل ما تطلع فاضية أو مزيّفة.
   rating: string;
@@ -113,8 +117,10 @@ const toPlace = (listing: CityListing): CityPlaceView => {
     cityId: text(listing.attrs, "cityId"),
     hours: text(listing.attrs, "hours"),
     openNow: flag(listing.attrs, "openNow"),
+    hasOpenState: "openNow" in listing.attrs,
     delivers: flag(listing.attrs, "delivers"),
     phone: text(listing.attrs, "phone"),
+    phoneKind: text(listing.attrs, "phoneKind"),
     rating: arDecimal(rawRating),
     reviews: arCount(text(listing.attrs, "reviews")),
     rated: Number(rawRating) > 0,

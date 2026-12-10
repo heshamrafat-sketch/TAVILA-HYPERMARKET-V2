@@ -138,10 +138,11 @@ export const directoryListings = (): CityListing[] =>
     };
   });
 
-// الأقسام اللي عندها 3 أماكن حقيقية أو أكتر بتشيل سطور العرض التجريبية.
+// أي قسم فيه مكان حقيقي واحد بيشيل سطور العرض التجريبية، إلا الأقسام اللي
+// الدليل قال إنها تفضل وفيها عرض تجريبي معلَّم.
 export const sectionsWithRealPlaces = (): Set<string> =>
   new Set(
-    DIRECTORY_SECTIONS.filter((section) => section.realPlaces >= 3 && !section.keepsDemo).map(
+    DIRECTORY_SECTIONS.filter((section) => section.realPlaces >= 1 && !section.keepsDemo).map(
       (section) => `sec-${section.slug}`
     )
   );

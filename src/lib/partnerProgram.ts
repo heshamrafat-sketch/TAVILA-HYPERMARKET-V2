@@ -99,7 +99,8 @@ export const APPLICATIONS_STORAGE_KEY = 'tavila-partner-program-apps-v1';
 export const SETTINGS_STORAGE_KEY = 'tavila-partner-program-settings-v1';
 
 const DEFAULT_SETTINGS: PartnerProgramSettings = {
-  applicationsWhatsApp: '',
+  // رقم واتساب استقبال طلبات الانضمام الذي أعطاه صاحب المتجر؛ يتغير من لوحة الإدارة.
+  applicationsWhatsApp: '201096549960',
   defaultValidityDays: 14,
   renewalLeadDays: 7
 };
@@ -205,6 +206,26 @@ const demoCodes = (): ActivationCodeRecord[] => [
     isDemo: true
   },
   {
+    id: 'demo-code-courier',
+    code: 'TVL-DEMO-7HB3',
+    kind: 'courier',
+    label: 'كود تجريبي لمندوب',
+    createdAt: isoFromNow(-1),
+    expiresAt: isoFromNow(20),
+    source: 'demo',
+    isDemo: true
+  },
+  {
+    id: 'demo-code-company',
+    code: 'TVL-DEMO-5TN6',
+    kind: 'delivery_company',
+    label: 'كود تجريبي لشركة توصيل',
+    createdAt: isoFromNow(-1),
+    expiresAt: isoFromNow(20),
+    source: 'demo',
+    isDemo: true
+  },
+  {
     id: 'demo-code-used',
     code: 'TVL-DEMO-9XR2',
     kind: 'courier',
@@ -273,7 +294,10 @@ export const createActivationCode = (input: {
 
 export type CodeCheck =
   | { ok: true; record: ActivationCodeRecord }
-  | { ok: false; reason: 'empty' | 'not_found' | 'wrong_kind' | 'used' | 'expired' };
+  | {
+      ok: false;
+      reason: 'empty' | 'not_found' | 'wrong_kind' | 'used' | 'expired' | 'demo';
+    };
 
 const normalizeCode = (raw: string): string =>
   raw.trim().toUpperCase().replace(/\s+/g, '');
@@ -294,6 +318,9 @@ export const checkActivationCode = (
   const record = findCode(raw);
   if (!record) return { ok: false, reason: 'not_found' };
   if (record.kind !== kind) return { ok: false, reason: 'wrong_kind' };
+  // الأكواد المعروضة على الشاشة (source: 'demo') للعرض فقط، مش بتعدّي من التسجيل.
+  // الأكواد المولّدة من اللوحة أو من الموافقة بتبقى source مختلف وبتشتغل عادي.
+  if (record.source === 'demo') return { ok: false, reason: 'demo' };
 
   const status = codeStatus(record);
   if (status === 'used') return { ok: false, reason: 'used' };
@@ -327,12 +354,31 @@ export const CODE_CHECK_MESSAGES: Record<
   Extract<CodeCheck, { ok: false }>['reason'],
   string
 > = {
-  empty: 'اكتب كود التفعيل اللي وصلك من TAVILA.',
-  not_found: 'الكود ده مش موجود عندنا. راجع الحروف والأرقام أو ابعت طلب انضمام على واتساب.',
-  wrong_kind: 'الكود ده مش للنوع اللي اخترته. اتأكد إنه كود تاجر/مندوب/شركة توصيل مناسب.',
+  empty:
+    'كود التفعيل مطلوب. اكتب الكود اللي وصلك من TAVILA على واتساب بعد الموافقة على طلبك.',
+  not_found:
+    'الكود ده مش موجود عندنا. راجع الحروف والأرقام أو ابعت طلب انضمام على واتساب.',
+  wrong_kind:
+    'الكود ده مش للنوع اللي اخترته. اتأكد إنه كود تاجر/مندوب/شركة توصيل مناسب.',
   used: 'الكود ده اتستخدم قبل كده ومينفعش يتستخدم تاني. اطلب كود جديد من الإدارة.',
-  expired: 'الكود ده انتهت صلاحيته. اطلب كود جديد من الإدارة.'
+  expired: 'الكود ده انتهت صلاحيته. اطلب كود جديد من الإدارة.',
+  demo: 'الكود ده ديمو للعرض بس ومش بيتقبل في التسجيل. اطلب كود حقيقي من الإدارة بعد الموافقة على طلبك.'
 };
+
+/**
+ * كود الديمو الوحيد الظاهر على الشاشة. بيرجع كود من صفوف الديمو بس،
+ * وبيستخدم في العرض التجريبي فقط؛ مفيش مسار تسجيل حقيقي بيقبله.
+ */
+export const findDemoCode = (
+  kind: PartnerKind
+): ActivationCodeRecord | null =>
+  readCodes().find(
+    (record) =>
+      record.kind === kind &&
+      record.isDemo &&
+      record.source === 'demo' &&
+      codeStatus(record) === 'active'
+  ) || null;
 
 /* ---------------------------- الطلبات ---------------------------- */
 
@@ -451,7 +497,11 @@ export const decideApplication = (
   applicationId: string,
   decision: 'approved' | 'rejected',
   options?: { validityDays?: number; plan?: SubscriptionPlan }
-): { application: PartnerApplicationRecord; code?: ActivationCodeRecord } => {
+): {
+  application: PartnerApplicationRecord;
+  code?: ActivationCodeRecord;
+  account?: PartnerAccountRecord;
+} => {
   const applications = readApplications();
   const target = applications.find((item) => item.id === applicationId);
   if (!target) {
@@ -483,11 +533,18 @@ export const decideApplication = (
     };
   }
 
+  let account: PartnerAccountRecord | undefined;
+  if (decision === 'approved') {
+    account =
+      findAccountByApplication(applicationId) ||
+      createPartnerAccount(updated);
+  }
+
   writeApplications(
     applications.map((item) => (item.id === applicationId ? updated : item))
   );
 
-  return { application: updated, code };
+  return { application: updated, code, account };
 };
 
 export const subscriptionHealth = (
@@ -507,6 +564,258 @@ export const SUBSCRIPTION_HEALTH_LABELS: Record<SubscriptionHealth, string> = {
   expired: 'منتهي'
 };
 
+/* ------------------------ حسابات الشركاء ------------------------ */
+
+export type PartnerAccountStatus = 'invited' | 'active';
+
+export type PartnerAccountRecord = {
+  id: string;
+  applicationId: string;
+  reference: string;
+  kind: PartnerKind;
+  name: string;
+  storeName: string;
+  phone: string;
+  email: string;
+  username: string;
+  status: PartnerAccountStatus;
+  passwordHash?: string;
+  passwordSetAt?: string;
+  loginToken: string;
+  loginTokenExpiresAt: string;
+  loginTokenUsedAt?: string;
+  createdAt: string;
+  isDemo: boolean;
+};
+
+export const ACCOUNTS_STORAGE_KEY = 'tavila-partner-accounts-v1';
+
+/** صلاحية رابط الدخول لمرة واحدة. */
+export const LOGIN_TOKEN_HOURS = 72;
+
+export const PARTNER_ACCOUNT_STATUS_LABELS: Record<
+  PartnerAccountStatus,
+  string
+> = {
+  invited: 'بانتظار تعيين كلمة المرور',
+  active: 'حساب نشط'
+};
+
+export const readAccounts = (): PartnerAccountRecord[] => {
+  const stored = readJson<PartnerAccountRecord[]>(ACCOUNTS_STORAGE_KEY);
+  if (!stored || !Array.isArray(stored)) return [];
+  return stored;
+};
+
+export const writeAccounts = (records: PartnerAccountRecord[]): void => {
+  writeJson(ACCOUNTS_STORAGE_KEY, records);
+};
+
+const makeToken = (): string =>
+  `${randomChars(10)}${randomChars(10)}${randomChars(8)}`.toLowerCase();
+
+const makeUsername = (
+  application: PartnerApplicationRecord,
+  existing: PartnerAccountRecord[]
+): string => {
+  const digits = application.phone.replace(/\D/g, '');
+  const base = digits ? `p${digits.slice(-8)}` : `p${randomChars(6).toLowerCase()}`;
+  const taken = new Set(existing.map((record) => record.username));
+  if (!taken.has(base)) return base;
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const candidate = `${base}${randomChars(2).toLowerCase()}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+  return `${base}${Date.now().toString(36)}`;
+};
+
+/**
+ * حساب الشريك بيتولد مع الموافقة: اسم مستخدم، وحالة «بانتظار تعيين كلمة المرور»،
+ * ورابط دخول لمرة واحدة. مفيش كلمة مرور بتتولد ولا بتتبعت في أي رسالة.
+ */
+export const createPartnerAccount = (
+  application: PartnerApplicationRecord,
+  options?: { tokenHours?: number }
+): PartnerAccountRecord => {
+  const existing = readAccounts();
+  const tokenHours =
+    Number.isFinite(options?.tokenHours) && (options?.tokenHours as number) > 0
+      ? Number(options?.tokenHours)
+      : LOGIN_TOKEN_HOURS;
+
+  const account: PartnerAccountRecord = {
+    id: `acct-${Date.now().toString(36)}-${randomChars(3).toLowerCase()}`,
+    applicationId: application.id,
+    reference: application.reference,
+    kind: application.kind,
+    name: application.name,
+    storeName: application.storeName,
+    phone: application.phone,
+    email: application.email,
+    username: makeUsername(application, existing),
+    status: 'invited',
+    loginToken: makeToken(),
+    loginTokenExpiresAt: isoFromNow(tokenHours / 24),
+    createdAt: new Date().toISOString(),
+    isDemo: application.isDemo
+  };
+
+  writeAccounts([account, ...existing]);
+  return account;
+};
+
+export const findAccountByApplication = (
+  applicationId: string
+): PartnerAccountRecord | null =>
+  readAccounts().find((record) => record.applicationId === applicationId) || null;
+
+export const loginLinkFor = (token: string): string => {
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : '';
+  return `${origin}/partner/login?t=${encodeURIComponent(token)}`;
+};
+
+export type LoginTokenCheck =
+  | { ok: true; account: PartnerAccountRecord }
+  | { ok: false; reason: 'empty' | 'not_found' | 'used' | 'expired' };
+
+export const checkLoginToken = (token: string): LoginTokenCheck => {
+  const wanted = (token || '').trim().toLowerCase();
+  if (!wanted) return { ok: false, reason: 'empty' };
+
+  const account = readAccounts().find(
+    (record) => record.loginToken.toLowerCase() === wanted
+  );
+  if (!account) return { ok: false, reason: 'not_found' };
+  if (account.loginTokenUsedAt) return { ok: false, reason: 'used' };
+  if (new Date(account.loginTokenExpiresAt).getTime() <= Date.now()) {
+    return { ok: false, reason: 'expired' };
+  }
+  return { ok: true, account };
+};
+
+export const LOGIN_TOKEN_MESSAGES: Record<
+  Extract<LoginTokenCheck, { ok: false }>['reason'],
+  string
+> = {
+  empty: 'الرابط ناقص. افتح الرابط اللي وصلك على واتساب كامل.',
+  not_found: 'الرابط ده مش معروف عندنا. اطلب رابط جديد من إدارة تافيلا.',
+  used: 'الرابط ده اتستخدم قبل كده. لو محتاج تغيّر كلمة المرور، كلّم الإدارة.',
+  expired: 'الرابط ده انتهت صلاحيته. اطلب رابط جديد من إدارة تافيلا.'
+};
+
+export const hashPassword = async (password: string): Promise<string> => {
+  // crypto.subtle بيشتغل على https أو localhost بس. على بريفيو http عادي
+  // بنستخدم بديل بسيط (مش تشفير قوي) عشان الصفحة متقعش، والفرق واضح في البادئة.
+  if (crypto?.subtle) {
+    const bytes = new TextEncoder().encode(password);
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return (
+      'sha256:' +
+      Array.from(new Uint8Array(digest))
+        .map((byte) => byte.toString(16).padStart(2, '0'))
+        .join('')
+    );
+  }
+  let hash = 2166136261;
+  for (let index = 0; index < password.length; index += 1) {
+    hash ^= password.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return 'weak:' + (hash >>> 0).toString(16);
+};
+
+/**
+ * تعيين كلمة المرور من رابط الدخول: بيقفل الرابط نهائيًا (مرة واحدة) وبينشّط الحساب.
+ */
+export const setPartnerPassword = async (
+  token: string,
+  password: string
+): Promise<{ ok: boolean; account?: PartnerAccountRecord }> => {
+  const check = checkLoginToken(token);
+  if (!check.ok) return { ok: false };
+
+  const passwordHash = await hashPassword(password);
+  const updated: PartnerAccountRecord = {
+    ...check.account,
+    status: 'active',
+    passwordHash,
+    passwordSetAt: new Date().toISOString(),
+    loginTokenUsedAt: new Date().toISOString()
+  };
+
+  writeAccounts(
+    readAccounts().map((record) =>
+      record.id === updated.id ? updated : record
+    )
+  );
+
+  return { ok: true, account: updated };
+};
+
+export const findAccountByUsername = (
+  username: string
+): PartnerAccountRecord | null => {
+  const needle = (username || '').trim().toLowerCase();
+  if (!needle) return null;
+  return (
+    readAccounts().find(
+      (record) => record.username.trim().toLowerCase() === needle
+    ) || null
+  );
+};
+
+/** دخول الشريك باسم المستخدم وكلمة المرور اللي حطها بنفسه من رابط الدخول. */
+export const loginPartner = async (
+  username: string,
+  password: string
+): Promise<{ ok: boolean; account?: PartnerAccountRecord; message?: string }> => {
+  const account = findAccountByUsername(username);
+  if (!account) {
+    return {
+      ok: false,
+      message: 'اسم المستخدم أو كلمة المرور مش صح.'
+    };
+  }
+  if (account.status !== 'active' || !account.passwordHash) {
+    return {
+      ok: false,
+      message:
+        'الحساب لسه ما اتفعّلش. افتح رابط الدخول اللي وصلك على واتساب وحدّد كلمة المرور الأول.'
+    };
+  }
+  const hash = await hashPassword(password);
+  if (hash !== account.passwordHash) {
+    return {
+      ok: false,
+      message: 'اسم المستخدم أو كلمة المرور مش صح.'
+    };
+  }
+  return { ok: true, account };
+};
+
+export const PARTNER_SESSION_KEY = 'tavila-partner-session-v1';
+
+export const readPartnerSession = (): PartnerAccountRecord | null => {
+  const accountId = readJson<string>(PARTNER_SESSION_KEY);
+  if (!accountId) return null;
+  return readAccounts().find((record) => record.id === accountId) || null;
+};
+
+export const savePartnerSession = (accountId: string): void => {
+  writeJson(PARTNER_SESSION_KEY, accountId);
+};
+
+export const clearPartnerSession = (): void => {
+  try {
+    window.localStorage.removeItem(PARTNER_SESSION_KEY);
+  } catch {
+    /* التخزين مش متاح */
+  }
+};
+
 /* ---------------------------- الإعدادات ---------------------------- */
 
 export const readSettings = (): PartnerProgramSettings => {
@@ -514,9 +823,10 @@ export const readSettings = (): PartnerProgramSettings => {
   if (!stored) return { ...DEFAULT_SETTINGS };
   return {
     applicationsWhatsApp:
-      typeof stored.applicationsWhatsApp === 'string'
+      typeof stored.applicationsWhatsApp === 'string' &&
+      stored.applicationsWhatsApp.trim() !== ''
         ? stored.applicationsWhatsApp
-        : '',
+        : DEFAULT_SETTINGS.applicationsWhatsApp,
     defaultValidityDays:
       Number.isFinite(stored.defaultValidityDays) && stored.defaultValidityDays > 0
         ? stored.defaultValidityDays
@@ -537,9 +847,18 @@ export const saveSettings = (
 
 /* ---------------------------- واتساب ---------------------------- */
 
-/** wa.me بتقبل أرقام فقط بدون + أو مسافات. */
-export const normalizeWhatsAppNumber = (raw: string): string =>
-  (raw || '').replace(/[^\d]/g, '');
+/**
+ * wa.me بتقبل أرقام دولية فقط بدون + أو مسافات. أرقام مصر المحلية بتبدأ بـ 0
+ * (01000000011) فلازم تتحول لـ 201000000011، وإلا الرابط بيفتح محادثة غلط.
+ */
+export const normalizeWhatsAppNumber = (raw: string): string => {
+  let digits = (raw || '').replace(/[^\d]/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('0')) digits = digits.replace(/^0+/, '');
+  if (digits.length === 10 && digits.startsWith('1')) return `20${digits}`;
+  if (digits.length === 11 && digits.startsWith('20')) return digits;
+  return digits;
+};
 
 export const buildWhatsAppLink = (
   rawNumber: string,
@@ -578,7 +897,8 @@ export const applicationWhatsAppMessage = (
 
 export const approvalWhatsAppMessage = (
   application: PartnerApplicationRecord,
-  code: ActivationCodeRecord
+  code: ActivationCodeRecord,
+  account?: PartnerAccountRecord
 ): string =>
   [
     `أهلاً ${application.name}، طلب انضمامك لتافيلا TAVILA اتقبل.`,
@@ -588,6 +908,16 @@ export const approvalWhatsAppMessage = (
     'الكود بيتستخدم مرة واحدة في خانة كود التفعيل في نموذج التسجيل على الموقع.',
     application.subscription
       ? `الاشتراك: ${SUBSCRIPTION_PLAN_LABELS[application.subscription.plan]} — أول تجديد ${formatDateShort(application.subscription.renewsAt)}`
+      : '',
+    account
+      ? `اسم المستخدم: ${account.username}`
+      : '',
+    account
+      ? `رابط دخولك لتعيين كلمة المرور بنفسك (مرة واحدة، صالح لحد ${formatDateShort(account.loginTokenExpiresAt)}):`
+      : '',
+    account ? loginLinkFor(account.loginToken) : '',
+    account
+      ? 'مفيش كلمة مرور في الرسالة دي: الرابط هو اللي بيفتح صفحة تعيين كلمة المرور، وبينتهي بعد أول استخدام.'
       : ''
   ]
     .filter(Boolean)

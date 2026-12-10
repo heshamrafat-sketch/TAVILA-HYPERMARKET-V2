@@ -14,6 +14,9 @@ import {
   SUBSCRIPTION_HEALTH_LABELS,
   SUBSCRIPTION_PLAN_LABELS,
   approvalWhatsAppMessage,
+  findAccountByApplication,
+  loginLinkFor,
+  PARTNER_ACCOUNT_STATUS_LABELS,
   applicationsToCsv,
   buildWhatsAppLink,
   codeStatus,
@@ -23,6 +26,7 @@ import {
   decideApplication,
   downloadCsv,
   formatDateShort,
+  readAccounts,
   readApplications,
   readCodes,
   readSettings,
@@ -33,6 +37,7 @@ import {
 import type {
   ActivationCodeRecord,
   ApplicationStatus,
+  PartnerAccountRecord,
   PartnerApplicationRecord,
   PartnerKind,
   PartnerProgramSettings,
@@ -442,6 +447,7 @@ export default function ControlCenter({
   const [lastApproval, setLastApproval] = useState<{
     application: PartnerApplicationRecord;
     code: ActivationCodeRecord;
+    account?: PartnerAccountRecord;
   } | null>(null);
   const [codeKindFilter, setCodeKindFilter] = useState<"all" | PartnerKind>(
     "all"
@@ -570,6 +576,11 @@ export default function ControlCenter({
         : codes.filter((item) => item.kind === codeKindFilter),
     [codes, codeKindFilter]
   );
+  const accountsByApplication = useMemo(() => {
+    const map = new Map<string, PartnerAccountRecord>();
+    readAccounts().forEach((account) => map.set(account.applicationId, account));
+    return map;
+  }, [applications]);
   const activeCodesCount = useMemo(
     () => codes.filter((item) => codeStatus(item) === "active").length,
     [codes]
@@ -621,7 +632,7 @@ export default function ControlCenter({
   const handleCopyCode = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
-      notify(`تم نسخ الكود ${code}`);
+      notify("تم النسخ — الصقه في المحادثة أو الرسالة.");
     } catch {
       notify("النسخ التلقائي مش متاح؛ حدد الكود وانسخه يدويًا.");
     }
@@ -652,7 +663,11 @@ export default function ControlCenter({
       plan: "monthly",
     });
     if (result.code) {
-      setLastApproval({ application: result.application, code: result.code });
+      setLastApproval({
+        application: result.application,
+        code: result.code,
+        account: result.account,
+      });
       pushLog(
         `موافقة على طلب ${result.application.reference} وتوليد كود ${result.code.code}`
       );
@@ -665,11 +680,12 @@ export default function ControlCenter({
 
   const approvalLinkFor = (
     application: PartnerApplicationRecord,
-    code: ActivationCodeRecord
+    code: ActivationCodeRecord,
+    account?: PartnerAccountRecord
   ) =>
     buildWhatsAppLink(
       application.phone || partnerSettings.applicationsWhatsApp,
-      approvalWhatsAppMessage(application, code)
+      approvalWhatsAppMessage(application, code, account)
     );
 
   const renewalLink = (application: PartnerApplicationRecord) =>
@@ -2126,7 +2142,8 @@ export default function ControlCenter({
               {lastApproval && lastApproval.application.status === "approved" && (
                 <div className="border border-tavila-green bg-tavila-green-soft rounded-xl p-3 space-y-2">
                   <div className="text-xs font-extrabold text-tavila-green">
-                    اتقبل طلب {lastApproval.application.reference} والكود جاهز
+                    اتقبل طلب {lastApproval.application.reference}: الكود والحساب
+                    ورابط الدخول جاهزين
                   </div>
                   <div
                     className="text-lg font-extrabold text-tavila-green tracking-wider"
@@ -2135,25 +2152,86 @@ export default function ControlCenter({
                   >
                     {lastApproval.code.code}
                   </div>
-                  {approvalLinkFor(lastApproval.application, lastApproval.code) ? (
+                  <div className="text-xs text-tavila-text text-center">
+                    صالح لحد {formatDateShort(lastApproval.code.expiresAt)} —
+                    للاستخدام مرة واحدة
+                  </div>
+
+                  {lastApproval.account && (
+                    <div className="bg-white border border-tavila-green-soft rounded-xl p-2.5 space-y-1.5">
+                      <div className="text-xs font-extrabold text-tavila-green">
+                        حساب الشريك
+                      </div>
+                      <div className="text-xs text-tavila-text">
+                        اسم المستخدم:{" "}
+                        <strong dir="ltr">{lastApproval.account.username}</strong>
+                        {" • "}
+                        {PARTNER_ACCOUNT_STATUS_LABELS[lastApproval.account.status]}
+                      </div>
+                      <div className="text-xs text-tavila-muted">
+                        مفيش كلمة مرور في الرسالة. الشريك بيفتح الرابط ويحط كلمة
+                        المرور بنفسه، والرابط بيتقفل بعد أول استخدام.
+                      </div>
+                      <div
+                        className="text-[11px] text-tavila-green break-all"
+                        dir="ltr"
+                      >
+                        {loginLinkFor(lastApproval.account.loginToken)}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleCopyCode(
+                              loginLinkFor(lastApproval.account?.loginToken || "")
+                            )
+                          }
+                          className="px-3 py-1.5 rounded-lg border border-tavila-green text-tavila-green text-xs font-extrabold"
+                        >
+                          نسخ رابط الدخول
+                        </button>
+                        <a
+                          href={loginLinkFor(lastApproval.account.loginToken)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-1.5 rounded-lg border border-tavila-border bg-tavila-bg text-tavila-text text-xs font-extrabold"
+                        >
+                          فتح صفحة تعيين كلمة المرور
+                        </a>
+                      </div>
+                    </div>
+                  )}
+
+                  {approvalLinkFor(
+                    lastApproval.application,
+                    lastApproval.code,
+                    lastApproval.account
+                  ) ? (
                     <a
                       href={
                         approvalLinkFor(
                           lastApproval.application,
-                          lastApproval.code
+                          lastApproval.code,
+                          lastApproval.account
                         ) as string
                       }
                       target="_blank"
                       rel="noopener noreferrer"
                       className="block text-center px-3 py-2.5 rounded-xl bg-tavila-green text-white text-xs font-extrabold"
                     >
-                      إرسال الكود للمتقدم على واتساب
+                      إرسال الكود ورابط الدخول على واتساب
                     </a>
                   ) : (
                     <div className="text-xs font-bold text-tavila-orange-dark">
                       مفيش رقم واتساب للمتقدم — احفظ رقم الواتساب فوق.
                     </div>
                   )}
+
+                  <div className="text-[11px] leading-relaxed text-tavila-orange-dark bg-tavila-orange-light border border-tavila-border rounded-lg px-2.5 py-2">
+                    الإرسال التلقائي محتاج رقم واتساب تافيلا الرسمي على WhatsApp
+                    Business API. لحد ما الرقم ده يبقى شغال، الإرسال بيتم يدويًا
+                    من الرابط الجاهز فوق، والرسالة جاهزة بالكود وصلاحيته والرابط.
+                  </div>
                 </div>
               )}
             </div>
@@ -2206,6 +2284,26 @@ export default function ControlCenter({
                         الحالة: {statusLabel(application.status)} • الكود:{" "}
                         {application.activationCode || "-"}
                       </div>
+                      {(() => {
+                        const account =
+                          accountsByApplication.get(application.id) ||
+                          findAccountByApplication(application.id);
+                        if (!account) return null;
+                        return (
+                          <div className="text-xs text-tavila-text">
+                            حساب الشريك:{" "}
+                            <strong dir="ltr">{account.username}</strong>
+                            {" — "}
+                            {PARTNER_ACCOUNT_STATUS_LABELS[account.status]}
+                            {account.status === "invited" ? (
+                              <span className="text-tavila-orange-dark">
+                                {" "}
+                                (رابط الدخول لسه ما اتفتحش)
+                              </span>
+                            ) : null}
+                          </div>
+                        );
+                      })()}
                       {renewLink && (
                         <a
                           href={renewLink}

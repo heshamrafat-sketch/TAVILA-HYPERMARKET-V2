@@ -681,10 +681,29 @@ export default function Checkout({
           <strong>{subtotal === null ? 'غير محدد' : money(subtotal)}</strong>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 11, color: '#777', fontSize: 13 }}>
-          <span>الحد الأدنى للطلب</span>
-          <strong>{money(minOrderTotal)}</strong>
-        </div>
+        <p
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 5,
+            margin: '7px 0 0',
+            fontSize: 11.5,
+            fontWeight: 700,
+            lineHeight: 1.7,
+            color: isBelowMinimumOrder ? '#9a3412' : '#166534'
+          }}
+        >
+          {isBelowMinimumOrder ? (
+            <AlertTriangle size={13} />
+          ) : (
+            <CheckCircle2 size={13} />
+          )}
+          {isBelowMinimumOrder
+            ? `الحد الأدنى للطلب ${money(minOrderTotal)} ومتبقي ${money(
+                Math.max(0, minOrderTotal - (subtotal ?? 0))
+              )} — مش مبلغ متضاف على الفاتورة`
+            : `الحد الأدنى للطلب ${money(minOrderTotal)} — تم`}
+        </p>
 
         {commissionTotal !== 0 && (
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 14, fontSize: 14 }}>

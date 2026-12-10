@@ -38,6 +38,7 @@ import { products as catalogProducts } from './products';
 import { getPlatformCommissionRate } from './platformSettings';
 import CustomerLocation from './CustomerLocation';
 import Checkout from './Checkout';
+import PartnerLogin from './PartnerLogin';
 import ProductPage from './ProductPage';
 const StaffGate = React.lazy(() => import('./StaffGate'));
 import { translate, translateCategory, formatMoney } from './translations';
@@ -51,6 +52,7 @@ import {
   CODE_CHECK_MESSAGES,
   PARTNER_KIND_LABELS,
   applicationWhatsAppMessage,
+  findDemoCode,
   buildWhatsAppLink,
   checkActivationCode,
   consumeActivationCode,
@@ -4765,20 +4767,20 @@ const availableSubcategories = useMemo(() => {
     const partnerKind: PartnerKind | null =
       partnerRole === 'call_center_partner' ? null : partnerRole;
 
-    // الكود اللي بيتولّد من لوحة الإدارة هو اللي بيتقبل هنا: فريد، له صلاحية،
-    // وبيتعلّم مستخدم بعد أول استخدام. الكود التجريبي القديم لسه شغال للديمو بس.
+    // كود التفعيل بقى مطلوب للتاجر والمندوب وشركة التوصيل: مفيش دخول من غيره.
+    // الكود لازم يكون من الأكواد المولّدة من لوحة الإدارة: موجود، من نفس النوع،
+    // لسه ما اتستخدمنش، وصلاحيته سارية. الكود التجريبي القديم بيتحسب ديمو بس
+    // ومش بيفتح مسار تسجيل.
     let registryCode: string | null = null;
-    if (entered && partnerKind) {
+    if (partnerKind) {
       const check = checkActivationCode(entered, partnerKind);
-      const isLegacyDemoCode =
-        entered === partnerActivationCode || entered === freeActivationCode;
 
-      if (!check.ok && !isLegacyDemoCode) {
+      if (!check.ok) {
         setPanelFeedback(CODE_CHECK_MESSAGES[check.reason]);
         return;
       }
 
-      if (check.ok) registryCode = entered;
+      registryCode = entered;
     }
 
     const cleanPartnerName = sanitizeInput(partnerName.trim());
@@ -6153,6 +6155,14 @@ const availableSubcategories = useMemo(() => {
         <React.Suspense fallback={null}>
           <StaffGate onBackToStore={() => navigateToPath('/')} />
         </React.Suspense>
+      </div>
+    );
+  }
+
+  if (currentPath === '/partner/login') {
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        <PartnerLogin />
       </div>
     );
   }
@@ -11652,6 +11662,23 @@ width: 124,
                 onSubmit={handlePartnerSubmit}
                 style={{ display: 'grid', gap: 6 }}
               >
+                {panelFeedback && (
+                  <div
+                    role="alert"
+                    style={{
+                      background: '#fef2f2',
+                      border: '1px solid #fca5a5',
+                      color: '#b91c1c',
+                      borderRadius: 10,
+                      padding: '8px 10px',
+                      fontSize: 11.5,
+                      fontWeight: 800,
+                      lineHeight: 1.8
+                    }}
+                  >
+                    {panelFeedback}
+                  </div>
+                )}
                 <div className="tavila-partner-cards">
                   <button
                     type="button"
@@ -12042,26 +12069,32 @@ width: 124,
                       justifyContent: 'space-between',
                       gap: 6,
                       borderTop: '1px dashed #e5e7eb',
-                      paddingTop: 8,
-                      fontSize: 11,
-                      color: '#9a3412',
-                      fontWeight: 800
+                      paddingTop: 8
                     }}
                   >
-                    <span>
-                      {isArabic ? 'كود ديمو للعرض:' : 'Demo code:'}{' '}
-                      <span dir="ltr">{partnerActivationCode}</span>
-                    </span>
-                    <button
-                      type="button"
-                      className="tavila-role-chip"
-                      onClick={() => {
-                        const next = generateActivationCode();
-                        setPartnerActivationCode(next);
+                    <span
+                      style={{
+                        fontSize: 10.5,
+                        color: '#9a3412',
+                        fontWeight: 800,
+                        lineHeight: 1.8
                       }}
                     >
-                      {isArabic ? 'كود جديد' : 'New'}
-                    </button>
+                      {isArabic
+                        ? 'كود ديمو للعرض فقط (مش للاستخدام الحقيقي):'
+                        : 'Demo-only code (not for real use):'}{' '}
+                      <span dir="ltr">
+                        {partnerRole === 'call_center_partner'
+                          ? '—'
+                          : findDemoCode(partnerRole)?.code || '—'}
+                      </span>
+                      <br />
+                      <span style={{ color: '#6b7280', fontWeight: 700 }}>
+                        {isArabic
+                          ? 'في التشغيل الحقيقي الكود بيوصلك من الإدارة على واتساب بعد الموافقة، ومينفعش تسجّل من غيره.'
+                          : 'In real use the admin team sends the code on WhatsApp after approval, and signup cannot finish without it.'}
+                      </span>
+                    </span>
                   </div>
                 </div>
 
@@ -12073,7 +12106,7 @@ width: 124,
                     marginTop: 4
                   }}
                 >
-                  {isArabic ? 'كود التفعيل' : 'Activation code'}
+                  {isArabic ? 'كود التفعيل (مطلوب)' : 'Activation code (required)'}
                 </label>
                 <input
                   type="text"

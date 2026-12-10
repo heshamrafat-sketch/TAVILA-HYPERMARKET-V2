@@ -554,6 +554,17 @@ const safeStorageRemove = (key: string): void => {
   }
 };
 
+// Writes that the shopper is told about need to know whether they landed:
+// private mode and a full quota both fail silently otherwise.
+const safeStorageSetOk = (key: string, value: string): boolean => {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const normalizeRoutePath = (rawPath: string): string => {
   if (!rawPath || rawPath === '/') return '/';
   const cleaned = rawPath.replace(/\/+$/, '');
@@ -2379,6 +2390,74 @@ function ShopFilterBar({
   );
 }
 
+type CartToastKind = 'add' | 'remove' | 'error';
+
+type CartToastState = {
+  kind: CartToastKind;
+  title: string;
+  detail: string;
+  actionLabel?: string;
+  seq: number;
+};
+
+// Fixed above the bottom bar so a confirmation never moves the page under him.
+function CartToast({
+  toast,
+  onAction,
+  onDismiss
+}: {
+  toast: CartToastState;
+  onAction?: () => void;
+  onDismiss: () => void;
+}) {
+  const tone =
+    toast.kind === 'error'
+      ? { background: '#7f1d1d', borderColor: '#fca5a5' }
+      : toast.kind === 'remove'
+        ? { background: '#1f2937', borderColor: '#9ca3af' }
+        : { background: '#14532d', borderColor: '#86efac' };
+
+  return (
+    <div
+      className="tavila-cart-toast"
+      role="status"
+      aria-live="polite"
+      style={tone}
+    >
+      <span className="tavila-cart-toast-icon">
+        {toast.kind === 'error' ? (
+          <X size={15} />
+        ) : toast.kind === 'remove' ? (
+          <Trash2 size={15} />
+        ) : (
+          <Check size={15} />
+        )}
+      </span>
+      <div className="tavila-cart-toast-text">
+        <strong>{toast.title}</strong>
+        {toast.detail && <span>{toast.detail}</span>}
+      </div>
+      {toast.actionLabel && onAction && (
+        <button
+          type="button"
+          className="tavila-cart-toast-action"
+          onClick={onAction}
+        >
+          {toast.actionLabel}
+        </button>
+      )}
+      <button
+        type="button"
+        className="tavila-cart-toast-close"
+        aria-label="إغلاق"
+        onClick={onDismiss}
+      >
+        <X size={14} />
+      </button>
+    </div>
+  );
+}
+
 export default function App() {
   const [language, setLanguage] = useState<Language>(() =>
     safeStorageGet('tavila-language') === 'en' ? 'en' : 'ar'
@@ -3373,6 +3452,42 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   const [panelFeedback, setPanelFeedback] = useState('');
   const [cartWarning, setCartWarning] = useState('');
 
+  const [cartToast, setCartToast] = useState<CartToastState | null>(null);
+  const cartToastTimer = useRef<number | null>(null);
+  const cartToastSeq = useRef(0);
+
+  const dismissCartToast = () => {
+    if (cartToastTimer.current !== null) {
+      window.clearTimeout(cartToastTimer.current);
+      cartToastTimer.current = null;
+    }
+    setCartToast(null);
+  };
+
+  const pushCartToast = (
+    toast: Omit<CartToastState, 'seq'>,
+    holdMs = 4200
+  ) => {
+    if (cartToastTimer.current !== null) {
+      window.clearTimeout(cartToastTimer.current);
+    }
+    cartToastSeq.current += 1;
+    setCartToast({ ...toast, seq: cartToastSeq.current });
+    cartToastTimer.current = window.setTimeout(() => {
+      cartToastTimer.current = null;
+      setCartToast(null);
+    }, holdMs);
+  };
+
+  useEffect(
+    () => () => {
+      if (cartToastTimer.current !== null) {
+        window.clearTimeout(cartToastTimer.current);
+      }
+    },
+    []
+  );
+
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState<Record<string, number>>(() => {
     const savedCart = safeStorageGet('tavila-cart');
@@ -4034,7 +4149,18 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
 
     
   useEffect(() => {
-    safeStorageSet('tavila-cart', JSON.stringify(cart));
+    if (!safeStorageSetOk('tavila-cart', JSON.stringify(cart))) {
+      pushCartToast(
+        {
+          kind: 'error',
+          title: isArabic ? 'التغيير مش اتحفظ' : 'That change did not save',
+          detail: isArabic
+            ? 'مساحة التخزين على المتصفح ممتلئة. امسح بيانات الموقع وجرب تاني.'
+            : 'Browser storage is full. Clear this site data and try again.'
+        },
+        7000
+      );
+    }
   }, [cart]);
   useEffect(() => {
     safeStorageSet(
@@ -4115,15 +4241,6 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
-
-  useEffect(() => {
-    if (showCart) {
-      cartSectionRef.current?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start'
-      });
-    }
-  }, [showCart]);
 
   const selectedCatalogCategory = activeCategories.find(
     (category) =>
@@ -4609,13 +4726,19 @@ const availableSubcategories = useMemo(() => {
     }));
     setCustomerSub((prev) => ({
       ...prev,
-      lastVisitedSection: `أضاف للسلة: ${item.name}`
+      lastVisitedSection: `اتضاف للسلة: ${item.name}`
     }));
-    setShowCart(true);
+    pushCartToast({
+      kind: 'add',
+      title: isArabic ? 'اتضاف للسلة' : 'Added to cart',
+      detail:
+        safeQuantity > 1 ? `${item.name} × ${safeQuantity}` : item.name,
+      actionLabel: isArabic ? 'عرض السلة' : 'View cart'
+    });
   };
 
-  // Quick add from a card plus or the product page: the cart panel stays closed
-  // and the control itself confirms, so a tap never yanks the shopper away.
+  // Quick add from a card plus or the product page: the page never moves and
+  // the confirmation sits above the bottom bar with a way into the cart.
   const addToCartQuick = (id: string, quantity = 1) => {
     const item = products.find((product) => product.id === id);
     if (!item || !canAddToCart(item)) return;
@@ -4629,8 +4752,15 @@ const availableSubcategories = useMemo(() => {
     }));
     setCustomerSub((prev) => ({
       ...prev,
-      lastVisitedSection: `أضاف للسلة: ${item.name}`
+      lastVisitedSection: `اتضاف للسلة: ${item.name}`
     }));
+    pushCartToast({
+      kind: 'add',
+      title: isArabic ? 'اتضاف للسلة' : 'Added to cart',
+      detail:
+        safeQuantity > 1 ? `${item.name} × ${safeQuantity}` : item.name,
+      actionLabel: isArabic ? 'عرض السلة' : 'View cart'
+    });
   };
 
   // Remember where the shopper came from so رجوع returns there, not to the browser
@@ -4662,9 +4792,15 @@ const availableSubcategories = useMemo(() => {
       setCartWarning('');
       setShowNotificationsDrawer(false);
       setShowCart(true);
-      cartSectionRef.current?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start'
+      pushCartToast({
+        kind: 'add',
+        title: isArabic
+          ? `اتضاف ${addedCount} صنف للسلة`
+          : `${addedCount} item(s) added to cart`,
+        detail: isArabic
+          ? 'السلة اتفتحت على اللي أضفته'
+          : 'Your cart is open with those items',
+        actionLabel: isArabic ? 'عرض السلة' : 'View cart'
       });
     }
   };
@@ -4681,18 +4817,42 @@ const availableSubcategories = useMemo(() => {
   };
 
   const removeFromCart = (id: string) => {
+    const item = products.find((product) => product.id === id);
+    const remainingLines = cartItems.filter((line) => line.id !== id).length;
     setCartWarning('');
     setCart((old) => {
       const next = { ...old };
       delete next[id];
       return next;
     });
+    pushCartToast({
+      kind: 'remove',
+      title: isArabic
+        ? `اتشال من السلة: ${item?.name ?? ''}`
+        : `Removed from cart: ${item?.name ?? ''}`,
+      detail:
+        remainingLines === 0
+          ? isArabic
+            ? 'السلة بقت فاضية'
+            : 'Your cart is empty now'
+          : isArabic
+            ? `باقي ${remainingLines} صنف في السلة`
+            : `${remainingLines} item(s) still in the cart`
+    });
   };
 
   const clearCartCompletely = () => {
+    const removedCount = cartItems.length;
     setCart({});
     setCartWarning('');
     safeStorageRemove('tavila-cart');
+    pushCartToast({
+      kind: 'remove',
+      title: isArabic ? 'اتفرغت السلة' : 'Cart cleared',
+      detail: isArabic
+        ? `اتشال ${removedCount} صنف من السلة`
+        : `${removedCount} item(s) removed`
+    });
   };
 
   const openCategory = (name: string) => {
@@ -6405,6 +6565,19 @@ const availableSubcategories = useMemo(() => {
     const requestedProductId = decodeURIComponent(productPageMatch[1]);
     const pageProduct =
       products.find((item) => item.id === requestedProductId) || null;
+    // The product page must show the same price the card and the cart use.
+    const pageProductDeal = pageProduct
+      ? offerForProduct(
+          {
+            id: pageProduct.id,
+            category: pageProduct.category,
+            merchantId: pageProduct.merchantId ?? null,
+            price: pageProduct.price,
+            sectionId: pageProduct.sectionId ?? null
+          },
+          offerRecords
+        )
+      : null;
 
     return (
       <div className="app tavila-app" dir={direction} lang={language}>
@@ -6416,6 +6589,20 @@ const availableSubcategories = useMemo(() => {
             language={language}
             placeholderImage={PRODUCT_IMAGE_PLACEHOLDER}
             quantityInCart={cart[pageProduct.id] || 0}
+            deal={
+              pageProductDeal
+                ? {
+                    label: pageProductDeal.offer.label,
+                    finalPrice: pageProductDeal.finalPrice
+                  }
+                : null
+            }
+            cartCount={cartCount}
+            onOpenCart={() => {
+              navigateToPath('/');
+              setShowCart(true);
+            }}
+            onChangeQuantity={changeQuantity}
             onBack={() => navigateToPath(productReturnPath.current)}
             onAdd={addToCartQuick}
             onOpen={openProductPage}
@@ -6439,6 +6626,18 @@ const availableSubcategories = useMemo(() => {
               {isArabic ? 'رجوع للمنتجات' : 'Back to products'}
             </button>
           </div>
+        )}
+        {cartToast && (
+          <CartToast
+            key={cartToast.seq}
+            toast={cartToast}
+            onDismiss={dismissCartToast}
+            onAction={() => {
+              dismissCartToast();
+              navigateToPath('/');
+              setShowCart(true);
+            }}
+          />
         )}
       </div>
     );
@@ -7556,20 +7755,23 @@ const availableSubcategories = useMemo(() => {
             <ShoppingCart size={17} />
             {cartCount > 0 && (
               <span
+                key={cartCount}
+                className="tavila-cart-badge"
                 style={{
                   position: 'absolute',
                   top: -4,
                   right: -4,
-                  minWidth: 16,
-                  height: 16,
+                  minWidth: 17,
+                  height: 17,
                   padding: '0 4px',
                   borderRadius: 99,
                   background: '#f97316',
                   color: '#fff',
-                  fontSize: 9,
-                  fontWeight: 700,
+                  fontSize: 10.5,
+                  fontWeight: 900,
                   display: 'grid',
-                  placeItems: 'center'
+                  placeItems: 'center',
+                  boxShadow: '0 0 0 2px #fffaf6'
                 }}
               >
                 {cartCount}
@@ -10658,9 +10860,42 @@ width: 124,
       )}
 
       {showCart && (
-        <section ref={cartSectionRef} className="tavila-cart-section">
-          <div className="tavila-section-head">
-            <h2>{translate(language, 'shoppingCart')}</h2>
+        <div
+          className="tavila-cart-overlay"
+          onClick={() => setShowCart(false)}
+          role="presentation"
+        >
+        <section
+          ref={cartSectionRef}
+          className="tavila-cart-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label={translate(language, 'shoppingCart')}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <div className="tavila-cart-sheet-head">
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 7,
+                minWidth: 0
+              }}
+            >
+              <h2
+                style={{
+                  margin: 0,
+                  color: '#14532d',
+                  fontSize: 16,
+                  fontWeight: 900
+                }}
+              >
+                {translate(language, 'shoppingCart')}
+              </h2>
+              <span className="tavila-cart-sheet-count">
+                {cartCount} {isArabic ? 'صنف' : 'items'}
+              </span>
+            </div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               {cartItems.length > 0 && (
                 <button
@@ -10678,14 +10913,26 @@ width: 124,
               )}
               <button
                 type="button"
-                className="tavila-view-all"
+                className="tavila-cart-close"
                 onClick={() => setShowCart(false)}
+                aria-label={isArabic ? 'إغلاق السلة' : 'Close cart'}
+                title={isArabic ? 'إغلاق السلة' : 'Close cart'}
               >
-                {translate(language, 'close')} <X size={13} />
+                <X size={16} />
               </button>
             </div>
           </div>
 
+          <div className="tavila-cart-sheet-body">
+            {cartToast && (
+              <CartToast
+                key={`sheet-${cartToast.seq}`}
+                toast={cartToast}
+                onDismiss={dismissCartToast}
+              />
+            )}
+
+          {cartItems.length > 0 && (
           <div
             style={{
               marginBottom: 8,
@@ -10767,10 +11014,26 @@ width: 124,
             )}
           </div>
 
+          )}
+
           {cartItems.length === 0 ? (
-            <p style={{ color: '#666', fontSize: 12.5 }}>
-              {translate(language, 'cartEmpty')}
-            </p>
+            <div className="tavila-cart-empty">
+              <ShoppingCart size={26} />
+              <strong>{isArabic ? 'سلتك فاضية' : 'Your cart is empty'}</strong>
+              <span>
+                {isArabic
+                  ? 'أضف أي منتج وهتلاقيه هنا.'
+                  : 'Add any product and it shows up here.'}
+              </span>
+              <button
+                type="button"
+                className="tavila-primary"
+                style={{ minHeight: 42, padding: '0 18px', marginTop: 4 }}
+                onClick={() => setShowCart(false)}
+              >
+                {isArabic ? 'تصفح المنتجات' : 'Browse products'}
+              </button>
+            </div>
           ) : (
             <>
               {cartItems.map((item) => (
@@ -10818,69 +11081,128 @@ width: 124,
                       </div>
                     </div>
                   </div>
-                  <div className="tavila-quantity">
-                    <button
-                      type="button"
-                      onClick={() => changeQuantity(item.id, -1)}
-                      aria-label="Decrease"
-                    >
-                      <Minus size={13} />
-                    </button>
-                    <span>{cart[item.id]}</span>
-                    <button
-                      type="button"
-                      onClick={() => changeQuantity(item.id, 1)}
-                      aria-label="Increase"
-                    >
-                      <Plus size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeFromCart(item.id)}
-                      aria-label="Remove"
-                    >
-                      <Trash2 size={13} />
-                    </button>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'flex-end',
+                      gap: 3,
+                      flex: '0 0 auto'
+                    }}
+                  >
+                    <div className="tavila-quantity">
+                      <button
+                        type="button"
+                        onClick={() => changeQuantity(item.id, -1)}
+                        aria-label={isArabic ? 'تقليل الكمية' : 'Decrease'}
+                        disabled={(cart[item.id] || 0) <= 1}
+                      >
+                        <Minus size={13} />
+                      </button>
+                      <span>{cart[item.id]}</span>
+                      <button
+                        type="button"
+                        onClick={() => changeQuantity(item.id, 1)}
+                        aria-label={isArabic ? 'زيادة الكمية' : 'Increase'}
+                      >
+                        <Plus size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeFromCart(item.id)}
+                        aria-label={
+                          isArabic ? `حذف ${item.name}` : `Remove ${item.name}`
+                        }
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                    {item.price !== null && (
+                      <span
+                        style={{
+                          fontSize: 10.5,
+                          fontWeight: 800,
+                          color: '#14532d',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        {cart[item.id] || 0} ×{' '}
+                        {formatMoney(
+                          language,
+                          (offerPriceFor(item) ?? item.price) as number
+                        )}{' '}
+                        ={' '}
+                        {formatMoney(
+                          language,
+                          ((offerPriceFor(item) ?? item.price) as number) *
+                            (cart[item.id] || 0)
+                        )}
+                      </span>
+                    )}
                   </div>
                 </div>
               ))}
-              <div style={{ marginTop: 10 }}>
-                <strong>
-                  {translate(language, 'total')}:{' '}
-                  {formatMoney(language, knownTotal)}
-                </strong>
-                {pendingPriceCount > 0 && (
-                  <div style={{ fontSize: 11, color: '#b45309', marginTop: 3 }}>
-                    {isArabic
-                      ? `يوجد ${pendingPriceCount} صنف جاري تحديد سعره، ومش محسوب في الإجمالي.`
-                      : `${pendingPriceCount} item(s) with a price being set, not counted in the total.`}
-                  </div>
-                )}
-              </div>
               {cartWarning && (
                 <p style={{ color: '#b91c1c', fontSize: 11.5, marginTop: 6 }}>
                   {cartWarning}
                 </p>
               )}
+            </>
+          )}
+          </div>
+
+          {cartItems.length > 0 && (
+            <div className="tavila-cart-sheet-foot">
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  justifyContent: 'space-between',
+                  gap: 8
+                }}
+              >
+                <span style={{ fontSize: 12, color: '#4b5563', fontWeight: 800 }}>
+                  {translate(language, 'total')}
+                </span>
+                <strong
+                  style={{
+                    fontSize: 17,
+                    fontWeight: 900,
+                    color: '#14532d',
+                    fontVariantNumeric: 'tabular-nums'
+                  }}
+                >
+                  {formatMoney(language, knownTotal)}
+                </strong>
+              </div>
+              {pendingPriceCount > 0 && (
+                <div style={{ fontSize: 11, color: '#b45309', marginTop: 3 }}>
+                  {isArabic
+                    ? `يوجد ${pendingPriceCount} صنف جاري تحديد سعره، ومش محسوب في الإجمالي.`
+                    : `${pendingPriceCount} item(s) with a price being set, not counted in the total.`}
+                </div>
+              )}
               <button
-  type="button"
-  className="tavila-primary"
-  style={{
-    width: '100%',
-    minHeight: 44,
-    marginTop: 8,
-    color: '#fff',
-    visibility: 'visible'
-  }}
-  onClick={goToCheckout}
->
-  {savedDeliveryProfile
-    ? isArabic
-      ? 'اطلب في خطوة واحدة'
-      : 'One-step checkout'
-    : translate(language, 'proceedToCheckout') ||
-      (language === 'ar' ? 'استكمال بيانات الطلب' : 'Continue to Checkout')}
-</button>
+                type="button"
+                className="tavila-primary"
+                style={{
+                  width: '100%',
+                  minHeight: 44,
+                  marginTop: 8,
+                  color: '#fff',
+                  visibility: 'visible'
+                }}
+                onClick={goToCheckout}
+              >
+                {savedDeliveryProfile
+                  ? isArabic
+                    ? 'اطلب في خطوة واحدة'
+                    : 'One-step checkout'
+                  : translate(language, 'proceedToCheckout') ||
+                    (language === 'ar'
+                      ? 'استكمال بيانات الطلب'
+                      : 'Continue to Checkout')}
+              </button>
               {savedDeliveryProfile && (
                 <p
                   style={{
@@ -10902,9 +11224,10 @@ width: 124,
                     : 'Checkout opens on the summary; one tap to confirm.'}
                 </p>
               )}
-            </>
+            </div>
           )}
         </section>
+        </div>
       )}
 
       {selectedCampaign && (
@@ -12878,6 +13201,18 @@ width: 124,
         {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN} •{' '}
         {translate(language, 'allRightsReserved')}
       </footer>
+
+      {cartToast && !showCart && (
+        <CartToast
+          key={cartToast.seq}
+          toast={cartToast}
+          onDismiss={dismissCartToast}
+          onAction={() => {
+            dismissCartToast();
+            setShowCart(true);
+          }}
+        />
+      )}
 
       <nav className="tavila-bottom-nav" aria-label="Bottom Navigation">
         <button

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Check, Minus, Plus } from 'lucide-react';
+import { ArrowRight, Check, Minus, Plus, ShoppingCart } from 'lucide-react';
 import { Language, formatMoney } from './translations';
 
 export type ProductPageItem = {
@@ -32,11 +32,13 @@ const canBuy = (item: ProductPageItem): boolean =>
 function PriceText({
   item,
   language,
-  size
+  size,
+  deal = null
 }: {
   item: ProductPageItem;
   language: Language;
   size: number;
+  deal?: { label: string; finalPrice: number } | null;
 }) {
   const isAr = language === 'ar';
 
@@ -55,6 +57,48 @@ function PriceText({
       >
         {isAr ? 'جاري تحديد السعر' : 'Price being set'}
       </span>
+    );
+  }
+
+  if (deal) {
+    return (
+      <div>
+        <strong style={{ color: '#c2410c', fontSize: size, fontWeight: 900 }}>
+          {formatMoney(language, deal.finalPrice)}
+        </strong>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            flexWrap: 'wrap',
+            marginTop: 2
+          }}
+        >
+          <span
+            style={{
+              fontSize: Math.max(11, size - 15),
+              color: '#9ca3af',
+              textDecoration: 'line-through'
+            }}
+          >
+            {formatMoney(language, item.price)}
+          </span>
+          <span
+            style={{
+              fontSize: 10,
+              fontWeight: 900,
+              color: '#c2410c',
+              background: '#fff0e5',
+              border: '1px solid #fdba74',
+              borderRadius: 999,
+              padding: '2px 7px'
+            }}
+          >
+            {deal.label}
+          </span>
+        </div>
+      </div>
     );
   }
 
@@ -233,6 +277,10 @@ export default function ProductPage({
   language,
   placeholderImage,
   quantityInCart,
+  deal = null,
+  cartCount,
+  onOpenCart,
+  onChangeQuantity,
   onBack,
   onAdd,
   onOpen
@@ -243,6 +291,10 @@ export default function ProductPage({
   language: Language;
   placeholderImage: string;
   quantityInCart: number;
+  deal?: { label: string; finalPrice: number } | null;
+  cartCount: number;
+  onOpenCart: () => void;
+  onChangeQuantity: (id: string, amount: number) => void;
   onBack: () => void;
   onAdd: (id: string, quantity?: number) => void;
   onOpen: (id: string) => void;
@@ -324,11 +376,17 @@ export default function ProductPage({
     >
       <div
         style={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 6,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 10,
-          marginBottom: 12
+          margin: '0 -14px 12px',
+          padding: '8px 14px',
+          background: '#fffdf9',
+          borderBottom: `1px solid ${BORDER}`
         }}
       >
         <button
@@ -350,6 +408,47 @@ export default function ProductPage({
         >
           <ArrowRight size={15} />
           {isAr ? 'رجوع' : 'Back'}
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenCart}
+          aria-label={
+            isAr ? `السلة، ${cartCount} صنف` : `Cart, ${cartCount} items`
+          }
+          style={{
+            position: 'relative',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '8px 12px',
+            borderRadius: 999,
+            border: `1px solid ${cartCount > 0 ? '#fdba74' : BORDER}`,
+            background: cartCount > 0 ? '#fff0e5' : '#ffffff',
+            color: cartCount > 0 ? ORANGE : GREEN,
+            fontSize: 12.5,
+            fontWeight: 900,
+            cursor: 'pointer'
+          }}
+        >
+          <ShoppingCart size={15} />
+          {isAr ? 'السلة' : 'Cart'}
+          <span
+            style={{
+              minWidth: 18,
+              height: 18,
+              padding: '0 5px',
+              borderRadius: 99,
+              background: cartCount > 0 ? ORANGE : '#e7e5e4',
+              color: cartCount > 0 ? '#ffffff' : '#57534e',
+              fontSize: 11,
+              fontWeight: 900,
+              display: 'inline-grid',
+              placeItems: 'center'
+            }}
+          >
+            {cartCount}
+          </span>
         </button>
       </div>
 
@@ -407,7 +506,12 @@ export default function ProductPage({
           flexWrap: 'wrap'
         }}
       >
-        <PriceText item={product} language={language} size={28} />
+        <PriceText
+          item={product}
+          language={language}
+          size={28}
+          deal={deal}
+        />
         <AvailabilityChip item={product} isAr={isAr} />
       </div>
 
@@ -416,134 +520,152 @@ export default function ProductPage({
           style={{
             marginTop: 12,
             display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'stretch',
+            flexDirection: 'column',
             gap: 8
           }}
         >
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              flex: '0 0 auto'
-            }}
-          >
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '4px 6px',
-                borderRadius: 999,
-                border: `1px solid ${BORDER}`,
-                background: '#ffffff'
-              }}
-            >
+          {quantityInCart > 0 ? (
+            <div className="tavila-pp-stepper">
               <button
                 type="button"
-                aria-label={isAr ? 'تقليل الكمية' : 'Decrease quantity'}
-                disabled={quantity <= 1}
-                onClick={() => setQuantity((value) => Math.max(1, value - 1))}
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: '50%',
-                  border: `1px solid ${BORDER}`,
-                  background: CREAM,
-                  color: GREEN,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: quantity <= 1 ? 'default' : 'pointer',
-                  opacity: quantity <= 1 ? 0.45 : 1
-                }}
+                aria-label={
+                  isAr ? 'تقليل الكمية في السلة' : 'Decrease quantity in cart'
+                }
+                disabled={quantityInCart <= 1}
+                onClick={() => onChangeQuantity(product.id, -1)}
               >
-                <Minus size={15} />
+                <Minus size={17} />
               </button>
-              <strong
-                style={{
-                  minWidth: 24,
-                  textAlign: 'center',
-                  color: GREEN,
-                  fontSize: 15
-                }}
-              >
-                {quantity}
-              </strong>
+              <div className="tavila-pp-stepper-count">
+                <strong>{quantityInCart}</strong>
+                <span>{isAr ? 'في سلتك' : 'in your cart'}</span>
+              </div>
               <button
                 type="button"
-                aria-label={isAr ? 'زيادة الكمية' : 'Increase quantity'}
-                disabled={quantity >= 99}
-                onClick={() => setQuantity((value) => Math.min(99, value + 1))}
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: '50%',
-                  border: `1px solid ${BORDER}`,
-                  background: CREAM,
-                  color: GREEN,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: quantity >= 99 ? 'default' : 'pointer',
-                  opacity: quantity >= 99 ? 0.45 : 1
-                }}
+                aria-label={isAr ? 'أضف واحد كمان' : 'Add one more'}
+                onClick={() => onChangeQuantity(product.id, 1)}
               >
-                <Plus size={15} />
+                <Plus size={17} />
               </button>
             </div>
-          </div>
+          ) : (
+            <>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  flexWrap: 'wrap'
+                }}
+              >
+                <span
+                  style={{ fontSize: 12, color: MUTED, fontWeight: 800 }}
+                >
+                  {isAr ? 'الكمية' : 'Quantity'}
+                </span>
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '4px 6px',
+                    borderRadius: 999,
+                    border: `1px solid ${BORDER}`,
+                    background: '#ffffff'
+                  }}
+                >
+                  <button
+                    type="button"
+                    aria-label={isAr ? 'تقليل الكمية' : 'Decrease quantity'}
+                    disabled={quantity <= 1}
+                    onClick={() =>
+                      setQuantity((value) => Math.max(1, value - 1))
+                    }
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: '50%',
+                      border: `1px solid ${BORDER}`,
+                      background: CREAM,
+                      color: GREEN,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: quantity <= 1 ? 'default' : 'pointer',
+                      opacity: quantity <= 1 ? 0.45 : 1
+                    }}
+                  >
+                    <Minus size={15} />
+                  </button>
+                  <strong
+                    style={{
+                      minWidth: 24,
+                      textAlign: 'center',
+                      color: GREEN,
+                      fontSize: 15
+                    }}
+                  >
+                    {quantity}
+                  </strong>
+                  <button
+                    type="button"
+                    aria-label={isAr ? 'زيادة الكمية' : 'Increase quantity'}
+                    disabled={quantity >= 99}
+                    onClick={() =>
+                      setQuantity((value) => Math.min(99, value + 1))
+                    }
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: '50%',
+                      border: `1px solid ${BORDER}`,
+                      background: CREAM,
+                      color: GREEN,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: quantity >= 99 ? 'default' : 'pointer',
+                      opacity: quantity >= 99 ? 0.45 : 1
+                    }}
+                  >
+                    <Plus size={15} />
+                  </button>
+                </div>
+              </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              onAdd(product.id, quantity);
-              setAdded(true);
-              window.setTimeout(() => setAdded(false), 1500);
-            }}
-            style={{
-              flex: '1 1 150px',
-              minHeight: 52,
-              border: 'none',
-              borderRadius: 12,
-              background: added ? '#15803d' : ORANGE,
-              color: '#ffffff',
-              fontSize: 14.5,
-              fontWeight: 900,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              transition: 'background .2s ease'
-            }}
-          >
-            {added ? <Check size={18} /> : <Plus size={18} />}
-            {added
-              ? isAr
-                ? 'تمت الإضافة للسلة'
-                : 'Added to cart'
-              : isAr
-                ? 'أضف للسلة'
-                : 'Add to cart'}
-          </button>
-
-          {quantityInCart > 0 && (
-            <p
-              style={{
-                flex: '1 1 100%',
-                margin: 0,
-                fontSize: 11.5,
-                color: GREEN_SOFT,
-                fontWeight: 700
-              }}
-            >
-              {isAr
-                ? `في سلتك الآن: ${quantityInCart}`
-                : `Already in your cart: ${quantityInCart}`}
-            </p>
+              <button
+                type="button"
+                onClick={() => {
+                  onAdd(product.id, quantity);
+                  setAdded(true);
+                  window.setTimeout(() => setAdded(false), 1500);
+                }}
+                style={{
+                  minHeight: 52,
+                  border: 'none',
+                  borderRadius: 12,
+                  background: added ? '#15803d' : ORANGE,
+                  color: '#ffffff',
+                  fontSize: 14.5,
+                  fontWeight: 900,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  transition: 'background .2s ease'
+                }}
+              >
+                {added ? <Check size={18} /> : <Plus size={18} />}
+                {added
+                  ? isAr
+                    ? 'تمت الإضافة للسلة'
+                    : 'Added to cart'
+                  : isAr
+                    ? 'أضف للسلة'
+                    : 'Add to cart'}
+              </button>
+            </>
           )}
         </div>
       ) : (

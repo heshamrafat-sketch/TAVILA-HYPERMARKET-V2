@@ -375,6 +375,28 @@ export default function ControlCenter({
   const [categories, setCategories] = useState<CategoryItem[]>(INITIAL_CATEGORIES);
   const [promos, setPromos] = useState<PromoBanner[]>(INITIAL_PROMOS);
   const [orders, setOrders] = useState<OrderRecord[]>(INITIAL_ORDERS);
+  // طلبات «اطلب صنايعي» اللي بتيجي من صفحة الخدمات في المتجر.
+  const [serviceRequests, setServiceRequests] = useState<
+    Array<{
+      id: string;
+      trade: string;
+      name: string;
+      phone: string;
+      address: string;
+      when: string;
+      createdAt: string;
+    }>
+  >([]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("tavila_service_requests_v1");
+      const list = raw ? (JSON.parse(raw) as unknown[]) : [];
+      setServiceRequests(list as never);
+    } catch {
+      setServiceRequests([]);
+    }
+  }, [activeTab]);
   const [partners, setPartners] = useState<PartnerAccount[]>(INITIAL_PARTNERS);
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([
     {
@@ -1080,6 +1102,46 @@ export default function ControlCenter({
                   </tbody>
                 </table>
               </div>
+            </div>
+
+            <div className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-2">
+              <h3 className="font-extrabold text-sm sm:text-base">طلبات الخدمة الواردة</h3>
+              <p className="text-xs text-tavila-muted">
+                دي الطلبات اللي العملاء بيبعتوها من صفحة «اطلب صنايعي» في المتجر
+                (/city/services). كل طلب فيه النوع والاسم والرقم والعنوان والميعاد.
+              </p>
+              {serviceRequests.length === 0 ? (
+                <div className="text-xs text-tavila-muted">مفيش طلبات خدمة لسه.</div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs sm:text-sm text-right border-collapse min-w-[560px]">
+                    <thead>
+                      <tr className="bg-tavila-bg text-tavila-muted border-b border-tavila-border">
+                        <th className="p-2">الطلب</th>
+                        <th className="p-2">المهنة</th>
+                        <th className="p-2">العميل</th>
+                        <th className="p-2">الموبايل</th>
+                        <th className="p-2">العنوان</th>
+                        <th className="p-2">الميعاد</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {serviceRequests.map((request) => (
+                        <tr key={request.id} className="border-b border-tavila-bg">
+                          <td className="p-2 font-bold whitespace-nowrap">{request.id}</td>
+                          <td className="p-2 whitespace-nowrap">{request.trade}</td>
+                          <td className="p-2">{request.name}</td>
+                          <td className="p-2 whitespace-nowrap" dir="ltr">
+                            {request.phone}
+                          </td>
+                          <td className="p-2">{request.address}</td>
+                          <td className="p-2 whitespace-nowrap">{request.when}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
 
             {(currentRole === "GM" || currentRole === "ADMIN" || currentRole === "CALL_CENTER") && (

@@ -856,11 +856,8 @@ function ServicesSection({
           <button type="submit" className="act act-primary">
             {trade.project ? "اطلب معاينة" : `اطلب ${trade.title}`}
           </button>
+          <div className="city-note">هنكلمك في أقرب وقت على الرقم اللي كتبته.</div>
         </form>
-      </div>
-
-      <div className="city-note">
-        نفس الطلبات بتظهر لبوانب الخدمات في بوابة «الخدمات» داخل /enter/services.
       </div>
     </Shell>
   );

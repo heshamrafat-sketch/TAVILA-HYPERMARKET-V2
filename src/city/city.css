@@ -153,8 +153,8 @@ body.city-route {
     "mono sub";
   align-items: center;
   column-gap: 7px;
-  row-gap: 2px;
-  padding: 8px 9px;
+  row-gap: 1px;
+  padding: 7px 9px;
   border-radius: 12px;
 }
 
@@ -172,10 +172,10 @@ body.city-route {
 
 .city-grid-tiles .city-mono {
   grid-area: mono;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  font-size: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 9.5px;
 }
 
 .city-grid-tiles .city-tile-title {

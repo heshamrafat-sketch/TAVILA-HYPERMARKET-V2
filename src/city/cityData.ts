@@ -29,6 +29,8 @@ export type CitySectionView = {
   slug: string;
   title: string;
   tagline: string;
+  // سطر واحد لبطاقة القسم في الشبكة؛ فاضي = من غير وصف خالص بدل ما يتقص.
+  short: string;
   monogram: string;
   placeLabel: string;
   roles: DoorRole[];
@@ -73,6 +75,7 @@ const toSection = (node: SectionNode): CitySectionView => ({
   slug: node.slug,
   title: node.title,
   tagline: text(node.attrs, "tagline"),
+  short: text(node.attrs, "short"),
   monogram: text(node.attrs, "monogram", node.title.slice(0, 2)),
   placeLabel: text(node.attrs, "placeLabel", "مكان"),
   roles: rolesFor(node),

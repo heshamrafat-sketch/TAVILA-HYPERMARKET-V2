@@ -142,7 +142,7 @@ function CityIndex({
             <span className="city-mono">{services.monogram}</span>
             <span>
               <span className="city-tile-title">{services.title}</span>
-              <span className="city-tile-sub">{services.tagline}</span>
+              {services.short ? <span className="city-tile-sub">{services.short}</span> : null}
             </span>
           </button>
         ) : null}
@@ -157,7 +157,7 @@ function CityIndex({
             <span className="city-mono">{section.monogram}</span>
             <span>
               <span className="city-tile-title">{section.title}</span>
-              <span className="city-tile-sub">{section.tagline}</span>
+              {section.short ? <span className="city-tile-sub">{section.short}</span> : null}
             </span>
           </button>
         ))}

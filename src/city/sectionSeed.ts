@@ -6,6 +6,8 @@ export type SeedSection = {
   slug: string;
   title: string;
   tagline: string;
+  // سطر قصير لبطاقة القسم في شبكة /city، بيقعد في سطر واحد على الموبايل.
+  short: string;
   monogram: string;
   placeLabel: string;
   pageRole?: "restaurants" | "pharmacies";
@@ -27,6 +29,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "restaurants",
     title: "المطاعم",
     tagline: "أكل جاهز من مطاعم المدينة، مع التوصيل أو الاستلام.",
+    short: "أكل جاهز للتوصيل",
     monogram: "مط",
     placeLabel: "مطعم",
     pageRole: "restaurants",
@@ -41,6 +44,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "pharmacies",
     title: "الصيدليات",
     tagline: "صيدلية قريبة، دواء متوفر، وتوصيل للبيت.",
+    short: "دواء وتوصيل للبيت",
     monogram: "صي",
     placeLabel: "صيدلية",
     pageRole: "pharmacies",
@@ -55,6 +59,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "hospitals",
     title: "المستشفيات والعيادات",
     tagline: "طوارئ، عيادات خارجية، وأرقام الحجز.",
+    short: "طوارئ وعيادات",
     monogram: "مست",
     placeLabel: "مستشفى / عيادة",
     places: [
@@ -68,6 +73,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "labs",
     title: "المعامل والتحاليل",
     tagline: "تحاليل من البيت أو من المعمل، والنتيجة على الموبايل.",
+    short: "تحاليل من البيت",
     monogram: "مع",
     placeLabel: "معمل",
     places: [
@@ -80,6 +86,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "bakeries",
     title: "المخابز",
     tagline: "خبز طازج كل يوم، وحلويات وفينو للمناسبات.",
+    short: "خبز وحلويات طازة",
     monogram: "مخ",
     placeLabel: "مخبز",
     places: [
@@ -92,6 +99,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "butchers",
     title: "الجزارة والدواجن",
     tagline: "لحمة تُقطّع على طلبك، وفراخ طازة بالكيلو.",
+    short: "لحمة وفراخ بالكيلو",
     monogram: "جز",
     placeLabel: "جزارة",
     places: [
@@ -104,6 +112,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "produce",
     title: "الخضار والفاكهة",
     tagline: "خضار اليوم بالكيلو، مع اختيار الجودة قبل الطلب.",
+    short: "خضار وفاكهة طازة",
     monogram: "خض",
     placeLabel: "محل خضار",
     places: [
@@ -116,6 +125,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "gas",
     title: "أنابيب الغاز",
     tagline: "اسطوانة غاز تُطلب وتوصل للبيت في نفس اليوم.",
+    short: "اسطوانات غاز للبيت",
     monogram: "غا",
     placeLabel: "موزع غاز",
     places: [
@@ -127,6 +137,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "laundry",
     title: "المغسلة والتنظيف الجاف",
     tagline: "غسيل وكوي وتنظيف جاف، مع استلام وتوصيل.",
+    short: "غسيل وكوي وتنظيف",
     monogram: "مغ",
     placeLabel: "مغسلة",
     places: [
@@ -139,6 +150,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "gyms",
     title: "الجيم والرياضة",
     tagline: "جيم قريب، مواعيده، والاشتراك الشهري.",
+    short: "جيم واشتراكات",
     monogram: "جم",
     placeLabel: "جيم",
     places: [
@@ -148,8 +160,9 @@ export const SEED_SECTIONS: SeedSection[] = [
   },
   {
     slug: "stationery",
-    title: "المكتبات ومستلزمات المدارس",
+    title: "مكتبات ومدارس",
     tagline: "كشاكيل وأدوات مدرسية وتصوير مستندات.",
+    short: "كشاكيل وأدوات مدرسة",
     monogram: "مكت",
     placeLabel: "مكتبة",
     places: [
@@ -161,6 +174,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "mobiles",
     title: "الموبايلات والإكسسوارات",
     tagline: "موبايل جديد أو مستعمل، شاشة وجراب وصيانة.",
+    short: "موبايلات وصيانة",
     monogram: "موب",
     placeLabel: "محل موبايلات",
     places: [
@@ -170,8 +184,9 @@ export const SEED_SECTIONS: SeedSection[] = [
   },
   {
     slug: "car-service",
-    title: "قطع غيار وخدمة السيارات",
+    title: "قطع غيار سيارات",
     tagline: "قطع غيار، كهرباء سيارات، وبنشر وخدمة سريعة.",
+    short: "قطع غيار وورش",
     monogram: "سي",
     placeLabel: "ورشة / محل",
     places: [
@@ -182,8 +197,9 @@ export const SEED_SECTIONS: SeedSection[] = [
   },
   {
     slug: "hardware",
-    title: "الأدوات المنزلية والعُدد",
+    title: "أدوات وعُدد",
     tagline: "عُدد وأدوات وسباكة وكهرباء منزلية.",
+    short: "عُدد وأدوات منزلية",
     monogram: "عد",
     placeLabel: "محل أدوات",
     places: [
@@ -195,6 +211,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "decor",
     title: "الديكور والتشطيبات",
     tagline: "مكاتب ديكور وورش تشطيب: تشوف شغلهم قبل ما تطلب.",
+    short: "ديكور وتشطيبات",
     monogram: "ديك",
     placeLabel: "مكتب ديكور",
     places: [
@@ -207,6 +224,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "curtains",
     title: "الستائر والأقمشة",
     tagline: "ستائر تفصيل، أقمشة، وتركيب على المقاس.",
+    short: "ستائر وأقمشة",
     monogram: "ست",
     placeLabel: "محل أقمشة",
     places: [
@@ -216,8 +234,9 @@ export const SEED_SECTIONS: SeedSection[] = [
   },
   {
     slug: "pets",
-    title: "مستلزمات الحيوانات الأليفة",
+    title: "مستلزمات الحيوانات",
     tagline: "أكل قطط وكلاب، رمل، وإكسسوارات، مع التوصيل.",
+    short: "أكل ورمل ومستلزمات",
     monogram: "حيو",
     placeLabel: "محل مستلزمات",
     places: [

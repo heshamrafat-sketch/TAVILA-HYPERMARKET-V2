@@ -52,7 +52,7 @@ type StoreShape = {
   seedVersion?: number;
 };
 
-const CURRENT_SEED_VERSION = 3;
+const CURRENT_SEED_VERSION = 4;
 
 // نصوص البذرة اللي اتغيّرت بعد ما ناس كتير فتحوا المخزن: بتتصلّح مرة واحدة،
 // ولو المستخدم عدّلها بنفسه مش بتلمس.
@@ -62,6 +62,14 @@ const SEED_TEXT_FIXES: Array<{ attrs: string; from: string; to: string }> = [
     from: "أكل جاهز من مطاعم بورسعيد، مع التوصيل أو الاستلام.",
     to: "أكل جاهز من مطاعم المدينة، مع التوصيل أو الاستلام.",
   },
+];
+
+// عناوين أقسام كانت بتاخد تلات سطور في شبكة /city، فاتقصّرت لعنوان من سطرين.
+const SEED_TITLE_FIXES: Array<{ from: string; to: string }> = [
+  { from: "المكتبات ومستلزمات المدارس", to: "مكتبات ومدارس" },
+  { from: "قطع غيار وخدمة السيارات", to: "قطع غيار سيارات" },
+  { from: "الأدوات المنزلية والعُدد", to: "أدوات وعُدد" },
+  { from: "مستلزمات الحيوانات الأليفة", to: "مستلزمات الحيوانات" },
 ];
 
 const KEY = "tavila_sections_v1";
@@ -91,6 +99,7 @@ const seedSection = (
     active: true,
     attrs: {
       tagline: section.tagline,
+      short: section.short,
       monogram: section.monogram,
       placeLabel: section.placeLabel,
     },
@@ -143,6 +152,7 @@ const buildSeed = (): StoreShape => {
     attrs: {
       tagline:
         "المهن اللي كل بيت في بورسعيد بيحتاجها: سباك، نجار، كهربائي، فني دش، تكييف، نقاش، ألومنيوم، نقل عفش.",
+      short: "كهربائي وسباكة وتكييف",
       monogram: "مه",
       placeLabel: "مهنة",
     },
@@ -183,6 +193,10 @@ const buildSeed = (): StoreShape => {
 // أقسام اتضافت للبذرة بعد ما المخزن اتعمل: بتتضاف مرة واحدة بس، ولو المستخدم
 // حذفها بعد كده مش بترجع تاني.
 const applySeedAdditions = (store: StoreShape): StoreShape => {
+  const shortBySlug = new Map<string, string>([
+    ...SEED_SECTIONS.map((section) => [section.slug, section.short] as [string, string]),
+    ["services", "كهربائي وسباكة وتكييف"],
+  ]);
   const fixedNodes = store.nodes.map((node) => {
     let attrs = node.attrs;
     SEED_TEXT_FIXES.forEach((fix) => {
@@ -190,7 +204,14 @@ const applySeedAdditions = (store: StoreShape): StoreShape => {
         attrs = { ...attrs, [fix.attrs]: fix.to };
       }
     });
-    return attrs === node.attrs ? node : { ...node, attrs };
+    // السطر القصير لبطاقة القسم: بيتحط مرة واحدة لو مش موجود.
+    const seedShort = shortBySlug.get(node.slug);
+    if (seedShort && !attrs.short) {
+      attrs = { ...attrs, short: seedShort };
+    }
+    const titleFix = SEED_TITLE_FIXES.find((fix) => fix.from === node.title);
+    const title = titleFix ? titleFix.to : node.title;
+    return attrs === node.attrs && title === node.title ? node : { ...node, attrs, title };
   });
   const existing = new Set(store.nodes.map((node) => node.slug));
   const missing = SEED_SECTIONS.filter((section) => !existing.has(section.slug));

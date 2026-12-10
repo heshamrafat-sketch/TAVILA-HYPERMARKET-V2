@@ -34,6 +34,7 @@ import { products as catalogProducts } from './products';
 import { getPlatformCommissionRate } from './platformSettings';
 import CustomerLocation from './CustomerLocation';
 import Checkout from './Checkout';
+import StaffGate from './StaffGate';
 import { translate, translateCategory, formatMoney } from './translations';
 import MobileCameraUploader from './MobileCameraUploader';
 import {
@@ -5342,6 +5343,14 @@ const availableSubcategories = useMemo(() => {
     setShowOrderSuccessModal(Boolean(customerSub.isVerified));
     navigateToPath('/');
   };
+
+  if (currentPath === '/staff') {
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        <StaffGate onBackToStore={() => navigateToPath('/')} />
+      </div>
+    );
+  }
 
   if (currentPath === '/checkout') {
     return (

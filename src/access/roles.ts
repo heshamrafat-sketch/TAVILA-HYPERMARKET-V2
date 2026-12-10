@@ -50,11 +50,11 @@ export const DOORS: DoorDef[] = [
     slug: "partners",
     label: "الشركاء",
     title: "بوابة الشركاء",
-    subtitle: "عروض الشراكة والعمولة والمستحقات.",
+    subtitle: "عروض الشراكة ومستحقاتك.",
     monogram: "ش",
     accent: "#14532d",
     accentSoft: "#dcfce7",
-    summary: "عروض الشراكة، العمولة، المستحقات، الطلبات",
+    summary: "عروض الشراكة، المستحقات، الطلبات",
   },
   {
     role: "COURIER",

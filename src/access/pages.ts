@@ -149,7 +149,7 @@ export const PAGES: PageDef[] = [
     surface: "portal",
     state: "ready",
     table: {
-      columns: ["المنتج", "نوع العرض", "العمولة", "الحالة"],
+      columns: ["المنتج", "نوع العرض", "نسبة مستحقك", "الحالة"],
       rows: [
         ["مياه غازية ١٫٥ لتر", "عرض شريك", "٦٪", "نشط"],
         ["شيبسي عائلي", "حملة أسبوعية", "٨٪", "نشط"],
@@ -159,15 +159,15 @@ export const PAGES: PageDef[] = [
   },
   {
     id: "partner-commission",
-    title: "العمولة والمستحقات",
-    description: "عمولتك على كل طلب ومستحقاتك الحالية.",
+    title: "مستحقات الشريك",
+    description: "مستحقاتك من عروض الشراكة، شهر بشهر.",
     roles: ["PARTNER", "GM"],
     surface: "portal",
     state: "ready",
     table: {
-      columns: ["الشهر", "قيمة المبيعات", "العمولة", "المستحق"],
+      columns: ["الشهر", "قيمة المبيعات", "مستحقك", "الحالة"],
       rows: [
-        ["ديسمبر", "٩٨٢٠٠ ج", "٥٨٩٢ ج", "٤١٢٠ ج"],
+        ["ديسمبر", "٩٨٢٠٠ ج", "٥٨٩٢ ج", "٤١٢٠ ج متبقي"],
         ["نوفمبر", "١٤٥٦٠٠ ج", "٨٧٣٦ ج", "تم التحويل"],
       ],
     },
@@ -507,7 +507,7 @@ export const kpisForRole = (role: DoorRole, accountName?: string): RoleKpi[] => 
     case "PARTNER":
       return [
         { label: "عروض نشطة", value: "٢", hint: "داخل صفحة المنتج" },
-        { label: "عمولة الشهر", value: "٥٨٩٢ ج", hint: "ديسمبر" },
+        { label: "مستحقاتك هذا الشهر", value: "٥٨٩٢ ج", hint: "ديسمبر" },
         { label: "مستحق", value: "٤١٢٠ ج", hint: "تحويل يوم ١٥" },
       ];
     case "COURIER": {

@@ -487,6 +487,23 @@
   border-radius: 14px;
 }
 
+/* على الموبايل الجداول بتلتف بدل ما تتقص من الجناب */
+@media (max-width: 430px) {
+  .data-table {
+    font-size: 11.5px;
+  }
+  .data-table th,
+  .data-table td {
+    padding: 8px 6px;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+  .data-table th {
+    font-size: 10.5px;
+  }
+}
+
 .matrix-table th,
 .matrix-table td {
   font-size: 11px;

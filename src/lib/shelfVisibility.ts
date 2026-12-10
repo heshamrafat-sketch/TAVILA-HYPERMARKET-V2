@@ -17,5 +17,8 @@ export const isShelfVisible = (item: ShelfCandidate): boolean => {
   const hasPrice =
     typeof price === 'number' && Number.isFinite(price) && price > 0;
   const image = typeof item.image === 'string' ? item.image.trim() : '';
-  return hasPrice && image !== '';
+  // البلاسهولدر المحايد بيتخزن كـ data:image/svg+xml. ده مش صورة منتج،
+  // حتى لو الصف أخد سعر بعدين. الصور المرفوعة (jpeg/png) بتعدي عادي.
+  const isPlaceholder = image.startsWith('data:image/svg+xml');
+  return hasPrice && image !== '' && !isPlaceholder;
 };

@@ -108,8 +108,12 @@ export default function RewardsHomeSection({
         <Truck size={12} />
         <span>
           {isArabic
-            ? `توصيل مجاني لكل طلب فوق ${formatMoney(settings.freeDeliveryThresholdEgp)} ج`
-            : `Free delivery on every order above ${formatMoney(settings.freeDeliveryThresholdEgp)} EGP`}
+            ? `توصيل مجاني من ${formatMoney(
+                settings.freeDeliveryThresholdEgp
+              )} ج · وتحت كده نقاطك هي اللي بتوفر لك`
+            : `Free delivery from ${formatMoney(
+                settings.freeDeliveryThresholdEgp
+              )} EGP · below that your points do the work`}
         </span>
       </div>
 
@@ -135,12 +139,12 @@ export default function RewardsHomeSection({
           </div>
           <span className="pts-first-order-note">
             {isArabic
-              ? `الاتنين على حساب تافيلا، ومش بيتخصم من التاجر. والتوصيل مش جزء من عرض أول طلب: أي طلب فوق ${formatMoney(
+              ? `الاتنين على حساب تافيلا، ومش بيتخصم من التاجر. والتوصيل مش جزء من عرض أول طلب: التوصيل مجاني من ${formatMoney(
                   settings.freeDeliveryThresholdEgp
-                )} ج توصيله مجاني، وأول طلب تحت الحد ده بيدفع التوصيل زي أي طلب.`
-              : `Both funded by TAVILA, never the merchant. Delivery is not part of the first-order offer: any order above ${formatMoney(
+                )} ج وطالع، وأول طلب تحت الحد ده بيدفع التوصيل زي أي طلب.`
+              : `Both funded by TAVILA, never the merchant. Delivery is not part of the first-order offer: it is free from ${formatMoney(
                   settings.freeDeliveryThresholdEgp
-                )} EGP ships free, so a first order under that pays delivery like any other.`}
+                )} EGP up, so a first order under that pays delivery like any other.`}
           </span>
         </div>
       </div>

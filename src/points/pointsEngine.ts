@@ -113,8 +113,10 @@ export type FirstOrderReward = {
   freeDeliveryThresholdEgp: number;
   /** العميل بيدفع التوصيل في الحالة دي (الطلب تحت الحد) */
   customerPaysDelivery: boolean;
-  /** تكلفة التوصيل اللي تافيلا بتتحمّلها لو التوصيل مجاني */
-  deliveryCostEgp: number;
+  /** تكلفة التوصيل اللي تافيلا بتتحمّلها لو التوصيل مجاني، من أرخص منطقة */
+  deliveryCostMinEgp: number;
+  /** نفس التكلفة من أغلى منطقة */
+  deliveryCostMaxEgp: number;
   /** نقاط الطلب قبل المضاعفة */
   basePoints: number;
   /** نقاط الطلب بعد المضاعفة */
@@ -123,8 +125,10 @@ export type FirstOrderReward = {
   bonusPoints: number;
   /** قيمة النقاط الزيادة بالجنيه */
   bonusPointsValueEgp: number;
-  /** إجمالي اللي بيتحمّله تافيلا على أول طلب */
+  /** إجمالي اللي بيتحمّله تافيلا على أول طلب (بأغلى رسم توصيل) */
   costToTavilaEgp: number;
+  /** نفس الإجمالي بأرخص رسم توصيل */
+  costToTavilaMinEgp: number;
   /** نص الهامش اللي بيفضل لتافيلا بعد الخصم */
   keptMarginEgp: number;
   /** الهامش الباقي فعليًا بعد الخصم والتوصيل والنقاط */
@@ -166,9 +170,15 @@ export const firstOrderRewardFor = (
   const bonusPoints = earnedPoints - basePoints;
   const bonusPointsValueEgp = egpValueOfPoints(bonusPoints, settings);
   const freeDelivery = qualifiesForFreeDelivery(safeTotal, settings);
-  const deliveryCostEgp = freeDelivery ? settings.firstOrderDeliveryCostEgp : 0;
+  const feeMin = Math.min(settings.deliveryFeeMinEgp, settings.deliveryFeeMaxEgp);
+  const feeMax = Math.max(settings.deliveryFeeMinEgp, settings.deliveryFeeMaxEgp);
+  const deliveryCostMinEgp = freeDelivery ? feeMin : 0;
+  const deliveryCostMaxEgp = freeDelivery ? feeMax : 0;
+  const costToTavilaMinEgp = roundEgp(
+    discountEgp + deliveryCostMinEgp + bonusPointsValueEgp
+  );
   const costToTavilaEgp = roundEgp(
-    discountEgp + deliveryCostEgp + bonusPointsValueEgp
+    discountEgp + deliveryCostMaxEgp + bonusPointsValueEgp
   );
   return {
     orderTotal: safeTotal,
@@ -180,15 +190,53 @@ export const firstOrderRewardFor = (
     freeDelivery,
     freeDeliveryThresholdEgp: settings.freeDeliveryThresholdEgp,
     customerPaysDelivery: !freeDelivery,
-    deliveryCostEgp,
+    deliveryCostMinEgp,
+    deliveryCostMaxEgp,
     basePoints,
     earnedPoints,
     bonusPoints,
     bonusPointsValueEgp,
     costToTavilaEgp,
+    costToTavilaMinEgp,
     keptMarginEgp: roundEgp(marginEgp - discountEgp),
     marginAfterCostEgp: roundEgp(marginEgp - costToTavilaEgp),
     exceedsMargin: costToTavilaEgp > marginEgp
+  };
+};
+
+export type DeliveryRewardEconomics = {
+  /** عدد النقاط اللي بتتشال مقابل توصيل مجاني */
+  points: number;
+  /** قيمة النقاط دي بالجنيه */
+  pointsValueEgp: number;
+  /** اللي التوصيل بيكلفه فعلاً، حسب المنطقة */
+  feeMinEgp: number;
+  feeMaxEgp: number;
+  /** عدد النقاط العادل لو الرس = أرخص/أغلى منطقة */
+  fairPointsMin: number;
+  fairPointsMax: number;
+  /** الفرق بين اللي بيتحمّله تافيلا وقيمة النقاط المخصومة */
+  gapMinEgp: number;
+  gapMaxEgp: number;
+};
+
+/** اقتصاد مكافأة التوصيل المجاني: بتكلف تافيلا رسم المندوب، وبتوفر للعميل نفس الرسم. */
+export const deliveryRewardEconomics = (
+  settings: PointsSettings
+): DeliveryRewardEconomics => {
+  const points = Math.max(0, settings.freeDeliveryPoints);
+  const feeMin = Math.min(settings.deliveryFeeMinEgp, settings.deliveryFeeMaxEgp);
+  const feeMax = Math.max(settings.deliveryFeeMinEgp, settings.deliveryFeeMaxEgp);
+  const pointsValueEgp = egpValueOfPoints(points, settings);
+  return {
+    points,
+    pointsValueEgp,
+    feeMinEgp: feeMin,
+    feeMaxEgp: feeMax,
+    fairPointsMin: pointsForEgp(feeMin, settings),
+    fairPointsMax: pointsForEgp(feeMax, settings),
+    gapMinEgp: roundEgp(feeMin - pointsValueEgp),
+    gapMaxEgp: roundEgp(feeMax - pointsValueEgp)
   };
 };
 

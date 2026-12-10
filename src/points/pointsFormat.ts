@@ -32,3 +32,27 @@ export const formatMoney = (value: number): string => {
 
 /** المبالغ اللي ممكن تكون كسرية في الواجهة العربية: أرقام لاتينية + ج. */
 export const formatMoneyEgp = (value: number): string => `${formatMoney(value)} ج`;
+
+/** مدى مبلغ: رقم واحد لو الطرفين زي بعض، وغير كده «من X لـ Y» بالعربي. */
+export const formatMoneyRange = (
+  min: number,
+  max: number,
+  language: 'ar' | 'en' = 'ar'
+): string => {
+  const lo = formatMoney(Math.min(min, max));
+  const hi = formatMoney(Math.max(min, max));
+  if (lo === hi) return lo;
+  return language === 'ar' ? `من ${lo} لـ ${hi}` : `${lo}–${hi}`;
+};
+
+/** نفس الحاجة لعدد النقاط. */
+export const formatPointsRange = (
+  min: number,
+  max: number,
+  language: 'ar' | 'en' = 'ar'
+): string => {
+  const lo = formatPoints(Math.min(min, max), language);
+  const hi = formatPoints(Math.max(min, max), language);
+  if (lo === hi) return lo;
+  return language === 'ar' ? `من ${lo} لـ ${hi}` : `${lo}–${hi}`;
+};

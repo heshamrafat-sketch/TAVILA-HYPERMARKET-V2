@@ -9,7 +9,7 @@ import {
   pointsForOrderTotal
 } from './pointsEngine';
 import { DEMO_CUSTOMER, DEMO_POINTS_LEDGER } from './demoPoints';
-import { formatMoney, formatPoints } from './pointsFormat';
+import { formatMoney, formatMoneyRange, formatPoints } from './pointsFormat';
 import './points.css';
 
 type PointsLanguage = 'ar' | 'en';
@@ -35,6 +35,8 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
   const number = (value: number): string => formatPoints(value, language);
 
   const minRedeemValue = egpValueOfPoints(settings.minRedeemPoints, settings);
+  const deliverySavingMin = Math.min(settings.deliveryFeeMinEgp, settings.deliveryFeeMaxEgp);
+  const deliverySavingMax = Math.max(settings.deliveryFeeMinEgp, settings.deliveryFeeMaxEgp);
   const deliveryValue = egpValueOfPoints(settings.freeDeliveryPoints, settings);
   const canRedeemDiscount = balance >= settings.minRedeemPoints;
   const canRedeemDelivery = balance >= settings.freeDeliveryPoints;
@@ -222,12 +224,12 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
             <Truck size={12} />
             <span>
               {isArabic
-                ? `التوصيل مجاني لأي طلب فوق ${formatMoney(
+                ? `التوصيل مجاني للطلبات من ${formatMoney(
                     settings.freeDeliveryThresholdEgp
-                  )} ج، وأول طلب تحت الحد ده بيدفع التوصيل زي أي طلب.`
-                : `Delivery is free on any order above ${formatMoney(
+                  )} ج وطالع. وتحت كده التوصيل بيتدفع، وتقدر تستبدل نقاطك بتوصيل مجاني بدل ما تدفعه.`
+                : `Delivery is free from ${formatMoney(
                     settings.freeDeliveryThresholdEgp
-                  )} EGP. A first order under that pays delivery like any other.`}
+                  )} EGP up. Below that you pay it, or redeem points for a free delivery instead.`}
             </span>
           </div>
         </div>
@@ -308,6 +310,39 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
           </h2>
 
           <div className="pts-redeem-grid">
+            <div className={`pts-redeem-card ${canRedeemDelivery ? '' : 'locked'}`}>
+              <div className="pts-redeem-text">
+                <strong>
+                  {isArabic ? 'توصيل مجاني — أول حاجة تصرف عليها' : 'Free delivery — the first thing to spend on'}
+                </strong>
+                <span>
+                  {isArabic
+                    ? `${number(settings.freeDeliveryPoints)} نقطة · بيوفر لك ${formatMoneyRange(
+                        deliverySavingMin,
+                        deliverySavingMax
+                      )} ج حسب المنطقة`
+                    : `${number(settings.freeDeliveryPoints)} pts · saves you ${formatMoneyRange(
+                        deliverySavingMin,
+                        deliverySavingMax,
+                        'en'
+                      )} EGP by area`}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="pts-redeem-btn"
+                disabled={!canRedeemDelivery}
+                onClick={() => handleRedeem('delivery')}
+              >
+                {canRedeemDelivery
+                  ? isArabic
+                    ? 'استخدم'
+                    : 'Use'
+                  : isArabic
+                    ? `ناقصك ${number(remainingForDelivery)}`
+                    : `Need ${number(remainingForDelivery)}`}
+              </button>
+            </div>
             <div className={`pts-redeem-card ${canRedeemDiscount ? '' : 'locked'}`}>
               <div className="pts-redeem-text">
                 <strong>{isArabic ? 'خصم على الطلب' : 'Order discount'}</strong>
@@ -337,30 +372,6 @@ export default function PointsPage({ language = 'ar', onBack }: PointsPageProps)
               </button>
             </div>
 
-            <div className={`pts-redeem-card ${canRedeemDelivery ? '' : 'locked'}`}>
-              <div className="pts-redeem-text">
-                <strong>{isArabic ? 'توصيل مجاني' : 'Free delivery'}</strong>
-                <span>
-                  {isArabic
-                    ? `${number(settings.freeDeliveryPoints)} نقطة = ${formatMoney(deliveryValue)} ج · على حساب تافيلا`
-                    : `${number(settings.freeDeliveryPoints)} pts = ${formatMoney(deliveryValue)} EGP · funded by TAVILA`}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="pts-redeem-btn"
-                disabled={!canRedeemDelivery}
-                onClick={() => handleRedeem('delivery')}
-              >
-                {canRedeemDelivery
-                  ? isArabic
-                    ? 'استخدم'
-                    : 'Use'
-                  : isArabic
-                    ? `ناقصك ${number(remainingForDelivery)}`
-                    : `Need ${number(remainingForDelivery)}`}
-              </button>
-            </div>
           </div>
 
           {notice && <div className="pts-notice">{notice}</div>}

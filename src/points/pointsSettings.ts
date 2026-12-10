@@ -19,8 +19,10 @@ export type PointsSettings = {
   freeDeliveryThresholdEgp: number;
   /** مضاعف نقاط أول طلب */
   firstOrderPointsMultiplier: number;
-  /** رسم التوصيل اللي تافيلا بتدفعه للمندوب لما الطلب يبقى فوق حد التوصيل المجاني */
-  firstOrderDeliveryCostEgp: number;
+  /** أقل رسم توصيل بيوصل للمندوب، حسب المنطقة */
+  deliveryFeeMinEgp: number;
+  /** أعلى رسم توصيل بيوصل للمندوب، حسب المنطقة */
+  deliveryFeeMaxEgp: number;
   /** مكافأة تقييم الطلب */
   reviewBonus: number;
   /** مكافأة اللي دعا صديق، بعد أول طلب للصديق */
@@ -42,9 +44,10 @@ export const DEFAULT_POINTS_SETTINGS: PointsSettings = {
   pointValueEgp: 0.05,
   orderMarginPercent: 15,
   firstOrderMarginSharePercent: 50,
-  freeDeliveryThresholdEgp: 400,
+  freeDeliveryThresholdEgp: 1000,
   firstOrderPointsMultiplier: 2,
-  firstOrderDeliveryCostEgp: 25,
+  deliveryFeeMinEgp: 35,
+  deliveryFeeMaxEgp: 55,
   reviewBonus: 10,
   inviteFriendBonus: 50,
   inviteeWelcomeBonus: 25,
@@ -115,9 +118,16 @@ export const normalizePointsSettings = (
       10,
       1
     ),
-    firstOrderDeliveryCostEgp: clampNumber(
-      source.firstOrderDeliveryCostEgp,
-      DEFAULT_POINTS_SETTINGS.firstOrderDeliveryCostEgp,
+    deliveryFeeMinEgp: clampNumber(
+      source.deliveryFeeMinEgp,
+      DEFAULT_POINTS_SETTINGS.deliveryFeeMinEgp,
+      0,
+      1000,
+      0
+    ),
+    deliveryFeeMaxEgp: clampNumber(
+      source.deliveryFeeMaxEgp,
+      DEFAULT_POINTS_SETTINGS.deliveryFeeMaxEgp,
       0,
       1000,
       0

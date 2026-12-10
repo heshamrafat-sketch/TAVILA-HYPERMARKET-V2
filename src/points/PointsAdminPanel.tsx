@@ -7,6 +7,7 @@ import {
   type PointsSettings,
 } from "./pointsSettings";
 import {
+  deliveryRewardEconomics,
   egpValueOfPoints,
   firstOrderRewardFor,
   pointsForOrderTotal,
@@ -14,7 +15,7 @@ import {
   summarizePoints,
 } from "./pointsEngine";
 import { DEMO_POINTS_LEDGER, DEMO_POINTS_STATS } from "./demoPoints";
-import { formatMoney } from "./pointsFormat";
+import { formatMoney, formatMoneyRange } from "./pointsFormat";
 
 interface PointsAdminPanelProps {
   /** تعديل الأرقام للمدير العام بس، الأدمن بيشوفها للقراءة */
@@ -27,7 +28,8 @@ type Draft = {
   orderMarginPercent: string;
   firstOrderMarginSharePercent: string;
   firstOrderPointsMultiplier: string;
-  firstOrderDeliveryCostEgp: string;
+  deliveryFeeMinEgp: string;
+  deliveryFeeMaxEgp: string;
   freeDeliveryThresholdEgp: string;
   reviewBonus: string;
   inviteFriendBonus: string;
@@ -43,7 +45,8 @@ const toDraft = (settings: PointsSettings): Draft => ({
   orderMarginPercent: String(settings.orderMarginPercent),
   firstOrderMarginSharePercent: String(settings.firstOrderMarginSharePercent),
   firstOrderPointsMultiplier: String(settings.firstOrderPointsMultiplier),
-  firstOrderDeliveryCostEgp: String(settings.firstOrderDeliveryCostEgp),
+  deliveryFeeMinEgp: String(settings.deliveryFeeMinEgp),
+  deliveryFeeMaxEgp: String(settings.deliveryFeeMaxEgp),
   freeDeliveryThresholdEgp: String(settings.freeDeliveryThresholdEgp),
   reviewBonus: String(settings.reviewBonus),
   inviteFriendBonus: String(settings.inviteFriendBonus),
@@ -64,8 +67,9 @@ const FIELDS: Array<{
   { key: "orderMarginPercent", label: "هامش الطلب", hint: "قيمة مبدئية لحد ما تتأكد من حسابه", suffix: "%" },
   { key: "firstOrderMarginSharePercent", label: "خصم أول طلب من الهامش", hint: "نص الهامش = ٥٠٪", suffix: "%" },
   { key: "firstOrderPointsMultiplier", label: "مضاعف نقاط أول طلب", hint: "النقاط بتتضرب في الرقم ده", suffix: "×" },
-  { key: "firstOrderDeliveryCostEgp", label: "رسم التوصيل", hint: "تافيلا بتدفعه لما التوصيل يبقى مجاني", suffix: "ج" },
-  { key: "freeDeliveryThresholdEgp", label: "حد التوصيل المجاني", hint: "أي طلب فوق الرقم ده توصيله مجاني", suffix: "ج" },
+  { key: "deliveryFeeMinEgp", label: "أقل رسم توصيل", hint: "أرخص منطقة", suffix: "ج" },
+  { key: "deliveryFeeMaxEgp", label: "أعلى رسم توصيل", hint: "أغلى منطقة", suffix: "ج" },
+  { key: "freeDeliveryThresholdEgp", label: "التوصيل المجاني من", hint: "أي طلب من الرقم ده وطالع توصيله مجاني", suffix: "ج" },
   { key: "reviewBonus", label: "مكافأة التقييم", hint: "لكل طلب مسلّم", suffix: "نقطة" },
   { key: "inviteFriendBonus", label: "مكافأة الداعي", hint: "بعد أول طلب للصديق", suffix: "نقطة" },
   { key: "inviteeWelcomeBonus", label: "مكافأة الصديق", hint: "على أول طلب له", suffix: "نقطة" },
@@ -91,7 +95,8 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
       orderMarginPercent: Number(draft.orderMarginPercent) || 0,
       firstOrderMarginSharePercent: Number(draft.firstOrderMarginSharePercent) || 0,
       firstOrderPointsMultiplier: Number(draft.firstOrderPointsMultiplier) || 1,
-      firstOrderDeliveryCostEgp: Number(draft.firstOrderDeliveryCostEgp) || 0,
+      deliveryFeeMinEgp: Number(draft.deliveryFeeMinEgp) || 0,
+      deliveryFeeMaxEgp: Number(draft.deliveryFeeMaxEgp) || 0,
       freeDeliveryThresholdEgp: Number(draft.freeDeliveryThresholdEgp) || 0,
       reviewBonus: Number(draft.reviewBonus) || 0,
       inviteFriendBonus: Number(draft.inviteFriendBonus) || 0,
@@ -121,15 +126,31 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
       ? draftSettings.freeDeliveryThresholdEgp
       : DEMO_POINTS_STATS.averageFirstOrderValue;
   const aboveThresholdCost = firstOrderRewardFor(aboveThresholdOrder, draftSettings);
-  const aboveThresholdRows: Array<[string, number]> = [
-    ["هامش الطلب", aboveThresholdCost.marginEgp],
-    ["خصم أول طلب", aboveThresholdCost.discountEgp],
-    ["توصيل مجاني على تافيلا", aboveThresholdCost.deliveryCostEgp],
-    ["نقاط مضاعفة", aboveThresholdCost.bonusPointsValueEgp],
-    ["إجمالي على تافيلا", aboveThresholdCost.costToTavilaEgp],
-    ["صافي بعد التوصيل والنقاط", aboveThresholdCost.marginAfterCostEgp],
-    ["على التاجر", 0],
+  const aboveThresholdRows: Array<[string, string]> = [
+    ["هامش الطلب", `${formatMoney(aboveThresholdCost.marginEgp)} ج`],
+    ["خصم أول طلب", `${formatMoney(aboveThresholdCost.discountEgp)} ج`],
+    [
+      "توصيل مجاني على تافيلا",
+      `${formatMoneyRange(
+        aboveThresholdCost.deliveryCostMinEgp,
+        aboveThresholdCost.deliveryCostMaxEgp
+      )} ج`,
+    ],
+    ["نقاط مضاعفة", `${formatMoney(aboveThresholdCost.bonusPointsValueEgp)} ج`],
+    [
+      "إجمالي على تافيلا",
+      `${formatMoneyRange(
+        aboveThresholdCost.costToTavilaMinEgp,
+        aboveThresholdCost.costToTavilaEgp
+      )} ج`,
+    ],
+    [
+      "صافي بعد التوصيل والنقاط",
+      `${formatMoney(aboveThresholdCost.marginAfterCostEgp)} ج`,
+    ],
+    ["على التاجر", "0 ج"],
   ];
+  const deliveryReward = deliveryRewardEconomics(draftSettings);
 
   const handleSave = () => {
     if (!canEdit) return;
@@ -144,7 +165,7 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
     const reset = resetPointsSettings();
     setSettings(reset);
     setDraft(toDraft(reset));
-    setNotice("رجعت الأرقام للافتراضي: ١٠ جنيه للنقطة، و١٠٠ نقطة = ٥ جنيه، وأول طلب نص الهامش + نقاط مضاعفة، والتوصيل مجاني فوق ٤٠٠ ج.");
+    setNotice("رجعت الأرقام للافتراضي: ١٠ جنيه للنقطة، و١٠٠ نقطة = ٥ جنيه، وأول طلب نص الهامش + نقاط مضاعفة، والتوصيل مجاني من ١٠٠٠ ج.");
   };
 
   return (
@@ -259,13 +280,17 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
           <div className="flex items-center justify-between gap-2 p-2.5">
             <span className="text-tavila-muted">
               {firstOrderCost.freeDelivery
-                ? `توصيل مجاني على تافيلا (الطلب فوق ${formatMoney(
+                ? `توصيل مجاني على تافيلا (الطلب من ${formatMoney(
                     draftSettings.freeDeliveryThresholdEgp
                   )} ج)`
                 : "توصيل (العميل بيدفعه، الطلب تحت الحد)"}
             </span>
             <span className="font-extrabold whitespace-nowrap shrink-0">
-              {formatMoney(firstOrderCost.deliveryCostEgp)} ج
+              {formatMoneyRange(
+                firstOrderCost.deliveryCostMinEgp,
+                firstOrderCost.deliveryCostMaxEgp
+              )}{" "}
+              ج
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 p-2.5">
@@ -279,7 +304,11 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
           <div className="flex items-center justify-between gap-2 p-2.5 bg-tavila-orange-light">
             <span className="font-extrabold text-tavila-text">إجمالي أول طلب</span>
             <span className="font-extrabold text-tavila-orange-dark whitespace-nowrap shrink-0">
-              {formatMoney(firstOrderCost.costToTavilaEgp)} ج
+              {formatMoneyRange(
+                firstOrderCost.costToTavilaMinEgp,
+                firstOrderCost.costToTavilaEgp
+              )}{" "}
+              ج
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 p-2.5">
@@ -349,21 +378,65 @@ export default function PointsAdminPanel({ canEdit = true }: PointsAdminPanelPro
               className="flex items-center justify-between gap-2 py-1 border-b border-tavila-border last:border-b-0"
             >
               <span className="text-tavila-muted">{label}</span>
-              <span className="font-extrabold whitespace-nowrap shrink-0">
-                {formatMoney(value)} ج
-              </span>
+              <span className="font-extrabold whitespace-nowrap shrink-0">{value}</span>
             </div>
           ))}
         </div>
         <div className="text-[10px] text-tavila-muted leading-relaxed">
-          الحالة دي بتظهر لأن التوصيل مجاني لكل طلب فوق{" "}
+          الحالة دي بتظهر لأن التوصيل مجاني لكل طلب من{" "}
           {formatMoney(draftSettings.freeDeliveryThresholdEgp)} ج، فأول طلب فوق الحد بيتحمّل فيه
           تافيلا رسم التوصيل كمان. الطلب اللي تحت الحد العميل بيدفع توصيله، فمفيش رسم توصيل على
           تافيلا.
         </div>
       </div>
 
-      <div className="border border-tavila-border rounded-xl p-3 space-y-2">
+            <div className="border border-tavila-green-soft bg-tavila-green-soft/30 rounded-xl p-3 space-y-2">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="font-extrabold text-xs text-tavila-green">مكافأة التوصيل المجاني</div>
+          <span className="text-[10px] text-tavila-muted">
+            {deliveryReward.points} نقطة = توصيل مجاني
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-1 text-[11px]">
+          <div className="flex items-center justify-between gap-2 py-1 border-b border-tavila-border last:border-b-0">
+            <span className="text-tavila-muted">قيمة النقاط اللي بتتشال</span>
+            <span className="font-extrabold whitespace-nowrap shrink-0">
+              {formatMoney(deliveryReward.pointsValueEgp)} ج
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 py-1 border-b border-tavila-border last:border-b-0">
+            <span className="text-tavila-muted">بتكلف تافيلا (رسم المندوب)</span>
+            <span className="font-extrabold whitespace-nowrap shrink-0">
+              {formatMoneyRange(deliveryReward.feeMinEgp, deliveryReward.feeMaxEgp)} ج
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 py-1 border-b border-tavila-border last:border-b-0">
+            <span className="text-tavila-muted">بتوفر للعميل</span>
+            <span className="font-extrabold whitespace-nowrap shrink-0">
+              {formatMoneyRange(deliveryReward.feeMinEgp, deliveryReward.feeMaxEgp)} ج
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 py-1 border-b border-tavila-border last:border-b-0">
+            <span className="text-tavila-muted">السعر العادل بالنقاط</span>
+            <span className="font-extrabold whitespace-nowrap shrink-0">
+              من {formatMoney(deliveryReward.fairPointsMin)} لـ {formatMoney(deliveryReward.fairPointsMax)} نقطة
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 py-1">
+            <span className="text-tavila-muted">فرق بتتحمّله تافيلا</span>
+            <span className="font-extrabold text-amber-800 whitespace-nowrap shrink-0">
+              {formatMoneyRange(deliveryReward.gapMinEgp, deliveryReward.gapMaxEgp)} ج
+            </span>
+          </div>
+        </div>
+        <div className="text-[10px] text-tavila-muted leading-relaxed">
+          دي أرخص مكافأة على تافيلا: بتكلفها رسم المندوب بس، والعميل بيوفر الرسم اللي كان هيدفعه.
+          السعر الحالي ({deliveryReward.points} نقطة) أقل من السعر العادل بالنقاط، يعني تافيلا بتدفع
+          الفرق. عدّل «نقاط التوصيل المجاني» لو عايز المكافأة تغطي تكلفتها.
+        </div>
+      </div>
+
+<div className="border border-tavila-border rounded-xl p-3 space-y-2">
         <div className="font-extrabold text-sm text-tavila-green">حجم البرنامج وتكلفته (ديمو)</div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
           <div className="border border-tavila-border rounded-xl p-2.5 bg-tavila-bg">

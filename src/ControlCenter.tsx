@@ -1,12 +1,28 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { arDigits } from "./lib/digits";
 import { products as tavilaProducts } from "./products";
 import {
   normalizeCommissionRate,
   readPlatformSettings,
 } from "./platformSettings";
+import {
+  isPlaceholderPhoneNumber,
+  loadLocalHomepageSettings,
+  saveHomepageSettingsEverywhere,
+} from "./services/tavilaService";
 import MobileCameraUploader from "./MobileCameraUploader";
 import { downscaleImageDataUrl } from "./lib/imageDownscale";
 import { hasConfiguredSupabase } from "./lib/supabase";
+import {
+  districtLabel,
+  findGovernorate,
+  newId,
+  readGeo,
+  writeGeo,
+  type GeoStore,
+} from "./city/geo";
+import SectionTreeEditor from "./sections/SectionTreeEditor";
+import { scopeAllows, scopeLabel, scopedRows } from "./access/scope";
 
 export type UserRole =
   | "GM"
@@ -17,7 +33,14 @@ export type UserRole =
   | "PARTNER"
   | "SERVICE";
 
-export type TabKey = "operations" | "catalog" | "marketing" | "finance" | "admin";
+export type TabKey =
+  | "operations"
+  | "catalog"
+  | "sections"
+  | "marketing"
+  | "finance"
+  | "admin"
+  | "geo";
 
 interface RoleConfig {
   label: string;
@@ -32,7 +55,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   GM: {
     label: "المدير العام",
     badgeStyle: "bg-tavila-orange-light text-tavila-text border-tavila-orange",
-    allowedTabs: ["operations", "catalog", "marketing", "finance", "admin"],
+    allowedTabs: ["operations", "catalog", "sections", "marketing", "finance", "admin", "geo"],
     canManageUsersAndRoles: true,
     canViewFinance: true,
     canEditCatalog: true,
@@ -40,7 +63,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   ADMIN: {
     label: "أدمن التشغيل",
     badgeStyle: "bg-tavila-green-soft text-tavila-green border-tavila-green-soft",
-    allowedTabs: ["operations", "catalog", "marketing", "admin"],
+    allowedTabs: ["operations", "catalog", "sections", "marketing", "geo"],
     canManageUsersAndRoles: false,
     canViewFinance: false,
     canEditCatalog: true,
@@ -110,6 +133,8 @@ interface OrderRecord {
   id: string;
   customer: string;
   area: string;
+  // محافظة الطلب: بتتحدد من مدينة العميل وقت الإنشاء، ومفيش طلب بدونها.
+  governorateId: string;
   merchant: string;
   courier: string;
   amount: number;
@@ -120,6 +145,7 @@ interface PartnerAccount {
   id: string;
   name: string;
   kind: "تاجر" | "مندوب";
+  governorateId: string;
   zone: string;
   commissionOrFee: string;
   active: boolean;
@@ -320,17 +346,21 @@ const INITIAL_PROMOS: PromoBanner[] = [
 ];
 
 const INITIAL_ORDERS: OrderRecord[] = [
-  { id: "ORD-101", customer: "أحمد محمود", area: "الضواحي", merchant: "سوق الضواحي", courier: "كريم سمير", amount: 640, status: "جديد" },
-  { id: "ORD-102", customer: "مينا عادل", area: "بورفؤاد", merchant: "ماركت بورفؤاد", courier: "تامر حسن", amount: 920, status: "في الطريق" },
-  { id: "ORD-103", customer: "منى السيد", area: "العرب", merchant: "سوق الضواحي", courier: "كريم سمير", amount: 410, status: "تم التسليم" },
-  { id: "ORD-104", customer: "سارة إبراهيم", area: "المناخ", merchant: "ماركت بورفؤاد", courier: "غير معيّن", amount: 310, status: "مرتجع" },
+  { id: "ORD-101", customer: "أحمد محمود", area: "الضواحي", governorateId: "gov-portsaid", merchant: "سوق الضواحي", courier: "كريم سمير", amount: 640, status: "جديد" },
+  { id: "ORD-102", customer: "مينا عادل", area: "بورفؤاد", governorateId: "gov-portsaid", merchant: "ماركت بورفؤاد", courier: "تامر حسن", amount: 920, status: "في الطريق" },
+  { id: "ORD-103", customer: "منى السيد", area: "العرب", governorateId: "gov-portsaid", merchant: "سوق الضواحي", courier: "كريم سمير", amount: 410, status: "تم التسليم" },
+  { id: "ORD-104", customer: "سارة إبراهيم", area: "المناخ", governorateId: "gov-portsaid", merchant: "ماركت بورفؤاد", courier: "غير معيّن", amount: 310, status: "مرتجع" },
+  { id: "ORD-105", customer: "طارق عبد الله", area: "الشيخ زايد", governorateId: "gov-ismailia", merchant: "ماركت الإسماعيلية", courier: "حسن فتحي", amount: 520, status: "جديد" },
+  { id: "ORD-106", customer: "نهى رمضان", area: "حي الأمل", governorateId: "gov-ismailia", merchant: "ماركت الإسماعيلية", courier: "غير معيّن", amount: 275, status: "قيد التجهيز" },
 ];
 
 const INITIAL_PARTNERS: PartnerAccount[] = [
-  { id: "PRT-1", name: "سوق الضواحي", kind: "تاجر", zone: "الضواحي", commissionOrFee: "عمولة 8%", active: true },
-  { id: "PRT-2", name: "ماركت بورفؤاد", kind: "تاجر", zone: "بورفؤاد", commissionOrFee: "عمولة 10%", active: true },
-  { id: "PRT-3", name: "كريم سمير", kind: "مندوب", zone: "الضواحي / العرب", commissionOrFee: "توصيل 25 ج", active: true },
-  { id: "PRT-4", name: "تامر حسن", kind: "مندوب", zone: "بورفؤاد", commissionOrFee: "توصيل 30 ج", active: true },
+  { id: "PRT-1", name: "سوق الضواحي", kind: "تاجر", governorateId: "gov-portsaid", zone: "الضواحي", commissionOrFee: "عمولة 8%", active: true },
+  { id: "PRT-2", name: "ماركت بورفؤاد", kind: "تاجر", governorateId: "gov-portsaid", zone: "بورفؤاد", commissionOrFee: "عمولة 10%", active: true },
+  { id: "PRT-3", name: "كريم سمير", kind: "مندوب", governorateId: "gov-portsaid", zone: "الضواحي / العرب", commissionOrFee: "توصيل 25 ج", active: true },
+  { id: "PRT-4", name: "تامر حسن", kind: "مندوب", governorateId: "gov-portsaid", zone: "بورفؤاد", commissionOrFee: "توصيل 30 ج", active: true },
+  { id: "PRT-5", name: "ماركت الإسماعيلية", kind: "تاجر", governorateId: "gov-ismailia", zone: "الشيخ زايد", commissionOrFee: "عمولة 9%", active: true },
+  { id: "PRT-6", name: "حسن فتحي", kind: "مندوب", governorateId: "gov-ismailia", zone: "حي الأمل", commissionOrFee: "توصيل 25 ج", active: true },
 ];
 
 interface ControlCenterProps {
@@ -338,6 +368,8 @@ interface ControlCenterProps {
   currentRole?: UserRole;
   onExit?: () => void;
   initialTab?: TabKey;
+  // محافظات الحساب. فاضية = كل المحافظات، للمدير العام وحده.
+  governorateIds?: string[];
 }
 
 export default function ControlCenter({
@@ -345,9 +377,11 @@ export default function ControlCenter({
   currentRole = "GM",
   onExit,
   initialTab,
+  governorateIds = [],
 }: ControlCenterProps) {
   const roleCfg = ROLE_PERMISSIONS[currentRole];
 
+  const activeTabRef = React.useRef<HTMLButtonElement | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>(
     initialTab && roleCfg.allowedTabs.includes(initialTab)
       ? initialTab
@@ -357,6 +391,38 @@ export default function ControlCenter({
   const [categories, setCategories] = useState<CategoryItem[]>(INITIAL_CATEGORIES);
   const [promos, setPromos] = useState<PromoBanner[]>(INITIAL_PROMOS);
   const [orders, setOrders] = useState<OrderRecord[]>(INITIAL_ORDERS);
+  // طلبات «اطلب صنايعي» اللي بتيجي من صفحة الخدمات في المتجر.
+  const [serviceRequests, setServiceRequests] = useState<
+    Array<{
+      id: string;
+      trade: string;
+      name: string;
+      phone: string;
+      address: string;
+      when: string;
+      // محافظة الطلب، بتتحدد من مدينة العميل وقت الإرسال.
+      governorateId: string;
+      createdAt: string;
+    }>
+  >([]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("tavila_service_requests_v1");
+      const list = raw ? (JSON.parse(raw) as Array<Record<string, unknown>>) : [];
+      setServiceRequests(
+        list.map((item) => ({
+          ...item,
+          governorateId:
+            typeof item.governorateId === "string" && item.governorateId
+              ? item.governorateId
+              : "gov-portsaid",
+        })) as never
+      );
+    } catch {
+      setServiceRequests([]);
+    }
+  }, [activeTab]);
   const [partners, setPartners] = useState<PartnerAccount[]>(INITIAL_PARTNERS);
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([
     {
@@ -372,11 +438,58 @@ export default function ControlCenter({
   const [newCategoryName, setNewCategoryName] = useState("");
   const [promoBadge, setPromoBadge] = useState("عرض خاص");
   const [promoTitle, setPromoTitle] = useState("");
-  const [whatsappNumber, setWhatsappNumber] = useState("+201000000000");
+  // إعدادات التواصل بتتقرأ من نفس المكان اللي الواجهة بتقرأ منه،
+  // مفيش رقم شكلي محفوظ في مكان لوحده.
+  const [whatsappNumber, setWhatsappNumber] = useState(
+    () => loadLocalHomepageSettings().whatsappSupportNumber
+  );
   const [welcomeMsg, setWelcomeMsg] = useState(
-    "مرحباً، أتواصل مع خدمة عملاء TAVILA وأحتاج إلى المساعدة."
+    () => loadLocalHomepageSettings().whatsappWelcomeMessage
   );
   const [showLivePreview, setShowLivePreview] = useState(false);
+  const [geo, setGeo] = useState<GeoStore>(() => readGeo());
+
+  // الحساب المربوط بمحافظة (أو أكتر) بيشوف محافظاته بس: مدنها وأحياءها وشركات التوصيل اللي بتشتغل فيها.
+  const scopedGeo = useMemo(() => {
+    if (governorateIds.length === 0) return geo;
+    const cities = geo.cities.filter((city) => governorateIds.includes(city.governorateId));
+    const districtIds = new Set(cities.flatMap((city) => city.districts.map((district) => district.id)));
+    return {
+      governorates: geo.governorates.filter((item) => governorateIds.includes(item.id)),
+      cities,
+      companies: geo.companies.filter((company) =>
+        company.districtIds.some((id) => districtIds.has(id))
+      ),
+    };
+  }, [geo, governorateIds]);
+
+  const scopeName = scopeLabel(governorateIds, geo);
+
+  // كل قائمة أو عدّاد في اللوحة بيقرا من النسخة المقيّدة، مش من كل الصفوف.
+  const visibleOrders = useMemo(
+    () => scopedRows(orders, governorateIds, (order) => order.governorateId),
+    [orders, governorateIds]
+  );
+  const visiblePartners = useMemo(
+    () => scopedRows(partners, governorateIds, (partner) => partner.governorateId),
+    [partners, governorateIds]
+  );
+  const visibleServiceRequests = useMemo(
+    () => scopedRows(serviceRequests, governorateIds, (request) => request.governorateId),
+    [serviceRequests, governorateIds]
+  );
+  const [newGovernorateName, setNewGovernorateName] = useState("");
+  const [newCityName, setNewCityName] = useState("");
+  const [newCityGovernorateId, setNewCityGovernorateId] = useState("");
+  const [newDistrictName, setNewDistrictName] = useState("");
+  const [newCompanyName, setNewCompanyName] = useState("");
+  const [newCourierName, setNewCourierName] = useState("");
+
+  const updateGeo = (next: GeoStore) => {
+    setGeo(next);
+    writeGeo(next);
+    setSavedNotice("تم حفظ بيانات المدن والتوصيل");
+  };
   const [savedNotice, setSavedNotice] = useState("");
 
   const [platformCommissionRate, setPlatformCommissionRate] = useState(
@@ -400,6 +513,11 @@ export default function ControlCenter({
     }
   }, [currentRole, roleCfg.allowedTabs, activeTab]);
 
+  // على شاشة الموبايل شريط التبويبات بيتزحلق، فالتبويب المفتوح لازم يبان.
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [activeTab]);
+
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -408,10 +526,22 @@ export default function ControlCenter({
       if (parsed.sections) setSections(parsed.sections);
       if (parsed.categories) setCategories(parsed.categories);
       if (parsed.promos) setPromos(parsed.promos);
-      if (parsed.orders) setOrders(parsed.orders);
-      if (parsed.partners) setPartners(parsed.partners);
-      if (parsed.whatsappNumber) setWhatsappNumber(parsed.whatsappNumber);
-      if (parsed.welcomeMsg) setWelcomeMsg(parsed.welcomeMsg);
+      // بيانات قديمة اتخزنت قبل ما نضيف المحافظة: كلها بورسعيد، فبنثبتها مرة واحدة
+      // بدل ما تختفي من الحسابات المقيّدة.
+      if (parsed.orders)
+        setOrders(
+          (parsed.orders as OrderRecord[]).map((order) => ({
+            ...order,
+            governorateId: order.governorateId || "gov-portsaid",
+          }))
+        );
+      if (parsed.partners)
+        setPartners(
+          (parsed.partners as PartnerAccount[]).map((partner) => ({
+            ...partner,
+            governorateId: partner.governorateId || "gov-portsaid",
+          }))
+        );
       if (typeof parsed.platformCommissionRate === "number") {
         setPlatformCommissionRate(parsed.platformCommissionRate);
         setCommissionDraft(String(parsed.platformCommissionRate));
@@ -451,8 +581,6 @@ export default function ControlCenter({
           promos,
           orders,
           partners,
-          whatsappNumber,
-          welcomeMsg,
           platformCommissionRate,
         })
       );
@@ -465,8 +593,6 @@ export default function ControlCenter({
     promos,
     orders,
     partners,
-    whatsappNumber,
-    welcomeMsg,
     platformCommissionRate,
   ]);
 
@@ -496,39 +622,39 @@ export default function ControlCenter({
   };
 
   const kpis = useMemo(() => {
-    const totalSales = orders
+    const totalSales = visibleOrders
       .filter((o) => o.status === "تم التسليم")
       .reduce((acc, o) => acc + o.amount, 0);
-    const returnsCount = orders.filter((o) => o.status === "مرتجع").length;
-    const deliveredCount = orders.filter((o) => o.status === "تم التسليم").length;
+    const returnsCount = visibleOrders.filter((o) => o.status === "مرتجع").length;
+    const deliveredCount = visibleOrders.filter((o) => o.status === "تم التسليم").length;
     const estimatedProfit = Math.round(totalSales * 0.18);
-    const attentionOrders = orders.filter(
+    const attentionOrders = visibleOrders.filter(
       (o) => o.status === "مرتجع" || o.courier === "غير معيّن"
     );
     return {
-      ordersCount: orders.length,
+      ordersCount: visibleOrders.length,
       deliveredCount,
       returnsCount,
       totalSales,
       estimatedProfit,
       attentionOrders,
     };
-  }, [orders]);
+  }, [visibleOrders]);
 
   const gmOverview = useMemo(() => {
-    const sales = orders
+    const sales = visibleOrders
       .filter((o) => o.status === "تم التسليم")
       .reduce((acc, o) => acc + o.amount, 0);
     return {
-      orders: orders.length,
+      orders: visibleOrders.length,
       sales,
       profit: Math.round(sales * 0.18),
-      returns: orders.filter((o) => o.status === "مرتجع").length,
-      activeCouriers: partners.filter((p) => p.kind === "مندوب" && p.active)
+      returns: visibleOrders.filter((o) => o.status === "مرتجع").length,
+      activeCouriers: visiblePartners.filter((p) => p.kind === "مندوب" && p.active)
         .length,
-      merchants: partners.filter((p) => p.kind === "تاجر" && p.active).length,
+      merchants: visiblePartners.filter((p) => p.kind === "تاجر" && p.active).length,
     };
-  }, [orders, partners]);
+  }, [visibleOrders, visiblePartners]);
 
   const catalogRows = useMemo(() => {
     const merged = tavilaProducts.map((item) => {
@@ -766,10 +892,12 @@ export default function ControlCenter({
 
   const tabMeta: Record<TabKey, { label: string; hint: string }> = {
     operations: { label: "التشغيل والطلبات", hint: "الطلبات، المرتجعات، والتواصل" },
-    catalog: { label: "الواجهة والأقسام", hint: "ترتيب العناصر والأقسام" },
+    catalog: { label: "الواجهة", hint: "ترتيب عناصر الواجهة والرئيسية" },
+    sections: { label: "الأقسام", hint: "شجرة الأقسام: إضافة، ترتيب، نقل، أدوار، وحذف" },
     marketing: { label: "الإعلانات والعروض", hint: "البوسترات والحملات النشطة" },
     finance: { label: "الأرباح والحسابات", hint: "المبيعات وصافي الربح" },
     admin: { label: "الشركاء والصلاحيات", hint: "التجار، المناديب، وسجل الرقابة" },
+    geo: { label: "المدن والتوصيل", hint: "المدن والمناطق وشركات التوصيل ومناديبها" },
   };
 
   return (
@@ -787,6 +915,9 @@ export default function ControlCenter({
                   className={`text-xs font-bold px-3 py-1 rounded-full border whitespace-nowrap ${roleCfg.badgeStyle}`}
                 >
                   {roleCfg.label}
+                </span>
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-white/10 border border-white/25 whitespace-nowrap">
+                  {`نطاق: ${scopeName}`}
                 </span>
               </div>
               <h1 className="text-lg sm:text-2xl font-extrabold pt-1">
@@ -866,12 +997,14 @@ export default function ControlCenter({
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="bg-white border border-tavila-border border-r-4 border-r-tavila-green rounded-2xl p-4">
             <div className="text-xs font-semibold text-tavila-muted">إجمالي الطلبات</div>
-            <div className="text-2xl font-extrabold mt-1 text-tavila-text">{kpis.ordersCount}</div>
+            <div className="text-2xl font-extrabold mt-1 text-tavila-text">
+              {arDigits(kpis.ordersCount)}
+            </div>
           </div>
           <div className="bg-white border border-tavila-border border-r-4 border-r-tavila-orange rounded-2xl p-4">
             <div className="text-xs font-semibold text-tavila-muted">تم التسليم / المرتجع</div>
             <div className="text-2xl font-extrabold mt-1 text-tavila-text">
-              {kpis.deliveredCount} / {kpis.returnsCount}
+              {arDigits(kpis.deliveredCount)} / {arDigits(kpis.returnsCount)}
             </div>
           </div>
           {roleCfg.canViewFinance && (
@@ -879,13 +1012,13 @@ export default function ControlCenter({
               <div className="bg-white border border-tavila-border border-r-4 border-r-tavila-green rounded-2xl p-4">
                 <div className="text-xs font-semibold text-tavila-muted">المبيعات المحصلة</div>
                 <div className="text-2xl font-extrabold mt-1 text-tavila-text">
-                  {kpis.totalSales} ج
+                  {arDigits(kpis.totalSales)} ج
                 </div>
               </div>
               <div className="bg-white border border-tavila-border border-r-4 border-r-tavila-green rounded-2xl p-4">
                 <div className="text-xs font-semibold text-tavila-muted">صافي الربح التقديري</div>
                 <div className="text-2xl font-extrabold mt-1 text-tavila-green">
-                  {kpis.estimatedProfit} ج
+                  {arDigits(kpis.estimatedProfit)} ج
                 </div>
               </div>
             </>
@@ -897,7 +1030,7 @@ export default function ControlCenter({
           <section className="bg-white border border-tavila-border rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
               <div className="text-xs font-extrabold text-tavila-orange-dark">
-                نقاط تحتاج متابعة فورية ({kpis.attentionOrders.length})
+                نقاط تحتاج متابعة فورية ({arDigits(kpis.attentionOrders.length)})
               </div>
               {kpis.attentionOrders.length > 0 ? (
                 <div className="flex flex-wrap gap-2 pt-0.5">
@@ -930,16 +1063,16 @@ export default function ControlCenter({
           }}
         >
           {[
-            { label: "الطلبات المسجلة", value: String(gmOverview.orders), accent: "var(--green)" },
+            { label: "الطلبات المسجلة", value: arDigits(gmOverview.orders), accent: "var(--green)" },
             ...(roleCfg.canViewFinance
               ? [
-                  { label: "المبيعات المحصلة", value: `${gmOverview.sales} ج`, accent: "var(--green)" },
-                  { label: "صافي الربح التقديري", value: `${gmOverview.profit} ج`, accent: "var(--orange-dark)" },
+                  { label: "المبيعات المحصلة", value: `${arDigits(gmOverview.sales)} ج`, accent: "var(--green)" },
+                  { label: "صافي الربح التقديري", value: `${arDigits(gmOverview.profit)} ج`, accent: "var(--orange-dark)" },
                 ]
               : []),
-            { label: "المرتجعات", value: String(gmOverview.returns), accent: "var(--orange)" },
-            { label: "مناديب نشطون", value: String(gmOverview.activeCouriers), accent: "var(--green)" },
-            { label: "تجار نشطون", value: String(gmOverview.merchants), accent: "var(--green)" },
+            { label: "المرتجعات", value: arDigits(gmOverview.returns), accent: "var(--orange)" },
+            { label: "مناديب نشطون", value: arDigits(gmOverview.activeCouriers), accent: "var(--green)" },
+            { label: "تجار نشطون", value: arDigits(gmOverview.merchants), accent: "var(--green)" },
           ].map((card) => (
             <div
               key={card.label}
@@ -968,13 +1101,14 @@ export default function ControlCenter({
         </section>
 
         {/* شريط التبويبات */}
-        <nav className="bg-white border border-tavila-border rounded-2xl p-2 flex gap-2 overflow-x-auto">
+        <nav className="bg-white border border-tavila-border rounded-2xl p-2 flex flex-wrap gap-1.5">
           {roleCfg.allowedTabs.map((tab) => (
             <button
               key={tab}
               type="button"
+              ref={tab === activeTab ? activeTabRef : undefined}
               onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition ${
+              className={`px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-extrabold whitespace-nowrap transition ${
                 activeTab === tab
                   ? "bg-tavila-green text-white shadow-tavila"
                   : "bg-tavila-bg text-tavila-text hover:bg-tavila-border"
@@ -1006,7 +1140,7 @@ export default function ControlCenter({
                     </tr>
                   </thead>
                   <tbody>
-                    {orders.map((o) => (
+                    {visibleOrders.map((o) => (
                       <tr key={o.id} className="border-b border-tavila-bg hover:bg-tavila-bg/70">
                         <td className="p-3 font-extrabold whitespace-nowrap">{o.id}</td>
                         <td className="p-3">
@@ -1015,7 +1149,7 @@ export default function ControlCenter({
                         </td>
                         <td className="p-3">{o.merchant}</td>
                         <td className="p-3">{o.courier}</td>
-                        <td className="p-3 font-bold whitespace-nowrap">{o.amount} ج</td>
+                        <td className="p-3 font-bold whitespace-nowrap">{arDigits(o.amount)} ج</td>
                         <td className="p-3 whitespace-nowrap">
                           <span
                             className={`px-2.5 py-1 rounded-full text-xs font-bold ${statusBadgeClass(
@@ -1041,6 +1175,48 @@ export default function ControlCenter({
               </div>
             </div>
 
+            <div className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-2">
+              <h3 className="font-extrabold text-sm sm:text-base">طلبات الخدمة الواردة</h3>
+              <p className="text-xs text-tavila-muted">
+                دي الطلبات اللي العملاء بيبعتوها من صفحة «اطلب صنايعي» في المتجر
+                (/city/services). كل طلب فيه النوع والاسم والرقم والعنوان والميعاد.
+              </p>
+              {visibleServiceRequests.length === 0 ? (
+                <div className="text-xs text-tavila-muted">
+                  مفيش طلبات خدمة لسه في نطاق حسابك.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs sm:text-sm text-right border-collapse min-w-[560px]">
+                    <thead>
+                      <tr className="bg-tavila-bg text-tavila-muted border-b border-tavila-border">
+                        <th className="p-2">الطلب</th>
+                        <th className="p-2">المهنة</th>
+                        <th className="p-2">العميل</th>
+                        <th className="p-2">الموبايل</th>
+                        <th className="p-2">العنوان</th>
+                        <th className="p-2">الميعاد</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleServiceRequests.map((request) => (
+                        <tr key={request.id} className="border-b border-tavila-bg">
+                          <td className="p-2 font-bold whitespace-nowrap">{request.id}</td>
+                          <td className="p-2 whitespace-nowrap">{request.trade}</td>
+                          <td className="p-2">{request.name}</td>
+                          <td className="p-2 whitespace-nowrap" dir="ltr">
+                            {request.phone}
+                          </td>
+                          <td className="p-2">{request.address}</td>
+                          <td className="p-2 whitespace-nowrap">{request.when}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
             {(currentRole === "GM" || currentRole === "ADMIN" || currentRole === "CALL_CENTER") && (
               <div className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-3">
                 <h3 className="font-extrabold text-sm sm:text-base">
@@ -1055,24 +1231,52 @@ export default function ControlCenter({
                       type="text"
                       value={whatsappNumber}
                       onChange={(e) => setWhatsappNumber(e.target.value)}
+                      placeholder="اكتب رقم واتساب الشغل هنا"
                       className="w-full border border-tavila-border rounded-xl px-3 py-2 text-sm"
                     />
+                    <p className="text-[11px] text-tavila-muted mt-1 leading-relaxed">
+                      {whatsappNumber.trim() && isPlaceholderPhoneNumber(whatsappNumber)
+                        ? "الرقم ده شكلي. زرار واتساب في الواجهة مخفي لحد ما تحط رقم حقيقي."
+                        : whatsappNumber.trim()
+                          ? "زرار واتساب في الواجهة ظاهر للعميل بالرقم ده."
+                          : "مفيش رقم متسجل، فزرار واتساب مش ظاهر في الواجهة خالص."}
+                    </p>
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-tavila-muted mb-1">
                       رسالة الترحيب التلقائية
                     </label>
-                    <input
-                      type="text"
+                    <textarea
+                      rows={2}
                       value={welcomeMsg}
                       onChange={(e) => setWelcomeMsg(e.target.value)}
-                      className="w-full border border-tavila-border rounded-xl px-3 py-2 text-sm"
+                      placeholder="اكتب رسالة الترحيب هنا (اختياري)"
+                      className="w-full border border-tavila-border rounded-xl px-3 py-2 text-sm leading-relaxed"
                     />
+                    <p className="text-[11px] text-tavila-muted mt-1 leading-relaxed">
+                      النص الافتراضي: «مرحباً، أتواصل مع خدمة عملاء TAVILA وأحتاج
+                      إلى المساعدة.» — وبيوصل للعميل بلغته (عربي أو إنجليزي) لو
+                      سبت الخانة فاضية.
+                    </p>
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => pushLog("حفظ إعدادات التواصل وخدمة العملاء")}
+                  onClick={async () => {
+                    const current = loadLocalHomepageSettings();
+                    const res = await saveHomepageSettingsEverywhere({
+                      customerServicePhone: current.customerServicePhone,
+                      whatsappSupportNumber: whatsappNumber,
+                      whatsappWelcomeMessage: welcomeMsg,
+                      showNearbyStoresSection: current.showNearbyStoresSection,
+                    });
+                    if (res.invalidPhone) {
+                      notify("الرقم غير صحيح. اكتبه بصيغة دولية أو محلية واضحة.");
+                      return;
+                    }
+                    pushLog("حفظ إعدادات التواصل وخدمة العملاء");
+                    notify("تم حفظ إعدادات التواصل، والواجهة اتحدّثت.");
+                  }}
                   className="bg-tavila-orange hover:bg-tavila-orange-dark text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition"
                 >
                   حفظ إعدادات التواصل
@@ -1100,7 +1304,8 @@ export default function ControlCenter({
                   تعديل المنتجات: السعر والتوفر والصورة
                 </h2>
                 <p style={{ margin: "3px 0 0", fontSize: 11.5, color: "#777" }}>
-                  {tavilaProducts.length} منتج في الكتالوج — {catalogOverrideCount} معدّل يدوياً.
+                  {arDigits(tavilaProducts.length)} منتج في الكتالوج —{" "}
+                  {arDigits(catalogOverrideCount)} معدّل يدوياً.
                   ابحث بالاسم أو القسم ثم عدّل واحفظ.
                 </p>
                 {!hasConfiguredSupabase && (
@@ -1255,7 +1460,7 @@ export default function ControlCenter({
                     className="border border-tavila-border rounded-xl p-3 flex items-center justify-between gap-2 flex-wrap bg-tavila-bg"
                   >
                     <div className="font-bold text-xs sm:text-sm">
-                      <span className="text-tavila-green ml-1.5">#{idx + 1}</span>
+                      <span className="text-tavila-green ml-1.5">#{arDigits(idx + 1)}</span>
                       {sec.title}
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -1323,8 +1528,10 @@ export default function ControlCenter({
                     className="border border-tavila-border rounded-xl p-3 flex items-center justify-between gap-2 bg-tavila-bg/60"
                   >
                     <span className="text-xs sm:text-sm font-bold">
-                      #{idx + 1} {cat.name}{" "}
-                      <span className="text-tavila-muted font-normal">({cat.subCount} فرعي)</span>
+                      #{arDigits(idx + 1)} {cat.name}{" "}
+                      <span className="text-tavila-muted font-normal">
+                        ({arDigits(cat.subCount)} فرعي)
+                      </span>
                     </span>
                     <button
                       type="button"
@@ -1385,7 +1592,7 @@ export default function ControlCenter({
                     <span className="bg-tavila-orange-light text-tavila-text text-xs font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap">
                       {p.badge}
                     </span>
-                    <span className="text-xs sm:text-sm font-bold">{p.title}</span>
+                    <span className="text-xs sm:text-sm font-bold">{arDigits(p.title)}</span>
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -1420,22 +1627,361 @@ export default function ControlCenter({
         )}
 
         {/* 4. الأرباح والحسابات (للمدير العام فقط) */}
+        {activeTab === "sections" && <SectionTreeEditor />}
+
+        {activeTab === "geo" && (
+          <section className="bg-white border border-tavila-border rounded-2xl p-4 space-y-4">
+            <div>
+              <h3 className="text-sm font-extrabold">المحافظات والمدن والمناطق</h3>
+              <p className="text-xs text-gray-500 mt-1">
+                المحافظة فوق المدينة، والمدينة ليها مناطقها ورسوم التوصيل. العميل
+                بيشوف محافظته بس، واللي جواها المدن والمناطق المفعّلة.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-xs font-extrabold text-gray-600">المحافظات</div>
+              <div className="flex flex-wrap gap-1.5">
+                {scopedGeo.governorates.map((governorate) => (
+                  <button
+                    key={governorate.id}
+                    type="button"
+                    onClick={() =>
+                      updateGeo({
+                        ...geo,
+                        governorates: scopedGeo.governorates.map((item) =>
+                          item.id === governorate.id ? { ...item, active: !item.active } : item
+                        ),
+                      })
+                    }
+                    className="text-[11px] font-bold px-2.5 py-1 rounded-lg border"
+                    style={{
+                      borderColor: governorate.active ? "var(--green)" : "var(--border)",
+                      background: governorate.active ? "var(--green-soft)" : "#fff",
+                      color: governorate.active ? "var(--green)" : "#777",
+                    }}
+                  >
+                    {governorate.name} ·{" "}
+                    {arDigits(
+                      scopedGeo.cities.filter((city) => city.governorateId === governorate.id).length
+                    )}{" "}
+                    مدينة ·{" "}
+                    {governorate.active ? "مفعّلة" : "موقوفة"}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  value={newGovernorateName}
+                  onChange={(e) => setNewGovernorateName(e.target.value)}
+                  placeholder="اسم محافظة جديدة"
+                  className="flex-1 border border-tavila-border rounded-lg px-2 py-1.5 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const name = newGovernorateName.trim();
+                    if (!name) return;
+                    updateGeo({
+                      ...geo,
+                      governorates: [
+                        ...scopedGeo.governorates,
+                        { id: newId("gov"), name, active: false },
+                      ],
+                    });
+                    setNewGovernorateName("");
+                  }}
+                  className="text-xs font-bold px-3 py-1.5 rounded-lg text-white"
+                  style={{ background: "var(--green)" }}
+                >
+                  إضافة محافظة
+                </button>
+              </div>
+            </div>
+
+            {scopedGeo.cities.map((city) => (
+              <div key={city.id} className="border border-tavila-border rounded-xl p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <div className="text-sm font-extrabold">{city.name}</div>
+                    <div className="text-xs text-gray-500">
+                      {findGovernorate(geo, city.governorateId)?.name ?? "بدون محافظة"} ·{" "}
+                      {arDigits(city.districts.filter((d) => d.active).length)} منطقة مفعّلة
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateGeo({
+                        ...geo,
+                        cities: scopedGeo.cities.map((item) =>
+                          item.id === city.id ? { ...item, active: !item.active } : item
+                        ),
+                      })
+                    }
+                    className="text-xs font-bold px-3 py-1.5 rounded-lg border"
+                    style={{
+                      borderColor: city.active ? "var(--green)" : "var(--border)",
+                      background: city.active ? "var(--green-soft)" : "#fff",
+                      color: city.active ? "var(--green)" : "#777",
+                    }}
+                  >
+                    {city.active ? "مفعّلة" : "موقوفة"}
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {city.districts.map((district) => (
+                    <button
+                      key={district.id}
+                      type="button"
+                      onClick={() =>
+                        updateGeo({
+                          ...geo,
+                          cities: scopedGeo.cities.map((item) =>
+                            item.id === city.id
+                              ? {
+                                  ...item,
+                                  districts: item.districts.map((d) =>
+                                    d.id === district.id ? { ...d, active: !d.active } : d
+                                  ),
+                                }
+                              : item
+                          ),
+                        })
+                      }
+                      className="text-[11px] font-bold px-2.5 py-1 rounded-lg border"
+                      style={{
+                        borderColor: district.active ? "var(--green-soft)" : "var(--border)",
+                        background: district.active ? "var(--green-soft)" : "#fff",
+                        color: district.active ? "var(--green)" : "#999",
+                      }}
+                    >
+                      {district.name} · {arDigits(district.deliveryFee)} ج
+                    </button>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    value={newDistrictName}
+                    onChange={(e) => setNewDistrictName(e.target.value)}
+                    placeholder="اسم منطقة جديدة"
+                    className="flex-1 border border-tavila-border rounded-lg px-2 py-1.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const name = newDistrictName.trim();
+                      if (!name) return;
+                      updateGeo({
+                        ...geo,
+                        cities: scopedGeo.cities.map((item) =>
+                          item.id === city.id
+                            ? {
+                                ...item,
+                                districts: [
+                                  ...item.districts,
+                                  { id: newId("dist"), name, active: true, deliveryFee: 20 },
+                                ],
+                              }
+                            : item
+                        ),
+                      });
+                      setNewDistrictName("");
+                    }}
+                    className="text-xs font-bold px-3 py-1.5 rounded-lg text-white"
+                    style={{ background: "var(--green)" }}
+                  >
+                    إضافة منطقة
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                value={newCityName}
+                onChange={(e) => setNewCityName(e.target.value)}
+                placeholder="اسم مدينة جديدة"
+                className="flex-1 border border-tavila-border rounded-lg px-2 py-1.5 text-xs"
+              />
+              <select
+                value={newCityGovernorateId || scopedGeo.governorates[0]?.id || ""}
+                onChange={(e) => setNewCityGovernorateId(e.target.value)}
+                className="border border-tavila-border rounded-lg px-2 py-1.5 text-xs"
+              >
+                {scopedGeo.governorates.map((governorate) => (
+                  <option key={governorate.id} value={governorate.id}>
+                    {governorate.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => {
+                  const name = newCityName.trim();
+                  if (!name) return;
+                  const governorateId = newCityGovernorateId || scopedGeo.governorates[0]?.id || "";
+                  updateGeo({
+                    ...geo,
+                    cities: [
+                      ...scopedGeo.cities,
+                      { id: newId("city"), name, governorateId, active: false, districts: [] },
+                    ],
+                  });
+                  setNewCityName("");
+                }}
+                className="text-xs font-bold px-3 py-1.5 rounded-lg text-white"
+                style={{ background: "var(--green)" }}
+              >
+                إضافة مدينة
+              </button>
+            </div>
+
+            <div className="pt-2 border-t border-tavila-border">
+              <h3 className="text-sm font-extrabold">شركات التوصيل</h3>
+              <p className="text-xs text-gray-500 mt-1">
+                كل شركة حساب لوحده، وليها مناديبها ومناطقها.
+              </p>
+            </div>
+
+            {scopedGeo.companies.map((company) => (
+              <div key={company.id} className="border border-tavila-border rounded-xl p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <div className="text-sm font-extrabold">{company.name}</div>
+                    <div className="text-xs text-gray-500">
+                      {arDigits(company.couriers.length)} مندوب ·{" "}
+                      {company.districtIds.map((id) => districtLabel(geo, id)).join(" / ") ||
+                        "كل المناطق"}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateGeo({
+                        ...geo,
+                        companies: scopedGeo.companies.map((item) =>
+                          item.id === company.id ? { ...item, active: !item.active } : item
+                        ),
+                      })
+                    }
+                    className="text-xs font-bold px-3 py-1.5 rounded-lg border"
+                    style={{
+                      borderColor: company.active ? "var(--green)" : "var(--border)",
+                      background: company.active ? "var(--green-soft)" : "#fff",
+                      color: company.active ? "var(--green)" : "#777",
+                    }}
+                  >
+                    {company.active ? "نشطة" : "موقوفة"}
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {company.couriers.map((courier) => (
+                    <span
+                      key={courier.id}
+                      className="text-[11px] font-bold px-2.5 py-1 rounded-lg"
+                      style={{ background: "var(--background)", color: "var(--text)" }}
+                    >
+                      {courier.name} · {districtLabel(geo, courier.districtId, "كل المدينة")}
+                    </span>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    value={newCourierName}
+                    onChange={(e) => setNewCourierName(e.target.value)}
+                    placeholder="اسم مندوب جديد"
+                    className="flex-1 border border-tavila-border rounded-lg px-2 py-1.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const name = newCourierName.trim();
+                      if (!name) return;
+                      updateGeo({
+                        ...geo,
+                        companies: scopedGeo.companies.map((item) =>
+                          item.id === company.id
+                            ? {
+                                ...item,
+                                couriers: [
+                                  ...item.couriers,
+                                  {
+                                    id: newId("cur"),
+                                    name,
+                                    phone: "",
+                                    districtId: item.districtIds[0] || "",
+                                    active: true,
+                                  },
+                                ],
+                              }
+                            : item
+                        ),
+                      });
+                      setNewCourierName("");
+                    }}
+                    className="text-xs font-bold px-3 py-1.5 rounded-lg text-white"
+                    style={{ background: "var(--green)" }}
+                  >
+                    إضافة مندوب
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            <div className="flex gap-2">
+              <input
+                value={newCompanyName}
+                onChange={(e) => setNewCompanyName(e.target.value)}
+                placeholder="اسم شركة توصيل جديدة"
+                className="flex-1 border border-tavila-border rounded-lg px-2 py-1.5 text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const name = newCompanyName.trim();
+                  if (!name) return;
+                  updateGeo({
+                    ...geo,
+                    companies: [
+                      ...scopedGeo.companies,
+                      {
+                        id: newId("comp"),
+                        name,
+                        phone: "",
+                        districtIds: [],
+                        active: true,
+                        couriers: [],
+                      },
+                    ],
+                  });
+                  setNewCompanyName("");
+                }}
+                className="text-xs font-bold px-3 py-1.5 rounded-lg text-white"
+                style={{ background: "var(--green)" }}
+              >
+                إضافة شركة
+              </button>
+            </div>
+          </section>
+        )}
+
         {activeTab === "finance" && roleCfg.canViewFinance && (
           <section className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-3">
             <h2 className="font-extrabold text-base sm:text-lg">الأرباح والخسائر وكشف الحساب</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
               <div className="border border-tavila-border rounded-xl p-4 bg-tavila-bg">
                 <div className="text-xs text-tavila-muted">إجمالي الطلبات المكتملة</div>
-                <div className="text-xl font-extrabold mt-1">{kpis.totalSales} ج</div>
+                <div className="text-xl font-extrabold mt-1">{arDigits(kpis.totalSales)} ج</div>
               </div>
               <div className="border border-tavila-border rounded-xl p-4 bg-tavila-bg">
                 <div className="text-xs text-tavila-muted">عدد المرتجعات</div>
-                <div className="text-xl font-extrabold mt-1">{kpis.returnsCount} طلب</div>
+                <div className="text-xl font-extrabold mt-1">{arDigits(kpis.returnsCount)} طلب</div>
               </div>
               <div className="border border-tavila-green-soft rounded-xl p-4 bg-tavila-green-soft">
                 <div className="text-xs text-tavila-green">صافي الأرباح التقديرية</div>
                 <div className="text-xl font-extrabold mt-1 text-tavila-green">
-                  {kpis.estimatedProfit} ج
+                  {arDigits(kpis.estimatedProfit)} ج
                 </div>
               </div>
             </div>
@@ -1454,8 +2000,8 @@ export default function ControlCenter({
                 عمولة المنصة على الطلبات
               </div>
               <p style={{ margin: 0, fontSize: 11.5, color: "#777", lineHeight: 1.7 }}>
-                النسبة الحالية: {platformCommissionRate}% — تُحسب على قيمة المنتجات
-                في كل طلب، وتظهر في الفاتورة فقط لو كانت أكبر من صفر. القيمة 0%
+                النسبة الحالية: {arDigits(platformCommissionRate)}% — تُحسب على قيمة المنتجات
+                في كل طلب، وتظهر في الفاتورة فقط لو كانت أكبر من صفر. القيمة ٠%
                 تعني شراء بدون عمولة والتحصيل عبر اشتراك التاجر.
               </p>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -1519,12 +2065,12 @@ export default function ControlCenter({
                     </tr>
                   </thead>
                   <tbody>
-                    {partners.map((p) => (
+                    {visiblePartners.map((p) => (
                       <tr key={p.id} className="border-b border-tavila-bg">
                         <td className="p-3 font-bold">{p.name}</td>
                         <td className="p-3">{p.kind}</td>
                         <td className="p-3">{p.zone}</td>
-                        <td className="p-3">{p.commissionOrFee}</td>
+                        <td className="p-3">{arDigits(p.commissionOrFee)}</td>
                         <td className="p-3">
                           <span
                             className={`px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap ${

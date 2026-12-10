@@ -1,6 +1,6 @@
 // إدارة جلسة الدخول وقفل المحاولات. الجلسة لكل دور على حدة:
 // دخول المدير لا يفتح بوابة التجار، والعكس.
-import type { AccessAccount } from "./accounts";
+import type { AccessAccount, PanelRole } from "./accounts";
 import type { DoorRole } from "./roles";
 
 export interface DoorSession {
@@ -8,6 +8,8 @@ export interface DoorSession {
   name: string;
   jobTitle: string;
   role: DoorRole;
+  panelRole?: PanelRole;
+  governorateIds: string[];
   issuedAt: number;
   expiresAt: number;
 }
@@ -50,6 +52,8 @@ export const createSession = (account: AccessAccount): DoorSession => {
     name: account.name,
     jobTitle: account.jobTitle,
     role: account.role,
+    panelRole: account.panelRole,
+    governorateIds: account.governorateIds ?? [],
     issuedAt: now,
     expiresAt: now + SESSION_TTL_MS,
   };
@@ -64,6 +68,7 @@ export const createSession = (account: AccessAccount): DoorSession => {
 export const readSession = (role: DoorRole): DoorSession | null => {
   const parsed = readJson<DoorSession>(safeStorage("session"), sessionKey(role));
   if (!parsed) return null;
+  if (!Array.isArray(parsed.governorateIds)) parsed.governorateIds = [];
   if (typeof parsed.expiresAt !== "number" || parsed.expiresAt <= Date.now()) {
     clearSession(role);
     return null;

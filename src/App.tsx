@@ -34,9 +34,11 @@ import GlobalProductSearch from './GlobalProductSearch';
 import { catalog, categoryMergeMap } from './catalog';
 import { products as catalogProducts } from './products';
 import { getPlatformCommissionRate } from './platformSettings';
+import { isPlaceholderPhoneNumber } from './services/tavilaService';
 import CustomerLocation from './CustomerLocation';
 import Checkout from './Checkout';
 const RolePortal = React.lazy(() => import('./access/RolePortal'));
+const CityRouter = React.lazy(() => import('./city/CityRouter'));
 import { translate, translateCategory, formatMoney } from './translations';
 import MobileCameraUploader from './MobileCameraUploader';
 import {
@@ -134,7 +136,7 @@ type BottomPanel =
   | 'payment'
   | 'partner'
   | 'merchant_login'
-  | 'call_center_login'
+  | 'sections'
   | null;
 type PartnerRole = 'merchant' | 'courier' | 'delivery_company' | 'call_center_partner';
 type PaymentMethodOption =
@@ -1712,10 +1714,10 @@ export default function App() {
   const [whatsappSupportNumber, setWhatsappSupportNumber] = useState<string>(
     () => safeStorageGet('tavila-wa-number') || ''
   );
+  // رسالة الترحيب بتتحفظ بس لو هشام كتبها بنفسه.
+  // لو فاضية، الواجهة بتستخدم النص الافتراضي بلغة الزائر.
   const [whatsappWelcomeMessage, setWhatsappWelcomeMessage] = useState<string>(
-    () =>
-      safeStorageGet('tavila-wa-greeting') ||
-      'مرحباً، أتواصل مع خدمة عملاء TAVILA وأحتاج إلى المساعدة.'
+    () => safeStorageGet('tavila-wa-greeting') || ''
   );
   const [csPhoneDraft, setCsPhoneDraft] = useState<string>(
     () => safeStorageGet('tavila-cs-phone') || ''
@@ -1725,8 +1727,7 @@ export default function App() {
   );
   const [waGreetingDraft, setWaGreetingDraft] = useState<string>(
     () =>
-      safeStorageGet('tavila-wa-greeting') ||
-      'مرحباً، أتواصل مع خدمة عملاء TAVILA وأحتاج إلى المساعدة.'
+      safeStorageGet('tavila-wa-greeting') || ''
   );
   const [showNearbyStoresSection, setShowNearbyStoresSection] = useState<boolean>(
     () => safeStorageGet('tavila-nearby-stores') !== 'false'
@@ -1752,7 +1753,14 @@ export default function App() {
     try {
       const raw = safeStorageGet('tavila-cc-partners');
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      return Array.isArray(parsed)
+        ? (parsed as CallCenterPartnerRecord[]).map((record) => ({
+            ...record,
+            password: '',
+            idCardImage: '',
+            documentsImages: []
+          }))
+        : [];
     } catch {
       return [];
     }
@@ -1760,8 +1768,6 @@ export default function App() {
   const [activeCallCenterAgentId, setActiveCallCenterAgentId] = useState<
     string | null
   >(null);
-  const [ccLoginIdentifier, setCcLoginIdentifier] = useState('');
-  const [ccLoginPassword, setCcLoginPassword] = useState('');
 
   const [callCenterComplaints, setCallCenterComplaints] = useState<
     CallCenterComplaintRecord[]
@@ -1988,7 +1994,10 @@ export default function App() {
   }, [showNearbyStoresSection]);
 
   useEffect(() => {
-    safeStorageSet('tavila-cc-partners', JSON.stringify(callCenterPartners));
+    safeStorageSet(
+      'tavila-cc-partners',
+      JSON.stringify(callCenterPartners.map(withoutCallCenterSecrets))
+    );
   }, [callCenterPartners]);
 
   useEffect(() => {
@@ -2174,11 +2183,39 @@ export default function App() {
   const [pendingOwnerRoleChoice, setPendingOwnerRoleChoice] =
     useState<ActiveWorkspaceRole>('super_admin');
 
+  // مفيش كلمة سر ولا صورة مستند بتتحفظ على الجهاز.
+  // اللي بيتكتب في التخزين نسخة منزوعة، واللي بيتقري منها بيتنزع كمان.
+  const withoutCustomerSecret = (
+    value: CustomerSubscriptionData
+  ): CustomerSubscriptionData => ({ ...value, password: '' });
+
+  const withoutPartnerSecrets = (
+    record: PartnerSubscriptionRecord
+  ): PartnerSubscriptionRecord => ({
+    ...record,
+    password: '',
+    commercialRegisterImage: '',
+    idCardImage: '',
+    driverLicenseImage: '',
+    vehicleLicenseImage: ''
+  });
+
+  const withoutCallCenterSecrets = (
+    record: CallCenterPartnerRecord
+  ): CallCenterPartnerRecord => ({
+    ...record,
+    password: '',
+    idCardImage: '',
+    documentsImages: []
+  });
+
   const [customerSub, setCustomerSub] = useState<CustomerSubscriptionData>(() => {
     try {
       const raw = safeStorageGet('tavila-customer-sub');
       const saved = raw ? JSON.parse(raw) : null;
-      if (saved && typeof saved === 'object') return saved;
+      if (saved && typeof saved === 'object') {
+        return { ...(saved as CustomerSubscriptionData), password: '' };
+      }
     } catch {
       // تجاهل خطأ التحليل
     }
@@ -2540,7 +2577,16 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     try {
       const raw = safeStorageGet('tavila-partner-records');
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      return Array.isArray(parsed)
+        ? (parsed as PartnerSubscriptionRecord[]).map((record) => ({
+            ...record,
+            password: '',
+            commercialRegisterImage: '',
+            idCardImage: '',
+            driverLicenseImage: '',
+            vehicleLicenseImage: ''
+          }))
+        : [];
     } catch {
       return [];
     }
@@ -2605,12 +2651,9 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
       ) as PaymentMethodOption | null;
       return saved || 'visa';
     });
-  const [paymentCardNumber, setPaymentCardNumber] = useState<string>(
-    () => safeStorageGet('tavila-card-number') || ''
-  );
-  const [paymentCardExpiry, setPaymentCardExpiry] = useState<string>(
-    () => safeStorageGet('tavila-card-expiry') || ''
-  );
+  // رقم البطاقة وتاريخها بيفضلوا في الذاكرة بس. ممنوع يتخزنوا في المتصفح.
+  const [paymentCardNumber, setPaymentCardNumber] = useState<string>('');
+  const [paymentCardExpiry, setPaymentCardExpiry] = useState<string>('');
   const [walletOrInstapayPhone, setWalletOrInstapayPhone] = useState<string>(
     () => safeStorageGet('tavila-wallet-instapay-phone') || ''
   );
@@ -2777,10 +2820,33 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     [customerServicePhone]
   );
 
+  // من غير رقم حقيقي، الزرار مبيتصلش بأي رقم (ومش بيروح لرقم شخصي).
+  const hasRealCustomerServicePhone = useMemo(
+    () =>
+      parsedCustomerServicePhone.isValid &&
+      !isPlaceholderPhoneNumber(customerServicePhone),
+    [parsedCustomerServicePhone.isValid, customerServicePhone]
+  );
+
   const parsedWhatsappSupport = useMemo(
     () => normalizeInternationalPhone(whatsappSupportNumber),
     [whatsappSupportNumber]
   );
+
+  // زرار واتساب في الواجهة بيظهر بس لما يكون فيه رقم حقيقي.
+  // الرقم الشكلي (+201000000000) مش رقم، فبنتعامل معاه كأنه مش موجود.
+  const hasRealWhatsappSupport = useMemo(
+    () =>
+      parsedWhatsappSupport.isValid &&
+      !isPlaceholderPhoneNumber(whatsappSupportNumber),
+    [parsedWhatsappSupport.isValid, whatsappSupportNumber]
+  );
+
+  const effectiveWhatsappGreeting = useMemo(() => {
+    const custom = whatsappWelcomeMessage.trim();
+    if (custom) return custom;
+    return translate(language, 'whatsappDefaultGreeting');
+  }, [whatsappWelcomeMessage, language]);
 
   const [cmsSearchFilter, setCmsSearchFilter] = useState<string>('');
   const [newQuickItemTitle, setNewQuickItemTitle] = useState<string>('');
@@ -2836,18 +2902,18 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     setEditingItemTitle('');
   };
 
-  const DEFAULT_SUPPORT_HOTLINE = '01272007394';
-
   const handleCustomerCallButtonClick = () => {
     setPanelFeedback('');
-    const effectivePhone = parsedCustomerServicePhone.isValid
-      ? customerServicePhone
-      : DEFAULT_SUPPORT_HOTLINE;
-    const telTarget = parsedCustomerServicePhone.isValid
-      ? parsedCustomerServicePhone.telHref
-      : `tel:${
-          normalizeInternationalPhone(effectivePhone).telHref || effectivePhone
-        }`;
+    if (!hasRealCustomerServicePhone) {
+      setPanelFeedback(
+        isArabic
+          ? 'رقم خدمة العملاء لسه مش متحدد. الإدارة بتحطه من لوحة التحكم.'
+          : 'The customer service number is not set yet. An admin sets it from the control panel.'
+      );
+      return;
+    }
+    const effectivePhone = customerServicePhone;
+    const telTarget = parsedCustomerServicePhone.telHref;
 
     appendCallCenterLog({
       actorName:
@@ -2864,11 +2930,6 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     });
 
     window.location.href = telTarget;
-  };
-
-  const openCallCenterStaffEntryMenu = () => {
-    setPanelFeedback('');
-    setBottomPanel('call_center_login');
   };
 
   const getCategoryMarketScore = (catName: string): number => {
@@ -3271,11 +3332,17 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   }, [language, direction]);
 
   useEffect(() => {
-    safeStorageSet('tavila-customer-sub', JSON.stringify(customerSub));
+    safeStorageSet(
+      'tavila-customer-sub',
+      JSON.stringify(withoutCustomerSecret(customerSub))
+    );
   }, [customerSub]);
 
   useEffect(() => {
-    safeStorageSet('tavila-partner-records', JSON.stringify(partnerRecords));
+    safeStorageSet(
+      'tavila-partner-records',
+      JSON.stringify(partnerRecords.map(withoutPartnerSecrets))
+    );
   }, [partnerRecords]);
     useEffect(() => {
     const merchantSessionId = safeStorageGet('tavila-merchant-session');
@@ -3307,8 +3374,9 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
 
   useEffect(() => {
     safeStorageSet('tavila-payment-method', selectedPaymentMethod);
-    safeStorageSet('tavila-card-number', paymentCardNumber);
-    safeStorageSet('tavila-card-expiry', paymentCardExpiry);
+    // تنضيف أي رقم بطاقة اتحفظ قبل كده من إصدار قديم.
+    safeStorageRemove('tavila-card-number');
+    safeStorageRemove('tavila-card-expiry');
     safeStorageSet('tavila-wallet-instapay-phone', walletOrInstapayPhone);
     safeStorageSet('tavila-other-payment-text', otherPaymentOptionText);
     safeStorageSet('tavila-card-enabled-later', String(cardEnabledForLater));
@@ -4211,23 +4279,30 @@ const availableSubcategories = useMemo(() => {
     const normalizedPhone = normalizeDigits(rawIdentifier);
     const normalizedEmail = rawIdentifier.toLowerCase();
 
-    const found = partnerRecords.find((record) => {
+    const merchantMatch = partnerRecords.find((record) => {
       if (record.role !== 'merchant' || !record.isVerified) {
         return false;
       }
-
       const phoneMatch =
         normalizedPhone !== '' &&
         normalizeDigits(record.phone) === normalizedPhone;
-
-      const emailMatch =
-        record.email.trim().toLowerCase() === normalizedEmail;
-
-      return (
-        (phoneMatch || emailMatch) &&
-        record.password === merchantLoginPassword
-      );
+      const emailMatch = record.email.trim().toLowerCase() === normalizedEmail;
+      return phoneMatch || emailMatch;
     });
+
+    if (merchantMatch && !merchantMatch.password) {
+      setPanelFeedback(
+        isArabic
+          ? 'الحساب موجود على الجهاز، بس كلمة السر مش بتتحفظ هنا لأسباب أمان. سجّل الدخول من الجهاز اللي عملت عليه الحساب، أو كلّم الإدارة.'
+          : 'The account exists on this device, but passwords are not stored here for security. Sign in from the device where you created it, or contact the administration.'
+      );
+      return;
+    }
+
+    const found =
+      merchantMatch && merchantMatch.password === merchantLoginPassword
+        ? merchantMatch
+        : undefined;
 
     if (!found) {
       setPanelFeedback(
@@ -4246,55 +4321,6 @@ const availableSubcategories = useMemo(() => {
     setMerchantLoginIdentifier('');
     setMerchantLoginPassword('');
     setPanelFeedback('');
-  };
-
-  const handleCallCenterAgentLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanId =
-      normalizeDigits(ccLoginIdentifier) ||
-      ccLoginIdentifier.trim().toLowerCase();
-    const found = callCenterPartners.find((p) => {
-      const phoneMatch =
-        normalizeDigits(p.phone) === cleanId ||
-        normalizeDigits(p.whatsapp) === cleanId;
-      const emailMatch =
-        p.email && p.email.trim().toLowerCase() === cleanId;
-      return (phoneMatch || emailMatch) && p.password === ccLoginPassword;
-    });
-
-    if (!found) {
-      setPanelFeedback(
-        isArabic
-          ? 'بيانات دخول موظف خدمة العملاء غير صحيحة.'
-          : 'Invalid Call Center staff login credentials.'
-      );
-      return;
-    }
-
-    if (found.status === 'pending_approval') {
-      setPanelFeedback(translate(language, 'callCenterPendingNotice'));
-      return;
-    }
-
-    if (found.status === 'suspended' || found.status === 'rejected') {
-      setPanelFeedback(translate(language, 'callCenterSuspendedNotice'));
-      return;
-    }
-
-    setActiveCallCenterAgentId(found.id);
-    setAuthenticatedMemberRole('call_center');
-    setActiveRoleWorkspace('call_center');
-    setBottomPanel(null);
-    setCcLoginPassword('');
-    setPanelFeedback('');
-    appendCallCenterLog({
-      actorName: found.name,
-      actorRole: 'call_center',
-      orderId: '-',
-      actionType: 'تسجيل دخول موظف خدمة عملاء',
-      actionResult: 'ناجح',
-      notes: ''
-    });
   };
 
   const handleConfirmOwnerRoleEntry = () => {
@@ -5374,6 +5400,20 @@ const availableSubcategories = useMemo(() => {
     navigateToPath('/');
   };
 
+  if (currentPath === '/city' || currentPath.startsWith('/city/')) {
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        <React.Suspense fallback={null}>
+          <CityRouter
+            path={currentPath}
+            onNavigate={navigateToPath}
+            onBackToStore={() => navigateToPath('/')}
+          />
+        </React.Suspense>
+      </div>
+    );
+  }
+
   if (currentPath === '/enter' || currentPath.startsWith('/enter/')) {
     return (
       <div className="app tavila-app" dir={direction} lang={language}>
@@ -6359,7 +6399,7 @@ const availableSubcategories = useMemo(() => {
               isArabic ? 'الاتصال بخدمة العملاء' : 'Call Customer Service'
             }
             title={
-              parsedCustomerServicePhone.isValid
+              hasRealCustomerServicePhone
                 ? `${
                     isArabic
                       ? 'اتصال بخدمة العملاء:'
@@ -7205,7 +7245,11 @@ liveGeoLocation.longitude !== null ? (
                             className="tavila-input"
                             value={waNumberDraft}
                             onChange={(e) => setWaNumberDraft(e.target.value)}
-                            placeholder="+201000000000"
+                            placeholder={
+                              language === 'ar'
+                                ? 'اكتب رقم واتساب الشغل هنا'
+                                : 'Enter the business WhatsApp number'
+                            }
                           />
                         </div>
                       </div>
@@ -7220,9 +7264,9 @@ liveGeoLocation.longitude !== null ? (
                         >
                           {translate(language, 'whatsappMessageLabel')}
                         </label>
-                        <input
-                          type="text"
+                        <textarea
                           className="tavila-input"
+                          rows={2}
                           value={waGreetingDraft}
                           onChange={(e) => setWaGreetingDraft(e.target.value)}
                           placeholder={translate(
@@ -7230,6 +7274,18 @@ liveGeoLocation.longitude !== null ? (
                             'whatsappDefaultGreeting'
                           )}
                         />
+                        <p
+                          style={{
+                            fontSize: 10,
+                            color: '#777',
+                            marginTop: 4,
+                            lineHeight: 1.5
+                          }}
+                        >
+                          {language === 'ar'
+                            ? 'سيبها فاضية لو عايز الزائر يبعت النص الافتراضي بلغته.'
+                            : 'Leave empty to prefill the default message in the visitor\u2019s language.'}
+                        </p>
                       </div>
 
                       <div className="tavila-role-row">
@@ -9505,6 +9561,18 @@ width: 124,
   {translate(language, 'proceedToCheckout') ||
     (language === 'ar' ? 'استكمال بيانات الطلب' : 'Continue to Checkout')}
 </button>
+              <button
+                type="button"
+                className="tavila-view-all"
+                style={{ marginTop: 6 }}
+                onClick={() => {
+                  setShowCart(false);
+                  setPanelFeedback('');
+                  setBottomPanel('payment');
+                }}
+              >
+                <CreditCard size={13} /> {translate(language, 'paymentMethods')}
+              </button>
             </>
           )}
         </section>
@@ -10316,13 +10384,11 @@ width: 124,
                 
                 {bottomPanel === 'account'
                   ? translate(language, 'myAccount')
-                  : bottomPanel === 'payment'
-                    ? translate(language, 'paymentMethods')
-                    : bottomPanel === 'call_center_login'
-                      ? isArabic
-                        ? 'دخول موظفي خدمة العملاء / الكول سنتر'
-                        : 'Call Center Staff Login'
-                      : bottomPanel === 'merchant_login'
+                  : bottomPanel === 'sections'
+                    ? translate(language, 'sections')
+                    : bottomPanel === 'payment'
+                      ? translate(language, 'paymentMethods')
+                    : bottomPanel === 'merchant_login'
                         ? isArabic
                           ? 'تسجيل دخول التاجر'
                           : 'Merchant Login'
@@ -10390,17 +10456,29 @@ width: 124,
                         </button>
                       ))}
                     </div>
-                    <button
-                      type="button"
-                      className="tavila-primary"
-                      onClick={() => {
-                        setCustomerConfirmedWelcome(false);
-                        setBottomPanel(null);
-                        goToHome();
-                      }}
-                    >
-                      {isArabic ? 'تصفح كل الأقسام' : 'Browse All Categories'}
-                    </button>
+                    <div className="tavila-role-row">
+                      <button
+                        type="button"
+                        className="tavila-primary"
+                        onClick={() => {
+                          setCustomerConfirmedWelcome(false);
+                          setBottomPanel(null);
+                          goToHome();
+                        }}
+                      >
+                        {isArabic ? 'تصفح كل الأقسام' : 'Browse All Categories'}
+                      </button>
+                      <button
+                        type="button"
+                        className="tavila-role-chip"
+                        onClick={() => {
+                          setPanelFeedback('');
+                          setBottomPanel('payment');
+                        }}
+                      >
+                        {translate(language, 'paymentMethods')}
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <form
@@ -10454,19 +10532,6 @@ width: 124,
                         }))
                       }
                       placeholder={isArabic ? 'البريد الإلكتروني' : 'Email'}
-                    />
-                    <input
-                      type="password"
-                      required
-                      className="tavila-input"
-                      value={customerSub.password}
-                      onChange={(e) =>
-                        setCustomerSub((prev) => ({
-                          ...prev,
-                          password: e.target.value
-                        }))
-                      }
-                      placeholder={isArabic ? 'كلمة المرور' : 'Password'}
                     />
                     <input
                       type="text"
@@ -10524,6 +10589,15 @@ width: 124,
                     {isArabic
                       ? 'اشتراك شريك (تاجر • مندوب • شركة توصيل • كول سنتر)'
                       : 'Partner Subscription'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPanelFeedback('');
+                      setBottomPanel('payment');
+                    }}
+                  >
+                    {translate(language, 'paymentMethods')}
                   </button>
                 </div>
               </>
@@ -10585,54 +10659,36 @@ width: 124,
               </form>
             )}
 
-            {bottomPanel === 'call_center_login' && (
-              <form
-                onSubmit={handleCallCenterAgentLogin}
-                style={{ display: 'grid', gap: 7 }}
-              >
-                <p style={{ fontSize: 11.5, color: '#4b5563', margin: 0 }}>
-                  {isArabic
-                    ? 'أدخل رقم الهاتف/واتساب أو البريد الإلكتروني وكلمة المرور المعتمدين بعد موافقة الإدارة.'
-                    : 'Enter your approved phone/WhatsApp or email and password.'}
-                </p>
-                <input
-                  type="text"
-                  required
-                  className="tavila-input"
-                  value={ccLoginIdentifier}
-                  onChange={(e) => setCcLoginIdentifier(e.target.value)}
-                  placeholder={
-                    isArabic
-                      ? 'رقم الهاتف / واتساب أو البريد الإلكتروني'
-                      : 'Phone / WhatsApp or Email'
-                  }
-                />
-                <input
-                  type="password"
-                  required
-                  className="tavila-input"
-                  value={ccLoginPassword}
-                  onChange={(e) => setCcLoginPassword(e.target.value)}
-                  placeholder={isArabic ? 'كلمة المرور' : 'Password'}
-                />
-                <button type="submit" className="tavila-primary">
-                  {isArabic
-                    ? 'دخول لوحة تحكم الكول سنتر'
-                    : 'Enter Call Center Dashboard'}
-                </button>
-                <button
-                  type="button"
-                  className="tavila-role-chip"
-                  onClick={() => {
-                    setPartnerRole('call_center_partner');
-                    setBottomPanel('partner');
-                  }}
-                >
-                  {isArabic
-                    ? 'تقديم طلب انضمام جديد كموظف خدمة عملاء'
-                    : 'Apply as New Call Center Staff'}
-                </button>
-              </form>
+            {bottomPanel === 'sections' && (
+              <div className="tavila-category-grid-3x3">
+                {filteredCategories.map((category) => (
+                  <button
+                    type="button"
+                    className={`tavila-category-tile ${
+                      category.name === 'الماركت' ? 'market-center-tile' : ''
+                    }`}
+                    key={category.name}
+                    onClick={() => {
+                      setBottomPanel(null);
+                      openCategory(category.name);
+                    }}
+                  >
+                    <img
+                      src={getDisplayCategoryPhoto(category.name)}
+                      alt={getDisplayCategoryName(category.name)}
+                      loading="lazy"
+                      onError={(event) => {
+                        event.currentTarget.src = PRODUCT_PLACEHOLDER_IMAGE;
+                      }}
+                    />
+                    <strong>{getDisplayCategoryName(category.name)}</strong>
+                    <small>
+                      {category.subcategories.length}{' '}
+                      {isArabic ? 'قسم فرعي' : 'subcategories'}
+                    </small>
+                  </button>
+                ))}
+              </div>
             )}
 
             {bottomPanel === 'payment' && (
@@ -10866,6 +10922,18 @@ width: 124,
                       onChange={(e) => setPartnerAddress(e.target.value)}
                       placeholder={isArabic ? 'العنوان بالتفصيل' : 'Address'}
                     />
+                    <p
+                      style={{
+                        fontSize: 11,
+                        color: '#777',
+                        lineHeight: 1.6,
+                        margin: 0
+                      }}
+                    >
+                      {isArabic
+                        ? 'الصور مش بتتحفظ على الموقع لحد ما التخزين الحقيقي يشتغل: ارفعها تاني في كل مرة، والإدارة مش هتشوفها بعد ما تقفل الصفحة.'
+                        : 'Photos are not kept on the site until real storage is connected: upload them again each time, and staff will not see them after you close the page.'}
+                    </p>
                     <MobileCameraUploader
                       language={language}
                       label={
@@ -11058,40 +11126,38 @@ width: 124,
       <section className="tavila-benefits">
         <div>
           <Truck size={20} style={{ color: '#ea580c' }} />
-          <div>{translate(language, 'fastDelivery')}</div>
-          <p>{translate(language, 'fastDeliveryDesc')}</p>
+          <div>{translate(language, 'easyDelivery')}</div>
+          <p>{translate(language, 'toYourAddress')}</p>
         </div>
         <div>
           <ShieldCheck size={20} style={{ color: '#16a34a' }} />
-          <div>{translate(language, 'securePayment')}</div>
-          <p>{translate(language, 'securePaymentDesc')}</p>
+          <div>{translate(language, 'shopWithConfidence')}</div>
+          <p>{translate(language, 'moreChoices')}</p>
         </div>
-        <div
-          onClick={openCallCenterStaffEntryMenu}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              openCallCenterStaffEntryMenu();
-            }
-          }}
-          style={{ cursor: 'pointer' }}
-        >
-          <Headset size={20} style={{ color: '#ea580c' }} />
-          <div>{translate(language, 'support247')}</div>
-          <p>{translate(language, 'support247Desc')}</p>
-        </div>
-        {parsedWhatsappSupport.isValid && (
+        {hasRealCustomerServicePhone && (
           <a
-            href={`https://wa.me/${parsedWhatsappSupport.e164.replace('+', '')}?text=${encodeURIComponent(whatsappWelcomeMessage)}`}
+            href={parsedCustomerServicePhone.telHref}
+            className="tavila-care-tile"
+          >
+            <Headset size={20} style={{ color: '#ea580c' }} />
+            <div>{translate(language, 'customerService')}</div>
+            <p style={{ direction: 'ltr', unicodeBidi: 'plaintext' }}>
+              {customerServicePhone}
+            </p>
+          </a>
+        )}
+        {hasRealWhatsappSupport && (
+          <a
+            href={`https://wa.me/${parsedWhatsappSupport.e164.replace('+', '')}?text=${encodeURIComponent(effectiveWhatsappGreeting)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="tavila-whatsapp-tile"
           >
             <PhoneCall size={20} style={{ color: '#16a34a' }} />
-            <div>{translate(language, 'whatsappSupportTile')}</div>
-            <p>{whatsappSupportNumber}</p>
+            <div>{translate(language, 'whatsappButtonLabel')}</div>
+            <p style={{ direction: 'ltr', unicodeBidi: 'plaintext' }}>
+              {whatsappSupportNumber}
+            </p>
           </a>
         )}
       </section>
@@ -11219,7 +11285,7 @@ width: 124,
       )}
       <footer className="tavila-footer">
         <strong>TAVILA</strong> •{' '}
-        {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN} •{' '}
+        {translate(language, 'footerTagline')} •{' '}
         {translate(language, 'allRightsReserved')}
       </footer>
 
@@ -11238,40 +11304,45 @@ width: 124,
         <button
           type="button"
           className={`tavila-nav-item ${
-            bottomPanel === 'account' ? 'active' : ''
+            bottomPanel === 'sections' ? 'active' : ''
           }`}
           onClick={() => {
             setPanelFeedback('');
-            setBottomPanel('account');
+            setShowCart(false);
+            setBottomPanel('sections');
           }}
         >
-          <User size={18} />
-          <span>{translate(language, 'myAccount')}</span>
-        </button>
-
-        <button
-          type="button"
-          className={`tavila-nav-item ${
-            bottomPanel === 'payment' ? 'active' : ''
-          }`}
-          onClick={() => {
-            setPanelFeedback('');
-            setBottomPanel('payment');
-          }}
-        >
-          <CreditCard size={18} />
-          <span>{translate(language, 'payment')}</span>
+          <Layers size={18} />
+          <span>{translate(language, 'sections')}</span>
         </button>
 
         <button
           type="button"
           className={`tavila-nav-item cart-nav ${showCart ? 'active' : ''}`}
-          onClick={() => setShowCart((open) => !open)}
+          onClick={() => {
+            setBottomPanel(null);
+            setShowCart((open) => !open);
+          }}
         >
           <ShoppingCart size={18} />
           <span>
             {translate(language, 'cart')} ({cartCount})
           </span>
+        </button>
+
+        <button
+          type="button"
+          className={`tavila-nav-item ${
+            bottomPanel === 'account' ? 'active' : ''
+          }`}
+          onClick={() => {
+            setPanelFeedback('');
+            setShowCart(false);
+            setBottomPanel('account');
+          }}
+        >
+          <User size={18} />
+          <span>{translate(language, 'myAccount')}</span>
         </button>
       </nav>
     </div>

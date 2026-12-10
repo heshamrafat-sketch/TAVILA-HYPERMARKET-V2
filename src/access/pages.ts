@@ -1,9 +1,18 @@
 // سجل الصفحات وصلاحيات الأدوار. كل صفحة تعرف الأدوار التي يحق لها فتحها،
 // وهذا هو مصدر الحقيقة لكل من البوابة ومصفوفة الصلاحيات.
 import type { DoorRole } from "./roles";
+import type { PanelRole } from "./accounts";
+import { citySections } from "../city/cityData";
 
 export type PageSurface = "storefront" | "panel" | "portal";
-export type PanelTab = "operations" | "catalog" | "marketing" | "finance" | "admin";
+export type PanelTab =
+  | "operations"
+  | "catalog"
+  | "sections"
+  | "marketing"
+  | "finance"
+  | "admin"
+  | "geo";
 
 export interface PageTable {
   columns: string[];
@@ -292,8 +301,8 @@ export const PAGES: PageDef[] = [
   },
   {
     id: "admin-catalog",
-    title: "الواجهة والأقسام",
-    description: "ترتيب أقسام المتجر وعناصر الرئيسية.",
+    title: "الواجهة",
+    description: "ترتيب عناصر الواجهة والرئيسية. شجرة الأقسام في تبويب «الأقسام».",
     roles: ["ADMIN", "GM"],
     surface: "panel",
     panelTab: "catalog",
@@ -306,6 +315,15 @@ export const PAGES: PageDef[] = [
     roles: ["ADMIN", "GM"],
     surface: "panel",
     panelTab: "marketing",
+    state: "ready",
+  },
+  {
+    id: "admin-geo",
+    title: "المدن والتوصيل",
+    description: "المدن والمناطق ورسومها وشركات التوصيل ومناديبها.",
+    roles: ["ADMIN", "GM"],
+    surface: "panel",
+    panelTab: "geo",
     state: "ready",
   },
   {
@@ -372,8 +390,51 @@ export const PAGES: PageDef[] = [
   },
 ];
 
-export const pagesForRole = (role: DoorRole): PageDef[] =>
-  PAGES.filter((page) => page.roles.includes(role));
+// شجرة الأقسام: مكان واحد لتعديل الأقسام، وبيقرأ منها كل السطحين.
+PAGES.push({
+  id: "panel-sections",
+  title: "شجرة الأقسام",
+  description: "إضافة الأقسام وترتيبها ونقلها وضبط أدوارها من مكان واحد.",
+  roles: ["ADMIN", "GM"],
+  surface: "panel",
+  panelTab: "sections",
+  state: "ready",
+});
+
+// أقسام المدينة: كل قسم صفحة مستقلة للعميل، وقسم المهن مشترك مع بوابة الخدمات.
+PAGES.push({
+  id: "city-services",
+  title: "خدمات المنزل والمهن",
+  description: "سباك، نجار، كهربائي، فني دش، تكييف، نقاش، ألومنيوم، نقل عفش.",
+  roles: ["CUSTOMER", "SERVICE"],
+  surface: "storefront",
+  storePath: "/city/services",
+  state: "ready",
+});
+
+citySections().forEach((section) => {
+  PAGES.push({
+    id: `city-${section.slug}`,
+    title: section.title,
+    description: section.tagline,
+    roles: section.roles,
+    surface: "storefront",
+    storePath: `/city/${section.slug}`,
+    state: "ready",
+  });
+});
+
+export const pagesForRole = (
+  role: DoorRole,
+  panelRole?: PanelRole
+): PageDef[] => {
+  const allowed = PAGES.filter((page) => page.roles.includes(role));
+  // الكول سنتر بيدخل من باب الأدمن، لكنه بيشوف صفحة التشغيل والطلبات بس.
+  if (panelRole === "CALL_CENTER") {
+    return allowed.filter((page) => page.panelTab === "operations");
+  }
+  return allowed;
+};
 
 export const canOpenPage = (role: DoorRole, pageId: string): boolean => {
   const page = PAGES.find((item) => item.id === pageId);

@@ -453,6 +453,41 @@ export default function Checkout({
     margin: '0 0 8px'
   };
 
+  // المحافظة والمدينة مش حقول كتابة: بييجوا من اختيار المكان نفسه، عشان ما
+  // يتعارضوش مع منطقة التوصيل اللي تحتهم.
+  const areaChoice = readCustomerArea();
+  const areaGeo = readGeo();
+  const areaCity = areaChoice ? areaGeo.cities.find((item) => item.id === areaChoice.cityId) : null;
+  const areaGovernorate = areaChoice
+    ? areaGeo.governorates.find((item) => item.id === areaChoice.governorateId)
+    : null;
+
+  const derivedField = (label: string, value: string, icon?: React.ReactNode) => (
+    <label style={labelStyle}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 7 }}>
+        {icon}
+        {label}
+      </span>
+      <input
+        value={value}
+        readOnly
+        disabled
+        style={{ ...fieldStyle, background: '#f8f5f1', color: '#57534e' }}
+      />
+    </label>
+  );
+
+  // نفس الاختيار بيملأ بيانات العنوان اللي الطلب بيتسجل بيها، فالتحقق ما يفشلش
+  // بسبب حقل بقى مش للكتابة.
+  useEffect(() => {
+    if (!areaChoice) return;
+    const govName = areaGovernorate?.name ?? '';
+    const cityName = areaCity?.name ?? '';
+    if (govName && addressParts.governorate !== govName) updateAddress('governorate', govName);
+    if (cityName && addressParts.city !== cityName) updateAddress('city', cityName);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [areaChoice?.governorateId, areaChoice?.cityId, areaGovernorate?.name, areaCity?.name]);
+
   const addressField = (
     field: keyof AddressParts,
     label: string,
@@ -602,8 +637,17 @@ export default function Checkout({
         <p style={{ color: '#777', fontSize: 13, lineHeight: 1.7, margin: '0 0 7px' }}>
           أدخل تفاصيل العنوان لتسهيل وصول الطلب إليك.
         </p>
-        {addressField('governorate', 'المحافظة', 'مثال: بورسعيد', <MapPin size={15} color="#66806d" />)}
-        {addressField('city', 'المدينة أو المركز', 'مثال: مدينة بورسعيد', <Building2 size={15} color="#66806d" />)}
+        {areaChoice ? (
+          <>
+            {derivedField('المحافظة', areaGovernorate?.name ?? '', <MapPin size={15} color="#66806d" />)}
+            {derivedField('المدينة أو المركز', areaCity?.name ?? '', <Building2 size={15} color="#66806d" />)}
+          </>
+        ) : (
+          <>
+            {addressField('governorate', 'المحافظة', 'مثال: بورسعيد', <MapPin size={15} color="#66806d" />)}
+            {addressField('city', 'المدينة أو المركز', 'مثال: مدينة بورسعيد', <Building2 size={15} color="#66806d" />)}
+          </>
+        )}
         <label style={labelStyle}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 7 }}>
             <MapPin size={15} color="#66806d" />

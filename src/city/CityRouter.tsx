@@ -266,6 +266,8 @@ function ServicesSection({
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [when, setWhen] = useState("في أقرب وقت");
+  const [workType, setWorkType] = useState("تشطيب شقة");
+  const [size, setSize] = useState("حتى ١٠٠ م²");
   const [savedId, setSavedId] = useState("");
 
   const trade = HOME_TRADES.find((item) => item.slug === activeTrade) ?? HOME_TRADES[0];
@@ -284,6 +286,7 @@ function ServicesSection({
         phone: phone.trim(),
         address: address.trim(),
         when,
+        ...(trade.project ? { workType, size } : {}),
         createdAt: new Date().toISOString(),
       });
       localStorage.setItem("tavila_service_requests_v1", JSON.stringify(list));
@@ -345,7 +348,9 @@ function ServicesSection({
       </div>
 
       <div className="place-card">
-        <div className="place-name">اطلب {trade.title}</div>
+        <div className="place-name">
+          {trade.project ? "اطلب معاينة للمشروع" : `اطلب ${trade.title}`}
+        </div>
         <div className="place-area">
           اكتب بياناتك والمهندس بيتواصل معاك. الطلب بيتحفظ على الجهاز لحد ما
           تُربط قاعدة البيانات.
@@ -396,6 +401,43 @@ function ServicesSection({
               required
             />
           </div>
+          {trade.project ? (
+            <>
+              <div className="form-row">
+                <label className="form-label" htmlFor="srv-work">
+                  نوع الشغل
+                </label>
+                <select
+                  id="srv-work"
+                  className="form-input"
+                  value={workType}
+                  onChange={(event) => setWorkType(event.target.value)}
+                >
+                  <option>تشطيب شقة</option>
+                  <option>ترميم وتجديد</option>
+                  <option>توسعة أو إضافة دور</option>
+                  <option>بناء من الأساس</option>
+                  <option>أعمال صغيرة ومتفرقة</option>
+                </select>
+              </div>
+              <div className="form-row">
+                <label className="form-label" htmlFor="srv-size">
+                  المساحة التقريبية
+                </label>
+                <select
+                  id="srv-size"
+                  className="form-input"
+                  value={size}
+                  onChange={(event) => setSize(event.target.value)}
+                >
+                  <option>حتى ١٠٠ م²</option>
+                  <option>١٠٠ – ٢٠٠ م²</option>
+                  <option>٢٠٠ – ٤٠٠ م²</option>
+                  <option>أكبر من ٤٠٠ م²</option>
+                </select>
+              </div>
+            </>
+          ) : null}
           <div className="form-row">
             <label className="form-label" htmlFor="srv-when">
               الميعاد
@@ -413,7 +455,7 @@ function ServicesSection({
             </select>
           </div>
           <button type="submit" className="act act-primary">
-            اطلب {trade.title}
+            {trade.project ? "اطلب معاينة" : `اطلب ${trade.title}`}
           </button>
         </form>
       </div>

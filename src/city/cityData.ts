@@ -27,6 +27,7 @@ export type HomeTrade = {
   title: string;
   hint: string;
   priceFrom: string;
+  project?: boolean;
   providers: { name: string; area: string; rating: string; jobs: string }[];
 };
 
@@ -221,6 +222,31 @@ export const CITY_SECTIONS: CitySection[] = [
       P("أدوات المناخ", "المناخ", "٩ ص – ٩ م", true, true, "+20663400132"),
     ],
   },
+  {
+    slug: "decor",
+    title: "الديكور والتشطيبات",
+    tagline: "مكاتب ديكور وورش تشطيب: تشوف شغلهم قبل ما تطلب.",
+    monogram: "ديك",
+    roles: ["CUSTOMER"],
+    placeLabel: "مكتب ديكور",
+    places: [
+      P("استوديو الديكور الحديث", "الشرق", "١٠ ص – ٨ م", true, true, "+20663400141", "تشطيب شقق — صور أعمال متاحة"),
+      P("بيت النيل للديكور", "العرب", "١٠ ص – ٩ م", true, false, "+20663400142", "جبس ودهانات وورق حائط"),
+      P("ورشة الزهور للتشطيبات", "الزهور", "٩ ص – ٧ م", false, false, "+20663400143", "نجارة وستائر"),
+    ],
+  },
+  {
+    slug: "curtains",
+    title: "الستائر والأقمشة",
+    tagline: "ستائر تفصيل، أقمشة، وتركيب على المقاس.",
+    monogram: "ست",
+    roles: ["CUSTOMER"],
+    placeLabel: "محل أقمشة",
+    places: [
+      P("أقمشة الشرق", "الشرق", "١٠ ص – ٩ م", true, false, "+20663400151", "تفصيل وتركيب"),
+      P("ستائر المناخ", "المناخ", "١٠ ص – ٨ م", true, true, "+20663400152"),
+    ],
+  },
 ];
 
 export const HOME_TRADES: HomeTrade[] = [
@@ -313,6 +339,38 @@ export const HOME_TRADES: HomeTrade[] = [
     providers: [
       { name: "حداد الشرق", area: "الشرق", rating: "٤٫٧", jobs: "١٤٢ شغلانة" },
       { name: "مفاتيح العرب", area: "العرب", rating: "٤٫٤", jobs: "٥٣ شغلانة" },
+    ],
+  },
+  {
+    slug: "contractor",
+    title: "مقاولات عامة",
+    hint: "تشطيب، ترميم، توسعة، وأعمال بناء بإشراف هندسي",
+    priceFrom: "معاينة مجانية",
+    project: true,
+    providers: [
+      { name: "شركة بورسعيد للمقاولات", area: "الشرق", rating: "٤٫٧", jobs: "٦٤ مشروع" },
+      { name: "مكتب النيل الهندسي", area: "العرب", rating: "٤٫٦", jobs: "٣٨ مشروع" },
+      { name: "أسطى صابر للمقاولات", area: "الزهور", rating: "٤٫٣", jobs: "٢١ مشروع" },
+    ],
+  },
+  {
+    slug: "appliances",
+    title: "صيانة أجهزة منزلية",
+    hint: "ثلاجة، غسالة، بوتاجاز، وميكروويف",
+    priceFrom: "من ١٥٠ ج",
+    providers: [
+      { name: "مركز الصيانة المعتمد", area: "الشرق", rating: "٤٫٦", jobs: "٣١٠ شغلانة" },
+      { name: "فني أجهزة المناخ", area: "المناخ", rating: "٤٫٢", jobs: "٩٦ شغلانة" },
+    ],
+  },
+  {
+    slug: "tailor",
+    title: "خياطة وترزي",
+    hint: "تضييق، تطويل، تفصيل، وتصليح ملابس",
+    priceFrom: "من ٥٠ ج",
+    providers: [
+      { name: "ترزي الشرق", area: "الشرق", rating: "٤٫٧", jobs: "١٨٩ شغلانة" },
+      { name: "خياطة العرب", area: "العرب", rating: "٤٫٤", jobs: "٧٤ شغلانة" },
     ],
   },
   {

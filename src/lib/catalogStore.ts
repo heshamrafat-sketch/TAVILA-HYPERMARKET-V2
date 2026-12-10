@@ -73,10 +73,21 @@ const readRaw = (): CatalogRecord[] | null => {
   }
 };
 
+// من غير الحاجز ده: معالج الحدث في App بيكتب الكتالوج، والكتابة بتنبّه نفس الحدث،
+// فالمعالج بيندخل جوه نفسه لحد ما الصفحة تتعلّق (حلقة رندر متزامنة).
+let dispatchingCatalogUpdate = false;
+
 const writeRaw = (records: CatalogRecord[]): CatalogRecord[] => {
   try {
     window.localStorage.setItem(CATALOG_STORAGE_KEY, JSON.stringify(records));
-    window.dispatchEvent(new Event(CATALOG_UPDATED_EVENT));
+    if (!dispatchingCatalogUpdate) {
+      dispatchingCatalogUpdate = true;
+      try {
+        window.dispatchEvent(new Event(CATALOG_UPDATED_EVENT));
+      } finally {
+        dispatchingCatalogUpdate = false;
+      }
+    }
   } catch {
     /* التخزين مش متاح */
   }

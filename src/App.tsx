@@ -11112,13 +11112,13 @@ width: 124,
       <section className="tavila-benefits">
         <div>
           <Truck size={20} style={{ color: '#ea580c' }} />
-          <div>{translate(language, 'fastDelivery')}</div>
-          <p>{translate(language, 'fastDeliveryDesc')}</p>
+          <div>{translate(language, 'benefitsDelivery')}</div>
+          <p>{translate(language, 'benefitsDeliveryNote')}</p>
         </div>
         <div>
           <ShieldCheck size={20} style={{ color: '#16a34a' }} />
-          <div>{translate(language, 'securePayment')}</div>
-          <p>{translate(language, 'securePaymentDesc')}</p>
+          <div>{translate(language, 'benefitsConfidence')}</div>
+          <p>{translate(language, 'benefitsConfidenceNote')}</p>
         </div>
         <div
           onClick={openCallCenterStaffEntryMenu}
@@ -11133,8 +11133,8 @@ width: 124,
           style={{ cursor: 'pointer' }}
         >
           <Headset size={20} style={{ color: '#ea580c' }} />
-          <div>{translate(language, 'support247')}</div>
-          <p>{translate(language, 'support247Desc')}</p>
+          <div>{translate(language, 'benefitsCare')}</div>
+          <p>{translate(language, 'benefitsCareNote')}</p>
         </div>
         {hasRealWhatsappSupport && (
           <a
@@ -11144,7 +11144,7 @@ width: 124,
             className="tavila-whatsapp-tile"
           >
             <PhoneCall size={20} style={{ color: '#16a34a' }} />
-            <div>{translate(language, 'whatsappSupportTile')}</div>
+            <div>{translate(language, 'whatsappButtonLabel')}</div>
             <p>{whatsappSupportNumber}</p>
           </a>
         )}

@@ -8318,8 +8318,11 @@ const availableSubcategories = useMemo(() => {
           background: #fff;
           border-radius: 18px;
           padding: 14px;
+          /* آخر صف في الشيت ما ينزلش تحت شريط التنقل الثابت */
+          padding-bottom: calc(72px + env(safe-area-inset-bottom));
           text-align: center;
           box-sizing: border-box;
+          -webkit-overflow-scrolling: touch;
         }
          .tavila-floating-search-panel {
           position: fixed !important;

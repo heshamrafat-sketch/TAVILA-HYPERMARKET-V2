@@ -470,6 +470,47 @@ export const syncCatalogPrices = (
 };
 
 /**
+ * حذف منتجات من الكتالوج المحفوظ مرة واحدة: بيشيل السجلات من الكتالوج ومن
+ * تعديلات اللوحة، وبيسيب أي حاجة تانية زي ما هي. العلم بيتحفظ بعد أول تشغيل،
+ * فمش بيتنفذ تاني ولا بيمسح حاجة تانية.
+ */
+export const removeCatalogProductsOnce = (
+  ids: string[],
+  flagKey: string
+): { removed: number; ran: boolean } => {
+  try {
+    if (window.localStorage.getItem(flagKey) === '1') {
+      return { removed: 0, ran: false };
+    }
+  } catch {
+    return { removed: 0, ran: false };
+  }
+  const wanted = new Set(ids);
+  const current = readRaw();
+  let removed = 0;
+  if (current && current.length > 0) {
+    const next = current.filter((item) => !wanted.has(item.id));
+    removed = current.length - next.length;
+    if (removed > 0) writeRaw(next);
+  }
+  const overrides = readPanelOverrides();
+  let overridesChanged = false;
+  Object.keys(overrides).forEach((id) => {
+    if (wanted.has(id)) {
+      delete overrides[id];
+      overridesChanged = true;
+    }
+  });
+  if (overridesChanged) writePanelOverrides(overrides);
+  try {
+    window.localStorage.setItem(flagKey, '1');
+  } catch {
+    /* التخزين مش متاح */
+  }
+  return { removed, ran: true };
+};
+
+/**
  * إلغاء تثبيت سعر: بيمشي سعر الملف على المنتج فورًا في الاتنين، المنتج نفسه
  * وتعديلات اللوحة، من غير ما يستنى ملف جديد.
  */

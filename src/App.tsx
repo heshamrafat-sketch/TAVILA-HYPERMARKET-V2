@@ -77,6 +77,7 @@ import {
   CATALOG_UPDATED_EVENT,
   PRODUCT_IMAGE_PLACEHOLDER,
   mergeCatalogSeed,
+  removeCatalogProductsOnce,
   syncCatalogPrices,
   readCatalog,
   upsertCatalogProduct
@@ -84,7 +85,9 @@ import {
 import {
   CATALOG_PRICE_STAMP,
   EXPORT_IMPORT_FLAG,
+  ISIS_REMOVAL_FLAG,
   PRICE_SYNC_STAMP_KEY,
+  REMOVED_ISIS_IDS,
   catalogExportSeed,
   catalogFilePrices
 } from './lib/catalogImport';
@@ -2677,6 +2680,8 @@ export default function App() {
     // وبعدين مزامنة أسعار الملف لو بصمته اتغيرت: السعر وملاحظته ومصدره بس،
     // والصور والترتيب وتعديلات اللوحة زي ما هم، والسعر المثبّت بإيد مش بتلمسه.
     syncCatalogPrices(catalogFilePrices(), PRICE_SYNC_STAMP_KEY, CATALOG_PRICE_STAMP);
+    // حذف منتجات إيزيس اللي اتشالت بقرار الإدارة: مرة واحدة، وبس المنتجات دي.
+    removeCatalogProductsOnce(REMOVED_ISIS_IDS, ISIS_REMOVAL_FLAG);
     const exportIds = new Set(catalogExportSeed().map((item) => item.id));
     // الترتيب مهم: الشجرة والربط الأول، وبعدين توحيد الألبان، وبعدها قراءة نهائية.
     ensureCatalogAssignments(

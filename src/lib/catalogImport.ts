@@ -150,3 +150,50 @@ export const CATALOG_PRICE_STAMP = (() => {
     .join('\n');
   return fnv1a(fingerprint);
 })();
+
+/**
+ * منتجات إيزيس اللي اتشالت بقرار الإدارة (البراند مش موزع في كل المحافظات).
+ * القايمة دي بتتشال من الكتالوج المحفوظ مرة واحدة على المتصفحات القديمة.
+ */
+export const REMOVED_ISIS_IDS: string[] = [
+  'isis-anise',
+  'isis-artichoke',
+  'isis-barley',
+  'isis-barley-mix',
+  'isis-black-pepper',
+  'isis-blackseed-oil',
+  'isis-caraway',
+  'isis-chamomile',
+  'isis-chickpeas',
+  'isis-cinnamon',
+  'isis-cinnamon-ginger',
+  'isis-coriander',
+  'isis-cumin',
+  'isis-curry-tea',
+  'isis-dates-pitted',
+  'isis-dates-stuffed',
+  'isis-flaxseed-oil',
+  'isis-ginger-lemon',
+  'isis-green-tea',
+  'isis-green-tea-mint',
+  'isis-herbal-salt',
+  'isis-hibiscus',
+  'isis-honey-black',
+  'isis-honey-blackseed',
+  'isis-honey-pure',
+  'isis-jinseng',
+  'isis-lentils',
+  'isis-marjoram',
+  'isis-matcha',
+  'isis-mint',
+  'isis-moringa',
+  'isis-olive-oil',
+  'isis-peanut-oil',
+  'isis-sesame-oil',
+  'isis-tahini',
+  'isis-thyme',
+  'isis-tilia',
+  'isis-white-beans'
+];
+
+export const ISIS_REMOVAL_FLAG = 'tavila-catalog-isis-removal-v1';

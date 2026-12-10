@@ -10,6 +10,12 @@ import {
 } from 'lucide-react';
 import { Language, translate } from './translations';
 import { uploadDocumentToSupabaseStorage } from './lib/supabase';
+import {
+  isPrivateDocumentValue,
+  signDocumentUrl,
+  uploadIdentityDocument,
+  type DocumentKind
+} from './services/privateDocuments';
 
 type MobileCameraUploaderProps = {
   language: Language;
@@ -21,6 +27,9 @@ type MobileCameraUploaderProps = {
   // عند تعذر الرفع (Supabase غير مضبوط) يُعاد الرابط المحلي data URL بدل إظهار خطأ.
   allowLocalFallback?: boolean;
   bucket?: string;
+  // مستندات الهوية والتراخيص: bucket خاص + مسار مخزّن بدل رابط عام.
+  privateDoc?: boolean;
+  kind?: DocumentKind;
   onChange: (uploadedUrlOrDataUrl: string) => void;
 };
 
@@ -41,6 +50,8 @@ export default function MobileCameraUploader({
   accept = 'image/*',
   allowLocalFallback = false,
   bucket,
+  privateDoc = false,
+  kind = 'other',
   onChange
 }: MobileCameraUploaderProps) {
   const isArabic = language === 'ar';
@@ -145,6 +156,19 @@ export default function MobileCameraUploader({
     stopCameraStream();
   };
 
+  const storeUpload = async (source: File | string): Promise<string> => {
+    if (privateDoc) {
+      // بيرجع 'identity-docs:<path>' مش رابط عام؛ الرابط بيتطلب وقت العرض.
+      return uploadIdentityDocument(source, kind);
+    }
+    return uploadDocumentToSupabaseStorage(source, folder, bucket);
+  };
+
+  const openPrivateDocument = async () => {
+    const url = await signDocumentUrl(value, 60);
+    if (url) window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
   const handleConfirmCaptured = async () => {
     if (!capturedPreview || isUploading) return;
 
@@ -152,18 +176,14 @@ export default function MobileCameraUploader({
     setIsUploading(true);
 
     try {
-      const storedUrl = await uploadDocumentToSupabaseStorage(
-        capturedPreview,
-        folder,
-        bucket
-      );
+      const storedUrl = await storeUpload(capturedPreview);
 
       onChange(storedUrl);
       setLocalOnlyNotice(false);
       setCameraModalOpen(false);
       setCapturedPreview('');
     } catch {
-      if (allowLocalFallback && capturedPreview.startsWith('data:image/')) {
+      if (!privateDoc && allowLocalFallback && capturedPreview.startsWith('data:image/')) {
         onChange(capturedPreview);
         setLocalOnlyNotice(true);
         setCameraModalOpen(false);
@@ -187,15 +207,11 @@ export default function MobileCameraUploader({
     setIsUploading(true);
 
     try {
-      const storedUrl = await uploadDocumentToSupabaseStorage(
-        file,
-        folder,
-        bucket
-      );
+      const storedUrl = await storeUpload(file);
       onChange(storedUrl);
       setLocalOnlyNotice(false);
     } catch {
-      if (allowLocalFallback) {
+      if (!privateDoc && allowLocalFallback) {
         try {
           const dataUrl = await readFileAsDataUrl(file);
           if (dataUrl.startsWith('data:image/')) {
@@ -351,7 +367,23 @@ export default function MobileCameraUploader({
             {translate(language, 'fileUploadedReady')}
           </span>
 
-          {value.startsWith('data:image/') || value.startsWith('http') ? (
+          {isPrivateDocumentValue(value) ? (
+            <button
+              type='button'
+              onClick={openPrivateDocument}
+              style={{
+                fontSize: 10.5,
+                fontWeight: 800,
+                padding: '3px 8px',
+                borderRadius: 6,
+                border: '1px solid #86efac',
+                background: '#fff',
+                color: '#14532d'
+              }}
+            >
+              {isArabic ? 'عرض المستند' : 'View document'}
+            </button>
+          ) : value.startsWith('data:image/') || value.startsWith('http') ? (
             <img
               src={value}
               alt={label}

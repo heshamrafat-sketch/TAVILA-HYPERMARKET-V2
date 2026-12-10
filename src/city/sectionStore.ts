@@ -52,7 +52,7 @@ type StoreShape = {
   seedVersion?: number;
 };
 
-const CURRENT_SEED_VERSION = 4;
+const CURRENT_SEED_VERSION = 5;
 
 // نصوص البذرة اللي اتغيّرت بعد ما ناس كتير فتحوا المخزن: بتتصلّح مرة واحدة،
 // ولو المستخدم عدّلها بنفسه مش بتلمس.
@@ -65,6 +65,25 @@ const SEED_TEXT_FIXES: Array<{ attrs: string; from: string; to: string }> = [
 ];
 
 // عناوين أقسام كانت بتاخد تلات سطور في شبكة /city، فاتقصّرت لعنوان من سطرين.
+// وصف البطاقة لازم يقول حاجة العنوان مش بيقولها؛ اللي كان بيكرر العنوان اتغيّر.
+const SEED_SHORT_FIXES: Array<{ from: string; to: string }> = [
+  { from: "ديكور وتشطيبات", to: "شوف الشغل الأول" },
+  { from: "ستائر وأقمشة", to: "تفصيل وتركيب" },
+  { from: "عُدد وأدوات منزلية", to: "سباكة وكهرباء وعُدد" },
+  { from: "قطع غيار وورش", to: "جديد واستيراد وورش" },
+  { from: "خضار وفاكهة طازة", to: "بالكيلو كل يوم" },
+  { from: "لحمة وفراخ بالكيلو", to: "تتقطع على طلبك" },
+  { from: "جيم واشتراكات", to: "اشتراكات شهرية" },
+  { from: "طوارئ وعيادات", to: "طوارئ ٢٤ ساعة" },
+  { from: "تحاليل من البيت", to: "سحب من البيت" },
+  { from: "خبز وحلويات طازة", to: "حلويات وفينو" },
+  { from: "اسطوانات غاز للبيت", to: "توصيل في نفس اليوم" },
+  { from: "غسيل وكوي وتنظيف", to: "استلام وتوصيل" },
+  { from: "كشاكيل وأدوات مدرسة", to: "كشاكيل وتصوير" },
+  { from: "موبايلات وصيانة", to: "صيانة وشاشات" },
+  { from: "أكل ورمل ومستلزمات", to: "أكل قطط وكلاب" },
+];
+
 const SEED_TITLE_FIXES: Array<{ from: string; to: string }> = [
   { from: "المكتبات ومستلزمات المدارس", to: "مكتبات ومدارس" },
   { from: "قطع غيار وخدمة السيارات", to: "قطع غيار سيارات" },
@@ -204,6 +223,10 @@ const applySeedAdditions = (store: StoreShape): StoreShape => {
         attrs = { ...attrs, [fix.attrs]: fix.to };
       }
     });
+    const shortFix = SEED_SHORT_FIXES.find((fix) => fix.from === attrs.short);
+    if (shortFix) {
+      attrs = { ...attrs, short: shortFix.to };
+    }
     // السطر القصير لبطاقة القسم: بيتحط مرة واحدة لو مش موجود.
     const seedShort = shortBySlug.get(node.slug);
     if (seedShort && !attrs.short) {

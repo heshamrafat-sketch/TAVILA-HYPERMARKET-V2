@@ -26,7 +26,7 @@ export const SEED_SECTIONS: SeedSection[] = [
   {
     slug: "restaurants",
     title: "المطاعم",
-    tagline: "أكل جاهز من مطاعم بورسعيد، مع التوصيل أو الاستلام.",
+    tagline: "أكل جاهز من مطاعم المدينة، مع التوصيل أو الاستلام.",
     monogram: "مط",
     placeLabel: "مطعم",
     pageRole: "restaurants",

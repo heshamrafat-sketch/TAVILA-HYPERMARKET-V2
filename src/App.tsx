@@ -6823,8 +6823,8 @@ const availableSubcategories = useMemo(() => {
               src="/banners/brand-band-desktop.png"
               alt={
                 isArabic
-                  ? 'TAVILA تافيلا - منصة بيع وشراء من بورسعيد'
-                  : 'TAVILA - a buying and selling platform from Port Said'
+                  ? 'TAVILA تافيلا - منصة بيع وشراء'
+                  : 'TAVILA - a buying and selling platform'
               }
               width={2400}
               height={600}

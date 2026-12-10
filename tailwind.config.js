@@ -1,6 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./src/StaffGate.tsx', './src/ControlCenter.tsx'],
+  // كل ملفات المصدر، مش ملفين بس: اللوحات (ShopAdminPanel و CatalogAdminPanel
+  // والمكوّنات) كلاساتها كانت مكتوبة وما بتتولّدش خالص، فكانت بتظهر بلا تنسيق.
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
   corePlugins: { preflight: false },
   theme: {
     extend: {

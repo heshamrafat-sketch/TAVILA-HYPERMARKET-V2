@@ -57,6 +57,64 @@ export const submitServiceRequest = async (
   }
 };
 
+export type ActiveGovernorate = { id: string; name: string };
+
+// المحافظات الشغالة بس، والقراءة عامة عشان الفورم ما يعرضش محافظة السيرفر
+// بيرفضها. لو القاعدة مش متاحة، القايمة فاضية والفورم بيرجع لقائمة المتجر.
+export const fetchActiveGovernorates = async (): Promise<ActiveGovernorate[]> => {
+  if (!hasConfiguredSupabase) return [];
+  try {
+    const { data, error } = await supabase
+      .from('governorates')
+      .select('id,name')
+      .eq('active', true)
+      .order('name');
+    if (error) return [];
+    return (data || []) as ActiveGovernorate[];
+  } catch {
+    return [];
+  }
+};
+
+export type StaffRow = {
+  user_id: string;
+  email: string | null;
+  role: string;
+  governorate_ids: string[];
+  active: boolean;
+};
+
+// قائمة الموظفين للمدير العام بس؛ التحقق جوه الدالة في قاعدة البيانات.
+export const listStaff = async (): Promise<{ rows: StaffRow[]; error: string | null }> => {
+  if (!hasConfiguredSupabase) return { rows: [], error: 'not_configured' };
+  try {
+    const { data, error } = await supabase.rpc('list_staff');
+    if (error) return { rows: [], error: error.message };
+    return { rows: (data || []) as StaffRow[], error: null };
+  } catch (err) {
+    return { rows: [], error: err instanceof Error ? err.message : 'network' };
+  }
+};
+
+// الإيقاف/التفعيل: الدالة في قاعدة البيانات بتحدّث staff_profiles.active و
+// app_metadata في نفس المعاملة، فالصلاحية ما تفضلش شغالة بعد الإيقاف.
+export const setStaffActive = async (
+  userId: string,
+  active: boolean
+): Promise<{ ok: boolean; reason?: string }> => {
+  if (!hasConfiguredSupabase) return { ok: false, reason: 'not_configured' };
+  try {
+    const { error } = await supabase.rpc('set_staff_active', {
+      p_user_id: userId,
+      p_active: active,
+    });
+    if (error) return { ok: false, reason: error.message };
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, reason: err instanceof Error ? err.message : 'network' };
+  }
+};
+
 export const fetchServiceRequests = async (): Promise<{
   rows: ServiceRequestRow[];
   error: string | null;

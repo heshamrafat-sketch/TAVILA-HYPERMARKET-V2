@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import "./city.css";
-import { submitServiceRequest } from "../services/serviceRequests";
+import { fetchActiveGovernorates, submitServiceRequest } from "../services/serviceRequests";
 import {
   arDigits,
   cityFamilies,
@@ -646,10 +646,26 @@ function ServicesSection({
   const [size, setSize] = useState("حتى ١٠٠ م²");
   const [savedId, setSavedId] = useState("");
   const [sendNote, setSendNote] = useState("");
-  // المحافظة بتتاخد من المحافظات الشغالة في المتجر، وبتتبعت مع الطلب.
+  // المحافظات الشغالة بتيجي من قاعدة البيانات (القراءة عامة)، فاللي السيرفر
+  // بيرفضه ما بيتعرضش أصلاً. لو القاعدة مش متاحة، نرجع لقائمة المتجر.
+  const [dbGovernorates, setDbGovernorates] = useState<Array<{ id: string; name: string }>>([]);
+  useEffect(() => {
+    let alive = true;
+    fetchActiveGovernorates().then((rows) => {
+      if (alive && rows.length > 0) setDbGovernorates(rows);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const activeGovernorates = useMemo(
-    () => geo.governorates.filter((governorate) => governorate.active),
-    [geo]
+    () =>
+      dbGovernorates.length > 0
+        ? dbGovernorates
+        : geo.governorates
+            .filter((governorate) => governorate.active)
+            .map((governorate) => ({ id: governorate.id, name: governorate.name })),
+    [dbGovernorates, geo]
   );
   const [governorateId, setGovernorateId] = useState("");
 
@@ -701,9 +717,17 @@ function ServicesSection({
       notes,
     });
     if (!sent.ok && sent.reason !== "not_configured") {
-      setSendNote(
-        "الطلب محفوظ على الجهاز ده، ولسه ما وصلش للسيرفر. جرّب تبعته تاني لما النت يرجع."
-      );
+      if ((sent.reason || "").includes("governorate_unresolved")) {
+        // السيرفر رفض المحافظة بدل ما يحوّل الطلب لمحافظة تانية من نفسه.
+        setSavedId("");
+        setSendNote(
+          "المحافظة اللي اختارتها مش مفتوحة للخدمة دلوقتي. اختار محافظة تانية، أو كلّمنا ونوصلك."
+        );
+      } else {
+        setSendNote(
+          "الطلب محفوظ على الجهاز ده، ولسه ما وصلش للسيرفر. جرّب تبعته تاني لما النت يرجع."
+        );
+      }
     }
   };
 

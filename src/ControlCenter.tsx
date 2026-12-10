@@ -23,6 +23,7 @@ import {
 } from "./city/geo";
 import SectionTreeEditor from "./sections/SectionTreeEditor";
 import ServiceRequestsCard from "./operations/ServiceRequestsCard";
+import StaffAccessCard from "./operations/StaffAccessCard";
 
 export type UserRole =
   | "GM"
@@ -1968,6 +1969,8 @@ export default function ControlCenter({
                 </table>
               </div>
             </div>
+
+            {currentRole === "GM" && <StaffAccessCard />}
 
             <div className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-2">
               <h3 className="font-extrabold text-sm sm:text-base">سجل الرقابة والتعديلات الأخيرة</h3>

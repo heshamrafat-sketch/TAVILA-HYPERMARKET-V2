@@ -1,5 +1,9 @@
 // src/lib/supabase.ts
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import {
+  SUPABASE_PUBLIC_ANON_KEY_FALLBACK,
+  SUPABASE_PUBLIC_URL_FALLBACK
+} from './supabasePublicConfig';
 
 export type NormalizedPhoneResult = {
   raw: string;
@@ -15,10 +19,17 @@ const envObj: Record<string, string | undefined> =
     ? (import.meta as unknown as { env: Record<string, string | undefined> }).env
     : {};
 
-const supabaseUrl = (envObj.VITE_SUPABASE_URL || '').trim();
+// متغيرات البيئة أولاً، وبعدها الإعدادات العامة الملتزمة في الكود، عشان
+// البناء على Vercel من غير Environment Variables يفضل متصل بقاعدة البيانات.
+const supabaseUrl = (
+  envObj.VITE_SUPABASE_URL ||
+  SUPABASE_PUBLIC_URL_FALLBACK ||
+  ''
+).trim();
 const supabaseAnonKey = (
   envObj.VITE_SUPABASE_ANON_KEY ||
   envObj.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  SUPABASE_PUBLIC_ANON_KEY_FALLBACK ||
   ''
 ).trim();
 

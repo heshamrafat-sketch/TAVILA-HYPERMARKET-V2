@@ -153,7 +153,15 @@ export const translations = {
     benefitsConfidence: 'تسوق بثقة',
     benefitsConfidenceNote: 'اختيارات متنوعة',
     benefitsCare: 'خدمة العملاء',
-    benefitsCareNote: 'دعم ومساعدة'
+    benefitsCareNote: 'دعم ومساعدة',
+    cart: 'السلة',
+    cartEmpty: 'سلتك فاضية. ابدأ التسوق وأضف اللي تحتاجه.',
+    total: 'الإجمالي',
+    payment: 'الدفع',
+    paymentMethods: 'طرق الدفع',
+    search: 'بحث',
+    searchForProduct: 'ابحث عن منتج في تافيلا',
+    backToHome: 'رجوع للرئيسية'
   },
   en: {
     welcome: 'Welcome to TAVILA',
@@ -307,7 +315,15 @@ export const translations = {
     benefitsConfidence: 'Shop with confidence',
     benefitsConfidenceNote: 'More choices',
     benefitsCare: 'Customer care',
-    benefitsCareNote: 'Help and support'
+    benefitsCareNote: 'Help and support',
+    cart: 'Cart',
+    cartEmpty: 'Your cart is empty. Start shopping and add what you need.',
+    total: 'Total',
+    payment: 'Payment',
+    paymentMethods: 'Payment methods',
+    search: 'Search',
+    searchForProduct: 'Search for a product at TAVILA',
+    backToHome: 'Back to home'
   }
 } as const;
 

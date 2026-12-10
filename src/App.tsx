@@ -2890,11 +2890,6 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     window.location.href = telTarget;
   };
 
-  const openCallCenterStaffEntryMenu = () => {
-    setPanelFeedback('');
-    setBottomPanel('call_center_login');
-  };
-
   const getCategoryMarketScore = (catName: string): number => {
     const normalized = normalizeMergedCategory(catName);
     const baseScore = MARKET_BEST_SELLER_SCORE[normalized] ?? 500;
@@ -11120,22 +11115,18 @@ width: 124,
           <div>{translate(language, 'benefitsConfidence')}</div>
           <p>{translate(language, 'benefitsConfidenceNote')}</p>
         </div>
-        <div
-          onClick={openCallCenterStaffEntryMenu}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              openCallCenterStaffEntryMenu();
-            }
-          }}
-          style={{ cursor: 'pointer' }}
-        >
-          <Headset size={20} style={{ color: '#ea580c' }} />
-          <div>{translate(language, 'benefitsCare')}</div>
-          <p>{translate(language, 'benefitsCareNote')}</p>
-        </div>
+        {hasRealCustomerServicePhone && (
+          <a
+            href={parsedCustomerServicePhone.telHref}
+            className="tavila-care-tile"
+          >
+            <Headset size={20} style={{ color: '#ea580c' }} />
+            <div>{translate(language, 'benefitsCare')}</div>
+            <p style={{ direction: 'ltr', unicodeBidi: 'plaintext' }}>
+              {customerServicePhone}
+            </p>
+          </a>
+        )}
         {hasRealWhatsappSupport && (
           <a
             href={`https://wa.me/${parsedWhatsappSupport.e164.replace('+', '')}?text=${encodeURIComponent(effectiveWhatsappGreeting)}`}
@@ -11145,7 +11136,9 @@ width: 124,
           >
             <PhoneCall size={20} style={{ color: '#16a34a' }} />
             <div>{translate(language, 'whatsappButtonLabel')}</div>
-            <p>{whatsappSupportNumber}</p>
+            <p style={{ direction: 'ltr', unicodeBidi: 'plaintext' }}>
+              {whatsappSupportNumber}
+            </p>
           </a>
         )}
       </section>

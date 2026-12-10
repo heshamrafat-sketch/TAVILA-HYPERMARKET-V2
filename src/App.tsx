@@ -4454,11 +4454,21 @@ const availableSubcategories = useMemo(() => {
       (p) => p.category === 'الماركت'
     );
     const pool = marketFirst.length > 0 ? marketFirst : availableWithPrice;
+    // السعر اللي هيتحسب فعلاً في السلة، مش سعر الرف.
+    const charged = (p: StoreProduct) => offerPriceFor(p) ?? p.price ?? 0;
     return (
-      pool.find((p) => (p.price || 0) >= remainingForMinimum) ||
-      [...pool].sort((a, b) => (b.price || 0) - (a.price || 0))[0]
+      pool.find((p) => charged(p) >= remainingForMinimum) ||
+      [...pool].sort((a, b) => charged(b) - charged(a))[0]
     );
-  }, [products, remainingForMinimum]);
+  }, [products, remainingForMinimum, offerRecords]);
+
+  // نفس السعر اللي هيتحسب في السطر: العرض لو موجود، وسعر الرف مشطوب.
+  const quickBoostCharged = quickBoostProduct
+    ? offerPriceFor(quickBoostProduct) ?? quickBoostProduct.price ?? 0
+    : 0;
+  const quickBoostBase = quickBoostProduct?.price ?? null;
+  const quickBoostHasOffer =
+    quickBoostBase !== null && quickBoostCharged < quickBoostBase;
 
   const isShowcaseSectionVisible = (
     key?: ShowcaseValueItem['sectionKey']
@@ -11005,10 +11015,33 @@ width: 124,
                   fontSize: 11
                 }}
               >
-                <span style={{ color: '#4b5563', fontWeight: 700 }}>
-                  {isArabic ? 'إضافة سريعة:' : 'Quick add:'}{' '}
-                  <strong>{quickBoostProduct.name}</strong> (
-                  {formatMoney(language, quickBoostProduct.price ?? 0)})
+                <span
+                  style={{
+                    color: '#4b5563',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    flexWrap: 'wrap',
+                    minWidth: 0
+                  }}
+                >
+                  <span>{isArabic ? 'إضافة سريعة:' : 'Quick add:'}</span>
+                  <strong>{quickBoostProduct.name}</strong>
+                  <span style={{ color: '#c2410c', fontWeight: 900 }}>
+                    {formatMoney(language, quickBoostCharged)}
+                  </span>
+                  {quickBoostHasOffer && (
+                    <span
+                      style={{
+                        color: '#9ca3af',
+                        textDecoration: 'line-through',
+                        fontSize: 10.5
+                      }}
+                    >
+                      {formatMoney(language, quickBoostBase as number)}
+                    </span>
+                  )}
                 </span>
                 <button
                   type="button"

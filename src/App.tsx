@@ -7322,15 +7322,18 @@ const availableSubcategories = useMemo(() => {
   );
 
   // شريط إعلاني مصمّم في الصفحة (مش صورة) عشان العربي يطلع نضيف وحدّ.
-  const renderInlineAdCard = (key: string) => (
+  // نفس الكارت بيستخدم في شبكة المنتجات وفي فتحة البانر في الرئيسية (home).
+  const renderInlineAdCard = (key: string, home = false) => (
     <button
       key={key}
       type="button"
       className="tavila-inline-ad"
       onClick={() => {
-        // فيه خصم حقيقي؟ نضيّق على «وفّر». مفيش؟ نروح لصف العروض في الرئيسية.
+        // الكارت بيعلن عن العروض: فيه خصم حقيقي؟ نروح للمنتجات ونضيّق على «وفّر».
+        // مفيش؟ ننزل لصف العروض في الرئيسية. مفيش وجهة تانية مخترعة.
         if (anyRealSaving) {
           setSavingsOnly(true);
+          navigateToPath('/products');
           return;
         }
         navigateToPath('/');
@@ -7347,16 +7350,16 @@ const availableSubcategories = useMemo(() => {
           : 'Advertisement - tap to save with TAVILA, see the offers'
       }
       style={{
-        gridColumn: '1 / -1',
+        gridColumn: home ? undefined : '1 / -1',
         position: 'relative',
         display: 'flex',
         alignItems: 'center',
         gap: 10,
         width: '100%',
-        minHeight: 110,
+        minHeight: home ? 96 : 110,
         padding: '10px 12px',
         border: '1px solid #fed7aa',
-        borderRadius: 12,
+        borderRadius: home ? 14 : 12,
         background:
           'linear-gradient(90deg, #fffaf5 0%, #fff0e5 55%, #ffe2ca 100%)',
         cursor: 'pointer',
@@ -7386,7 +7389,7 @@ const availableSubcategories = useMemo(() => {
         alt="TAVILA"
         loading="lazy"
         style={{
-          width: 132,
+          width: home ? 116 : 132,
           height: 'auto',
           flex: '0 0 auto'
         }}
@@ -7938,6 +7941,7 @@ const availableSubcategories = useMemo(() => {
         @media (min-width:768px) { .tavila-couriers-strip { display:block; margin:16px auto 4px; max-width:800px; } }
         .tavila-banner-slogan-pill { display:inline-flex; align-items:center; gap:5px; padding:3px 12px; border-radius:999px; background:linear-gradient(90deg,#14532d,#ea580c); color:#fff; font-size:11px; font-weight:900; box-shadow:0 2px 6px #ea580c26; }
         .tavila-campaigns-strip { margin:4px 3%; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:8px; }
+        .tavila-home-ad-slot { margin:4px 3%; }
         .tavila-campaign-card { border:1.5px solid #fdba74; border-radius:13px; background:linear-gradient(135deg,#ffffff 0%,#fff7ed 100%); padding:6px; display:flex; align-items:center; gap:7px; box-shadow:0 4px 12px #ea580c1f; text-align:start; }
         .tavila-campaign-card img { width:60px; height:60px; border-radius:8px; object-fit:cover; flex-shrink:0; border:1px solid #fdba74; }
         .tavila-campaign-badge { display:inline-flex; align-items:center; gap:3px; padding:2px 9px; border-radius:999px; font-size:10px; font-weight:900; background:#fff7ed; color:#ea580c; border:1px solid #fdba74; }
@@ -8283,7 +8287,7 @@ const availableSubcategories = useMemo(() => {
         .tavila-whatsapp-tile { background:linear-gradient(180deg,#f0fdf4,#dcfce7) !important; border-color:#86efac !important; color:#14532d !important; font-weight:800; }
         .tavila-footer { text-align:center; padding:10px 8px; color:#888; font-size:10.5px; background:linear-gradient(90deg,#fff7ed 0%,#fffaf5 100%); border-top:1px solid #fed7aa; }
         @media(max-width:650px) { .tavila-live-clock { display:none; } .tavila-opening-soon-card { flex-direction:column; align-items:flex-start; } }
-        @media(min-width:700px) { .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-attached-banner-card,.tavila-brand-band,.tavila-workspace-box,.tavila-partner-ad-banner,.tavila-opening-soon-card,.tavila-campaigns-strip { max-width:1040px; margin:5px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:7px auto; } }
+        @media(min-width:700px) { .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-home-ad-slot,.tavila-attached-banner-card,.tavila-brand-band,.tavila-workspace-box,.tavila-partner-ad-banner,.tavila-opening-soon-card,.tavila-campaigns-strip { max-width:1040px; margin:5px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:7px auto; } }
       `}</style>
 
       {showSessionSplash && (
@@ -10955,6 +10959,9 @@ liveGeoLocation.longitude !== null ? (
 
       {showStorefrontHomeBlocks && (
         <>
+          <div className="tavila-home-ad-slot">
+            {renderInlineAdCard('home-ad', true)}
+          </div>
           {activeCampaigns.length > 0 && (
             <section
               id="tavila-offers"

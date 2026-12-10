@@ -1,5 +1,11 @@
 // شجرة الأقسام: نفس الشكل ونفس الواجهة اللي اتفقنا عليها مع وكيل الكتالوج.
-import { SEED_SECTIONS, SEED_TRADES } from "./sectionSeed";
+import { SEED_SECTIONS, SEED_TRADES, type SeedSection } from "./sectionSeed";
+import {
+  directoryFamilyNodes,
+  directoryListings,
+  directorySectionNodes,
+  sectionsWithRealPlaces,
+} from "./directory";
 // التخزين محلي دلوقتي لحد ما تُربط قاعدة البيانات؛ التوقيعات نفسها مش هتتغير.
 
 // كل دالة قراءة أو كتابة بترجّع الشجرة كاملة، فاللوحة والصفحة بيقروا من نسخة واحدة.
@@ -45,7 +51,52 @@ export type CityListing = {
   attrs: NodeAttrs;
 };
 
-type StoreShape = { nodes: SectionNode[]; listings: CityListing[] };
+type StoreShape = {
+  nodes: SectionNode[];
+  listings: CityListing[];
+  // إصدار البذرة: بيسمح إننا نضيف أقسام جديدة مرة واحدة للمخزن اللي موجود.
+  seedVersion?: number;
+};
+
+const CURRENT_SEED_VERSION = 11;
+
+// نصوص البذرة اللي اتغيّرت بعد ما ناس كتير فتحوا المخزن: بتتصلّح مرة واحدة،
+// ولو المستخدم عدّلها بنفسه مش بتلمس.
+const SEED_TEXT_FIXES: Array<{ attrs: string; from: string; to: string }> = [
+  {
+    attrs: "tagline",
+    from: "أكل جاهز من مطاعم بورسعيد، مع التوصيل أو الاستلام.",
+    to: "أكل جاهز من مطاعم المدينة، مع التوصيل أو الاستلام.",
+  },
+];
+
+// عناوين أقسام كانت بتاخد تلات سطور في شبكة /city، فاتقصّرت لعنوان من سطرين.
+// وصف البطاقة لازم يقول حاجة العنوان مش بيقولها؛ اللي كان بيكرر العنوان اتغيّر.
+const SEED_SHORT_FIXES: Array<{ from: string; to: string }> = [
+  { from: "ديكور وتشطيبات", to: "شوف الشغل الأول" },
+  { from: "ستائر وأقمشة", to: "تفصيل وتركيب" },
+  { from: "عُدد وأدوات منزلية", to: "سباكة وكهرباء وعُدد" },
+  { from: "قطع غيار وورش", to: "جديد واستيراد وورش" },
+  { from: "خضار وفاكهة طازة", to: "بالكيلو كل يوم" },
+  { from: "لحمة وفراخ بالكيلو", to: "تتقطع على طلبك" },
+  { from: "جيم واشتراكات", to: "اشتراكات شهرية" },
+  { from: "طوارئ وعيادات", to: "طوارئ ٢٤ ساعة" },
+  { from: "تحاليل من البيت", to: "سحب من البيت" },
+  { from: "خبز وحلويات طازة", to: "حلويات وفينو" },
+  { from: "اسطوانات غاز للبيت", to: "توصيل في نفس اليوم" },
+  { from: "غسيل وكوي وتنظيف", to: "استلام وتوصيل" },
+  { from: "كشاكيل وأدوات مدرسة", to: "كشاكيل وتصوير" },
+  { from: "موبايلات وصيانة", to: "صيانة وشاشات" },
+  { from: "أكل ورمل ومستلزمات", to: "أكل قطط وكلاب" },
+];
+
+const SEED_TITLE_FIXES: Array<{ from: string; to: string }> = [
+  { from: "المكتبات ومستلزمات المدارس", to: "مكتبات ومدارس" },
+  { from: "قطع غيار وخدمة السيارات", to: "قطع غيار سيارات" },
+  { from: "الأدوات المنزلية والعُدد", to: "أدوات وعُدد" },
+  { from: "مستلزمات الحيوانات الأليفة", to: "مستلزمات الحيوانات" },
+  { from: "الكافيهات والقهاوي", to: "الكافيهات والقهوة" },
+];
 
 const KEY = "tavila_sections_v1";
 
@@ -55,6 +106,49 @@ const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 const stamp = (prefix: string): string =>
   `${prefix}-${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+
+// قسم واحد من البذرة: عقدة قسم رئيسي + عناصرها.
+const seedSection = (
+  section: SeedSection,
+  order: number,
+  stampTime: string
+): { node: SectionNode; listings: CityListing[] } => {
+  const nodeId = `sec-${section.slug}`;
+  const node: SectionNode = {
+    id: nodeId,
+    parentId: null,
+    kind: "section",
+    slug: section.slug,
+    title: section.title,
+    order,
+    roles: section.pageRole ? ["city_page", section.pageRole] : ["city_page"],
+    active: true,
+    attrs: {
+      tagline: section.tagline,
+      short: section.short,
+      monogram: section.monogram,
+      placeLabel: section.placeLabel,
+    },
+    createdAt: stampTime,
+    updatedAt: stampTime,
+  };
+  const listings: CityListing[] = section.places.map((place, i) => ({
+    id: `lst-${section.slug}-${i + 1}`,
+    nodeId,
+    districtId: place[1],
+    title: place[0],
+    order: i + 1,
+    active: true,
+    attrs: {
+      hours: place[2],
+      openNow: place[3],
+      delivers: place[4],
+      phone: place[5],
+      ...(place[6] ? { note: place[6] } : {}),
+    },
+  }));
+  return { node, listings };
+};
 
 const buildSeed = (): StoreShape => {
   const nodes: SectionNode[] = [];
@@ -66,39 +160,9 @@ const buildSeed = (): StoreShape => {
   };
 
   SEED_SECTIONS.forEach((section, index) => {
-    const nodeId = `sec-${section.slug}`;
-    addNode({
-      id: nodeId,
-      parentId: null,
-      kind: "section",
-      slug: section.slug,
-      title: section.title,
-      order: index + 2,
-      roles: section.pageRole ? ["city_page", section.pageRole] : ["city_page"],
-      active: true,
-      attrs: {
-        tagline: section.tagline,
-        monogram: section.monogram,
-        placeLabel: section.placeLabel,
-      },
-    });
-    section.places.forEach((place, i) => {
-      listings.push({
-        id: `lst-${section.slug}-${i + 1}`,
-        nodeId,
-        districtId: place[1],
-        title: place[0],
-        order: i + 1,
-        active: true,
-        attrs: {
-          hours: place[2],
-          openNow: place[3],
-          delivers: place[4],
-          phone: place[5],
-          ...(place[6] ? { note: place[6] } : {}),
-        },
-      });
-    });
+    const entry = seedSection(section, index + 2, t);
+    nodes.push(entry.node);
+    listings.push(...entry.listings);
   });
 
   const servicesId = "sec-services";
@@ -113,7 +177,8 @@ const buildSeed = (): StoreShape => {
     active: true,
     attrs: {
       tagline:
-        "المهن اللي كل بيت بيحتاجها: سباك، نجار، كهربائي، فني دش، تكييف، نقاش، ألومنيوم، نقل عفش.",
+        "المهن اللي كل بيت في بورسعيد بيحتاجها: سباك، نجار، كهربائي، فني دش، تكييف، نقاش، ألومنيوم، نقل عفش.",
+      short: "كهربائي وسباكة وتكييف",
       monogram: "مه",
       placeLabel: "مهنة",
     },
@@ -131,24 +196,137 @@ const buildSeed = (): StoreShape => {
       active: true,
       attrs: {
         hint: trade.hint,
-        priceFrom: trade.priceFrom,
         project: Boolean(trade.project),
       },
     });
-    trade.providers.forEach((provider, i) => {
-      listings.push({
-        id: `lst-${trade.slug}-${i + 1}`,
-        nodeId: tradeId,
-        districtId: provider[1],
-        title: provider[0],
-        order: i + 1,
-        active: true,
-        attrs: { rating: provider[2], jobs: provider[3] },
-      });
-    });
   });
 
-  return { nodes, listings };
+  return applyDirectory({ nodes, listings });
+};
+
+// أقسام اتضافت للبذرة بعد ما المخزن اتعمل: بتتضاف مرة واحدة بس، ولو المستخدم
+// حذفها بعد كده مش بترجع تاني.
+const applyDirectory = (store: StoreShape): StoreShape => {
+  const t = nowIso();
+  const nodes = [...store.nodes];
+  const have = new Set(nodes.map((node) => node.id));
+
+  directoryFamilyNodes(t).forEach((family) => {
+    const index = nodes.findIndex((node) => node.id === family.id);
+    if (index < 0) nodes.push(family);
+    else if (nodes[index].title !== family.title) {
+      // اسم العائلة بيتغير مع الدليل، زي «خدمات منزلية» اللي بقت «مغسلة وتنظيف».
+      nodes[index] = { ...nodes[index], title: family.title, updatedAt: t };
+    }
+  });
+
+  directorySectionNodes(t).forEach((section) => {
+    const index = nodes.findIndex((node) => node.id === section.id || node.slug === section.slug);
+    if (index < 0) {
+      nodes.push(section);
+      return;
+    }
+    const existing = nodes[index];
+    const fixedTitle = SEED_TITLE_FIXES.find((fix) => fix.from === existing.title)?.to;
+    if (existing.parentId !== section.parentId || fixedTitle) {
+      nodes[index] = {
+        ...existing,
+        parentId: section.parentId,
+        ...(fixedTitle ? { title: fixedTitle } : {}),
+        updatedAt: t,
+      };
+    }
+  });
+
+  // أي قسم جاي من البذرة ومش موجود في الدليل الحالي بيتشال (مع سطوره)، عشان
+  // إصدار جديد يستبدل القديم بدل ما يتكدس فوقه. قسم «خدمات المنزل والمهن» له
+  // صفحته الخاصة ومش جزء من الدليل، فبيستثنى.
+  const directoryIds = new Set(directorySectionNodes(t).map((node) => node.id));
+  const removed = new Set(
+    nodes
+      .filter(
+        (node) =>
+          node.kind === "section" &&
+          node.id.startsWith("sec-") &&
+          node.id !== "sec-services" &&
+          !directoryIds.has(node.id)
+      )
+      .map((node) => node.id)
+  );
+  const keptNodes = (removed.size === 0 ? nodes : nodes.filter((node) => !removed.has(node.id))).map(
+    (node) => {
+      if (node.kind !== "home_trade" || !("priceFrom" in node.attrs)) return node;
+      // سعر «يبدأ من» لمهنة من غير صنايعي متأكد بيتشال من العقدة.
+      const attrs = { ...node.attrs };
+      delete attrs.priceFrom;
+      return { ...node, attrs, updatedAt: t };
+    }
+  );
+
+  // مزودو المهن كانوا صنايعية تجريبية بأرقام وأسعار مخترعة: بيتشالوا من المخزن.
+  const tradeIds = new Set(keptNodes.filter((node) => node.kind === "home_trade").map((node) => node.id));
+
+  const withRealPlaces = sectionsWithRealPlaces();
+  // سطور الدليل بتتستبدل بالكامل في كل إصدار: اللي اتشال من الملف بيختفي من
+  // المخزن (زي الصفوف اللي طلعت بره المحافظة)، والجديد بيتضاف.
+  const listings = store.listings.filter(
+    (listing) =>
+      !removed.has(listing.nodeId) &&
+      !listing.attrs.verifiedFrom &&
+      !withRealPlaces.has(listing.nodeId) &&
+      !tradeIds.has(listing.nodeId)
+  );
+  const listingIds = new Set(listings.map((listing) => listing.id));
+  directoryListings().forEach((listing) => {
+    if (!listingIds.has(listing.id)) listings.push(listing);
+  });
+
+  return { nodes: keptNodes, listings, seedVersion: CURRENT_SEED_VERSION };
+};
+
+const applySeedAdditions = (store: StoreShape): StoreShape => {
+  const shortBySlug = new Map<string, string>([
+    ...SEED_SECTIONS.map((section) => [section.slug, section.short] as [string, string]),
+    ["services", "كهربائي وسباكة وتكييف"],
+  ]);
+  const fixedNodes = store.nodes.map((node) => {
+    let attrs = node.attrs;
+    SEED_TEXT_FIXES.forEach((fix) => {
+      if (attrs[fix.attrs] === fix.from) {
+        attrs = { ...attrs, [fix.attrs]: fix.to };
+      }
+    });
+    const shortFix = SEED_SHORT_FIXES.find((fix) => fix.from === attrs.short);
+    if (shortFix) {
+      attrs = { ...attrs, short: shortFix.to };
+    }
+    // السطر القصير لبطاقة القسم: بيتحط مرة واحدة لو مش موجود.
+    const seedShort = shortBySlug.get(node.slug);
+    if (seedShort && !attrs.short) {
+      attrs = { ...attrs, short: seedShort };
+    }
+    const titleFix = SEED_TITLE_FIXES.find((fix) => fix.from === node.title);
+    const title = titleFix ? titleFix.to : node.title;
+    return attrs === node.attrs && title === node.title ? node : { ...node, attrs, title };
+  });
+  const existing = new Set(store.nodes.map((node) => node.slug));
+  const missing = SEED_SECTIONS.filter((section) => !existing.has(section.slug));
+  if (missing.length === 0) {
+    return applyDirectory({ ...store, nodes: fixedNodes });
+  }
+  const nodes = [...fixedNodes];
+  const listings = [...store.listings];
+  const t = nowIso();
+  let order = nodes
+    .filter((node) => node.parentId === null)
+    .reduce((max, node) => Math.max(max, node.order), 0);
+  missing.forEach((section) => {
+    order += 1;
+    const entry = seedSection(section, order, t);
+    nodes.push(entry.node);
+    listings.push(...entry.listings);
+  });
+  return applyDirectory({ nodes, listings });
 };
 
 const readStore = (): StoreShape => {
@@ -157,7 +335,13 @@ const readStore = (): StoreShape => {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<StoreShape>;
       if (parsed && Array.isArray(parsed.nodes) && Array.isArray(parsed.listings)) {
-        return { nodes: parsed.nodes, listings: parsed.listings };
+        const store: StoreShape = {
+          nodes: parsed.nodes,
+          listings: parsed.listings,
+          seedVersion: parsed.seedVersion,
+        };
+        if ((store.seedVersion ?? 1) >= CURRENT_SEED_VERSION) return store;
+        return writeStore(applySeedAdditions(store));
       }
     }
   } catch {
@@ -169,12 +353,16 @@ const readStore = (): StoreShape => {
 };
 
 const writeStore = (store: StoreShape): StoreShape => {
+  const payload: StoreShape = {
+    ...store,
+    seedVersion: store.seedVersion ?? CURRENT_SEED_VERSION,
+  };
   try {
-    localStorage.setItem(KEY, JSON.stringify(store));
+    localStorage.setItem(KEY, JSON.stringify(payload));
   } catch {
     // لو التخزين مش متاح، التغيير يفضل في الذاكرة للجلسة الحالية
   }
-  return store;
+  return payload;
 };
 
 const slugify = (title: string): string => {
@@ -258,6 +446,39 @@ export const renameSectionNode = (id: string, title: string): SectionNode[] => {
     ...store,
     nodes: store.nodes.map((node) =>
       node.id === id ? { ...node, title: clean, updatedAt: nowIso() } : node
+    ),
+  }).nodes;
+};
+
+export const setSectionNodeRoles = (
+  id: string,
+  roles: SectionNodeRole[]
+): SectionNode[] => {
+  const store = readStore();
+  return writeStore({
+    ...store,
+    nodes: store.nodes.map((node) =>
+      node.id === id ? { ...node, roles, updatedAt: nowIso() } : node
+    ),
+  }).nodes;
+};
+
+export const setSectionNodeAttrs = (id: string, attrs: NodeAttrs): SectionNode[] => {
+  const store = readStore();
+  return writeStore({
+    ...store,
+    nodes: store.nodes.map((node) =>
+      node.id === id ? { ...node, attrs: { ...node.attrs, ...attrs }, updatedAt: nowIso() } : node
+    ),
+  }).nodes;
+};
+
+export const setSectionNodeActive = (id: string, active: boolean): SectionNode[] => {
+  const store = readStore();
+  return writeStore({
+    ...store,
+    nodes: store.nodes.map((node) =>
+      node.id === id ? { ...node, active, updatedAt: nowIso() } : node
     ),
   }).nodes;
 };

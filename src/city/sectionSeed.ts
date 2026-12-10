@@ -6,6 +6,8 @@ export type SeedSection = {
   slug: string;
   title: string;
   tagline: string;
+  // سطر قصير لبطاقة القسم في شبكة /city، بيقعد في سطر واحد على الموبايل.
+  short: string;
   monogram: string;
   placeLabel: string;
   pageRole?: "restaurants" | "pharmacies";
@@ -17,9 +19,11 @@ export type SeedTrade = {
   slug: string;
   title: string;
   hint: string;
-  priceFrom: string;
+  // السعر والمزودون بيتشالوا من البذرة: مفيش صنايعي ولا سعر حقيقي لسه،
+  // والصفحة بتعرض الطلب بس لحد ما يتأكد صنايعي.
+  priceFrom?: string;
   project?: boolean;
-  providers: SeedProvider[];
+  providers?: SeedProvider[];
 };
 
 export const SEED_SECTIONS: SeedSection[] = [
@@ -27,6 +31,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "restaurants",
     title: "المطاعم",
     tagline: "أكل جاهز من مطاعم المدينة، مع التوصيل أو الاستلام.",
+    short: "أكل جاهز للتوصيل",
     monogram: "مط",
     placeLabel: "مطعم",
     pageRole: "restaurants",
@@ -41,6 +46,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "pharmacies",
     title: "الصيدليات",
     tagline: "صيدلية قريبة، دواء متوفر، وتوصيل للبيت.",
+    short: "دواء وتوصيل للبيت",
     monogram: "صي",
     placeLabel: "صيدلية",
     pageRole: "pharmacies",
@@ -55,6 +61,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "hospitals",
     title: "المستشفيات والعيادات",
     tagline: "طوارئ، عيادات خارجية، وأرقام الحجز.",
+    short: "طوارئ ٢٤ ساعة",
     monogram: "مست",
     placeLabel: "مستشفى / عيادة",
     places: [
@@ -68,6 +75,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "labs",
     title: "المعامل والتحاليل",
     tagline: "تحاليل من البيت أو من المعمل، والنتيجة على الموبايل.",
+    short: "سحب من البيت",
     monogram: "مع",
     placeLabel: "معمل",
     places: [
@@ -80,6 +88,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "bakeries",
     title: "المخابز",
     tagline: "خبز طازج كل يوم، وحلويات وفينو للمناسبات.",
+    short: "حلويات وفينو",
     monogram: "مخ",
     placeLabel: "مخبز",
     places: [
@@ -92,6 +101,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "butchers",
     title: "الجزارة والدواجن",
     tagline: "لحمة تُقطّع على طلبك، وفراخ طازة بالكيلو.",
+    short: "تتقطع على طلبك",
     monogram: "جز",
     placeLabel: "جزارة",
     places: [
@@ -104,6 +114,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "produce",
     title: "الخضار والفاكهة",
     tagline: "خضار اليوم بالكيلو، مع اختيار الجودة قبل الطلب.",
+    short: "بالكيلو كل يوم",
     monogram: "خض",
     placeLabel: "محل خضار",
     places: [
@@ -116,6 +127,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "gas",
     title: "أنابيب الغاز",
     tagline: "اسطوانة غاز تُطلب وتوصل للبيت في نفس اليوم.",
+    short: "توصيل في نفس اليوم",
     monogram: "غا",
     placeLabel: "موزع غاز",
     places: [
@@ -127,6 +139,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "laundry",
     title: "المغسلة والتنظيف الجاف",
     tagline: "غسيل وكوي وتنظيف جاف، مع استلام وتوصيل.",
+    short: "استلام وتوصيل",
     monogram: "مغ",
     placeLabel: "مغسلة",
     places: [
@@ -139,6 +152,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "gyms",
     title: "الجيم والرياضة",
     tagline: "جيم قريب، مواعيده، والاشتراك الشهري.",
+    short: "اشتراكات شهرية",
     monogram: "جم",
     placeLabel: "جيم",
     places: [
@@ -148,8 +162,9 @@ export const SEED_SECTIONS: SeedSection[] = [
   },
   {
     slug: "stationery",
-    title: "المكتبات ومستلزمات المدارس",
+    title: "مكتبات ومدارس",
     tagline: "كشاكيل وأدوات مدرسية وتصوير مستندات.",
+    short: "كشاكيل وتصوير",
     monogram: "مكت",
     placeLabel: "مكتبة",
     places: [
@@ -161,6 +176,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "mobiles",
     title: "الموبايلات والإكسسوارات",
     tagline: "موبايل جديد أو مستعمل، شاشة وجراب وصيانة.",
+    short: "صيانة وشاشات",
     monogram: "موب",
     placeLabel: "محل موبايلات",
     places: [
@@ -170,8 +186,9 @@ export const SEED_SECTIONS: SeedSection[] = [
   },
   {
     slug: "car-service",
-    title: "قطع غيار وخدمة السيارات",
+    title: "قطع غيار سيارات",
     tagline: "قطع غيار، كهرباء سيارات، وبنشر وخدمة سريعة.",
+    short: "جديد واستيراد وورش",
     monogram: "سي",
     placeLabel: "ورشة / محل",
     places: [
@@ -182,8 +199,9 @@ export const SEED_SECTIONS: SeedSection[] = [
   },
   {
     slug: "hardware",
-    title: "الأدوات المنزلية والعُدد",
+    title: "أدوات وعُدد",
     tagline: "عُدد وأدوات وسباكة وكهرباء منزلية.",
+    short: "سباكة وكهرباء وعُدد",
     monogram: "عد",
     placeLabel: "محل أدوات",
     places: [
@@ -195,6 +213,7 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "decor",
     title: "الديكور والتشطيبات",
     tagline: "مكاتب ديكور وورش تشطيب: تشوف شغلهم قبل ما تطلب.",
+    short: "شوف الشغل الأول",
     monogram: "ديك",
     placeLabel: "مكتب ديكور",
     places: [
@@ -207,11 +226,25 @@ export const SEED_SECTIONS: SeedSection[] = [
     slug: "curtains",
     title: "الستائر والأقمشة",
     tagline: "ستائر تفصيل، أقمشة، وتركيب على المقاس.",
+    short: "تفصيل وتركيب",
     monogram: "ست",
     placeLabel: "محل أقمشة",
     places: [
       ["أقمشة الشرق", "sharq", "١٠ ص – ٩ م", true, false, "+20663400151", "تفصيل وتركيب"],
       ["ستائر المناخ", "manakh", "١٠ ص – ٨ م", true, true, "+20663400152"],
+    ],
+  },
+  {
+    slug: "pets",
+    title: "مستلزمات الحيوانات",
+    tagline: "أكل قطط وكلاب، رمل، وإكسسوارات، مع التوصيل.",
+    short: "أكل قطط وكلاب",
+    monogram: "حيو",
+    placeLabel: "محل مستلزمات",
+    places: [
+      ["بيت الحيوانات", "sharq", "١٠ ص – ١٠ م", true, true, "+20663400161", "أكل قطط وكلاب"],
+      ["ركن القطط", "arab", "١٠ ص – ٩ م", true, true, "+20663400162", "رمل وأكل ومستلزمات"],
+      ["مستلزمات بورفؤاد للحيوانات", "portfouad", "٩ ص – ٨ م", false, true, "+20663400163"],
     ],
   },
 ];
@@ -221,132 +254,66 @@ export const SEED_TRADES: SeedTrade[] = [
     slug: "plumber",
     title: "سباك",
     hint: "تسريب، سيفون، تركيب خلاط أو سخان",
-    priceFrom: "من ١٢٠ ج",
-    providers: [
-      ["أسطى محمود السباك", "sharq", "٤٫٨", "٢١٢ شغلانة"],
-      ["ورشة النيل للسباكة", "arab", "٤٫٦", "١٤٠ شغلانة"],
-      ["أسطى كريم", "manakh", "٤٫٥", "٨٧ شغلانة"],
-    ],
   },
   {
     slug: "carpenter",
     title: "نجار",
     hint: "باب، دولاب، إصلاح عفش، وتركيب",
-    priceFrom: "من ١٥٠ ج",
-    providers: [
-      ["أسطى سامي النجار", "sharq", "٤٫٩", "٣٠١ شغلانة"],
-      ["ورشة بورفؤاد", "portfouad", "٤٫٤", "٦٥ شغلانة"],
-    ],
   },
   {
     slug: "electrician",
     title: "كهربائي",
     hint: "لوحة كهرباء، بريزة، إنارة، وأعطال",
-    priceFrom: "من ١٠٠ ج",
-    providers: [
-      ["أسطى علاء الكهربائي", "arab", "٤٫٧", "١٨٤ شغلانة"],
-      ["فريق النور", "dawahi", "٤٫٥", "٩٣ شغلانة"],
-    ],
   },
   {
     slug: "dish",
     title: "فني دش",
     hint: "تركيب دش، ضبط إشارة، ورسيفر",
-    priceFrom: "من ٨٠ ج",
-    providers: [
-      ["أسطى هاني الدش", "sharq", "٤٫٨", "٢٥٦ شغلانة"],
-      ["دش بورسعيد", "manakh", "٤٫٣", "٧١ شغلانة"],
-    ],
   },
   {
     slug: "ac",
     title: "تكييف وتبريد",
     hint: "تركيب، صيانة، وشحن فريون",
-    priceFrom: "من ٢٠٠ ج",
-    providers: [
-      ["مركز التكييف الحديث", "sharq", "٤٫٧", "١٦٥ شغلانة"],
-      ["تبريد العرب", "arab", "٤٫٤", "٥٨ شغلانة"],
-    ],
   },
   {
     slug: "painter",
     title: "نقاش ودهانات",
     hint: "دهان شقة، ورق حائط، ومعجون",
-    priceFrom: "من ١٨٠ ج",
-    providers: [
-      ["أسطى رمضان", "zohour", "٤٫٦", "١١٢ شغلانة"],
-      ["دهانات بورفؤاد", "portfouad", "٤٫٢", "٤٤ شغلانة"],
-    ],
   },
   {
     slug: "aluminium",
     title: "ألومنيوم وزجاج",
     hint: "شبك، زجاج مكسور، وباب ألومنيوم",
-    priceFrom: "من ١٥٠ ج",
-    providers: [
-      ["ألومنيوم الشرق", "sharq", "٤٫٥", "٧٩ شغلانة"],
-      ["زجاج المناخ", "manakh", "٤٫٣", "٣٦ شغلانة"],
-    ],
   },
   {
     slug: "moving",
     title: "نقل وتركيب عفش",
     hint: "نقل شقة، فك وتركيب، وتغليف",
-    priceFrom: "من ٤٠٠ ج",
-    providers: [
-      ["شركة النقل السريع", "", "٤٫٦", "٩٨ نقلة"],
-      ["عمال بورفؤاد", "portfouad", "٤٫١", "٢٧ نقلة"],
-    ],
   },
   {
     slug: "locksmith",
     title: "حداد ومفتاح",
     hint: "فتح باب، تغيير كالون، وتصليح قفل",
-    priceFrom: "من ١٠٠ ج",
-    providers: [
-      ["حداد الشرق", "sharq", "٤٫٧", "١٤٢ شغلانة"],
-      ["مفاتيح العرب", "arab", "٤٫٤", "٥٣ شغلانة"],
-    ],
   },
   {
     slug: "contractor",
     title: "مقاولات عامة",
     hint: "تشطيب، ترميم، توسعة، وأعمال بناء بإشراف هندسي",
-    priceFrom: "معاينة مجانية",
     project: true,
-    providers: [
-      ["شركة بورسعيد للمقاولات", "sharq", "٤٫٧", "٦٤ مشروع"],
-      ["مكتب النيل الهندسي", "arab", "٤٫٦", "٣٨ مشروع"],
-      ["أسطى صابر للمقاولات", "zohour", "٤٫٣", "٢١ مشروع"],
-    ],
   },
   {
     slug: "appliances",
     title: "صيانة أجهزة منزلية",
     hint: "ثلاجة، غسالة، بوتاجاز، وميكروويف",
-    priceFrom: "من ١٥٠ ج",
-    providers: [
-      ["مركز الصيانة المعتمد", "sharq", "٤٫٦", "٣١٠ شغلانة"],
-      ["فني أجهزة المناخ", "manakh", "٤٫٢", "٩٦ شغلانة"],
-    ],
   },
   {
     slug: "tailor",
     title: "خياطة وترزي",
     hint: "تضييق، تطويل، تفصيل، وتصليح ملابس",
-    priceFrom: "من ٥٠ ج",
-    providers: [
-      ["ترزي الشرق", "sharq", "٤٫٧", "١٨٩ شغلانة"],
-      ["خياطة العرب", "arab", "٤٫٤", "٧٤ شغلانة"],
-    ],
   },
   {
     slug: "pest",
     title: "مكافحة حشرات",
     hint: "رش، تعقيم، ومكافحة قوارض",
-    priceFrom: "من ٢٥٠ ج",
-    providers: [
-      ["شركة الحماية", "", "٤٫٥", "٦٧ شغلانة"],
-    ],
   },
 ];

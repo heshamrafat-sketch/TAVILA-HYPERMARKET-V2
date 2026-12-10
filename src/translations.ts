@@ -64,9 +64,6 @@ export const translations = {
     removeProduct: 'حذف المنتج',
     myAccount: 'حسابي',
     shoppingCart: 'سلة المشتريات',
-    cart: 'السلة',
-    total: 'الإجمالي',
-    cartEmpty: 'السلة فاضية',
     scrollToTop: 'لأعلى',
     easyDelivery: 'توصيل سهل',
     toYourAddress: 'إلى عنوانك',
@@ -176,7 +173,9 @@ export const translations = {
     paymentMethods: 'طرق الدفع',
     search: 'بحث',
     searchForProduct: 'ابحث عن منتج في تافيلا',
-    backToHome: 'رجوع للرئيسية'
+    backToHome: 'رجوع للرئيسية',
+    sections: 'الأقسام',
+    moreChoices: 'اختيارات متنوعة'
   },
   en: {
     welcome: 'Welcome to TAVILA',
@@ -241,9 +240,6 @@ export const translations = {
     removeProduct: 'Remove product',
     myAccount: 'My Account',
     shoppingCart: 'Shopping Cart',
-    cart: 'Cart',
-    total: 'Total',
-    cartEmpty: 'Your cart is empty',
     scrollToTop: 'Scroll to top',
     easyDelivery: 'Easy Delivery',
     toYourAddress: 'To your address',
@@ -353,7 +349,9 @@ export const translations = {
     paymentMethods: 'Payment methods',
     search: 'Search',
     searchForProduct: 'Search for a product at TAVILA',
-    backToHome: 'Back to home'
+    backToHome: 'Back to home',
+    sections: 'Sections',
+    moreChoices: 'More choices'
   }
 } as const;
 

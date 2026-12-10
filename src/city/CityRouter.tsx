@@ -25,6 +25,7 @@ import {
   districtLabel,
   findDistrict,
   findGovernorate,
+  matchGovernorateByName,
   readCustomerGeo,
   readGeo,
   writeCustomerGeo,
@@ -651,7 +652,10 @@ function ServicesSection({
     () => geo.governorates.filter((governorate) => governorate.active),
     [geo]
   );
-  const [governorateId, setGovernorateId] = useState("");
+  // المحافظة بتتاخد من المحافظة اللي العميل اختارها، وإلا أول محافظة شغالة.
+  const [governorateId, setGovernorateId] = useState(
+    () => readCustomerGeo()?.governorateId || ""
+  );
 
   const trade = homeTradeBySlug(activeTrade) ?? trades[0];
 
@@ -904,6 +908,7 @@ function ServicesSection({
               <option>أحدد ميعاد لاحقاً</option>
             </select>
           </div>
+          {sendNote ? <div className="city-note">{sendNote}</div> : null}
           <button type="submit" className="act act-primary">
             {trade.project ? "اطلب معاينة" : `اطلب ${trade.title}`}
           </button>

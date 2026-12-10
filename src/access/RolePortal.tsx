@@ -20,6 +20,7 @@ import {
 } from "./pages";
 import ControlCenter, { type UserRole } from "../ControlCenter";
 import DoorScreen from "./DoorScreen";
+import AccountsPage from "./AccountsPage";
 
 interface RolePortalProps {
   path: string;
@@ -233,7 +234,7 @@ function PortalHome({
   onBackToStore: () => void;
 }) {
   const [openPageId, setOpenPageId] = useState<string | null>(initialPageId);
-  const pages = pagesForRole(door.role);
+  const pages = pagesForRole(door.role, session.panelRole);
   const kpis = kpisForRole(door.role);
 
   useEffect(() => {
@@ -298,7 +299,8 @@ function PortalHome({
           </div>
           <ControlCenter
             currentUserName={session.name}
-            currentRole={panelRoleFor(door.role)}
+            currentRole={session.panelRole ?? panelRoleFor(door.role)}
+            governorateIds={session.governorateIds}
             initialTab={openPage.panelTab}
             onExit={onLogout}
           />
@@ -311,7 +313,7 @@ function PortalHome({
     return (
       <div dir="rtl" lang="ar" className="portal-shell">
         <div className="portal-wrap">
-          <PageView page={openPage} onBack={goHome} />
+          <PageView page={openPage} session={session} onBack={goHome} />
         </div>
       </div>
     );
@@ -392,7 +394,18 @@ function PortalHome({
   );
 }
 
-function PageView({ page, onBack }: { page: PageDef; onBack: () => void }) {
+function PageView({
+  page,
+  session,
+  onBack,
+}: {
+  page: PageDef;
+  session: DoorSession;
+  onBack: () => void;
+}) {
+  if (page.id === "admin-users") {
+    return <AccountsPage session={session} onBack={onBack} />;
+  }
   return (
     <>
       <div className="back-bar">

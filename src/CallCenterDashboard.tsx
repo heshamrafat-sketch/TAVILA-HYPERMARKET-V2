@@ -494,7 +494,7 @@ export default function CallCenterDashboard({
                       </a>
 
                       <a
-                        href={parsedPhone.whatsappHref(waText)}
+                        href={`https://wa.me/${parsedPhone.e164.replace('+', '')}?text=${encodeURIComponent(waText)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="tavila-role-chip"
@@ -520,7 +520,7 @@ export default function CallCenterDashboard({
                       </a>
 
                       <a
-                        href={`sms:+${parsedPhone.e164Digits}?body=${encodeURIComponent(waText)}`}
+                        href={`sms:${parsedPhone.e164}?body=${encodeURIComponent(waText)}`}
                         className="tavila-role-chip"
                         style={{ textDecoration: 'none' }}
                         onClick={() =>
@@ -774,7 +774,7 @@ export default function CallCenterDashboard({
                         {translate(language, 'ccCallPhone')}
                       </a>
                       <a
-                        href={parsed.whatsappHref(orderDetailsText)}
+                        href={`https://wa.me/${parsed.e164.replace('+', '')}?text=${encodeURIComponent(orderDetailsText)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="tavila-role-chip"
@@ -784,7 +784,7 @@ export default function CallCenterDashboard({
                         {translate(language, 'ccWhatsApp')}
                       </a>
                       <a
-                        href={`sms:+${parsed.e164Digits}?body=${encodeURIComponent(orderDetailsText)}`}
+                        href={`sms:${parsed.e164}?body=${encodeURIComponent(orderDetailsText)}`}
                         className="tavila-role-chip"
                         style={{ textDecoration: 'none' }}
                       >
@@ -896,7 +896,7 @@ export default function CallCenterDashboard({
                         {translate(language, 'ccCallPhone')}
                       </a>
                       <a
-                        href={parsed.whatsappHref(courierMsg)}
+                        href={`https://wa.me/${parsed.e164.replace('+', '')}?text=${encodeURIComponent(courierMsg)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="tavila-role-chip"
@@ -906,7 +906,7 @@ export default function CallCenterDashboard({
                         {translate(language, 'ccWhatsApp')}
                       </a>
                       <a
-                        href={`sms:+${parsed.e164Digits}?body=${encodeURIComponent(courierMsg)}`}
+                        href={`sms:${parsed.e164}?body=${encodeURIComponent(courierMsg)}`}
                         className="tavila-role-chip"
                         style={{ textDecoration: 'none' }}
                       >

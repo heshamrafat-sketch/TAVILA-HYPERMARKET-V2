@@ -27,6 +27,8 @@ import {
   Truck,
   ShieldCheck,
   X,
+  Eye,
+  Package,
 } from 'lucide-react';
 import GlobalProductSearch from './GlobalProductSearch';
 import { catalog, categoryMergeMap } from './catalog';
@@ -11063,7 +11065,7 @@ width: 124,
         </div>
         {parsedWhatsappSupport.isValid && (
           <a
-            href={parsedWhatsappSupport.getWhatsAppHref(whatsappWelcomeMessage)}
+            href={`https://wa.me/${parsedWhatsappSupport.e164.replace('+', '')}?text=${encodeURIComponent(whatsappWelcomeMessage)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="tavila-whatsapp-tile"

@@ -18,8 +18,19 @@ type MobileCameraUploaderProps = {
   value: string;
   required?: boolean;
   accept?: string;
+  // عند تعذر الرفع (Supabase غير مضبوط) يُعاد الرابط المحلي data URL بدل إظهار خطأ.
+  allowLocalFallback?: boolean;
+  bucket?: string;
   onChange: (uploadedUrlOrDataUrl: string) => void;
 };
+
+const readFileAsDataUrl = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('read-failed'));
+    reader.readAsDataURL(file);
+  });
 
 export default function MobileCameraUploader({
   language,
@@ -28,9 +39,12 @@ export default function MobileCameraUploader({
   value,
   required = false,
   accept = 'image/*',
+  allowLocalFallback = false,
+  bucket,
   onChange
 }: MobileCameraUploaderProps) {
   const isArabic = language === 'ar';
+  const [localOnlyNotice, setLocalOnlyNotice] = useState(false);
   const [cameraModalOpen, setCameraModalOpen] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const [capturedPreview, setCapturedPreview] = useState('');
@@ -140,13 +154,22 @@ export default function MobileCameraUploader({
     try {
       const storedUrl = await uploadDocumentToSupabaseStorage(
         capturedPreview,
-        folder
+        folder,
+        bucket
       );
 
       onChange(storedUrl);
+      setLocalOnlyNotice(false);
       setCameraModalOpen(false);
       setCapturedPreview('');
     } catch {
+      if (allowLocalFallback && capturedPreview.startsWith('data:image/')) {
+        onChange(capturedPreview);
+        setLocalOnlyNotice(true);
+        setCameraModalOpen(false);
+        setCapturedPreview('');
+        return;
+      }
       setCameraError(
         isArabic
           ? 'تعذر رفع الصورة. لم يتم إعداد التخزين الآمن للمستندات بعد.'
@@ -164,9 +187,26 @@ export default function MobileCameraUploader({
     setIsUploading(true);
 
     try {
-      const storedUrl = await uploadDocumentToSupabaseStorage(file, folder);
+      const storedUrl = await uploadDocumentToSupabaseStorage(
+        file,
+        folder,
+        bucket
+      );
       onChange(storedUrl);
+      setLocalOnlyNotice(false);
     } catch {
+      if (allowLocalFallback) {
+        try {
+          const dataUrl = await readFileAsDataUrl(file);
+          if (dataUrl.startsWith('data:image/')) {
+            onChange(dataUrl);
+            setLocalOnlyNotice(true);
+            return;
+          }
+        } catch {
+          // تجاهل الفشل ونكمل إلى رسالة الخطأ المعتادة
+        }
+      }
       setCameraError(
         isArabic
           ? 'تعذر رفع الملف. لم يتم إعداد التخزين الآمن للمستندات بعد.'
@@ -244,6 +284,31 @@ export default function MobileCameraUploader({
         <span style={{ fontSize: 10.5, color: '#ea580c', fontWeight: 700 }}>
           {translate(language, 'cameraUploading')}
         </span>
+      )}
+
+      {localOnlyNotice && (
+        <div
+          role="status"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 5,
+            color: '#ea580c',
+            background: '#fff0e5',
+            border: '1px solid #f97316',
+            padding: '4px 7px',
+            borderRadius: 7,
+            fontSize: 10.5,
+            fontWeight: 700
+          }}
+        >
+          <AlertCircle size={13} />
+          <span>
+            {isArabic
+              ? 'الصورة محفوظة على هذا الجهاز فقط حتى يتم ربط Supabase، ولا يراها العميل الآن.'
+              : 'Saved on this device only until Supabase is connected. Customers cannot see it yet.'}
+          </span>
+        </div>
       )}
 
       {cameraError && (

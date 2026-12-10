@@ -12,7 +12,11 @@ type SavedCustomerLocation = {
 const STORAGE_KEY = 'tavila-customer-location';
 const LOCATION_UPDATED_EVENT = 'tavila-location-updated';
 
-export default function CustomerLocation() {
+export default function CustomerLocation({
+  compact = false
+}: {
+  compact?: boolean;
+}) {
   const [savedLocation, setSavedLocation] =
     useState<SavedCustomerLocation | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -42,6 +46,7 @@ export default function CustomerLocation() {
   const t = {
     title: isArabic ? 'عنوان التوصيل' : 'Delivery Address',
     choose: isArabic ? 'حدد موقعك أو اكتب عنوانك' : 'Choose your location or enter your address',
+    chooseShort: isArabic ? 'عنوان التوصيل' : 'Delivery address',
     dialog: isArabic ? 'اختيار عنوان التوصيل' : 'Choose delivery address',
     close: isArabic ? 'إغلاق' : 'Close',
     description: isArabic
@@ -186,17 +191,48 @@ export default function CustomerLocation() {
         }}
         aria-label={t.title}
         dir={direction}
-        style={{
-          border: 0,
-          background: 'transparent',
-          padding: '8px 4px',
-          cursor: 'pointer',
-          textAlign: isArabic ? 'right' : 'left',
-          maxWidth: 260
-        }}
+        style={
+          compact
+            ? {
+                border: '1px solid #fed7aa',
+                background: '#fff',
+                borderRadius: 99,
+                padding: '3px 9px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                fontSize: 10.5,
+                fontWeight: 800,
+                color: '#9a3412',
+                minWidth: 0,
+                maxWidth: '46%',
+                flex: '0 0 auto'
+              }
+            : {
+                border: 0,
+                background: 'transparent',
+                padding: '8px 4px',
+                cursor: 'pointer',
+                textAlign: isArabic ? 'right' : 'left',
+                maxWidth: 260
+              }
+        }
       >
-        <MapPin size={18} />
+        <MapPin size={compact ? 12 : 18} />
 
+        {compact ? (
+          <span
+            style={{
+              minWidth: 0,
+              overflow: 'hidden',
+              whiteSpace: 'nowrap',
+              textOverflow: 'ellipsis'
+            }}
+          >
+            {savedLocation?.address || t.chooseShort}
+          </span>
+        ) : (
         <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <strong style={{ fontSize: 12, fontWeight: 700 }}>
             {t.title}
@@ -206,6 +242,7 @@ export default function CustomerLocation() {
             {savedLocation?.address || t.choose}
           </span>
         </span>
+        )}
       </button>
 
       {isOpen && (

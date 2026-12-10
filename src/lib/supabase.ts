@@ -102,9 +102,39 @@ export const normalizeInternationalPhone = (
   };
 };
 
+export const PRODUCT_IMAGE_BUCKET = 'product-images';
+
+const dataUrlToBlob = (dataUrl: string): Blob => {
+  const match = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(dataUrl);
+  if (!match) {
+    throw new Error('تعذر قراءة الصورة الملتقطة. حاول التصوير مرة أخرى.');
+  }
+  const mime = match[1] || 'image/jpeg';
+  const isBase64 = Boolean(match[2]);
+  const payload = match[3] || '';
+  if (!isBase64) {
+    return new Blob([decodeURIComponent(payload)], { type: mime });
+  }
+  const binary = atob(payload);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+};
+
+const extensionForMime = (mime: string): string => {
+  if (mime.includes('png')) return 'png';
+  if (mime.includes('webp')) return 'webp';
+  if (mime.includes('gif')) return 'gif';
+  return 'jpg';
+};
+
+// يرفع الصورة إلى bucket صور المنتجات ويعيد الرابط العام.
+// إن لم يكن Supabase مضبوطاً في متغيرات البيئة يرمي الخطأ نفسه الذي كان يرميه
+// من قبل، حتى يظل السلوك واضحاً لمن يستدعيه.
 export const uploadDocumentToSupabaseStorage = async (
-  _fileOrDataUrl: File | string,
-  _folder = 'identity-docs'
+  fileOrDataUrl: File | string,
+  folder = 'identity-docs',
+  bucket: string = PRODUCT_IMAGE_BUCKET
 ): Promise<string> => {
   if (!hasConfiguredSupabase) {
     throw new Error(
@@ -112,7 +142,40 @@ export const uploadDocumentToSupabaseStorage = async (
     );
   }
 
-  throw new Error(
-    'Document storage is not configured yet. Secure Storage setup will be completed in the final Supabase stage.'
-  );
+  const client = createSafeClient();
+  if (!client) {
+    throw new Error('تعذر تهيئة اتصال Supabase. راجع بيانات المشروع في متغيرات البيئة.');
+  }
+
+  const blob =
+    typeof fileOrDataUrl === 'string'
+      ? dataUrlToBlob(fileOrDataUrl)
+      : fileOrDataUrl;
+
+  if (!blob || !blob.size) {
+    throw new Error('الملف فارغ أو غير صالح.');
+  }
+
+  const mime = blob.type || 'image/jpeg';
+  const safeFolder = (folder || 'products').replace(/[^a-zA-Z0-9/_-]/g, '');
+  const path = `${safeFolder}/${Date.now()}-${Math.random()
+    .toString(36)
+    .slice(2, 8)}.${extensionForMime(mime)}`;
+
+  const { error } = await client.storage.from(bucket).upload(path, blob, {
+    contentType: mime,
+    cacheControl: '31536000',
+    upsert: false
+  });
+
+  if (error) {
+    throw new Error(`تعذر رفع الصورة إلى التخزين: ${error.message}`);
+  }
+
+  const { data } = client.storage.from(bucket).getPublicUrl(path);
+  if (!data || !data.publicUrl) {
+    throw new Error('تم الرفع لكن تعذر الحصول على رابط عام للصورة.');
+  }
+
+  return data.publicUrl;
 };

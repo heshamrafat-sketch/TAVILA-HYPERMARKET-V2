@@ -26,7 +26,7 @@ export const TAVILA_DICTIONARY: Record<TavilaLang, TavilaDictionary> = {
   ar: {
     brandName: 'تافيلا | TAVILA',
     tagline: 'كل احتياجاتك في مكان واحد',
-    searchLabel: 'ابحث عن أي منتج في تافيلا',
+    searchLabel: 'ابحث عن أي منتج في تافيلا TAVILA',
     searchPlaceholder: 'اكتب اسم المنتج أو العلامة التجارية...',
     nearbyStoresTitle: 'متاجر قريبة منك',
     nearbyStoresAction: 'تحديد عبر الخرائط',

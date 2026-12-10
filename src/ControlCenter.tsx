@@ -5,6 +5,7 @@ import {
   readPlatformSettings,
 } from "./platformSettings";
 import MobileCameraUploader from "./MobileCameraUploader";
+import PointsAdminPanel from "./points/PointsAdminPanel";
 import { downscaleImageDataUrl } from "./lib/imageDownscale";
 import { hasConfiguredSupabase } from "./lib/supabase";
 
@@ -1416,6 +1417,8 @@ export default function ControlCenter({
                 </div>
               ))}
             </div>
+
+            <PointsAdminPanel canEdit={roleCfg.canViewFinance} />
           </section>
         )}
 

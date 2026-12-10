@@ -1,0 +1,349 @@
+import { useState } from 'react';
+import { ArrowRight, ArrowLeft, Copy, Gift, Star, Ticket, Truck, Users } from 'lucide-react';
+import { readPointsSettings } from './pointsSettings';
+import {
+  egpValueOfPoints,
+  pointsBalance,
+  pointsForOrderTotal
+} from './pointsEngine';
+import { DEMO_CUSTOMER, DEMO_POINTS_LEDGER } from './demoPoints';
+import './points.css';
+
+type PointsLanguage = 'ar' | 'en';
+
+interface PointsPageProps {
+  language?: PointsLanguage;
+  onBack: () => void;
+}
+
+/**
+ * صفحة نقاط العميل: الرصيد، إزاي بيكسب، الاستبدال، السجل، ودعوة صديق.
+ * كل الأرقام من إعدادات النقاط، والحركات ديمو.
+ */
+export default function PointsPage({ language = 'ar', onBack }: PointsPageProps) {
+  const isArabic = language === 'ar';
+  const settings = readPointsSettings();
+  const ledger = DEMO_POINTS_LEDGER;
+  const balance = pointsBalance(ledger);
+  const balanceEgp = egpValueOfPoints(balance, settings);
+  const [notice, setNotice] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const number = (value: number): string =>
+    value.toLocaleString(isArabic ? 'ar-EG' : 'en-US');
+
+  const minRedeemValue = egpValueOfPoints(settings.minRedeemPoints, settings);
+  const deliveryValue = egpValueOfPoints(settings.freeDeliveryPoints, settings);
+  const canRedeemDiscount = balance >= settings.minRedeemPoints;
+  const canRedeemDelivery = balance >= settings.freeDeliveryPoints;
+  const remainingForDelivery = Math.max(settings.freeDeliveryPoints - balance, 0);
+  const deliveryProgress = Math.min(
+    Math.round((balance / Math.max(settings.freeDeliveryPoints, 1)) * 100),
+    100
+  );
+
+  const handleRedeem = (kind: 'discount' | 'delivery') => {
+    setNotice(
+      isArabic
+        ? kind === 'discount'
+          ? `خصم ${number(minRedeemValue)} ج بيتحسب في صفحة الدفع. النسخة دي ديمو، فمفيش خصم بيتسجل فعليًا.`
+          : 'التوصيل المجاني بيتحسب في صفحة الدفع. النسخة دي ديمو، فمفيش استبدال بيتسجل فعليًا.'
+        : kind === 'discount'
+          ? `${number(minRedeemValue)} EGP off is applied at checkout. This is a demo, so no redemption is recorded.`
+          : 'Free delivery is applied at checkout. This is a demo, so no redemption is recorded.'
+    );
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(DEMO_CUSTOMER.referralCode);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+      setNotice(
+        isArabic
+          ? `كود الدعوة: ${DEMO_CUSTOMER.referralCode}`
+          : `Invite code: ${DEMO_CUSTOMER.referralCode}`
+      );
+    }
+  };
+
+  const dateLabel = (iso: string): string => {
+    try {
+      return new Date(iso).toLocaleDateString(isArabic ? 'ar-EG' : 'en-US', {
+        day: '2-digit',
+        month: 'short'
+      });
+    } catch {
+      return iso;
+    }
+  };
+
+  return (
+    <div className="pts-page">
+      <header className="pts-page-head">
+        <button
+          type="button"
+          className="pts-back"
+          onClick={onBack}
+          aria-label={isArabic ? 'رجوع للمتجر' : 'Back to store'}
+        >
+          {isArabic ? <ArrowRight size={17} /> : <ArrowLeft size={17} />}
+        </button>
+        <div>
+          <h1>{isArabic ? 'نقاطي' : 'My points'}</h1>
+          <p>
+            {isArabic
+              ? `${DEMO_CUSTOMER.nameAr} · ${DEMO_CUSTOMER.areaAr}`
+              : `${DEMO_CUSTOMER.nameEn} · ${DEMO_CUSTOMER.areaEn}`}
+          </p>
+        </div>
+      </header>
+
+      <div className="pts-body">
+        <div className="pts-demo-note">
+          <span>⚠️</span>
+          <span>
+            {isArabic
+              ? 'بيانات تجريبية (ديمو): الرصيد والحركات مش حقيقية.'
+              : 'Demo data: the balance and history are not real.'}
+          </span>
+        </div>
+
+        <div className="pts-balance-card">
+          <div className="pts-balance-label">{isArabic ? 'رصيدك الحالي' : 'Current balance'}</div>
+          <div className="pts-balance-value">
+            <strong>{number(balance)}</strong>
+            <span>{isArabic ? 'نقطة' : 'points'}</span>
+          </div>
+          <div className="pts-balance-eq">
+            {isArabic ? `تساوي ${number(balanceEgp)} ج خصم` : `worth ${number(balanceEgp)} EGP off`}
+          </div>
+
+          <div className="pts-progress">
+            <div style={{ width: `${deliveryProgress}%` }} />
+          </div>
+          <div className="pts-progress-caption">
+            <span>
+              {isArabic
+                ? `توصيل مجاني عند ${number(settings.freeDeliveryPoints)} نقطة`
+                : `Free delivery at ${number(settings.freeDeliveryPoints)} points`}
+            </span>
+            <span>
+              {remainingForDelivery > 0
+                ? isArabic
+                  ? `ناقصك ${number(remainingForDelivery)} نقطة`
+                  : `${number(remainingForDelivery)} points to go`
+                : isArabic
+                  ? 'وصلت للتوصيل المجاني'
+                  : 'Free delivery unlocked'}
+            </span>
+          </div>
+        </div>
+
+        <div className="pts-card">
+          <h2 className="pts-card-title">
+            <Star size={14} /> {isArabic ? 'إزاي بتكسب نقاط' : 'How you earn'}
+          </h2>
+
+          <div className="pts-earn-row">
+            <div className="pts-earn-row-text">
+              <strong>
+                {isArabic
+                  ? `كل ${number(settings.egpPerPoint)} جنيه في الطلب المسلّم`
+                  : `Every ${number(settings.egpPerPoint)} EGP delivered`}
+              </strong>
+              <span>
+                {isArabic
+                  ? `مثال: طلب ${number(355)} ج = ${number(
+                      pointsForOrderTotal(355, settings)
+                    )} نقطة`
+                  : `Example: a 355 EGP order = ${number(
+                      pointsForOrderTotal(355, settings)
+                    )} points`}
+              </span>
+            </div>
+            <span className="pts-earn-row-value">
+              {isArabic
+                ? `${number(1)} لكل ${number(settings.egpPerPoint)} ج`
+                : `${number(1)} per ${number(settings.egpPerPoint)} EGP`}
+            </span>
+          </div>
+
+          <div className="pts-earn-row">
+            <div className="pts-earn-row-text">
+              <strong>{isArabic ? 'أول طلب مسلّم' : 'First delivered order'}</strong>
+              <span>{isArabic ? 'مرة واحدة على أول طلب' : 'one time, on the first order'}</span>
+            </div>
+            <span className="pts-earn-row-value">+{number(settings.firstOrderBonus)}</span>
+          </div>
+
+          <div className="pts-earn-row">
+            <div className="pts-earn-row-text">
+              <strong>{isArabic ? 'تقييم الطلب' : 'Rating an order'}</strong>
+              <span>{isArabic ? 'تقييم لكل طلب مسلّم' : 'per delivered order'}</span>
+            </div>
+            <span className="pts-earn-row-value">+{number(settings.reviewBonus)}</span>
+          </div>
+
+          <div className="pts-earn-row">
+            <div className="pts-earn-row-text">
+              <strong>{isArabic ? 'دعوة صديق' : 'Inviting a friend'}</strong>
+              <span>
+                {isArabic
+                  ? `+${number(settings.inviteFriendBonus)} لك و+${number(
+                      settings.inviteeWelcomeBonus
+                    )} له بعد أول طلب`
+                  : `+${number(settings.inviteFriendBonus)} for you and +${number(
+                      settings.inviteeWelcomeBonus
+                    )} for them after their first order`}
+              </span>
+            </div>
+            <span className="pts-earn-row-value">+{number(settings.inviteFriendBonus)}</span>
+          </div>
+        </div>
+
+        <div className="pts-card">
+          <h2 className="pts-card-title">
+            <Ticket size={14} /> {isArabic ? 'استبدل نقاطك' : 'Redeem your points'}
+          </h2>
+
+          <div className="pts-redeem-grid">
+            <div className={`pts-redeem-card ${canRedeemDiscount ? '' : 'locked'}`}>
+              <div className="pts-redeem-text">
+                <strong>{isArabic ? 'خصم على الطلب' : 'Order discount'}</strong>
+                <span>
+                  {isArabic
+                    ? `${number(settings.minRedeemPoints)} نقطة = ${number(
+                        minRedeemValue
+                      )} ج · أقصى ${number(settings.maxRedeemShareOfOrder)}% من الطلب`
+                    : `${number(settings.minRedeemPoints)} pts = ${number(
+                        minRedeemValue
+                      )} EGP · up to ${number(settings.maxRedeemShareOfOrder)}% of the order`}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="pts-redeem-btn"
+                disabled={!canRedeemDiscount}
+                onClick={() => handleRedeem('discount')}
+              >
+                {canRedeemDiscount
+                  ? isArabic
+                    ? 'استخدم'
+                    : 'Use'
+                  : isArabic
+                    ? `ناقصك ${number(
+                        Math.max(settings.minRedeemPoints - balance, 0)
+                      )}`
+                    : `Need ${number(
+                        Math.max(settings.minRedeemPoints - balance, 0)
+                      )}`}
+              </button>
+            </div>
+
+            <div className={`pts-redeem-card ${canRedeemDelivery ? '' : 'locked'}`}>
+              <div className="pts-redeem-text">
+                <strong>{isArabic ? 'توصيل مجاني' : 'Free delivery'}</strong>
+                <span>
+                  {isArabic
+                    ? `${number(settings.freeDeliveryPoints)} نقطة = ${number(
+                        deliveryValue
+                      )} ج · على حساب تافيلا`
+                    : `${number(settings.freeDeliveryPoints)} pts = ${number(
+                        deliveryValue
+                      )} EGP · funded by TAVILA`}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="pts-redeem-btn"
+                disabled={!canRedeemDelivery}
+                onClick={() => handleRedeem('delivery')}
+              >
+                {canRedeemDelivery
+                  ? isArabic
+                    ? 'استخدم'
+                    : 'Use'
+                  : isArabic
+                    ? `ناقصك ${number(remainingForDelivery)}`
+                    : `Need ${number(remainingForDelivery)}`}
+              </button>
+            </div>
+          </div>
+
+          {notice && <div className="pts-notice">{notice}</div>}
+        </div>
+
+        <div className="pts-card">
+          <h2 className="pts-card-title">
+            <Gift size={14} /> {isArabic ? 'سجل النقاط' : 'Points history'}
+          </h2>
+          {ledger
+            .slice()
+            .reverse()
+            .map((entry) => (
+              <div className="pts-ledger-row" key={entry.id}>
+                <div className="pts-ledger-text">
+                  <strong>{isArabic ? entry.labelAr : entry.labelEn}</strong>
+                  <span>{dateLabel(entry.date)}</span>
+                </div>
+                <span
+                  className={`pts-ledger-points ${
+                    entry.kind === 'earn' ? 'earn' : 'redeem'
+                  }`}
+                >
+                  {entry.kind === 'earn' ? '+' : '-'}
+                  {number(entry.points)}
+                </span>
+              </div>
+            ))}
+        </div>
+
+        <div className="pts-invite-card">
+          <h2 className="pts-card-title">
+            <Users size={14} /> {isArabic ? 'ادعي صديقك' : 'Invite a friend'}
+          </h2>
+          <p style={{ fontSize: 10.5, color: '#6b7280', lineHeight: 1.55, margin: 0 }}>
+            {isArabic
+              ? `لما أول طلب لصديقك يتسلّم: +${number(
+                  settings.inviteFriendBonus
+                )} نقطة لك و+${number(settings.inviteeWelcomeBonus)} نقطة له.`
+              : `When your friend's first order is delivered: +${number(
+                  settings.inviteFriendBonus
+                )} points for you and +${number(settings.inviteeWelcomeBonus)} for them.`}
+          </p>
+          <div className="pts-invite-code-row">
+            <span className="pts-invite-code">{DEMO_CUSTOMER.referralCode}</span>
+            <button type="button" className="pts-copy-btn" onClick={handleCopy}>
+              <Copy size={12} />
+              {copied ? (isArabic ? 'تم النسخ' : 'Copied') : isArabic ? 'انسخ' : 'Copy'}
+            </button>
+          </div>
+        </div>
+
+        <div className="pts-card" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+          <span style={{ color: '#f97316', flex: '0 0 auto' }}>
+            <Truck size={15} />
+          </span>
+          <p style={{ margin: 0, fontSize: 10, color: '#6b7280', lineHeight: 1.6 }}>
+            {isArabic
+              ? 'كل النقاط وكل خصم استبدال على حساب تافيلا. التاجر مش بيتحمّل أي جزء، ومفيش عمولة بتزيد عليه بسبب البرنامج.'
+              : 'All points and redemption discounts are funded by TAVILA. The merchant pays nothing and no commission increases because of the programme.'}
+          </p>
+        </div>
+
+        <p className="pts-footnote">
+          {isArabic
+            ? `الاستبدال بيبدأ من ${number(settings.minRedeemPoints)} نقطة = ${number(
+                minRedeemValue
+              )} ج خصم.`
+            : `Redemption starts at ${number(settings.minRedeemPoints)} points = ${number(
+                minRedeemValue
+              )} EGP off.`}
+        </p>
+      </div>
+    </div>
+  );
+}

@@ -29,6 +29,7 @@ import {
   X,
   Eye,
   Package,
+  Star,
 } from 'lucide-react';
 import GlobalProductSearch from './GlobalProductSearch';
 import { catalog, categoryMergeMap } from './catalog';
@@ -58,6 +59,8 @@ import {
   CustomerNotificationsPage,
   CustomerOrderNotificationItem
 } from './components/CustomerNotificationsPage';
+import RewardsHomeSection from './points/RewardsHomeSection';
+import PointsPage from './points/PointsPage';
 
 type Language = 'ar' | 'en';
 type BeforeInstallPromptEvent = Event & {
@@ -124,6 +127,7 @@ type ShowcaseValueItem = {
     | 'banner'
     | 'partner_cta'
     | 'main_cats'
+    | 'rewards'
     | 'featured_products'
     | 'interesting_cats'
     | 'opening_soon';
@@ -651,6 +655,14 @@ const initialShowcaseValues: ShowcaseValueItem[] = [
     labelEn: 'Partner Join Banner',
     valueText: 'قيمة 2',
     sectionKey: 'partner_cta',
+    visible: true
+  },
+  {
+    id: 'SV-7',
+    labelAr: 'قسم النقاط والاستقطاب (نقاط • دعوة صديق • أول طلب)',
+    labelEn: 'Points & Acquisition Section',
+    valueText: 'قيمة 4',
+    sectionKey: 'rewards',
     visible: true
   },
   {
@@ -1858,9 +1870,17 @@ export default function App() {
     try {
       const raw = safeStorageGet('tavila-showcase-values');
       const parsed = raw ? JSON.parse(raw) : null;
-      return Array.isArray(parsed) && parsed.length > 0
-        ? parsed
-        : initialShowcaseValues;
+      if (!Array.isArray(parsed) || parsed.length === 0) {
+        return initialShowcaseValues;
+      }
+      // أي قسم جديد يتضاف للكود بيظهر عند الزوار القدامى كمان، مش بس عند الجداد.
+      const knownKeys = new Set(
+        parsed.map((item: ShowcaseValueItem) => item.sectionKey)
+      );
+      const missing = initialShowcaseValues.filter(
+        (item) => !knownKeys.has(item.sectionKey)
+      );
+      return missing.length > 0 ? [...parsed, ...missing] : parsed;
     } catch {
       return initialShowcaseValues;
     }
@@ -5418,6 +5438,17 @@ const availableSubcategories = useMemo(() => {
     );
   }
 
+  if (currentPath === '/points') {
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        <PointsPage
+          language={language}
+          onBack={() => navigateToPath('/')}
+        />
+      </div>
+    );
+  }
+
   if (currentPath === '/checkout') {
     return (
       <div className="app tavila-app" dir={direction} lang={language}>
@@ -5508,6 +5539,16 @@ const availableSubcategories = useMemo(() => {
             {isArabic ? 'سجّل كشريك الآن ←' : 'Join Now →'}
           </span>
         </button>
+      );
+    }
+
+    if (key === 'rewards') {
+      return (
+        <RewardsHomeSection
+          key="sec-rewards"
+          language={language}
+          onOpenPoints={() => navigateToPath('/points')}
+        />
       );
     }
 
@@ -6178,7 +6219,7 @@ const availableSubcategories = useMemo(() => {
         .tavila-product-grid .tavila-product-square { width:auto; min-width:0; }
         .tavila-top-cta-wrap { margin:6px 3% 8px; display:flex; justify-content:center; }
         .tavila-top-cta-btn { width:100%; max-width:420px; padding:8px 14px; border-radius:10px; font-size:12.5px; }
-        .tavila-bottom-nav { position:fixed; bottom:0; inset-inline:0; z-index:10020; display:grid; grid-template-columns:repeat(4,1fr); gap:2px; padding:4px 4px calc(4px + env(safe-area-inset-bottom)); background:linear-gradient(90deg,#fffaf5 0%,#ffffff 50%,#fff7ed 100%); border-top:2px solid #fed7aa; box-shadow:0 -3px 12px #00000008; }
+        .tavila-bottom-nav { position:fixed; bottom:0; inset-inline:0; z-index:10020; display:grid; grid-template-columns:repeat(5,1fr); gap:2px; padding:4px 4px calc(4px + env(safe-area-inset-bottom)); background:linear-gradient(90deg,#fffaf5 0%,#ffffff 50%,#fff7ed 100%); border-top:2px solid #fed7aa; box-shadow:0 -3px 12px #00000008; }
         .tavila-nav-item { position:relative; border:0; background:transparent; color:#777; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:42px; font-size:9.5px; font-weight:700; cursor:pointer; }
         .tavila-nav-item.active { color:var(--tavila-green); }
         .tavila-nav-item.cart-nav svg { color:var(--tavila-orange); }
@@ -11248,6 +11289,17 @@ width: 124,
         >
           <Home size={18} />
           <span>{translate(language, 'home')}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`tavila-nav-item ${
+            currentPath === '/points' ? 'active' : ''
+          }`}
+          onClick={() => navigateToPath('/points')}
+        >
+          <Star size={18} />
+          <span>{isArabic ? 'نقاطي' : 'Points'}</span>
         </button>
 
         <button

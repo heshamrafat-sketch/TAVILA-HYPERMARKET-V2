@@ -59,7 +59,7 @@ const CITY_IDS: Record<string, string> = {
 export const SERVICES_FAMILY_ID = "fam-home-services";
 
 export const DIRECTORY_SECTIONS = sectionsFile.sections as RawSection[];
-const RAW_LISTINGS = listingsFile.listings as RawListing[];
+const RAW_LISTINGS = listingsFile.listings as unknown as RawListing[];
 
 export type DirectoryFamily = { id: string; slug: string; title: string; order: number };
 

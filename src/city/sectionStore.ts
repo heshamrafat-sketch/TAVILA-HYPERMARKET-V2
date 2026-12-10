@@ -58,7 +58,7 @@ type StoreShape = {
   seedVersion?: number;
 };
 
-const CURRENT_SEED_VERSION = 9;
+const CURRENT_SEED_VERSION = 10;
 
 // نصوص البذرة اللي اتغيّرت بعد ما ناس كتير فتحوا المخزن: بتتصلّح مرة واحدة،
 // ولو المستخدم عدّلها بنفسه مش بتلمس.
@@ -245,18 +245,38 @@ const applyDirectory = (store: StoreShape): StoreShape => {
     }
   });
 
+  // أي قسم جاي من البذرة ومش موجود في الدليل الحالي بيتشال (مع سطوره)، عشان
+  // إصدار جديد يستبدل القديم بدل ما يتكدس فوقه. قسم «خدمات المنزل والمهن» له
+  // صفحته الخاصة ومش جزء من الدليل، فبيستثنى.
+  const directoryIds = new Set(directorySectionNodes(t).map((node) => node.id));
+  const removed = new Set(
+    nodes
+      .filter(
+        (node) =>
+          node.kind === "section" &&
+          node.id.startsWith("sec-") &&
+          node.id !== "sec-services" &&
+          !directoryIds.has(node.id)
+      )
+      .map((node) => node.id)
+  );
+  const keptNodes = removed.size === 0 ? nodes : nodes.filter((node) => !removed.has(node.id));
+
   const withRealPlaces = sectionsWithRealPlaces();
   // سطور الدليل بتتستبدل بالكامل في كل إصدار: اللي اتشال من الملف بيختفي من
   // المخزن (زي الصفوف اللي طلعت بره المحافظة)، والجديد بيتضاف.
   const listings = store.listings.filter(
-    (listing) => !listing.attrs.verifiedFrom && !(withRealPlaces.has(listing.nodeId))
+    (listing) =>
+      !removed.has(listing.nodeId) &&
+      !listing.attrs.verifiedFrom &&
+      !withRealPlaces.has(listing.nodeId)
   );
   const listingIds = new Set(listings.map((listing) => listing.id));
   directoryListings().forEach((listing) => {
     if (!listingIds.has(listing.id)) listings.push(listing);
   });
 
-  return { nodes, listings, seedVersion: CURRENT_SEED_VERSION };
+  return { nodes: keptNodes, listings, seedVersion: CURRENT_SEED_VERSION };
 };
 
 const applySeedAdditions = (store: StoreShape): StoreShape => {

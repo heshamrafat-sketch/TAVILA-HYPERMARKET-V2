@@ -443,3 +443,8 @@ body.city-route {
   background: var(--orange-light);
   color: var(--orange-dark);
 }
+
+.city-tile-wide {
+  width: 100%;
+  margin-top: 8px;
+}

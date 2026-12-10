@@ -3,8 +3,6 @@
 // المصدر الوحيد هو sectionStore (اللي بيطبّق واجهة المخزن المتفق عليها مع وكيل الكتالوج).
 import type { DoorRole } from "../access/roles";
 import { arCount, arDecimal, arDigits } from "../lib/digits";
-import { SERVICES_FAMILY_ID } from "./directory";
-
 export { arDigits };
 import {
   readCityListings,
@@ -158,19 +156,11 @@ export type CityFamilyView = {
   count: number;
 };
 
-const sectionNodesIn = (parentId: string): SectionNode[] => {
-  const nodes = activeNodes().filter(
+const sectionNodesIn = (parentId: string): SectionNode[] =>
+  activeNodes().filter(
     (node) =>
       node.kind === "section" && node.parentId === parentId && node.roles.includes("city_page")
   );
-  // قسم «خدمات المنزل والمهن» بيظهر تحت عائلة الخدمات المنزلية حتى لو لسه
-  // مستقل في الشجرة، عشان مفيش قسم يفضل بره العائلات.
-  if (parentId === SERVICES_FAMILY_ID) {
-    const services = servicesNode();
-    if (services && !nodes.some((node) => node.id === services.id)) nodes.push(services);
-  }
-  return nodes;
-};
 
 export const cityFamilies = (): CityFamilyView[] =>
   activeNodes()

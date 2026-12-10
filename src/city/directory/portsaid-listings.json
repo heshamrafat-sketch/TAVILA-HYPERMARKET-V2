@@ -499,7 +499,12 @@
         "placeId": "ChIJI9yhr2mc-RQRfx-DbLLO1_M",
         "address": "776P+M7H، الحرية، El Manakh, Port Said Governorate 42523, Egypt",
         "rating": 4,
-        "reviews": 106
+        "reviews": 106,
+        "phone": "0663260000",
+        "phoneKind": "أرضي",
+        "phoneSource": "https://wesha104.wixsite.com/ataahosp/contact",
+        "phoneReadAt": "2026-12-10",
+        "phoneNote": "من موقع المستشفى الرسمي"
       },
       "demo": false
     },

@@ -180,7 +180,10 @@ function CityIndex({
             ? `كل خدمات ومحلات ${governorate.name}`
             : "كل خدمات ومحلات محافظتك"}
         </div>
-        <div className="city-sub">اختار عائلة، وبعدها القسم، وبعدها المكان.</div>
+        <div className="city-sub">
+          {sectionsLabel(families.reduce((sum, family) => sum + family.count, 0))} في{" "}
+          {arDigits(families.length)} عائلات. اختار عائلة، وبعدها القسم، وبعدها المكان.
+        </div>
       </div>
 
       <div className="city-gov">
@@ -239,6 +242,18 @@ function CityIndex({
           </button>
         ))}
       </div>
+
+      <button
+        type="button"
+        className="city-tile city-tile-wide"
+        onClick={() => onNavigate("/city/services")}
+      >
+        <span className="city-mono">مه</span>
+        <span>
+          <span className="city-tile-title">خدمات المنزل والمهن</span>
+          <span className="city-tile-sub">سباكة وكهرباء وتكييف وطلب معاينة</span>
+        </span>
+      </button>
 
       {families.length === 0 ? (
         <div className="city-note">

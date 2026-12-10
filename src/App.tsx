@@ -7274,11 +7274,11 @@ const availableSubcategories = useMemo(() => {
               src="/banners/brand-band-desktop.png"
               alt={
                 isArabic
-                  ? 'TAVILA تافيلا - منصة بيع وشراء'
-                  : 'TAVILA - a buying and selling platform'
+                  ? 'تافيلا TAVILA - عبر TAVILA إليك'
+                  : 'TAVILA - through TAVILA to you'
               }
               width={2400}
-              height={600}
+              height={391}
               loading="lazy"
               onError={(e) => {
                 e.currentTarget.src = HERO_IMAGE;
@@ -7311,11 +7311,11 @@ const availableSubcategories = useMemo(() => {
               src="/banners/partners-desktop.png"
               alt={
                 isArabic
-                  ? 'انضمام الشركاء والتجار بدون عمولة على البيع - سجّل كشريك الآن'
+                  ? 'انضمام الشركاء والتجار - سجّل كشريك الآن'
                   : 'Join TAVILA as a partner or merchant - register now'
               }
               width={2400}
-              height={720}
+              height={584}
               loading="lazy"
             />
           </picture>
@@ -7734,34 +7734,34 @@ const availableSubcategories = useMemo(() => {
         .tavila-mini-nav-arrow { width:24px; height:24px; border:1px solid var(--tavila-border); border-radius:7px; background:#fff; color:var(--tavila-green); display:grid; place-items:center; cursor:pointer; flex-shrink:0; }
         .tavila-attached-banner-card { margin:5px 3%; padding:7px; border-radius:12px; background:linear-gradient(125deg,#fff7ed,#fffaf5); border:1px solid var(--tavila-border); box-shadow:0 2px 8px #f9731612; display:flex; flex-direction:column; align-items:center; justify-content:center; }
         .tavila-attached-banner-card img { width:100%; max-width:calc(420px * var(--tavila-zoom)); max-height:calc(112px * var(--tavila-zoom)); object-fit:contain; border-radius:9px; background:#fff; padding:2px; }
-        .tavila-brand-band { margin:6px 3%; border-radius:12px; overflow:hidden; border:1px solid var(--tavila-border); background:#fffaf5; box-shadow:0 2px 8px #f9731612; }
-        .tavila-brand-band img { display:block; width:100%; height:auto; aspect-ratio:2400/600; object-fit:cover; }
+        .tavila-brand-band { margin:4px 3%; border-radius:14px; overflow:hidden; border:0; background:transparent; box-shadow:none; }
+        .tavila-brand-band img { display:block; width:100%; height:auto; aspect-ratio:2400/391; object-fit:cover; border-radius:14px; }
         .tavila-partner-cards { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:2px 0 4px; }
         .tavila-partner-card { padding:0; border:2px solid #ece6da; border-radius:12px; overflow:hidden; background:#fff; cursor:pointer; display:flex; flex-direction:column; }
-        .tavila-partner-card img { display:block; width:100%; height:auto; aspect-ratio:780/560; object-fit:cover; }
+        .tavila-partner-card img { display:block; width:100%; height:auto; aspect-ratio:780/504; object-fit:cover; }
         .tavila-partner-card span { display:block; padding:4px 2px; background:#fffaf5; border-top:1px solid #f1e5dc; color:#14532d; font-size:10.5px; font-weight:800; }
         .tavila-partner-card.active { border-color:#14532d; box-shadow:0 0 0 2px #14532d22; }
         @media (max-width:640px) {
-          .tavila-brand-band picture img { aspect-ratio:780/400; }
-          .tavila-partner-ad-banner picture img { aspect-ratio:780/560; }
+          .tavila-brand-band picture img { aspect-ratio:780/278; }
+          .tavila-partner-ad-banner picture img { aspect-ratio:780/504; }
         }
         .tavila-couriers-strip { display:none; }
         .tavila-couriers-strip img { display:block; width:100%; height:auto; aspect-ratio:1600/400; object-fit:cover; border-radius:14px; border:1px solid var(--tavila-border); }
         @media (min-width:768px) { .tavila-couriers-strip { display:block; margin:16px auto 4px; max-width:800px; } }
         .tavila-banner-slogan-pill { display:inline-flex; align-items:center; gap:5px; padding:3px 12px; border-radius:999px; background:linear-gradient(90deg,#14532d,#ea580c); color:#fff; font-size:11px; font-weight:900; box-shadow:0 2px 6px #ea580c26; }
-        .tavila-campaigns-strip { margin:8px 3%; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:8px; }
-        .tavila-campaign-card { border:1.5px solid var(--tavila-border); border-radius:13px; background:#fff; padding:8px; display:flex; align-items:center; gap:9px; box-shadow:0 3px 10px #f9731614; text-align:start; }
-        .tavila-campaign-card img { width:68px; height:68px; border-radius:9px; object-fit:cover; flex-shrink:0; border:1px solid #fed7aa; }
-        .tavila-campaign-badge { display:inline-flex; align-items:center; gap:3px; padding:1px 8px; border-radius:999px; font-size:9px; font-weight:900; background:#fff7ed; color:#ea580c; border:1px solid #fed7aa; }
-        .tavila-campaign-discount { display:inline-block; margin-inline-start:5px; padding:1px 7px; border-radius:999px; font-size:9px; font-weight:900; background:#14532d; color:#fff; }
-        .tavila-partner-ad-banner { margin:8px 3%; padding:0; border-radius:14px; background:#fffaf5; color:#fff; border:1px solid #fed7aa; box-shadow:0 4px 14px #ea580c29; cursor:pointer; display:block; text-align:start; width:calc(100% - 6%); overflow:hidden; }
-        .tavila-partner-ad-banner img { display:block; width:100%; height:auto; aspect-ratio:2400/720; object-fit:cover; }
+        .tavila-campaigns-strip { margin:4px 3%; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:8px; }
+        .tavila-campaign-card { border:1.5px solid #fdba74; border-radius:13px; background:linear-gradient(135deg,#ffffff 0%,#fff7ed 100%); padding:6px; display:flex; align-items:center; gap:7px; box-shadow:0 4px 12px #ea580c1f; text-align:start; }
+        .tavila-campaign-card img { width:60px; height:60px; border-radius:8px; object-fit:cover; flex-shrink:0; border:1px solid #fdba74; }
+        .tavila-campaign-badge { display:inline-flex; align-items:center; gap:3px; padding:2px 9px; border-radius:999px; font-size:10px; font-weight:900; background:#fff7ed; color:#ea580c; border:1px solid #fdba74; }
+        .tavila-campaign-discount { display:inline-block; margin-inline-start:5px; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:900; background:#14532d; color:#fff; }
+        .tavila-partner-ad-banner { margin:4px 3%; padding:0; border-radius:14px; background:#fffaf5; color:#fff; border:1px solid #fed7aa; box-shadow:0 4px 14px #ea580c29; cursor:pointer; display:block; text-align:start; width:calc(100% - 6%); overflow:hidden; }
+        .tavila-partner-ad-banner img { display:block; width:100%; height:auto; aspect-ratio:2400/584; object-fit:cover; }
         .tavila-partner-ad-banner:hover { filter:brightness(1.03); }
         .tavila-partner-ad-badge { display:inline-flex; align-items:center; gap:4px; background:#fff7ed; color:#14532d; font-size:9.5px; font-weight:900; padding:2px 8px; border-radius:999px; }
         .tavila-partner-ad-title { margin:4px 0 2px; font-size:14px; font-weight:900; color:#fff; line-height:1.25; }
         .tavila-partner-ad-sub { margin:0; font-size:10.5px; font-weight:700; color:#ffedd5; line-height:1.35; }
         .tavila-partner-ad-cta { background:#fff; color:#ea580c; border-radius:10px; padding:7px 11px; font-size:11px; font-weight:900; white-space:nowrap; flex-shrink:0; box-shadow:0 2px 6px #0002; }
-        .tavila-opening-soon-card { margin:10px 3%; padding:14px 14px; border-radius:15px; background:linear-gradient(125deg,#14532d 0%,#166534 58%,#ea580c 100%); color:#fff; border:1.5px solid #fed7aa; box-shadow:0 6px 18px #14532d2b; display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:start; }
+        .tavila-opening-soon-card { margin:6px 3%; padding:14px 14px; border-radius:15px; background:linear-gradient(125deg,#14532d 0%,#166534 58%,#ea580c 100%); color:#fff; border:1.5px solid #fed7aa; box-shadow:0 6px 18px #14532d2b; display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:start; }
         .tavila-opening-tag { display:inline-flex; align-items:center; gap:4px; background:#fff7ed; color:#ea580c; padding:2px 9px; border-radius:999px; font-size:10px; font-weight:900; }
         .tavila-opening-heading { margin:5px 0 3px; font-size:16px; font-weight:900; color:#fff; line-height:1.25; }
         .tavila-opening-line { margin:0; font-size:12px; font-weight:800; color:#ffedd5; line-height:1.4; }
@@ -7773,11 +7773,12 @@ const availableSubcategories = useMemo(() => {
         .tavila-order-card.highlighted { background:#fef3c7; border-color:#f59e0b; }
         .tavila-primary { display:inline-flex; align-items:center; justify-content:center; gap:5px; border:0; border-radius:9px; padding:8px 12px; color:#fff; background:linear-gradient(135deg,#f97316,#ea580c); font-weight:800; font-size:12px; cursor:pointer; box-shadow:0 2px 8px #f9731630; }
         .tavila-primary:hover { filter:brightness(1.04); }
-        .tavila-section { margin:8px 3%; }
-        .tavila-section-head { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px; text-align:center; }
-        .tavila-section-head h2 { color:var(--tavila-green); font-size:14.5px; margin:0; }
-        .tavila-section-head p { color:#888; font-size:9.5px; margin:1px 0 0; }
-        .tavila-view-all { border:0; background:transparent; color:var(--tavila-orange); font-size:10.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
+        .tavila-section { margin:4px 3%; }
+        .tavila-section-head { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:3px; text-align:center; }
+        .tavila-section-head h2 { color:var(--tavila-green); font-size:17px; font-weight:800; margin:0; line-height:1.25; }
+        .tavila-section-head h2::before { content:""; display:inline-block; width:5px; height:15px; border-radius:3px; margin-inline-end:7px; vertical-align:-2px; background:linear-gradient(180deg,var(--tavila-orange),var(--tavila-orange-deep)); }
+        .tavila-section-head p { color:#8a8a8a; font-size:11px; font-weight:600; margin:1px 0 0; }
+        .tavila-view-all { border:1px solid var(--tavila-border); background:#fff7ed; color:var(--tavila-orange-deep); font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap; padding:4px 11px; border-radius:999px; }
          
         .tavila-category-grid-3x3 {
           display:grid;
@@ -8094,7 +8095,7 @@ const availableSubcategories = useMemo(() => {
         .tavila-whatsapp-tile { background:linear-gradient(180deg,#f0fdf4,#dcfce7) !important; border-color:#86efac !important; color:#14532d !important; font-weight:800; }
         .tavila-footer { text-align:center; padding:10px 8px; color:#888; font-size:10.5px; background:linear-gradient(90deg,#fff7ed 0%,#fffaf5 100%); border-top:1px solid #fed7aa; }
         @media(max-width:650px) { .tavila-live-clock { display:none; } .tavila-opening-soon-card { flex-direction:column; align-items:flex-start; } }
-        @media(min-width:700px) { .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-attached-banner-card,.tavila-brand-band,.tavila-workspace-box,.tavila-partner-ad-banner,.tavila-opening-soon-card,.tavila-campaigns-strip { max-width:1040px; margin:7px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:10px auto; } }
+        @media(min-width:700px) { .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-attached-banner-card,.tavila-brand-band,.tavila-workspace-box,.tavila-partner-ad-banner,.tavila-opening-soon-card,.tavila-campaigns-strip { max-width:1040px; margin:5px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:7px auto; } }
       `}</style>
 
       {showSessionSplash && (
@@ -10803,7 +10804,8 @@ liveGeoLocation.longitude !== null ? (
                     <strong
                       style={{
                         display: 'block',
-                        fontSize: 12.5,
+                        fontSize: 13.5,
+                        fontWeight: 800,
                         color: '#14532d',
                         marginTop: 3
                       }}
@@ -11450,8 +11452,8 @@ width: 124,
               src="/banners/couriers-strip.png"
               alt={
                 isArabic
-                  ? 'انضمام شركات التوصيل - القبض يومي مع تافيلا TAVILA'
-                  : 'Join TAVILA delivery companies - daily payout'
+                  ? 'انضمام شركات التوصيل - بأنحاء الجمهورية مع تافيلا TAVILA: صورة ظلية لمندوب توصيل على دراجة في شارع عند الغروب'
+                  : 'Join TAVILA delivery companies - across the governorate: a delivery rider silhouette on a scooter in a street at dusk'
               }
               width={1600}
               height={400}
@@ -13211,7 +13213,7 @@ width: 124,
                       src="/banners/partners-phone.png"
                       alt=""
                       width={780}
-                      height={560}
+                      height={504}
                       loading="lazy"
                     />
                     <span>
@@ -13232,7 +13234,7 @@ width: 124,
                       src="/banners/couriers-phone.png"
                       alt=""
                       width={780}
-                      height={560}
+                      height={504}
                       loading="lazy"
                     />
                     <span>

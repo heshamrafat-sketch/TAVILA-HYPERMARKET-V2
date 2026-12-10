@@ -5,7 +5,10 @@
 -- ملاحظة عن الإيقاف: `active` في staff_profiles بيتقرأ في كل استعلام عن طريق
 -- is_active_staff()، فالموظف الموقوف بيفقد الوصول من أول استعلام. لكن صلاحية
 -- role/governorate_ids جوه الـ JWT بتفضل موجودة لحد ما التوكن يتجدد، فإيقاف
--- موظف = خطوتين مع بعض: set active=false، وتحديث app_metadata بتاعته.
+-- موظف لازم يكون خطوتين مع بعض: set active=false، وتحديث app_metadata بتاعته.
+-- الخطوتين دول بيتعملوا في خطوة واحدة من اللوحة عن طريق set_staff_active()
+-- تحت: هي security definer، وبتتحقق جواها إن اللي بينادي مدير عام شغال،
+-- وبتحدّث الاتنين مع بعض. مفيش خطوة يدوية على حد.
 --
 -- القواعد:
 -- - الزائر ما بيقراش أي صف، وما بيكتبش في الجدول مباشرة: الكتابة عبر دالة واحدة
@@ -121,7 +124,7 @@ create policy "staff can update service requests in scope"
 --    join public.governorates g on g.id = c.governorate_id and g.active
 --   where c.id = p_city_id;
 -- وبعدها ترفض لو v_gov فاضي، وما تاخدش أي محافظة من العميل. الفورم كمان
--- يبعت المدينة بدل المحافظة، والفرع اللي تحت (محافظة واحدة شغالة) يتشال.
+-- يبعت المدينة بدل المحافظة.
 create or replace function public.create_service_request(
   p_trade text,
   p_name text,
@@ -138,7 +141,6 @@ set search_path = public
 as $$
 declare
   v_gov text;
-  v_active_count int;
   v_ref text;
 begin
   if coalesce(trim(p_name), '') = ''
@@ -148,15 +150,11 @@ begin
     raise exception 'missing_fields';
   end if;
 
-  select count(*) into v_active_count from public.governorates where active = true;
-  if v_active_count = 1 then
-    -- محافظة واحدة شغالة: السيرفر هو اللي بيحددها، مش العميل.
-    select id into v_gov from public.governorates where active = true;
-  else
-    -- أكتر من محافظة: لازم تكون محافظة موجودة وشغالة، وإلا الطلب يفشل.
-    select id into v_gov from public.governorates
-     where id = p_governorate_id and active = true;
-  end if;
+  -- المحافظة اللي العميل اختارها لازم تكون موجودة وشغالة. مفيش تعيين صامت
+  -- لمحافظة تانية حتى لو فيه محافظة واحدة شغالة بس: الطلب اللي يوصل لمحافظة
+  -- غير اللي اختارها العميل أسوأ من الطلب اللي يفشل ويبان له.
+  select id into v_gov from public.governorates
+   where id = p_governorate_id and active = true;
 
   if v_gov is null then
     raise exception 'governorate_unresolved';
@@ -194,3 +192,90 @@ alter table public.orders
 
 alter table public.orders
   alter column governorate_id set not null;
+
+-- ===== إدارة الموظفين من اللوحة =====
+-- المدير العام بس يقدر يقرا قائمة الموظفين ويوقف/يفعّل حد. الدالتين دول
+-- security definer عشان يقدروا يقراوا auth.users، والتحقق من المدير العام
+-- جواهم، مش في الواجهة.
+
+create or replace function public.list_staff()
+returns table (
+  user_id uuid,
+  email text,
+  role text,
+  governorate_ids text[],
+  active boolean
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_active_staff()
+     or coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') <> 'GM' then
+    raise exception 'not_allowed';
+  end if;
+
+  return query
+    select p.user_id, u.email::text, p.role, p.governorate_ids, p.active
+      from public.staff_profiles p
+      left join auth.users u on u.id = p.user_id
+     order by p.active desc, p.role, u.email;
+end;
+$$;
+
+revoke all on function public.list_staff() from public;
+grant execute on function public.list_staff() to authenticated;
+
+-- الإيقاف والتفعيل: بيحدّث staff_profiles.active و auth.users.app_metadata
+-- في نفس المعاملة، فالخطوتين ما يفترقوش. الموظف الموقوف بيفقد القراءة من أول
+-- استعلام لأن is_active_staff() بتقرا active، وبيشيل صلاحيته من التوكن الجديد.
+create or replace function public.set_staff_active(p_user_id uuid, p_active boolean)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_role text;
+  v_govs text[];
+begin
+  if not public.is_active_staff()
+     or coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') <> 'GM' then
+    raise exception 'not_allowed';
+  end if;
+
+  -- المدير العام ما يوقفش نفسه، عشان ما يقفلش البوابة على الكل.
+  if p_user_id = auth.uid() and p_active = false then
+    raise exception 'cannot_deactivate_self';
+  end if;
+
+  update public.staff_profiles
+     set active = p_active
+   where user_id = p_user_id
+   returning role, governorate_ids into v_role, v_govs;
+
+  if v_role is null then
+    raise exception 'staff_not_found';
+  end if;
+
+  if p_active then
+    update auth.users
+       set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+             || jsonb_build_object(
+                  'role', v_role,
+                  'governorate_ids', to_jsonb(v_govs)
+                )
+     where id = p_user_id;
+  else
+    update auth.users
+       set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+             - 'role' - 'governorate_ids'
+     where id = p_user_id;
+  end if;
+end;
+$$;
+
+revoke all on function public.set_staff_active(uuid, boolean) from public;
+grant execute on function public.set_staff_active(uuid, boolean) to authenticated;

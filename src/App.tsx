@@ -12838,7 +12838,9 @@ width: 124,
         </div>
       )}
 
-      {activeOrderInvoice && (
+      {/* الفاتورة ما بتظهرش غير لطلب اتسجل على السيرفر فعلاً: شرط واحد بس،
+          ومفيش نسخة تانية من الشرط في أي مكان. */}
+      {activeOrderInvoice && activeOrderInvoice.serverStatus === 'saved' && (
         <div
           className="tavila-panel-backdrop"
           onClick={() => {

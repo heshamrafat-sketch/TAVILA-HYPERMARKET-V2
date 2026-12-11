@@ -4648,34 +4648,49 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
       category.name === normalizeMergedCategory(selectedCategory || '')
   );
 
+// أقل عدد منتجات قابلة للبيع (سعر حقيقي + صورة حقيقية) عشان القسم الفرعي يظهر
+// للعميل. أقل من كده بيتخفي زي الفاضي بالظبط، وبيرجع لوحده أول ما المنتجات تكمل.
+const MIN_SELLABLE_PER_SUBCATEGORY = 3;
+
 const availableSubcategories = useMemo(() => {
   const targetCat = normalizeMergedCategory(selectedCategory || '');
 
-  // قسم فرعي مالوش ولا منتج مابيتعرضش للعميل خالص. شجرة الأقسام نفسها
-  // ماتلمسش، ولوحة الإدارة بتقرا منها على طول فبتفضل شايفة الفاضي.
-  const productSubs = products
-    .filter((item) => item.category === targetCat)
-    .map((item) => item.subcategory)
-    .filter((name): name is string => Boolean(name?.trim()));
-  const filledKeys = new Set(productSubs.map((name) => normalizeSubcategoryKey(name)));
-  const names = [
-    ...(selectedCatalogCategory?.subcategories
-      .map((item) => item.name)
-      .filter((name) => filledKeys.has(normalizeSubcategoryKey(name))) || []),
-    ...productSubs
-  ].filter((name): name is string => Boolean(name?.trim()));
+  // القاعدة: القسم الفرعي يظهر لو فيه ٣ منتجات قابلة للبيع على الأقل
+  // (سعر حقيقي وصورة حقيقية). شجرة الأقسام نفسها ماتلمسش، ولوحة الإدارة
+  // بتقرا منها على طول فبتفضل شايفة كل حاجة.
+  const counts = new Map<string, number>();
+  const display = new Map<string, string>();
+  for (const row of catalogRecords) {
+    if (normalizeMergedCategory((row.category || '').trim()) !== targetCat) continue;
+    const rawPrice =
+      typeof row.price === 'number'
+        ? row.price
+        : parseFloat(String(row.price ?? '').replace(/[^0-9.]/g, ''));
+    const hasPrice = Number.isFinite(rawPrice) && rawPrice > 0;
+    const hasImage = typeof row.image === 'string' && row.image.trim().length > 0;
+    if (!hasPrice || !hasImage) continue;
+    const name = (row.subcategory || '').trim();
+    if (!name) continue;
+    const key = normalizeSubcategoryKey(name);
+    if (!key) continue;
+    counts.set(key, (counts.get(key) || 0) + 1);
+    if (!display.has(key)) display.set(key, name);
+  }
 
   const grouped = new Map<string, string>();
-
-  names.forEach((name) => {
+  const push = (name: string) => {
     const key = normalizeSubcategoryKey(name);
-    if (key && !grouped.has(key)) {
-      grouped.set(key, name.trim());
-    }
-  });
+    if (!key) return;
+    if ((counts.get(key) || 0) < MIN_SELLABLE_PER_SUBCATEGORY) return;
+    if (grouped.has(key)) return;
+    grouped.set(key, display.get(key) || name.trim());
+  };
+
+  (selectedCatalogCategory?.subcategories || []).forEach((item) => push(item.name));
+  display.forEach((name) => push(name));
 
   return Array.from(grouped.values());
-}, [selectedCategory, selectedCatalogCategory, products]);
+}, [selectedCategory, selectedCatalogCategory, catalogRecords]);
 
   const merchantSubcategories = useMemo(() => {
     const targetCat = normalizeMergedCategory(newProdCategory);
@@ -4697,7 +4712,9 @@ const availableSubcategories = useMemo(() => {
   // عدد الأقسام الفرعية الجاهزة لكل قسم رئيسي: صف له سعر وصورة بس.
   // القاعدة: اللي مالهوش سعر أو مالهوش صورة مايتعدّش ومايتعرضش.
   const sectionReadyCounts = useMemo(() => {
-    const map = new Map<string, Set<string>>();
+    // نفس قاعدة الظهور: بنعدّ المنتجات القابلة للبيع في كل قسم فرعي،
+    // وبنسيب الأقسام اللي عندها ٣ على الأقل، عشان عدّاد المربع يطابق الشرائح.
+    const counts = new Map<string, Map<string, number>>();
     for (const row of catalogRecords) {
       const rawPrice =
         typeof row.price === 'number'
@@ -4709,11 +4726,20 @@ const availableSubcategories = useMemo(() => {
       if (!hasPrice || !hasImage) continue;
       const sectionName = normalizeMergedCategory((row.category || '').trim());
       if (!sectionName) continue;
-      const subName = (row.subcategory || '').trim();
-      const set = map.get(sectionName) || new Set<string>();
-      set.add(subName);
-      map.set(sectionName, set);
+      const subKey = normalizeSubcategoryKey((row.subcategory || '').trim());
+      if (!subKey) continue;
+      const perSection = counts.get(sectionName) || new Map<string, number>();
+      perSection.set(subKey, (perSection.get(subKey) || 0) + 1);
+      counts.set(sectionName, perSection);
     }
+    const map = new Map<string, Set<string>>();
+    counts.forEach((perSection, sectionName) => {
+      const ready = new Set<string>();
+      perSection.forEach((n, subKey) => {
+        if (n >= MIN_SELLABLE_PER_SUBCATEGORY) ready.add(subKey);
+      });
+      map.set(sectionName, ready);
+    });
     return map;
   }, [catalogRecords]);
 

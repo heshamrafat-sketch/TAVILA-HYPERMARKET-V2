@@ -23,6 +23,7 @@ import {
 } from "./pages";
 import ControlCenter, { type UserRole } from "../ControlCenter";
 import StaffSignIn from "./StaffSignIn";
+import GmSetup from "./GmSetup";
 import AccountsPage from "./AccountsPage";
 import DevicesPage from "./DevicesPage";
 import AccountingCenter from "../accounting/AccountingCenter";
@@ -85,6 +86,10 @@ export default function RolePortal({
   onBackToStore,
 }: RolePortalProps) {
   const { slug, pageId } = parseRoute(path);
+
+  if (path === '/enter/admin/gm-setup') {
+    return <GmSetup onBack={() => onNavigate('/enter/admin')} />;
+  }
 
   if (!slug) {
     return (

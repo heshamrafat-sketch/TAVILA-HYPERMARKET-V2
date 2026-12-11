@@ -69,13 +69,25 @@ async function signToken(secret: string) {
   return { token: `${exp}.${toHex(new Uint8Array(sig))}`, expiresAt: exp };
 }
 
+// الصفحة بتنده الدالة من المتصفح، فلازم ترويسات CORS على كل رد (ومن غيرها
+// المتصفح بيرفض قراءة الرد حتى لو الدالة ردت صح).
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers':
+    'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json' },
+    headers: { ...CORS_HEADERS, 'content-type': 'application/json' },
   });
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: CORS_HEADERS });
+  }
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
   const url = Deno.env.get('SUPABASE_URL')!;

@@ -260,6 +260,7 @@ import {
 } from './ads/inlineAds';
 import { isUncoveredAreaError } from './lib/deliveryFeeRules';
 import { fetchCatalogFromDb } from './lib/catalogDb';
+import { getSellingPrice } from './lib/sellingPrice';
 import './ads/inlineAds.css';
 import PointsPage from './points/PointsPage';
 import { shareProductLink } from './lib/productLink';
@@ -2078,7 +2079,7 @@ function ProductCardDetails({
           )}
 
           <div style={{ marginTop: 2 }}>
-            {item.price === null ? (
+            {getSellingPrice(item) === null ? (
               <span
                 className="tavila-product-price-pending"
                 style={{

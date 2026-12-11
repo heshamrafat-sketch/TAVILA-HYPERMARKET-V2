@@ -4247,6 +4247,13 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     }
   }, [currentPath]);
 
+  // قفل البطاقة = قرار محفوظ على الجهاز، مش مجرد إخفاء للزيارة دي
+  const dismissInstallCard = () => {
+    safeStorageSet('tavila-install-card-dismissed', 'true');
+    setShowInstallCard(false);
+    setShowInstallHelp(false);
+  };
+
   const handleTavilaInstall = async () => {
     if (!installPromptEvent) {
       setShowInstallHelp(true);
@@ -4885,7 +4892,11 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-    return isStandalone || safeStorageGet('tavila-install-card-installed') === 'true';
+    return (
+      isStandalone ||
+      safeStorageGet('tavila-install-card-installed') === 'true' ||
+      safeStorageGet('tavila-install-card-dismissed') === 'true'
+    );
   };
 
   // أي شيت مفتوح أو أي إجراء في النص = البطاقة مبتظهرش خالص، والعدّاد يبدأ
@@ -4905,8 +4916,8 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
 
   useEffect(() => {
     if (showInstallCard || installBlocked() || installBusy) return;
-    if (installShowCount >= 3) return;
-    const delay = installShowCount === 0 ? 20000 : 30000;
+    if (installShowCount >= 1) return;
+    const delay = 20000;
     const timer = window.setTimeout(() => {
       setShowInstallCard(true);
       setInstallShowCount((n) => n + 1);
@@ -4919,7 +4930,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     if (!installAfterWelcome || showInstallCard) return;
     const welcomeOnScreen = customerConfirmedWelcome && bottomPanel === 'account';
     if (welcomeOnScreen) return;
-    if (installBlocked() || installShowCount >= 3) {
+    if (installBlocked() || installShowCount >= 1) {
       setInstallAfterWelcome(false);
       return;
     }
@@ -8982,7 +8993,16 @@ const availableSubcategories = useMemo(() => {
                 padding: 6
               }}
             >
-              <StallFacade icon="grocery" photo={null} />
+              {/* صورة السوق اللي هو بعتها: اتشال منها الشعار، والخلفية المتقلّبة
+                  اتنضفت للون واحد، ومضغوطة للموبايل (98KB بدل 605KB). */}
+              <img
+                src="/banners/market-gate.jpg"
+                alt=""
+                width={116}
+                height={116}
+                loading="eager"
+                style={{ width: '100%', height: 'auto', objectFit: 'contain' }}
+              />
             </span>
             <span
               aria-hidden="true"
@@ -15775,7 +15795,7 @@ liveGeoLocation.longitude !== null ? (
             <button
               type="button"
               aria-label={isArabic ? 'إغلاق' : 'Close'}
-              onClick={() => setShowInstallCard(false)}
+              onClick={dismissInstallCard}
               style={{
                 position: 'absolute',
                 top: 10,
@@ -15925,7 +15945,7 @@ liveGeoLocation.longitude !== null ? (
             </button>
             <button
               type="button"
-              onClick={() => setShowInstallCard(false)}
+              onClick={dismissInstallCard}
               style={{
                 marginTop: 6,
                 width: '100%',

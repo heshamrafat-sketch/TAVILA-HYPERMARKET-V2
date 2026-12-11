@@ -244,7 +244,7 @@ export default function SouqPage<T extends SouqProductLike>({
   }, [grouped, q]);
 
   return (
-    <div className="souq-page" dir="rtl">
+    <div className={`souq-page${q ? ' is-searching' : ''}`} dir="rtl">
       <header className="souq-head">
         <button type="button" className="souq-head-back" onClick={onBack}>
           <ArrowRight size={16} />

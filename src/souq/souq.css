@@ -514,3 +514,14 @@
   background: #fffdf6;
   border-top: 1px solid #f1e5dc;
 }
+
+/* وقت البحث: صف التابات وزرار «أقسام Tavila» مش نتايج، فبيختفوا والنتايج تبدأ من تحت الخانة */
+.souq-page.is-searching .souq-switch,
+.souq-page.is-searching .souq-switch-tail {
+  display: none;
+}
+
+.souq-page.is-searching .souq-body {
+  padding-bottom: 0;
+  min-height: 0;
+}

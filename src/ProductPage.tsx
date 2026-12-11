@@ -355,10 +355,14 @@ export default function ProductPage({
   const [shareNote, setShareNote] = useState('');
   const [added, setAdded] = useState(false);
   const buyable = canBuy(product);
+  // الوصف: لو النص هو نفسه اسم القسم أو التقسيم، ده مش وصف — الخانة بتتشال.
+  const rawDescription = (product.description || '').trim();
   const description =
-    (product.description || '').trim() ||
-    (product.variant || '').trim() ||
-    (isAr ? 'لا يوجد وصف إضافي لهذا المنتج.' : 'No extra description for this product.');
+    rawDescription &&
+    rawDescription !== (product.category || '').trim() &&
+    rawDescription !== (product.subcategory || '').trim()
+      ? rawDescription
+      : '';
 
   const sectionTitle = (title: string, hint?: string) => (
     <div style={{ margin: '0 0 10px' }}>
@@ -646,7 +650,14 @@ export default function ProductPage({
           }}
         >
           <Store size={13} />
-          {isAr ? `دكان: ${stallName}` : `Stall: ${stallName}`}
+          {(() => {
+            const clean = stallName.replace(/^دكان\s*/,'').trim();
+            return isAr
+              ? clean.startsWith('دكان')
+                ? clean
+                : `دكان: ${clean}`
+              : `Stall: ${stallName}`;
+          })()}
         </button>
       ) : null}
 
@@ -848,6 +859,7 @@ export default function ProductPage({
         </div>
       )}
 
+      {description ? (
       <section style={{ marginTop: 18 }}>
         {sectionTitle(isAr ? 'وصف المنتج' : 'Product description')}
         <div
@@ -864,6 +876,7 @@ export default function ProductPage({
           {description}
         </div>
       </section>
+      ) : null}
 
       {similar.length > 0 || promo ? (
         <section style={{ marginTop: 20 }}>

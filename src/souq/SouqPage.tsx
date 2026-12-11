@@ -250,7 +250,7 @@ export default function SouqPage<T extends SouqProductLike>({
         </main>
       ) : (
         <main className="souq-body">
-          {/* مفتاح واضح بين طريقتين للمشي في السوق: الأقسام أو الدكاكين */}
+          {/* صف ثابت تحت الهيدر: الأقسام أو الدكاكين، لكل واحد أيقونته وعدده */}
           <div className="souq-switch" role="tablist" aria-label="طريقة العرض">
             <button
               type="button"
@@ -259,7 +259,8 @@ export default function SouqPage<T extends SouqProductLike>({
               className={`souq-switch-btn${mode === 'categories' ? ' is-on' : ''}`}
               onClick={() => setMode('categories')}
             >
-              الأقسام
+              <ShoppingBasket size={18} strokeWidth={2} />
+              <strong>الأقسام</strong>
               <span>{categories.length} قسم</span>
             </button>
             <button
@@ -269,7 +270,8 @@ export default function SouqPage<T extends SouqProductLike>({
               className={`souq-switch-btn${mode === 'stalls' ? ' is-on' : ''}`}
               onClick={() => setMode('stalls')}
             >
-              الدكاكين
+              <Store size={18} strokeWidth={2} />
+              <strong>الدكاكين</strong>
               <span>{stalls.length} دكان</span>
             </button>
           </div>
@@ -290,6 +292,19 @@ export default function SouqPage<T extends SouqProductLike>({
                     />
                   ))}
                 </div>
+                {/* آخر القايمة: زرار الدكاكين عشان اللي قلّب لتحت ما يرجعش لفوق */}
+                <button
+                  type="button"
+                  className="souq-switch-tail"
+                  onClick={() => {
+                    setMode('stalls');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                >
+                  <Store size={17} strokeWidth={2} />
+                  <span>الدكاكين</span>
+                  <small>{stalls.length} دكان</small>
+                </button>
               </section>
             ) : (
               <p className="souq-empty">مفيش أقسام معروضة دلوقتي.</p>
@@ -342,6 +357,19 @@ export default function SouqPage<T extends SouqProductLike>({
                   </div>
                 </section>
               ))}
+              {/* آخر قايمة الدكاكين: زرار الأقسام */}
+              <button
+                type="button"
+                className="souq-switch-tail"
+                onClick={() => {
+                  setMode('categories');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                <ShoppingBasket size={17} strokeWidth={2} />
+                <span>الأقسام</span>
+                <small>{categories.length} قسم</small>
+              </button>
             </>
           )}
         </main>

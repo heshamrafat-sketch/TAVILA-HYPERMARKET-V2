@@ -1841,6 +1841,72 @@ const buildPairingProducts = (
   return picked;
 };
 
+/**
+ * «منوعات من السوق الكبير»: صنف من كل دكان، دكاكين مختلفة، بس اللي ليه سعر
+ * وصورة حقيقية. البذرة بتتحفظ في الجلسة، فالشاشة بتتغير من زيارة لزيارة
+ * وبتفضل ثابتة في نفس الزيارة.
+ */
+const buildSouqVariety = (
+  all: StoreProduct[],
+  excludeId?: string,
+  limit = 3
+): { id: string; name: string; image: string; price: number; stallName: string }[] => {
+  let seed = 1;
+  try {
+    const key = 'tavila-variety-seed';
+    const stored = window.sessionStorage.getItem(key);
+    if (stored) seed = Number(stored) || 1;
+    else {
+      seed = Math.floor(Math.random() * 100000) + 1;
+      window.sessionStorage.setItem(key, String(seed));
+    }
+  } catch {
+    seed = 1;
+  }
+  // مولّد أرقام ثابت من البذرة
+  let state = seed % 2147483647;
+  const next = () => {
+    state = (state * 16807) % 2147483647;
+    return (state - 1) / 2147483646;
+  };
+
+  const stalls = buildSouqStalls(all);
+  const eligible = stalls
+    .map((stall) => ({
+      stall,
+      items: stall.items.filter(
+        (item) =>
+          item.id !== excludeId &&
+          typeof item.price === 'number' &&
+          item.price > 0 &&
+          Boolean(item.image && String(item.image).trim())
+      )
+    }))
+    .filter((entry) => entry.items.length > 0);
+
+  if (eligible.length < 2) return [];
+
+  // ترتيب عشوائي ثابت ثم أول دكان مختلف كل مرة
+  const order = eligible
+    .map((entry) => ({ entry, k: next() }))
+    .sort((a, b) => a.k - b.k)
+    .map((row) => row.entry);
+
+  const out: { id: string; name: string; image: string; price: number; stallName: string }[] = [];
+  for (const entry of order) {
+    if (out.length >= limit) break;
+    const pick = entry.items[Math.floor(next() * entry.items.length) % entry.items.length];
+    out.push({
+      id: pick.id,
+      name: pick.name,
+      image: String(pick.image),
+      price: pick.price as number,
+      stallName: entry.stall.name
+    });
+  }
+  return out;
+};
+
 const getCategoryImage = (name: string): string =>
   resolveSafeImage(categoryImages[name], PRODUCT_PLACEHOLDER_IMAGE);
 
@@ -8552,6 +8618,7 @@ const availableSubcategories = useMemo(() => {
             product={pageProduct}
             similar={buildSimilarProducts(products, pageProduct)}
             pairings={buildPairingProducts(products, pageProduct)}
+            variety={buildSouqVariety(products, pageProduct.id)}
             promo={
               pagePromoAd
                 ? {

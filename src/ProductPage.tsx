@@ -168,6 +168,7 @@ function MiniTile({
     ctaLabel: string;
     onOpen: () => void;
   } | null;
+  variety?: { id: string; name: string; image: string; price: number; stallName: string }[];
 }) {
   const isAr = language === 'ar';
   const [added, setAdded] = useState(false);
@@ -297,7 +298,8 @@ export default function ProductPage({
   onBack,
   onAdd,
   onOpen,
-  promo = null
+  promo = null,
+  variety = []
 }: {
   product: ProductPageItem;
   similar: ProductPageItem[];
@@ -787,6 +789,68 @@ export default function ProductPage({
             isAr ? 'من نفس القسم وبسعر قريب' : 'Same section, close price'
           )}
           {similar.length > 0 ? grid(similar) : promo ? promoCard(promo) : null}
+        </section>
+      ) : null}
+
+      {variety.length >= 2 ? (
+        <section style={{ marginTop: 20 }}>
+          {sectionTitle(
+            'منوعات من السوق الكبير',
+            isAr ? 'صنف من كل دكان' : 'One from each stall'
+          )}
+          <div
+            style={{
+              display: 'flex',
+              gap: 10,
+              overflowX: 'auto',
+              overflowY: 'hidden',
+              scrollSnapType: 'x mandatory',
+              WebkitOverflowScrolling: 'touch',
+              paddingBottom: 6
+            }}
+          >
+            {variety.map((entry) => (
+              <button
+                type="button"
+                key={entry.id}
+                onClick={() => onOpen(entry.id)}
+                style={{
+                  flex: '0 0 calc((100% - 20px) / 3)',
+                  maxWidth: 'calc((100% - 20px) / 3)',
+                  scrollSnapAlign: 'start',
+                  display: 'grid',
+                  gap: 4,
+                  padding: 8,
+                  border: `1px solid ${BORDER}`,
+                  borderRadius: 12,
+                  background: '#fff',
+                  textAlign: 'start',
+                  cursor: 'pointer'
+                }}
+              >
+                <img
+                  src={entry.image}
+                  alt={entry.name}
+                  loading="lazy"
+                  style={{
+                    width: '100%',
+                    aspectRatio: '1 / 1',
+                    objectFit: 'contain',
+                    borderRadius: 8,
+                    background: '#fffaf6',
+                    display: 'block'
+                  }}
+                />
+                <strong style={{ fontSize: 11.5, fontWeight: 800, color: GREEN, lineHeight: 1.35 }}>
+                  {entry.name}
+                </strong>
+                <span style={{ fontSize: 10, color: MUTED }}>{entry.stallName}</span>
+                <strong style={{ fontSize: 12, fontWeight: 900, color: ORANGE }}>
+                  {formatMoney(language, entry.price)}
+                </strong>
+              </button>
+            ))}
+          </div>
         </section>
       ) : null}
 

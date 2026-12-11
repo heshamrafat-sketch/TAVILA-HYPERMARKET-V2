@@ -11,6 +11,7 @@ import {
   Search,
   ChevronRight,
   ChevronLeft,
+  Share2,
   Plus,
   Minus,
   Trash2,
@@ -735,6 +736,7 @@ const APP_STYLESHEET = `
         .tavila-service-entry-go { margin-inline-start:auto; color:#ea580c; display:inline-flex; align-items:center; }
         .tavila-product-under-actions { display:flex; gap:4px; align-items:stretch; }
         .tavila-product-under-actions .tavila-product-go-cat { flex:1 1 auto; }
+        .tavila-product-share.is-compact { width:24px; height:24px; padding:0; display:grid; place-items:center; margin:0; }
         .tavila-product-share { flex:0 0 auto; margin:4px 0 2px; padding:4px 9px; border:1px solid #f1e5dc; border-radius:999px; background:#fff; color:#14532d; font-size:10.5px; font-weight:800; cursor:pointer; }
         .tavila-product-share.is-copied { border-color:#14532d; background:#14532d; color:#fff; }
         .tavila-product-go-cat { display:inline-flex; align-items:center; justify-content:center; gap:3px; width:100%; margin:4px 0 2px; padding:4px 6px; border:1px solid #f1e5dc; border-radius:999px; background:#fffaf6; color:#14532d; font-size:10.5px; font-weight:800; cursor:pointer; }
@@ -2595,7 +2597,8 @@ function ProductCardDetails({
   quantityInCart = 0,
   onDecrease,
   deal = null,
-  onGoToCategory
+  onGoToCategory,
+  compactShare = false
 }: {
   item: StoreProduct;
   language: Language;
@@ -2606,6 +2609,8 @@ function ProductCardDetails({
   quantityInCart?: number;
   deal?: { label: string; finalPrice: number } | null;
   onGoToCategory?: (item: StoreProduct) => void;
+  /** جوه صفحة الدكان: «شارك» أيقونة صغيرة على ركن الصورة بدل زرار بعرض الكارت */
+  compactShare?: boolean;
 }) {
   const isAr = language === 'ar';
   const [justAdded, setJustAdded] = useState(false);
@@ -2680,7 +2685,9 @@ function ProductCardDetails({
           ) : null}
           <button
             type="button"
-            className={`tavila-product-share${shareState === 'copied' ? ' is-copied' : ''}`}
+            className={`tavila-product-share${shareState === 'copied' ? ' is-copied' : ''}${
+              compactShare ? ' is-compact' : ''
+            }`}
             onClick={async () => {
               const result = await shareProductLink(item.id, item.name);
               setShareState(result === 'copied' ? 'copied' : result === 'shared' ? 'shared' : 'idle');
@@ -2688,17 +2695,17 @@ function ProductCardDetails({
             }}
             aria-label={isAr ? 'شارك المنتج' : 'Share product'}
           >
-            {shareState === 'copied'
-              ? isAr
-                ? 'اتنسخ'
-                : 'Copied'
-              : shareState === 'shared'
-                ? isAr
-                  ? 'اتشير'
-                  : 'Shared'
-                : isAr
-                  ? 'شارك'
-                  : 'Share'}
+            {compactShare ? (
+              <Share2 size={12} />
+            ) : shareState === 'copied' ? (
+              isAr ? 'اتنسخ' : 'Copied'
+            ) : shareState === 'shared' ? (
+              isAr ? 'اتشير' : 'Shared'
+            ) : isAr ? (
+              'شارك'
+            ) : (
+              'Share'
+            )}
           </button>
         </div>
 
@@ -9511,11 +9518,11 @@ const availableSubcategories = useMemo(() => {
               language={language}
               onAdd={addToCartQuick}
               onDetails={openProductDetails}
-          onGoToCategory={goToProductCategory}
               onOpenPage={openProductPage}
               quantityInCart={cart[item.id] || 0}
               onDecrease={decreaseCartQuantity}
               deal={null}
+              compactShare
             />
           )}
           onOpenStall={(stallId) => navigateToPath(`/souq/${encodeURIComponent(stallId)}`)}

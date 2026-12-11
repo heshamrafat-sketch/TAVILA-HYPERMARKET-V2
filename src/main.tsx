@@ -67,9 +67,4 @@ createRoot(rootElement).render(
 // بتحديث واحد تاني لو حصلت مشكلة ملفات بعد كده في نفس التاب.
 requestAnimationFrame(() => {
   document.getElementById('tavila-boot')?.remove();
-  try {
-    sessionStorage.removeItem('tavila-chunk-reload-once');
-  } catch {
-    /* التخزين مش متاح */
-  }
 });

@@ -61,6 +61,35 @@ Deno.serve(async (req) => {
     return json({ error: 'bad_json' }, 400);
   }
 
+  // حد أقصى 3 طلبات في الساعة لكل IP: الطلبات العامة ما تبقاش باب لإغراق
+  // طابور الإدارة ودفن طلب حقيقي.
+  const ip =
+    (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() ||
+    req.headers.get('x-real-ip') ||
+    'unknown';
+  const svcForLimit = createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    { auth: { persistSession: false } }
+  );
+  const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const { count: recent } = await svcForLimit
+    .from('partner_request_hits')
+    .select('id', { count: 'exact', head: true })
+    .eq('ip', ip)
+    .gte('created_at', hourAgo);
+
+  if ((recent ?? 0) >= 3) {
+    return json(
+      {
+        error: 'too_many_requests',
+        message: 'وصلنا منك طلبات كتير في وقت قصير. استنى ساعة وجرّب تاني، أو كلّمنا على واتساب.'
+      },
+      429
+    );
+  }
+  await svcForLimit.from('partner_request_hits').insert({ ip });
+
   const name = clean(body.applicant_name, 120);
   const phone = clean(body.phone, 40);
   const whatsappRaw = body.whatsapp ?? body.phone;

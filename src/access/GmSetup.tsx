@@ -72,6 +72,28 @@ export default function GmSetup({
     };
   }, [setupToken]);
 
+  const [resetState, setResetState] = useState<'idle' | 'sending' | 'sent'>(
+    'idle'
+  );
+
+  const requestReset = async () => {
+    setResetState('sending');
+    try {
+      await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${supabaseAnonKey}`,
+          apikey: supabaseAnonKey,
+        },
+        body: JSON.stringify({ action: 'request_reset' }),
+      });
+    } catch {
+      /* الرد واحد في كل الحالات */
+    }
+    setResetState('sent');
+  };
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (pin.trim().length < 6) {
@@ -218,14 +240,36 @@ export default function GmSetup({
               </p>
             )}
 
-            <button
-              type="button"
-              className="tavila-view-all"
-              style={{ marginTop: 12 }}
-              onClick={onBack}
+            <div
+              style={{
+                display: 'flex',
+                gap: 8,
+                alignItems: 'center',
+                marginTop: 12,
+                flexWrap: 'wrap',
+              }}
             >
-              <ChevronLeft size={13} /> رجوع
-            </button>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={onBack}
+              >
+                <ChevronLeft size={13} /> رجوع
+              </button>
+              <button
+                type="button"
+                className="tavila-view-all"
+                onClick={requestReset}
+                disabled={resetState === 'sending'}
+              >
+                {resetState === 'sending' ? 'بيبعت…' : 'نسيت الكود؟'}
+              </button>
+            </div>
+            {resetState === 'sent' && (
+              <p style={{ margin: '8px 0 0', color: '#777', fontSize: 11.5 }}>
+                لو فيه كود متعيّن، بيتبعت لينك تعيين على إيميل المالك المعتمد.
+              </p>
+            )}
           </div>
         </div>
       </div>

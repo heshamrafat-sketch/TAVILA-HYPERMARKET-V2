@@ -90,6 +90,64 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
+
+// نفس مسار إيميلات الأكواد: SMTP مباشر على جيميل من غير مكتبات.
+async function sendMail(to: string, link: string) {
+  const user = Deno.env.get('GMAIL_USER')!;
+  const pass = Deno.env.get('GMAIL_APP_PASS')!;
+  const conn = await Deno.connectTls({ hostname: 'smtp.gmail.com', port: 465 });
+  const reader = conn.readable.getReader();
+  const writer = conn.writable.getWriter();
+  const dec = new TextDecoder();
+  let buf = '';
+  const readLine = async (): Promise<string> => {
+    while (!buf.includes('\n')) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+    }
+    const i = buf.indexOf('\n');
+    const line = buf.slice(0, i + 1);
+    buf = buf.slice(i + 1);
+    return line.trimEnd();
+  };
+  const expect = async (codes: string[]) => {
+    let line = await readLine();
+    while (/^\d{3}-/.test(line)) line = await readLine();
+    const code3 = line.slice(0, 3);
+    if (!codes.includes(code3)) throw new Error(`smtp ${code3}`);
+    return line;
+  };
+  const send = async (line: string) => {
+    await writer.write(enc.encode(line + '\r\n'));
+  };
+  await expect(['220']);
+  await send('EHLO tavila'); await expect(['250']);
+  await send('AUTH LOGIN'); await expect(['334']);
+  await send(btoa(user)); await expect(['334']);
+  await send(btoa(pass)); await expect(['235']);
+  await send(`MAIL FROM:<${user}>`); await expect(['250']);
+  await send(`RCPT TO:<${to}>`); await expect(['250', '251']);
+  await send('DATA'); await expect(['354']);
+  const subject = `=?UTF-8?B?${btoa(unescape(encodeURIComponent('لينك تعيين كود المدير العام — تافيلا')))}?=`;
+  const html =
+    `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;background:#fffaf6;padding:24px;text-align:right">` +
+    `<div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #f1e5dc;border-radius:16px;overflow:hidden">` +
+    `<div style="background:#14532d;color:#fff;padding:18px 22px"><div style="font-size:20px;font-weight:800">تافيلا</div>` +
+    `<div style="font-size:12px;color:#dcfce7">تعيين كود المدير العام</div></div>` +
+    `<div style="padding:22px"><p style="font-size:14px;line-height:1.8;margin:0 0 14px">اطلب منك لينك لتعيين كود المدير العام. اللينك بيستخدم مرة واحدة وبينتهي بعد ٢٤ ساعة:</p>` +
+    `<p style="text-align:center;margin:18px 0"><a href="${link}" style="background:#14532d;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:800;display:inline-block">تعيين الكود</a></p>` +
+    `<p style="font-size:12px;color:#555;margin:0;direction:ltr;word-break:break-all">${link}</p>` +
+    `<p style="font-size:13px;color:#555;margin:16px 0 0">لو مش انت اللي طلبت اللينك، اتجاهل الرسالة — ومش هيحصل حاجة.</p></div>` +
+    `<div style="background:#fffaf6;border-top:1px solid #f1e5dc;padding:12px 22px;font-size:11px;color:#777">تافيلا — رسالة آلية، مش محتاجة رد.</div>` +
+    `</div></div>`;
+  const msg = `From: TAVILA <${user}>\r\nTo: <${to}>\r\nSubject: ${subject}\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n${html}\r\n.\r\n`;
+  await writer.write(enc.encode(msg));
+  await expect(['250']);
+  await send('QUIT');
+  try { await writer.close(); await conn.close(); } catch { /* مقفول */ }
+}
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
@@ -198,9 +256,66 @@ Deno.serve(async (req) => {
         ? 'set_with_token'
         : payload.action === 'change'
           ? 'change'
-          : 'unlock';
+          : payload.action === 'request_reset'
+            ? 'request_reset'
+            : 'unlock';
   const pin = (payload.pin || '').trim();
   const googleCode = (payload.googleCode || '').trim();
+
+  // «نسيت الكود»: اللينك بيروح لإيميل المالك المعتمد بس، والرد واحد دايمًا
+  // سواء الإيميل موجود أو لأ، عشان الشاشة ما تتستخدمش لمعرفة مين المالك.
+  if (action === 'request_reset') {
+    try {
+      const listRes = await fetch(`${url}/auth/v1/admin/users?per_page=200`, {
+        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+      });
+      if (listRes.ok) {
+        const list = await listRes.json();
+        const owner = (list?.users || []).find((u: { email?: string }) =>
+          OWNER_EMAILS.includes((u?.email || '').toLowerCase())
+        );
+        if (owner?.email) {
+          // أي لينك قديم لسه ما استخدمش بيبطل.
+          await fetch(
+            `${url}/rest/v1/owner_setup_tokens?owner_user_id=eq.${owner.id}&used_at=is.null`,
+            {
+              method: 'PATCH',
+              headers: {
+                apikey: serviceKey,
+                Authorization: `Bearer ${serviceKey}`,
+                'content-type': 'application/json',
+                Prefer: 'return=minimal',
+              },
+              body: JSON.stringify({ used_at: new Date().toISOString() }),
+            }
+          );
+          const raw = toHex(crypto.getRandomValues(new Uint8Array(24)));
+          const digest = await crypto.subtle.digest('SHA-256', enc.encode(raw));
+          const tokenHash = toHex(new Uint8Array(digest));
+          const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+          await fetch(`${url}/rest/v1/owner_setup_tokens`, {
+            method: 'POST',
+            headers: {
+              apikey: serviceKey,
+              Authorization: `Bearer ${serviceKey}`,
+              'content-type': 'application/json',
+              Prefer: 'return=minimal',
+            },
+            body: JSON.stringify({
+              owner_user_id: owner.id,
+              token_hash: tokenHash,
+              expires_at: expiresAt,
+            }),
+          });
+          const link = `https://tavila-hypermarket-v2.vercel.app/enter/manager/code?t=${raw}`;
+          await sendMail(owner.email, link);
+        }
+      }
+    } catch {
+      /* نفس الرد في كل الحالات */
+    }
+    return json({ ok: true });
+  }
 
   // مسار التعيين الأول: توكن لمرة واحدة وبينتهي، بيشتغل من غير جلسة،
   // وبس بيعيّن الكود ومش بيفتح أي حاجة تانية.

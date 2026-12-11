@@ -8,9 +8,11 @@ const PBKDF2_ITERATIONS = 210000;
 const TOKEN_TTL_SECONDS = 30 * 60;
 // حد المحاولات: ٥ محاولات غلط في ١٥ دقيقة → قفل ١٠ دقايق لنفس المصدر.
 // القفل بالـIP وبالحساب لو موجود، عشان سكربت ما يفضلش يخمّن.
-const MAX_FAILURES = 5;
-const FAILURE_WINDOW_MS = 15 * 60 * 1000;
-const LOCK_MS = 10 * 60 * 1000;
+// سلّم المحاولات (نفس سلّم نقطة حالة الطلب): ٣ محاولات في الدقيقة، وبعدها
+// انتظار متصاعد دقيقة → ٥ دقايق → ساعة → تحويل لمراجعة الحساب.
+const LADDER_WAITS_SECONDS = [60, 300, 3600];
+const ATTEMPT_WINDOW_MS = 60 * 1000;
+const LADDER_DECAY_MS = 24 * 60 * 60 * 1000;
 
 const enc = new TextEncoder();
 
@@ -212,6 +214,39 @@ const logActivity = async (
   });
 };
 
+// حد أقصى 5 إشعارات دخول في الساعة: حتى لو حصلت دخولات كتير، البريد
+// مايتغرقش ويتقفل ويقفل معاه أكواد الطاقم.
+const OWNER_MAIL_KEY = 'mail:gm-notify';
+const OWNER_MAIL_PER_HOUR = 5;
+
+const canSendOwnerMail = async (url: string, serviceKey: string): Promise<boolean> => {
+  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
+  const readRes = await fetch(
+    `${url}/rest/v1/access_ladder?key=eq.${encodeURIComponent(OWNER_MAIL_KEY)}&select=attempts,window_started_at`,
+    { headers }
+  );
+  const rows = readRes.ok ? await readRes.json() : [];
+  const row = Array.isArray(rows) ? rows[0] : null;
+  const now = Date.now();
+  const windowStart = row?.window_started_at ? new Date(row.window_started_at).getTime() : 0;
+  const fresh = windowStart && now - windowStart < 60 * 60 * 1000;
+  const attempts = fresh ? row?.attempts || 0 : 0;
+  if (attempts >= OWNER_MAIL_PER_HOUR) return false;
+  await fetch(`${url}/rest/v1/access_ladder?on_conflict=key`, {
+    method: 'POST',
+    headers: { ...headers, 'content-type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify({
+      key: OWNER_MAIL_KEY,
+      kind: 'mail_cap',
+      attempts: attempts + 1,
+      window_started_at: fresh ? new Date(windowStart).toISOString() : new Date(now).toISOString(),
+      last_attempt_at: new Date(now).toISOString(),
+      updated_at: new Date(now).toISOString()
+    })
+  });
+  return true;
+};
+
 const notifyOwner = async (
   url: string,
   serviceKey: string,
@@ -296,57 +331,118 @@ const lockKeyFor = (req: Request, subject: string): string => {
   return subject ? `${ip}|${subject}` : `${ip}|anon`;
 };
 
+const ladderKeyFor = (key: string) => `gm:${key}`;
+
+const waitLabel = (seconds: number): string => {
+  if (seconds <= 90) return 'دقيقة';
+  if (seconds <= 330) return '٥ دقايق';
+  return 'ساعة';
+};
+
 const isLocked = async (url: string, key: string, serviceKey: string) => {
   const res = await fetch(
-    `${url}/rest/v1/gm_unlock_attempts?key=eq.${encodeURIComponent(key)}&select=locked_until`,
+    `${url}/rest/v1/access_ladder?key=eq.${encodeURIComponent(ladderKeyFor(key))}&select=blocked_until`,
     { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
   );
-  if (!res.ok) return { locked: false, retryAfter: 0 };
+  if (!res.ok) return { locked: false, retryAfter: 0, message: '' };
   const rows = await res.json();
   const row = Array.isArray(rows) ? rows[0] : null;
-  if (!row?.locked_until) return { locked: false, retryAfter: 0 };
-  const until = new Date(row.locked_until).getTime();
+  if (!row?.blocked_until) return { locked: false, retryAfter: 0, message: '' };
+  const until = new Date(row.blocked_until).getTime();
   const now = Date.now();
-  return until > now
-    ? { locked: true, retryAfter: Math.ceil((until - now) / 1000) }
-    : { locked: false, retryAfter: 0 };
+  if (until <= now) return { locked: false, retryAfter: 0, message: '' };
+  const retryAfter = Math.ceil((until - now) / 1000);
+  return {
+    locked: true,
+    retryAfter,
+    message: `محاولات كتير. استنى ${waitLabel(retryAfter)} وجرّب تاني.`
+  };
 };
 
 const recordFailure = async (
   url: string,
   key: string,
   serviceKey: string
-) => {
+): Promise<{ retryAfter: number; message: string; review: boolean }> => {
+  const ladderKey = ladderKeyFor(key);
+  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
   const readRes = await fetch(
-    `${url}/rest/v1/gm_unlock_attempts?key=eq.${encodeURIComponent(key)}&select=attempts,last_attempt_at,locked_until`,
-    { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+    `${url}/rest/v1/access_ladder?key=eq.${encodeURIComponent(ladderKey)}&select=step,attempts,window_started_at,last_attempt_at`,
+    { headers }
   );
   const rows = readRes.ok ? await readRes.json() : [];
   const row = Array.isArray(rows) ? rows[0] : null;
+
   const now = Date.now();
-  const last = row?.last_attempt_at ? new Date(row.last_attempt_at).getTime() : 0;
-  const withinWindow = last && now - last < FAILURE_WINDOW_MS;
-  const attempts = withinWindow ? (row?.attempts || 0) + 1 : 1;
-  const lockedUntil =
-    attempts >= MAX_FAILURES ? new Date(now + LOCK_MS).toISOString() : null;
-  await fetch(`${url}/rest/v1/gm_unlock_attempts?on_conflict=key`, {
-    method: 'POST',
-    headers: {
-      apikey: serviceKey,
-      Authorization: `Bearer ${serviceKey}`,
-      'content-type': 'application/json',
-      Prefer: 'resolution=merge-duplicates',
-    },
-    body: JSON.stringify({
-      key,
-      attempts: lockedUntil ? 0 : attempts,
-      last_attempt_at: new Date(now).toISOString(),
-      locked_until: lockedUntil,
-    }),
+  let step = row?.step || 0;
+  let attempts = row?.attempts || 0;
+  const windowStart = row?.window_started_at ? new Date(row.window_started_at).getTime() : now;
+  const lastAttempt = row?.last_attempt_at ? new Date(row.last_attempt_at).getTime() : now;
+
+  if (row && now - lastAttempt > LADDER_DECAY_MS) {
+    step = Math.max(0, step - 1);
+    attempts = 0;
+  }
+  if (now - windowStart > ATTEMPT_WINDOW_MS) attempts = 0;
+  attempts += 1;
+
+  const write = (payload: Record<string, unknown>) =>
+    fetch(`${url}/rest/v1/access_ladder?on_conflict=key`, {
+      method: 'POST',
+      headers: { ...headers, 'content-type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify({ key: ladderKey, kind: 'gm_pin', updated_at: new Date(now).toISOString(), ...payload })
+    });
+
+  if (attempts > 3) {
+    if (step >= LADDER_WAITS_SECONDS.length) {
+      await fetch(`${url}/rest/v1/access_review_queue`, {
+        method: 'POST',
+        headers: { ...headers, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          key: ladderKey,
+          kind: 'gm_pin',
+          subject: key,
+          note: 'تجاوز سلّم محاولات كود المدير — محتاج مراجعة'
+        })
+      });
+      await write({ step, attempts: 0, window_started_at: new Date(now).toISOString(), last_attempt_at: new Date(now).toISOString() });
+      return {
+        retryAfter: 3600,
+        message: 'محاولات كتير على كود المدير. حوّلنا الحالة للمراجعة، وحد من الإدارة هيتواصل معاك.',
+        review: true
+      };
+    }
+    const waitSeconds = LADDER_WAITS_SECONDS[step];
+    await write({
+      step: step + 1,
+      attempts: 0,
+      window_started_at: new Date(now).toISOString(),
+      blocked_until: new Date(now + waitSeconds * 1000).toISOString(),
+      last_attempt_at: new Date(now).toISOString()
+    });
+    return {
+      retryAfter: waitSeconds,
+      message: `محاولات كتير. استنى ${waitLabel(waitSeconds)} وجرّب تاني.`,
+      review: false
+    };
+  }
+
+  await write({
+    step,
+    attempts,
+    window_started_at: row && now - windowStart <= ATTEMPT_WINDOW_MS ? row.window_started_at : new Date(now).toISOString(),
+    blocked_until: null,
+    last_attempt_at: new Date(now).toISOString()
   });
+  return { retryAfter: 0, message: '', review: false };
 };
 
 const clearFailures = async (url: string, key: string, serviceKey: string) => {
+  // نجاح حقيقي بيصفّر السلّم: المدير اللي دخل صح مش متعاقب على غلطة قديمة.
+  await fetch(
+    `${url}/rest/v1/access_ladder?key=eq.${encodeURIComponent(ladderKeyFor(key))}`,
+    { method: 'DELETE', headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+  );
   await fetch(
     `${url}/rest/v1/gm_unlock_attempts?key=eq.${encodeURIComponent(key)}`,
     {
@@ -603,11 +699,8 @@ Deno.serve(async (req) => {
         role: null,
         is_test: testRequest,
       });
-      if (!testRequest) await notifyOwner(
-        url,
-        serviceKey,
-        `محاولة دخول مرفوضة<br>السبب: ${reason}<br>الجهاز: ${device || 'غير معروف'}<br>الوقت: ${new Date().toISOString()}`
-      );
+      // مفيش إيميل على الرفض: أي حد يقدر يولّد رفض بلينك بايظ ويغرق بريد
+      // الإدارة. الإشعار بيتبعت بعد دخول حقيقي بس (تحت)، وبحد أقصى في الساعة.
       return json({ error: reason }, 401);
     };
     const linkRes = await fetch(
@@ -650,11 +743,13 @@ Deno.serve(async (req) => {
       ip,
       is_test: testRequest,
     });
-    if (!testRequest) await notifyOwner(
-      url,
-      serviceKey,
-      `دخول ناجح<br>الدور: ${link.role}<br>الجهاز: ${device || 'غير معروف'}<br>الوقت: ${new Date().toISOString()}<br>ينتهي: ${sessionExpiresAt}`
-    );
+    if (!testRequest && (await canSendOwnerMail(url, serviceKey))) {
+      await notifyOwner(
+        url,
+        serviceKey,
+        `دخول ناجح<br>الدور: ${link.role}<br>الجهاز: ${device || 'غير معروف'}<br>الوقت: ${new Date().toISOString()}<br>ينتهي: ${sessionExpiresAt}`
+      );
+    }
     return json({
       ok: true,
       role: link.role,
@@ -662,6 +757,25 @@ Deno.serve(async (req) => {
       merchantStoreId: link.merchant_store_id,
       sessionExpiresAt,
     });
+  }
+
+  // التحقق من جلسة المدير: الواجهة بتسأل السيرفر «الجلسة دي صح؟» قبل ما
+  // تعرض أي شاشة إدارة. وجود مفتاح في sessionStorage مش دليل على حاجة.
+  if (action === 'verify_manager') {
+    const token = (payload.token || '').trim();
+    if (!token) return json({ ok: false, error: 'no_token' }, 401);
+    const check = await verifyToken(serviceKey, token);
+    if (!check.ok) return json({ ok: false, error: 'unauthorized' }, 401);
+    const credRes = await fetch(
+      `${url}/rest/v1/owner_access_credentials?select=token_version`,
+      { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+    );
+    const credRows = credRes.ok ? await credRes.json() : [];
+    const cred = Array.isArray(credRows) ? credRows[0] : null;
+    if (!cred || check.version !== (cred.token_version || 0)) {
+      return json({ ok: false, error: 'unauthorized' }, 401);
+    }
+    return json({ ok: true });
   }
 
   // إعلانات الواجهة: الحفظ والمسح محتاجين توكن مدير ساري.
@@ -948,7 +1062,10 @@ Deno.serve(async (req) => {
       (googleCode.length > 0 &&
         (await verifyHash(googleCode, record.google_code_hash)));
     if (!currentOk || !codeOkChange) {
-      await recordFailure(url, lockKeyChange, serviceKey);
+      const failure = await recordFailure(url, lockKeyChange, serviceKey);
+      if (failure.retryAfter > 0) {
+        return json({ ok: false, error: 'locked', retryAfter: failure.retryAfter, message: failure.message }, 423);
+      }
       return json({ ok: false, error: 'invalid' }, 401);
     }
     const nextVersion = (record.token_version || 0) + 1;
@@ -977,7 +1094,7 @@ Deno.serve(async (req) => {
   const lock = await isLocked(url, lockKey, serviceKey);
   if (lock.locked) {
     return json(
-      { ok: false, error: 'locked', retryAfter: lock.retryAfter },
+      { ok: false, error: 'locked', retryAfter: lock.retryAfter, message: lock.message },
       423
     );
   }
@@ -995,7 +1112,10 @@ Deno.serve(async (req) => {
       (await verifyHash(googleCode, record.google_code_hash)));
 
   if (!pinOk || !codeOk) {
-    await recordFailure(url, lockKey, serviceKey);
+    const failure = await recordFailure(url, lockKey, serviceKey);
+    if (failure.retryAfter > 0) {
+      return json({ ok: false, error: 'locked', retryAfter: failure.retryAfter, message: failure.message }, 423);
+    }
     return json({ ok: false, error: 'invalid' }, 401);
   }
 

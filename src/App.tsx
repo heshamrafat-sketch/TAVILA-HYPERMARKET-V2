@@ -6348,7 +6348,75 @@ const availableSubcategories = useMemo(() => {
     );
   };
 
-  const handleApplicationStatusLookup = () => {
+  // كل طلبات الشركاء بتروح السيرفر: المتصفح بيبعت البيانات وبياخد رقم مرجعي،
+  // ومش بيصدر أي كود تفعيل. الكود بيتصدر من الإدارة بعد الموافقة بس.
+  const postPartnerRequestToServer = async (payload: {
+    applicantName: string;
+    businessName?: string;
+    trade?: string;
+    phone: string;
+    whatsapp: string;
+    email?: string;
+    partnerType?: string;
+  }): Promise<{ reference: string; status: string } | { error: string }> => {
+    try {
+      const client = await getSupabaseClient();
+      const { data, error } = await client.functions.invoke('partner-request', {
+        body: {
+          applicant_name: payload.applicantName,
+          business_name: payload.businessName || '',
+          trade: payload.trade || '',
+          phone: payload.phone,
+          whatsapp: payload.whatsapp,
+          email: payload.email || '',
+          partner_type: payload.partnerType || '',
+          service_trade: payload.trade || ''
+        }
+      });
+      if (error) return { error: 'network' };
+      if (data && data.ok && data.request) {
+        return { reference: String(data.request.reference), status: String(data.request.status) };
+      }
+      const code = data && data.error ? String(data.error) : 'failed';
+      return { error: code };
+    } catch {
+      return { error: 'network' };
+    }
+  };
+
+  const fetchPartnerStatusFromServer = async (
+    reference: string,
+    whatsapp: string
+  ): Promise<
+    | { ok: true; status: string; code: string | null; codeState?: string; rejection?: string | null }
+    | { ok: false; reason: 'not_found' | 'rate_limited' | 'bad_whatsapp' | 'network' }
+  > => {
+    try {
+      const client = await getSupabaseClient();
+      const { data, error } = await client.functions.invoke('partner-status', {
+        body: { reference, whatsapp }
+      });
+      if (error) return { ok: false, reason: 'network' };
+      if (data && data.ok && data.request) {
+        return {
+          ok: true,
+          status: String(data.request.status),
+          code: data.code ? String(data.code) : null,
+          codeState: data.code_state ? String(data.code_state) : undefined,
+          rejection: data.request.rejection_reason ?? null
+        };
+      }
+      const reason = data && data.error ? String(data.error) : 'network';
+      if (reason === 'too_many_requests') return { ok: false, reason: 'rate_limited' };
+      if (reason === 'bad_whatsapp') return { ok: false, reason: 'bad_whatsapp' };
+      if (reason === 'not_found') return { ok: false, reason: 'not_found' };
+      return { ok: false, reason: 'network' };
+    } catch {
+      return { ok: false, reason: 'network' };
+    }
+  };
+
+  const handleApplicationStatusLookup = async () => {
     const wanted = statusLookupInput.trim().toUpperCase();
     if (!wanted) {
       setStatusLookupResult(
@@ -6356,46 +6424,62 @@ const availableSubcategories = useMemo(() => {
       );
       return;
     }
-
-    const found = readApplications().find(
-      (item) => item.reference.toUpperCase() === wanted
-    );
-
-    if (!found) {
+    const wa = partnerWhatsapp.trim();
+    if (!wa) {
       setStatusLookupResult(
         isArabic
-          ? 'مفيش طلب بالرقم المرجعي ده. راجع الرقم اللي وصلك وقت التقديم.'
-          : 'No application matches that reference.'
+          ? 'اكتب رقم الواتساب اللي قدمت بيه مع الرقم المرجعي.'
+          : 'Enter the WhatsApp number you applied with, along with the reference.'
       );
       return;
     }
 
-    if (found.status === 'pending') {
+    setStatusLookupResult(isArabic ? 'بنسأل السيرفر…' : 'Checking…');
+    const result = await fetchPartnerStatusFromServer(wanted, wa);
+
+    if (!result.ok) {
+      if (result.reason === 'rate_limited') {
+        setStatusLookupResult(
+          'محاولات كتير في وقت قصير. استنى ساعة وجرّب تاني، أو كلّمنا على واتساب.'
+        );
+        return;
+      }
+      if (result.reason === 'bad_whatsapp') {
+        setStatusLookupResult(
+          isArabic ? 'رقم الواتساب شكله مش سليم. راجعه وجرّب تاني.' : 'That WhatsApp number does not look valid.'
+        );
+        return;
+      }
       setStatusLookupResult(
         isArabic
-          ? `طلب ${PARTNER_KIND_LABELS[found.kind]} بالرقم ${found.reference} لسه قيد المراجعة (اتسجل ${formatDateShort(found.createdAt)}).`
-          : `${found.reference} is still under review.`
+          ? 'مفيش طلب مطابق للرقم المرجعي والرقم ده مع بعض. راجع الاتنين.'
+          : 'No request matches that reference and number together.'
       );
       return;
     }
 
-    if (found.status === 'approved') {
+    if (result.status === 'pending') {
       setStatusLookupResult(
-        isArabic
-          ? `طلب ${found.reference} اتقبل. كود التفعيل: ${found.activationCode}${
-              found.subscription
-                ? ` — الاشتراك بيتجدد ${formatDateShort(found.subscription.renewsAt)}`
-                : ''
-            }`
-          : `${found.reference} was approved. Activation code: ${found.activationCode}`
+        `طلب ${wanted} لسه قيد المراجعة. هنكلمك على واتساب أول ما يتراجع.`
       );
       return;
     }
-
+    if (result.status === 'rejected') {
+      setStatusLookupResult(
+        `طلب ${wanted} مرفوض.${result.rejection ? ` السبب: ${result.rejection}` : ''} كلّمنا على واتساب لو محتاج توضيح.`
+      );
+      return;
+    }
+    if (result.status === 'approved' && result.code) {
+      setStatusLookupResult(`طلب ${wanted} اتقبل. كود التفعيل: ${result.code}`);
+      return;
+    }
     setStatusLookupResult(
-      isArabic
-        ? `طلب ${found.reference} مرفوض. كلّمنا على واتساب لو محتاج تعرف السبب.`
-        : `${found.reference} was rejected.`
+      result.codeState === 'used'
+        ? `طلب ${wanted} اتقبل، والكود اتحرق خلاص (استخدام واحد). كلّمنا لو محتاج كود جديد.`
+        : result.codeState === 'expired'
+          ? `طلب ${wanted} اتقبل، بس الكود انتهت صلاحيته. كلّمنا على واتساب نجددلك.`
+          : `طلب ${wanted} اتقبل. الكود بيظهر هنا أول ما الإدارة تصدره.`
     );
   };
 
@@ -8061,13 +8145,35 @@ const availableSubcategories = useMemo(() => {
 
   useEffect(() => {
     if (!isManagerRoute) return;
-    // لو فيه جلسة مدير سارية من نفس التاب، بيفضل مفتوح من غير ما يكتب الكود تاني.
+    // جلسة المدير بتتحقق من السيرفر: وجود مفتاح في sessionStorage مش دليل.
+    // لو السيرفر رفض، المفتاح بيتشال والشاشة بترجع لتسجيل الدخول.
+    let token: string | null = null;
     try {
-      if (sessionStorage.getItem('tavila-manager-token')) {
-        setSuperAdminUnlocked(true);
-      }
+      token = sessionStorage.getItem('tavila-manager-token');
     } catch {
-      /* التخزين مش متاح */
+      token = null;
+    }
+    if (token) {
+      void (async () => {
+        try {
+          const client = await getSupabaseClient();
+          const { data } = await client.functions.invoke('gm-unlock', {
+            body: { action: 'verify_manager', token }
+          });
+          if (data && data.ok) {
+            setSuperAdminUnlocked(true);
+          } else {
+            try {
+              sessionStorage.removeItem('tavila-manager-token');
+            } catch {
+              /* التخزين مقفول */
+            }
+            setSuperAdminUnlocked(false);
+          }
+        } catch {
+          setSuperAdminUnlocked(false);
+        }
+      })();
     }
     dismissSessionSplash();
     setAuthenticatedMemberRole('super_admin');

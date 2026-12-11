@@ -26,6 +26,139 @@ const normalizeWhatsapp = (raw: unknown): string | null => {
   return null;
 };
 
+
+// سلّم المحاولات: ٣ محاولات في الدقيقة، وبعدها انتظار متصاعد — دقيقة،
+// ٥ دقايق، ساعة، وبعدها تحويل لمراجعة الحساب. كل خطوة بتصفّر عدّاد المحاولات
+// لكن السلّم بيفضل فاكر الخطوة، فاللي بيستنى ما بيرجعش للدقيقة تاني.
+// السلّم بينزل درجة لوحده بعد ٢٤ ساعة من غير محاولات.
+const LADDER_WAITS_SECONDS = [60, 300, 3600];
+const LADDER_DECAY_MS = 24 * 60 * 60 * 1000;
+
+type LadderState = {
+  key: string;
+  kind: string;
+  step: number;
+  attempts: number;
+  window_started_at: string;
+  blocked_until: string | null;
+  last_attempt_at: string;
+};
+
+const waitLabel = (seconds: number): string => {
+  if (seconds <= 90) return 'دقيقة';
+  if (seconds <= 330) return '٥ دقايق';
+  return 'ساعة';
+};
+
+/** بيرجّع إما سماح (مع تحديث العدّاد) أو منع برسالة عربية. */
+const ladderCheck = async (
+  svc: any,
+  key: string,
+  kind: string,
+  subject: string | null,
+  ip: string | null
+): Promise<{ blocked: true; message: string; retryAfter: number } | { blocked: false }> => {
+  const now = Date.now();
+  const { data: row } = await svc
+    .from('access_ladder')
+    .select('key, kind, step, attempts, window_started_at, blocked_until, last_attempt_at')
+    .eq('key', key)
+    .maybeSingle();
+
+  const state = row as LadderState | null;
+
+  if (state) {
+    if (state.blocked_until && new Date(state.blocked_until).getTime() > now) {
+      const retryAfter = Math.ceil((new Date(state.blocked_until).getTime() - now) / 1000);
+      return {
+        blocked: true,
+        retryAfter,
+        message: `محاولات كتير. استنى ${waitLabel(retryAfter)} وجرّب تاني، أو كلّمنا على واتساب.`
+      };
+    }
+  }
+
+  // نافذة الدقيقة: لو عدّت، بنبدأ عدّاد جديد بنفس الخطوة
+  let step = state?.step ?? 0;
+  let attempts = state?.attempts ?? 0;
+  const windowStart = state ? new Date(state.window_started_at).getTime() : now;
+  const lastAttempt = state ? new Date(state.last_attempt_at).getTime() : now;
+
+  // نزول درجة بعد ٢٤ ساعة هدوء
+  if (state && now - lastAttempt > LADDER_DECAY_MS) {
+    step = Math.max(0, step - 1);
+    attempts = 0;
+  }
+
+  if (now - windowStart > 60_000) attempts = 0;
+
+  attempts += 1;
+
+  if (attempts > 3) {
+    if (step >= LADDER_WAITS_SECONDS.length) {
+      // آخر درجة: تحويل لمراجعة الحساب
+      await svc.from('access_review_queue').insert({
+        key,
+        kind,
+        subject,
+        ip,
+        note: 'تجاوز سلّم المحاولات — محتاج مراجعة'
+      });
+      await svc
+        .from('access_ladder')
+        .update({
+          step,
+          attempts: 0,
+          window_started_at: new Date(now).toISOString(),
+          last_attempt_at: new Date(now).toISOString(),
+          updated_at: new Date(now).toISOString()
+        })
+        .eq('key', key);
+      return {
+        blocked: true,
+        retryAfter: 3600,
+        message: 'محاولات كتير على نفس الطلب. حوّلنا الحالة للمراجعة، وهنكلمك على واتساب.'
+      };
+    }
+
+    const waitSeconds = LADDER_WAITS_SECONDS[step];
+    const blockedUntil = new Date(now + waitSeconds * 1000).toISOString();
+    const nextStep = step + 1;
+    const payload = {
+      key,
+      kind,
+      step: nextStep,
+      attempts: 0,
+      window_started_at: new Date(now).toISOString(),
+      blocked_until: blockedUntil,
+      last_attempt_at: new Date(now).toISOString(),
+      updated_at: new Date(now).toISOString()
+    };
+    await svc.from('access_ladder').upsert(payload, { onConflict: 'key' });
+    return {
+      blocked: true,
+      retryAfter: waitSeconds,
+      message: `محاولات كتير. استنى ${waitLabel(waitSeconds)} وجرّب تاني، أو كلّمنا على واتساب.`
+    };
+  }
+
+  await svc.from('access_ladder').upsert(
+    {
+      key,
+      kind,
+      step,
+      attempts,
+      window_started_at: state && now - windowStart <= 60_000 ? state.window_started_at : new Date(now).toISOString(),
+      blocked_until: null,
+      last_attempt_at: new Date(now).toISOString(),
+      updated_at: new Date(now).toISOString()
+    },
+    { onConflict: 'key' }
+  );
+
+  return { blocked: false };
+};
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
@@ -37,66 +170,39 @@ Deno.serve(async (req) => {
     return json({ error: 'bad_json' }, 400);
   }
 
-  // حدّان: 10 محاولات في الساعة لكل IP، و5 محاولات في الساعة لنفس الرقم
-  // المرجعي. التاني بيحمي المرجع الواحد من التخمين من غير ما يعاقب شبكة
-  // مشغّل واحد فيها كذا عميل حقيقي.
   const ip =
     (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() ||
     req.headers.get('x-real-ip') ||
     'unknown';
   const rawReference =
     typeof body.reference === 'string' ? body.reference.trim().toUpperCase() : '';
-  const svcForLimit = createClient(
-    Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-    { auth: { persistSession: false } }
-  );
-  const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-
-  const { count: ipHits } = await svcForLimit
-    .from('partner_status_hits')
-    .select('id', { count: 'exact', head: true })
-    .eq('ip', ip)
-    .gte('created_at', hourAgo);
-
-  const { count: refHits } = rawReference
-    ? await svcForLimit
-        .from('partner_status_hits')
-        .select('id', { count: 'exact', head: true })
-        .eq('reference', rawReference)
-        .gte('created_at', hourAgo)
-    : { count: 0 };
-
-  // نفس الرد في الحالتين ونفس الرد لو المرجع مش موجود: مفيش أي تفريق.
-  if ((ipHits ?? 0) >= 10 || (refHits ?? 0) >= 5) {
-    return json(
-      {
-        error: 'too_many_requests',
-        message:
-          'محاولات كتير في وقت قصير. استنى ساعة وجرّب تاني، أو كلّمنا على واتساب وحدد معاك الطلب.'
-      },
-      429
-    );
-  }
-
-  await svcForLimit.from('partner_status_hits').insert({ ip, reference: rawReference || null });
-  if (Math.random() < 0.05) {
-    await svcForLimit
-      .from('partner_status_hits')
-      .delete()
-      .lt('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
-  }
-
-  const reference = typeof body.reference === 'string' ? body.reference.trim().toUpperCase() : '';
-  const whatsapp = normalizeWhatsapp(body.whatsapp);
-  if (!reference) return json({ error: 'missing_reference' }, 400);
-  if (!whatsapp) return json({ error: 'bad_whatsapp' }, 400);
 
   const svc = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     { auth: { persistSession: false } }
   );
+
+  // سلّم على الرقم المرجعي نفسه، وسلّم تاني على الـIP (كذا عميل بيشتركوا في IP).
+  const refLadder = await ladderCheck(svc, `status:ref:${rawReference || 'none'}`, 'status', rawReference || null, ip);
+  if (refLadder.blocked) {
+    return new Response(
+      JSON.stringify({ error: 'too_many_requests', message: refLadder.message }),
+      { status: 429, headers: { ...CORS, 'Content-Type': 'application/json', 'Retry-After': String(refLadder.retryAfter) } }
+    );
+  }
+  const ipLadder = await ladderCheck(svc, `status:ip:${ip}`, 'status_ip', null, ip);
+  if (ipLadder.blocked) {
+    return new Response(
+      JSON.stringify({ error: 'too_many_requests', message: ipLadder.message }),
+      { status: 429, headers: { ...CORS, 'Content-Type': 'application/json', 'Retry-After': String(ipLadder.retryAfter) } }
+    );
+  }
+
+  const reference = typeof body.reference === 'string' ? body.reference.trim().toUpperCase() : '';
+  const whatsapp = normalizeWhatsapp(body.whatsapp);
+  if (!reference) return json({ error: 'missing_reference' }, 400);
+  if (!whatsapp) return json({ error: 'bad_whatsapp' }, 400);
 
   const { data: request, error } = await svc
     .from('partner_requests')

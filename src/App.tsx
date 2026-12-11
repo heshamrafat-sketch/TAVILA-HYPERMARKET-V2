@@ -11188,59 +11188,60 @@ liveGeoLocation.longitude !== null ? (
                               : 'Phone preview — as it appears in the store'}
                           </div>
                           <div
-                            style={{
-                              border: '1px solid #fdba74',
-                              borderRadius: 12,
-                              overflow: 'hidden',
-                              background: '#fff'
-                            }}
+                            className="tavila-campaign-card"
+                            style={{ display: 'flex', alignItems: 'stretch', pointerEvents: 'none' }}
                           >
                             {cmpImageUrl ? (
                               <img
                                 src={cmpImageUrl}
                                 alt=""
                                 style={{
-                                  display: 'block',
-                                  width: '100%',
-                                  height: 130,
-                                  objectFit: 'cover'
+                                  width: 92,
+                                  minHeight: 72,
+                                  alignSelf: 'stretch',
+                                  objectFit: 'cover',
+                                  borderRadius: 10,
+                                  border: '1px solid #fdba74',
+                                  background: '#dcfce7',
+                                  flexShrink: 0
                                 }}
                               />
                             ) : (
                               <div
                                 style={{
-                                  height: 130,
+                                  width: 92,
+                                  minHeight: 72,
+                                  alignSelf: 'stretch',
+                                  borderRadius: 10,
+                                  border: '1px dashed #e6d8cc',
+                                  background: '#f7f2ee',
+                                  color: '#9a8f88',
+                                  fontSize: 9.5,
                                   display: 'flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
-                                  background: '#f7f2ee',
-                                  color: '#9a8f88',
-                                  fontSize: 11.5,
-                                  borderBottom: '1px dashed #e6d8cc'
+                                  textAlign: 'center',
+                                  padding: 4,
+                                  flexShrink: 0
                                 }}
                               >
-                                {isArabic
-                                  ? 'مفيش صورة — ارفع البوستر وهيبان هنا'
-                                  : 'No poster yet — upload one to preview it'}
+                                {isArabic ? 'مفيش صورة' : 'No image'}
                               </div>
                             )}
-                            <div style={{ padding: '8px 10px', display: 'grid', gap: 3 }}>
-                              {(cmpBadgeText.trim() || cmpDiscountLabel.trim()) && (
-                                <span
-                                  style={{
-                                    justifySelf: 'start',
-                                    background: '#fff0e5',
-                                    color: '#ea580c',
-                                    borderRadius: 999,
-                                    padding: '1px 8px',
-                                    fontSize: 10.5,
-                                    fontWeight: 800
-                                  }}
-                                >
-                                  {cmpBadgeText.trim() || cmpDiscountLabel.trim()}
+                            <div style={{ display: 'grid', gap: 3, alignContent: 'center', textAlign: 'start' }}>
+                              <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center' }}>
+                                <span className="tavila-campaign-badge">
+                                  <Tag size={10} />{' '}
+                                  {cmpBadgeText.trim() ||
+                                    (isArabic ? 'شارة' : 'Badge')}
                                 </span>
-                              )}
-                              <strong style={{ fontSize: 13, color: '#14532d' }}>
+                                {cmpDiscountLabel.trim() && (
+                                  <span className="tavila-campaign-discount">
+                                    {cmpDiscountLabel.trim()}
+                                  </span>
+                                )}
+                              </div>
+                              <strong style={{ display: 'block', fontSize: 13.5, color: '#14532d' }}>
                                 {cmpTitle.trim() ||
                                   (isArabic ? 'عنوان البوستر' : 'Poster title')}
                               </strong>
@@ -11249,21 +11250,11 @@ liveGeoLocation.longitude !== null ? (
                                   {cmpSubtitle.trim()}
                                 </span>
                               )}
+                              <span style={{ fontSize: 10, color: '#9a8f88' }}>
+                                {isArabic ? 'يفتح قسم: ' : 'Opens: '}
+                                {getDisplayCategoryName(cmpTargetCategory)}
+                              </span>
                             </div>
-                          </div>
-                          <div style={{ fontSize: 10.5, color: '#777' }}>
-                            {isArabic ? 'هيوصل لـ: قسم ' : 'Links to: category '}
-                            <strong style={{ color: '#14532d' }}>
-                              {getDisplayCategoryName(cmpTargetCategory)}
-                            </strong>
-                            {' · '}
-                            {cmpType === 'okazion'
-                              ? isArabic
-                                ? 'أوكازيون'
-                                : 'Okazion'
-                              : isArabic
-                                ? 'عرض خاص'
-                                : 'Special offer'}
                           </div>
                         </div>
                       )}

@@ -34,7 +34,8 @@ import {
   Check,
   ArrowRight,
   Star,
-  Store
+  Store,
+  Wrench
 } from 'lucide-react';
 import GlobalProductSearch from './GlobalProductSearch';
 import { searchProducts } from './lib/productSearch';
@@ -130,6 +131,7 @@ import { supabase } from './lib/supabase';
 const CityRouter = React.lazy(() => import('./city/CityRouter'));
 import { translate, translateCategory, formatMoney } from './translations';
 import { formatDigits, formatTextDigits } from './lib/digits';
+import { HOME_SERVICE_TRADES, tradeLabel } from './lib/homeServiceTrades';
 import { hasConfiguredSupabase, supabaseUrl, supabaseAnonKey } from './lib/supabaseEnv';
 import { normalizeInternationalPhone } from './lib/phone';
 import { getSupabaseClient } from './lib/supabaseClientLazy';
@@ -342,6 +344,7 @@ type BottomPanel =
   | 'partner'
   | 'merchant_login'
   | 'sections'
+  | 'service'
   | null;
 type PartnerRole = 'merchant' | 'courier' | 'delivery_company' | 'call_center_partner' | 'home_services';
 
@@ -4189,6 +4192,19 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   >(() => readSavedProfile());
   const [partnerApplication, setPartnerApplication] =
     useState<PartnerApplicationRecord | null>(null);
+  // «اطلب فني»: طلب خدمة منزلية بيتسجل على السيرفر برقم مرجعي.
+  const [serviceTradeId, setServiceTradeId] = useState('plumber');
+  const [serviceName, setServiceName] = useState('');
+  const [serviceMobile, setServiceMobile] = useState('');
+  const [serviceAddress, setServiceAddress] = useState('');
+  const [servicePreferred, setServicePreferred] = useState('');
+  const [serviceNotes, setServiceNotes] = useState('');
+  const [serviceFeedback, setServiceFeedback] = useState('');
+  const [serviceFeedbackTone, setServiceFeedbackTone] = useState<'error' | 'success'>('error');
+  const [serviceRef, setServiceRef] = useState('');
+  const [serviceBusy, setServiceBusy] = useState(false);
+  // مهنة الخدمة المنزلية اللي بيختارها المتقدم كشريك: لازم توصل للسيرفر مع الطلب.
+  const [partnerServiceTrade, setPartnerServiceTrade] = useState('');
   // لون تنبيه فورم الشريك: أخضر لما الطلب يتسجل، أحمر لأي خطأ.
   const [partnerFeedbackTone, setPartnerFeedbackTone] = useState<'error' | 'success'>(
     'error'
@@ -6537,6 +6553,85 @@ const availableSubcategories = useMemo(() => {
     );
   };
 
+  // طلب فني: مفيش أي كتابة على الجدول من المتصفح. الدالة بتتحقق من المهنة
+  // والرقم والعنوان، وبترجع رقم مرجعي، وبحد 5 طلبات في الساعة لكل IP.
+  const handleServiceRequestSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (serviceBusy) return;
+    setServiceFeedbackTone('error');
+
+    if (serviceName.trim().length < 3) {
+      setServiceFeedback(isArabic ? 'اكتب اسمك كامل.' : 'Please write your full name.');
+      return;
+    }
+    if (serviceMobile.replace(/[^0-9]/g, '').length < 10) {
+      setServiceFeedback(
+        isArabic ? 'رقم الموبايل مش مظبوط.' : 'That mobile number does not look right.'
+      );
+      return;
+    }
+    if (serviceAddress.trim().length < 5) {
+      setServiceFeedback(
+        isArabic
+          ? 'اكتب العنوان بالتفصيل (المحافظة - الشارع - رقم العقار).'
+          : 'Add the full address.'
+      );
+      return;
+    }
+
+    setServiceBusy(true);
+    try {
+      const client = await getSupabaseClient();
+      const { data, error } = await client.functions.invoke('service-request', {
+        body: {
+          trade: serviceTradeId,
+          customer_name: sanitizeInput(serviceName.trim()),
+          mobile: serviceMobile.trim(),
+          address: sanitizeInput(serviceAddress.trim()),
+          preferred_time: sanitizeInput(servicePreferred.trim()),
+          notes: sanitizeInput(serviceNotes.trim())
+        }
+      });
+
+      if (error || !data || !data.ok) {
+        const code = data && data.error ? String(data.error) : 'network';
+        setServiceFeedback(
+          code === 'too_many_requests'
+            ? isArabic
+              ? 'وصلت حد الطلبات من الجهاز ده. استنى شوية وجرب تاني.'
+              : 'Too many requests from this device. Try again later.'
+            : isArabic
+              ? 'مش قادرين نسجل الطلب دلوقتي. جرب تاني بعد شوية.'
+              : 'We could not save the request right now. Please try again.'
+        );
+        return;
+      }
+
+      const reference = String(data.request.ref);
+      setServiceRef(reference);
+      setServiceFeedbackTone('success');
+      setServiceFeedback(
+        isArabic
+          ? `طلبك اتسجل. رقمك المرجعي ${reference} — احتفظ بيه، بيه تتابع الطلب.`
+          : `Request saved. Your reference is ${reference}.`
+      );
+      recordAuditEntry(`طلب فني (${serviceTradeId}): ${reference}`);
+      setServiceName('');
+      setServiceMobile('');
+      setServiceAddress('');
+      setServicePreferred('');
+      setServiceNotes('');
+    } catch {
+      setServiceFeedback(
+        isArabic
+          ? 'مش قادرين نسجل الطلب دلوقتي. جرب تاني.'
+          : 'We could not save the request right now.'
+      );
+    } finally {
+      setServiceBusy(false);
+    }
+  };
+
   const handlePartnerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPartnerFeedbackTone('error');
@@ -6635,7 +6730,7 @@ const availableSubcategories = useMemo(() => {
       const serverResult = await postPartnerRequestToServer({
         applicantName: cleanPartnerName,
         businessName: tradeText,
-        trade: '',
+        trade: partnerRole === 'home_services' ? partnerServiceTrade : '',
         phone: cleanPartnerPhone,
         whatsapp: cleanPartnerWhatsapp,
         email: cleanPartnerEmail,
@@ -8895,6 +8990,55 @@ const availableSubcategories = useMemo(() => {
                 {isArabic
                   ? `${souqStalls.length} دكان بأسمائهم وأسعارهم، وأقسام المتجر زي ما هي`
                   : `${souqStalls.length} stalls with prices, plus the store categories`}
+              </span>
+            </span>
+            <span style={{ marginInlineStart: 'auto', color: '#ea580c', fontWeight: 900 }}>‹</span>
+          </button>
+          {/* اطلب فني: باب تاني جانب بوابة السوق، لنفس الناس اللي بتدور على صنايعي */}
+          <button
+            type="button"
+            onClick={() => {
+              setServiceFeedback('');
+              setServiceFeedbackTone('error');
+              setBottomPanel('service');
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              width: '100%',
+              minHeight: 72,
+              padding: '10px 12px',
+              marginBottom: 10,
+              border: '1px solid #fdba74',
+              borderRadius: 16,
+              background: 'linear-gradient(135deg,#f0fdf4,#fff7ed)',
+              cursor: 'pointer',
+              textAlign: 'start'
+            }}
+          >
+            <span
+              style={{
+                display: 'grid',
+                placeItems: 'center',
+                width: 46,
+                height: 46,
+                borderRadius: 12,
+                background: '#ea580c',
+                color: '#fff',
+                flexShrink: 0
+              }}
+            >
+              <Wrench size={22} />
+            </span>
+            <span style={{ display: 'grid', gap: 2, minWidth: 0 }}>
+              <strong style={{ fontSize: 14, fontWeight: 900, color: '#14532d' }}>
+                اطلب فني
+              </strong>
+              <span style={{ fontSize: 11, color: '#9a3412' }}>
+                {isArabic
+                  ? 'سباك، كهربائي، نجار، تكييف… ابعت الطلب وحد يكلمك'
+                  : 'Plumber, electrician, carpenter, AC… send the request and we call you'}
               </span>
             </span>
             <span style={{ marginInlineStart: 'auto', color: '#ea580c', fontWeight: 900 }}>‹</span>
@@ -14765,6 +14909,10 @@ liveGeoLocation.longitude !== null ? (
                     ? translate(language, 'sections')
                     : bottomPanel === 'payment'
                       ? translate(language, 'paymentMethods')
+                    : bottomPanel === 'service'
+                      ? isArabic
+                        ? 'اطلب فني'
+                        : 'Request a technician'
                     : bottomPanel === 'merchant_login'
                         ? isArabic
                           ? 'تسجيل دخول التاجر'
@@ -15212,6 +15360,124 @@ liveGeoLocation.longitude !== null ? (
               </div>
             )}
 
+            {bottomPanel === 'service' && (
+              <div style={{ display: 'grid', gap: 10 }}>
+                <div style={{ display: 'grid', gap: 6 }}>
+                  <strong style={{ fontSize: 13, color: '#14532d' }}>
+                    {isArabic ? 'المهمة إيه؟' : 'What do you need?'}
+                  </strong>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {HOME_SERVICE_TRADES.map((trade) => {
+                      const active = serviceTradeId === trade.id;
+                      return (
+                        <button
+                          key={trade.id}
+                          type="button"
+                          onClick={() => setServiceTradeId(trade.id)}
+                          style={{
+                            padding: '8px 12px',
+                            borderRadius: 999,
+                            border: active ? '1px solid #14532d' : '1px solid #f1e5dc',
+                            background: active ? '#dcfce7' : '#fff',
+                            color: active ? '#14532d' : '#252525',
+                            fontSize: 12,
+                            fontWeight: 800,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {tradeLabel(trade.id, language)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <input
+                  className="tavila-input"
+                  type="text"
+                  value={serviceName}
+                  onChange={(e) => setServiceName(e.target.value)}
+                  placeholder={isArabic ? 'اسمك' : 'Your name'}
+                />
+                <input
+                  className="tavila-input"
+                  type="tel"
+                  value={serviceMobile}
+                  onChange={(e) => setServiceMobile(e.target.value)}
+                  placeholder={isArabic ? 'رقم الموبايل' : 'Mobile number'}
+                  dir="ltr"
+                />
+                <input
+                  className="tavila-input"
+                  type="text"
+                  value={serviceAddress}
+                  onChange={(e) => setServiceAddress(e.target.value)}
+                  placeholder={
+                    isArabic ? 'العنوان: الشارع - رقم العقار - الدور' : 'Address: street, building, floor'
+                  }
+                />
+                <input
+                  className="tavila-input"
+                  type="text"
+                  value={servicePreferred}
+                  onChange={(e) => setServicePreferred(e.target.value)}
+                  placeholder={isArabic ? 'وقت مناسب (اختياري)' : 'Preferred time (optional)'}
+                />
+                <input
+                  className="tavila-input"
+                  type="text"
+                  value={serviceNotes}
+                  onChange={(e) => setServiceNotes(e.target.value)}
+                  placeholder={isArabic ? 'تفاصيل المشكلة (اختياري)' : 'Details (optional)'}
+                />
+
+                {serviceFeedback ? (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: 8,
+                      padding: '10px 12px',
+                      borderRadius: 14,
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      lineHeight: 1.8,
+                      background: serviceFeedbackTone === 'success' ? '#ecfdf3' : '#fef2f2',
+                      border:
+                        serviceFeedbackTone === 'success'
+                          ? '1px solid #bbf7d0'
+                          : '1px solid #fecaca',
+                      color: serviceFeedbackTone === 'success' ? '#128c4a' : '#b91c1c'
+                    }}
+                  >
+                    <span>{serviceFeedback}</span>
+                  </div>
+                ) : null}
+
+                <button
+                  type="button"
+                  onClick={(event) => void handleServiceRequestSubmit(event)}
+                  className="tavila-primary"
+                  disabled={serviceBusy}
+                  style={serviceBusy ? { opacity: 0.6 } : undefined}
+                >
+                  {serviceBusy
+                    ? isArabic
+                      ? 'بنبعت الطلب…'
+                      : 'Sending…'
+                    : isArabic
+                      ? 'ابعت الطلب'
+                      : 'Send request'}
+                </button>
+
+                <p style={{ fontSize: 11, color: '#777', lineHeight: 1.8, margin: 0 }}>
+                  {isArabic
+                    ? 'بنبعت اسمك ورقمك وعنوانك لفريق تافيلا عشان يكلموك على نفس الطلب. مفيش دفع أونلاين هنا؛ السعر بيتفق عليه قبل الشغل.'
+                    : 'Your name, number and address go to the TAVILA team so they can call you. No online payment here; the price is agreed before the work.'}
+                </p>
+              </div>
+            )}
+
             {bottomPanel === 'partner' && (
               <React.Suspense fallback={null}>
                 <LazyPartnerSignupSheet
@@ -15238,6 +15504,8 @@ liveGeoLocation.longitude !== null ? (
                   onCodeChange={setPartnerCodeInput}
                   feedback={panelFeedback}
                   feedbackTone={partnerFeedbackTone}
+                  serviceTrade={partnerServiceTrade}
+                  onServiceTradeChange={setPartnerServiceTrade}
                   demoCode={
                     partnerRole === 'call_center_partner'
                       ? undefined

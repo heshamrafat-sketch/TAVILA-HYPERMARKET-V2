@@ -4520,9 +4520,16 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   }, []);
 
   useEffect(() => {
+    // الزرار العائم مش بيقف فوق نص أو سعر حد بيقراه: بيختفي وانت بتنزل،
+    // وبيرجع وانت طالع تدور على حاجة.
+    let lastY = window.scrollY;
     const onScroll = () => {
-      const nextShow = window.scrollY > 110;
-      setShowSearchIcon((prev) => (prev === nextShow ? prev : nextShow));
+      const y = window.scrollY;
+      const goingDown = y > lastY + 4;
+      const goingUp = y < lastY - 4;
+      lastY = y;
+      if (goingDown) setShowSearchIcon(false);
+      else if (goingUp) setShowSearchIcon(y > 110);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
@@ -7659,7 +7666,7 @@ const availableSubcategories = useMemo(() => {
               {translate(language, 'noMatchingCategories')}
             </p>
           ) : (
-            <div className="tavila-home-category-grid">
+            <div className="tavila-category-grid-3x3">
               {/* نفس عدّاد شيت الأقسام: عدد الأقسام الفرعية الجاهزة من الكتالوج،
                   والقسم اللي مالوش ولا قسم جاهز بيتكتب «قريباً» ومش بيفتح صفحة فاضية. */}
               {filteredCategories.map((category) => {
@@ -8076,8 +8083,9 @@ const availableSubcategories = useMemo(() => {
         .tavila-banner-slogan-pill { display:inline-flex; align-items:center; gap:5px; padding:3px 12px; border-radius:999px; background:linear-gradient(90deg,#14532d,#ea580c); color:#fff; font-size:11px; font-weight:900; box-shadow:0 2px 6px #ea580c26; }
         .tavila-campaigns-strip { margin:4px 3%; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:8px; }
         .tavila-home-ad-slot { margin:4px 3%; }
+        .tavila-campaign-card > div { flex:1 1 auto; min-width:0; }
         .tavila-campaign-card { border:1.5px solid #fdba74; border-radius:13px; background:linear-gradient(135deg,#ffffff 0%,#fff7ed 100%); padding:6px; display:flex; align-items:center; gap:7px; box-shadow:0 4px 12px #ea580c1f; text-align:start; }
-        .tavila-campaign-card img { width:76px; align-self:stretch; min-height:68px; border-radius:9px; object-fit:cover; flex-shrink:0; border:1px solid #fdba74; background:#dcfce7; }
+        .tavila-campaign-card img { width:92px; align-self:stretch; min-height:72px; border-radius:10px; object-fit:cover; flex-shrink:0; border:1px solid #fdba74; background:#dcfce7; }
         .tavila-campaign-badge { display:inline-flex; align-items:center; gap:3px; padding:2px 9px; border-radius:999px; font-size:10px; font-weight:900; background:#fff7ed; color:#ea580c; border:1px solid #fdba74; }
         .tavila-campaign-discount { display:inline-block; margin-inline-start:5px; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:900; background:#14532d; color:#fff; }
         .tavila-partner-ad-banner { margin:4px 3%; padding:0; border-radius:14px; background:#fffaf5; color:#fff; border:1px solid #fed7aa; box-shadow:0 4px 14px #ea580c29; cursor:pointer; display:block; text-align:start; width:calc(100% - 6%); overflow:hidden; }
@@ -8106,7 +8114,7 @@ const availableSubcategories = useMemo(() => {
         .tavila-section-head p { color:#8a8a8a; font-size:11px; font-weight:600; margin:1px 0 0; }
         .tavila-view-all { border:1px solid var(--tavila-border); background:#fff7ed; color:var(--tavila-orange-deep); font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap; padding:4px 11px; border-radius:999px; }
          
-        /* شبكة الأقسام في الرئيسية: عمودين، سكرول رأسي، من غير قلب أفقي */
+        /* شبكة الأقسام في الرئيسية: عمودين × 3 صفوف، تمرير أفقي، 6 أقسام في الشاشة */
         .tavila-home-category-grid {
           display:grid;
           grid-template-columns:repeat(2,minmax(0,1fr));

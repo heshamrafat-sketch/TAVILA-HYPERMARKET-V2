@@ -4599,11 +4599,10 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     let lastY = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
-      const goingDown = y > lastY + 4;
-      const goingUp = y < lastY - 4;
       lastY = y;
-      if (goingDown) setShowSearchIcon(false);
-      else if (goingUp) setShowSearchIcon(y > 110);
+      // العدسة العائمة مش بتظهر من أول ما الصفحة تفتح: بتظهر بعد أول سكرول،
+      // وبترجع تختفي لو رجعت لأول الصفحة.
+      setShowSearchIcon(y > 60);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
@@ -8517,7 +8516,7 @@ const availableSubcategories = useMemo(() => {
         .tavila-product-grid .tavila-product-square { width:auto; min-width:0; }
         .tavila-top-cta-wrap { margin:6px 3% 8px; display:flex; justify-content:center; }
         .tavila-top-cta-btn { width:100%; max-width:420px; padding:8px 14px; border-radius:10px; font-size:12.5px; }
-        .tavila-bottom-nav { position:fixed; bottom:0; inset-inline:0; z-index:10020; display:grid; grid-template-columns:repeat(5,1fr); gap:2px; padding:4px 4px calc(4px + env(safe-area-inset-bottom)); background:linear-gradient(90deg,#fffaf5 0%,#ffffff 50%,#fff7ed 100%); border-top:2px solid #fed7aa; box-shadow:0 -3px 12px #00000008; }
+        .tavila-bottom-nav { position:fixed; bottom:0; inset-inline:0; z-index:10020; display:grid; grid-template-columns:repeat(4,1fr); gap:2px; padding:4px 4px calc(4px + env(safe-area-inset-bottom)); background:linear-gradient(90deg,#fffaf5 0%,#ffffff 50%,#fff7ed 100%); border-top:2px solid #fed7aa; box-shadow:0 -3px 12px #00000008; }
         .tavila-nav-item { position:relative; border:0; background:transparent; color:#777; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:42px; font-size:9.5px; font-weight:700; cursor:pointer; }
         .tavila-nav-item.active { color:var(--tavila-green); }
         .tavila-nav-item.cart-nav svg { color:var(--tavila-orange); }

@@ -4906,6 +4906,9 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
         });
       });
   }, [
+    // الكتالوج نفسه لازم يكون في التبعيات، وإلا المصفوفة بتفضل على نسخة
+    // أول تحميل (الأسعار القديمة) حتى بعد ما الداتابيز ترجع.
+    catalogRecords,
     customCatalogProducts,
     merchantDrafts,
     removedCategories,

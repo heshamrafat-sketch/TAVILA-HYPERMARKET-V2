@@ -2878,7 +2878,16 @@ export default function App() {
   const [livePreviewEnabled, setLivePreviewEnabled] = useState<boolean>(false);
   // إعلانات الواجهة من الداتابيز: اللي شغال دلوقتي وبس (التاريخ بيتفلتر في السياسة).
   const [liveAds, setLiveAds] = useState<
-    { id: string; slot: string; title: string | null; subtitle: string | null; image_url: string }[]
+    {
+      id: string;
+      slot: string;
+      title: string | null;
+      subtitle: string | null;
+      image_url: string;
+      link_kind?: string | null;
+      link_value?: string | null;
+      link_sub?: string | null;
+    }[]
   >([]);
 
   useEffect(() => {
@@ -2886,11 +2895,20 @@ export default function App() {
     const load = async () => {
       const { data } = await supabase
         .from('storefront_ads')
-        .select('id, slot, title, subtitle, image_url')
+        .select('id, slot, title, subtitle, image_url, link_kind, link_value, link_sub')
         .order('created_at', { ascending: false });
       if (!alive) return;
       setLiveAds(
-        (data as { id: string; slot: string; title: string | null; subtitle: string | null; image_url: string }[]) || []
+        (data as {
+          id: string;
+          slot: string;
+          title: string | null;
+          subtitle: string | null;
+          image_url: string;
+          link_kind?: string | null;
+          link_value?: string | null;
+          link_sub?: string | null;
+        }[]) || []
       );
     };
     load();
@@ -2900,6 +2918,85 @@ export default function App() {
   }, []);
 
   const adFor = (slot: string) => liveAds.find((ad) => ad.slot === slot) || null;
+
+  // وجهة الإعلان: صفحة أو لينك، أو قسم، أو قسم فرعي. مفيش ربط = الإعلان
+  // بيتعرض بس ومش بيتضغط عليه.
+  const openAdTarget = (ad: {
+    link_kind?: string | null;
+    link_value?: string | null;
+    link_sub?: string | null;
+  }) => {
+    const kind = ad.link_kind || '';
+    const value = (ad.link_value || '').trim();
+    if (!kind) return;
+    if (kind === 'url') {
+      const target = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+      window.location.href = target;
+      return;
+    }
+    if (kind === 'offers') {
+      // نفس صفحة العروض اللي زرار «شوف العروض» بيروحها: المنتجات اللي عليها
+      // خصم حقيقي.
+      setSavingsOnly(true);
+      navigateToPath('/products');
+      return;
+    }
+    if (kind === 'category') {
+      openCategory(value);
+      return;
+    }
+    if (kind === 'subcategory') {
+      openCategory(value);
+      setSelectedSubcategory((ad.link_sub || '').trim() || null);
+    }
+  };
+
+  const adIsLinked = (ad: {
+    link_kind?: string | null;
+    link_value?: string | null;
+  }) => {
+    const kind = ad.link_kind || '';
+    if (kind === 'offers') return true;
+    return Boolean(kind && (ad.link_value || '').trim());
+  };
+
+  const renderAdBanner = (
+    ad: {
+      image_url: string;
+      title?: string | null;
+      link_kind?: string | null;
+      link_value?: string | null;
+      link_sub?: string | null;
+    },
+    className: string,
+    key?: string
+  ) => {
+    const inner = (
+      <img
+        src={ad.image_url}
+        alt={ad.title || (isArabic ? 'إعلان' : 'Advertisement')}
+        loading="lazy"
+      />
+    );
+    if (!adIsLinked(ad)) {
+      return (
+        <div key={key} className={className}>
+          {inner}
+        </div>
+      );
+    }
+    return (
+      <button
+        key={key}
+        type="button"
+        className={`${className} tavila-ad-linked`}
+        onClick={() => openAdTarget(ad)}
+        aria-label={ad.title || (isArabic ? 'إعلان' : 'Advertisement')}
+      >
+        {inner}
+      </button>
+    );
+  };
 
   const [customCategories, setCustomCategories] = useState<CatalogCategoryDef[]>(
     () => {
@@ -7723,12 +7820,57 @@ const availableSubcategories = useMemo(() => {
     { key: 'change_code', ar: 'تغيير كود المدير', en: 'Change GM Code' }
   ];
 
+  // الشاشة اللي بتتعرض جاية من المسار نفسه مش من حالة داخلية، عشان مستحيل
+  // الصفحة تفضل على شاشة قديمة وهي واقفة على مسار تاني.
+  const activeTab = (
+    isManagerRoute ? managerScreenFromPath || 'home' : superAdminTab
+  ) as typeof superAdminTab;
+
+  const MANAGER_SCREEN_GROUPS: {
+    title: string;
+    titleEn: string;
+    keys: (typeof MANAGER_SCREENS)[number][];
+  }[] = [
+    {
+      title: 'الطلبات والتوصيل',
+      titleEn: 'Orders & delivery',
+      keys: ['orders', 'delivered', 'returned']
+    },
+    {
+      title: 'الكتالوج والواجهة',
+      titleEn: 'Catalogue & storefront',
+      keys: ['storefront_studio', 'products_manager', 'ads']
+    },
+    {
+      title: 'الحسابات والتقارير',
+      titleEn: 'Accounts & reports',
+      keys: ['ledger', 'pnl', 'accounts']
+    },
+    {
+      title: 'الفريق والصلاحيات',
+      titleEn: 'Team & permissions',
+      keys: ['links', 'subscribers', 'call_center_admin', 'commission', 'change_code']
+    }
+  ];
+
+  const managerScreenCount = (key: string) => {
+    if (key === 'orders') return deliveryOrders.length;
+    if (key === 'delivered') return deliveredOrders.length;
+    if (key === 'returned') return returnedOrders.length;
+    if (key === 'subscribers') {
+      return (
+        (customerSub.name ? 1 : 0) + partnerRecords.length + callCenterPartners.length
+      );
+    }
+    return 0;
+  };
+
   useEffect(() => {
     if (!isManagerRoute) return;
     const screen = MANAGER_SCREENS.find((x) => x === managerScreenFromPath);
     if (screen) {
       if (screen !== superAdminTab) setSuperAdminTab(screen);
-    } else if (superAdminTab !== 'home') {
+    } else if (activeTab !== 'home') {
       // صفحة المدير من غير شاشة في المسار = قايمة الشاشات بس
       setSuperAdminTab('home');
     }
@@ -8036,8 +8178,13 @@ const availableSubcategories = useMemo(() => {
 
     // مميزات الشراء: كل خانة حقيقة في المتجر، والرابعة بتظهر بس لو فيه رقم متظبط.
     if (key === 'trust_bar') {
+      // الأربع خانات اتشالت من مكانها: بنحجز نفس المساحة بالظبط (الخانات
+      // موجودة ومخفية فالصفحة مش بتتنطط) وبنحط إعلان المكان فوقها.
+      const trustAd = adFor('campaigns');
       return (
-        <TrustBar
+        <div key="sec-trust-bar" className="tavila-trust-ad-slot">
+          <div className="tavila-trust-hidden" aria-hidden="true">
+            <TrustBar
           key="sec-trust-bar"
           language={language}
           whatsappHref={
@@ -8052,7 +8199,12 @@ const availableSubcategories = useMemo(() => {
               ? parsedCustomerServicePhone.telHref
               : ''
           }
-        />
+            />
+          </div>
+          {trustAd
+            ? renderAdBanner(trustAd, 'tavila-trust-ad', 'trust-ad')
+            : null}
+        </div>
       );
     }
 
@@ -8624,10 +8776,15 @@ const availableSubcategories = useMemo(() => {
         .tavila-campaign-discount { display:inline-block; margin-inline-start:5px; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:900; background:#14532d; color:#fff; }
         .tavila-partner-ad-banner { margin:4px 3%; padding:0; border-radius:14px; background:#fffaf5; color:#fff; border:1px solid #fed7aa; box-shadow:0 4px 14px #ea580c29; cursor:pointer; display:block; text-align:start; width:calc(100% - 6%); overflow:hidden; }
         .tavila-partner-ad-banner img { display:block; width:100%; height:auto; max-height:300px; object-fit:contain; }
-        .tavila-top-ad-strip { margin:4px 3%; border:1px solid #f1e5dc; border-radius:12px; overflow:hidden; background:#fffaf6; display:flex; align-items:center; justify-content:center; }
-        .tavila-top-ad-strip img { display:block; width:100%; height:auto; max-height:150px; object-fit:contain; }
-        .tavila-category-ad { margin:0 0 10px; border:1px solid #f1e5dc; border-radius:12px; overflow:hidden; background:#fffaf6; display:flex; align-items:center; justify-content:center; }
-        .tavila-category-ad img { display:block; width:100%; height:auto; max-height:190px; object-fit:contain; }
+        /* مكان الأربع خانات: المساحة محفوظة زي ما هي والخانات مخفية،
+           والإعلان بيقعد فوقها. من غير إعلان المساحة تفضل زي ما هي. */
+        .tavila-trust-ad-slot { display:grid; margin:10px 3%; }
+        .tavila-trust-ad-slot > * { grid-area:1 / 1; }
+        .tavila-trust-hidden { visibility:hidden; }
+        .tavila-trust-ad { margin:0; border:1px solid #f1e5dc; border-radius:12px; overflow:hidden; background:#fffaf6; display:block; padding:0; width:100%; align-self:center; }
+        .tavila-trust-ad img, .tavila-category-ad img { display:block; width:100%; height:auto; max-height:calc(94vw * 1.25); object-fit:contain; }
+        .tavila-ad-linked { cursor:pointer; border:1px solid #f1e5dc; background:#fffaf6; padding:0; display:block; width:100%; }
+        .tavila-category-ad { margin:0 0 10px; border:1px solid #f1e5dc; border-radius:12px; overflow:hidden; background:#fffaf6; display:block; width:100%; padding:0; }
         .tavila-partner-ad-banner:hover { filter:brightness(1.03); }
         .tavila-partner-ad-badge { display:inline-flex; align-items:center; gap:4px; background:#fff7ed; color:#14532d; font-size:9px; font-weight:900; padding:2px 7px; border-radius:999px; flex-shrink:0; }
         .tavila-partner-ad-title { font-size:10.5px; font-weight:800; color:#fff; line-height:1.3; flex:1 1 auto; min-width:0; }
@@ -9019,7 +9176,7 @@ const availableSubcategories = useMemo(() => {
         .tavila-whatsapp-tile { background:linear-gradient(180deg,#f0fdf4,#dcfce7) !important; border-color:#86efac !important; color:#14532d !important; font-weight:800; }
         .tavila-footer { text-align:center; padding:10px 8px; color:#888; font-size:10.5px; background:linear-gradient(90deg,#fff7ed 0%,#fffaf5 100%); border-top:1px solid #fed7aa; }
         @media(max-width:650px) { .tavila-live-clock { display:none; } .tavila-opening-soon-card { flex-direction:column; align-items:flex-start; } }
-        @media(min-width:700px) { .tavila-top-ad-strip img { max-height:190px; } .tavila-top-ad-strip { max-width:1040px; margin:5px auto; } .tavila-category-ad img { max-height:240px; } .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-home-ad-slot,.tavila-attached-banner-card,.tavila-brand-band,.tavila-workspace-box,.tavila-partner-ad-banner,.tavila-opening-soon-card,.tavila-campaigns-strip { max-width:1040px; margin:5px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:7px auto; } }
+        @media(min-width:700px) { .tavila-trust-ad img, .tavila-category-ad img { max-height:calc(1040px * 1.1); } .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-home-ad-slot,.tavila-attached-banner-card,.tavila-brand-band,.tavila-workspace-box,.tavila-partner-ad-banner,.tavila-opening-soon-card,.tavila-campaigns-strip { max-width:1040px; margin:5px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:7px auto; } }
       `}</style>
 
       {showSessionSplash && (
@@ -9449,22 +9606,6 @@ liveGeoLocation.longitude !== null ? (
         </div>
       </div>
 
-      {/* شريط إعلان تحت الهيدر: بيظهر بس لما يبقى فيه إعلان شغال للمكان ده.
-          من غير إعلان مفيش أي مساحة محجوزة ومفيش أي حاجة بتتحرك. */}
-      {(() => {
-        const topAd = adFor('campaigns');
-        if (!showStorefrontHomeBlocks || !topAd) return null;
-        return (
-          <div className="tavila-top-ad-strip">
-            <img
-              src={topAd.image_url}
-              alt={topAd.title || (isArabic ? 'إعلان' : 'Advertisement')}
-              loading="lazy"
-            />
-          </div>
-        );
-      })()}
-
       <div className="tavila-mini-cats-bar" aria-label="All Categories Bar">
         <button
           type="button"
@@ -9827,21 +9968,49 @@ liveGeoLocation.longitude !== null ? (
               <p className="mgr-screens-hint">
                 اختار شاشة. كل شاشة ليها مسارها وممكن تتحفظ في المفضلة.
               </p>
-              {MANAGER_SCREEN_LIST.map((sc) => (
-                <button
-                  key={sc.key}
-                  type="button"
-                  className={`mgr-screen-row${
-                    superAdminTab === sc.key ? ' active' : ''
-                  }`}
-                  onClick={() => {
-                    navigateToPath(`/enter/manager/${sc.key}`);
-                    setSuperAdminTab(sc.key);
-                  }}
-                >
-                  <span>{isArabic ? sc.ar : sc.en}</span>
-                  <span aria-hidden="true">‹</span>
-                </button>
+              {MANAGER_SCREEN_GROUPS.map((group) => (
+                <div key={group.title} className="mgr-screen-group">
+                  <p className="mgr-screens-hint">
+                    {isArabic ? group.title : group.titleEn}
+                  </p>
+                  {group.keys.map((key) => {
+                    const sc = MANAGER_SCREEN_LIST.find((x) => x.key === key);
+                    if (!sc) return null;
+                    const count = managerScreenCount(key);
+                    return (
+                      <button
+                        key={sc.key}
+                        type="button"
+                        className={`mgr-screen-row${
+                          activeTab === sc.key ? ' active' : ''
+                        }`}
+                        onClick={() => {
+                          navigateToPath(`/enter/manager/${sc.key}`);
+                          setSuperAdminTab(sc.key);
+                        }}
+                      >
+                        <span>{isArabic ? sc.ar : sc.en}</span>
+                        <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                          {count > 0 && (
+                            <span
+                              style={{
+                                background: '#dcfce7',
+                                color: '#14532d',
+                                borderRadius: 999,
+                                padding: '1px 8px',
+                                fontSize: 11,
+                                fontWeight: 800
+                              }}
+                            >
+                              {formatDigits(count, language)}
+                            </span>
+                          )}
+                          <span aria-hidden="true">‹</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               ))}
             </div>
           )}
@@ -9888,7 +10057,7 @@ liveGeoLocation.longitude !== null ? (
             </form>
           ) : (
             <>
-              {isManagerRoute && superAdminTab !== 'home' && (
+              {isManagerRoute && activeTab !== 'home' && (
                 <button
                   type="button"
                   className="tavila-role-chip mgr-back-chip"
@@ -9905,7 +10074,7 @@ liveGeoLocation.longitude !== null ? (
                 <button
                   type="button"
                   className={`tavila-role-chip ${
-                    superAdminTab === 'storefront_studio' ? 'active' : ''
+                    activeTab === 'storefront_studio' ? 'active' : ''
                   }`}
                   onClick={() => {
                     if (isManagerRoute) {
@@ -9921,7 +10090,7 @@ liveGeoLocation.longitude !== null ? (
                 <button
                   type="button"
                   className={`tavila-role-chip ${
-                    superAdminTab === 'call_center_admin' ? 'active' : ''
+                    activeTab === 'call_center_admin' ? 'active' : ''
                   }`}
                   onClick={() => {
                     if (isManagerRoute) {
@@ -9937,7 +10106,7 @@ liveGeoLocation.longitude !== null ? (
                 <button
                   type="button"
                   className={`tavila-role-chip ${
-                    superAdminTab === 'products_manager' ? 'active' : ''
+                    activeTab === 'products_manager' ? 'active' : ''
                   }`}
                   onClick={() => {
                     if (isManagerRoute) {
@@ -9951,7 +10120,7 @@ liveGeoLocation.longitude !== null ? (
                 <button
                   type="button"
                   className={`tavila-role-chip ${
-                    superAdminTab === 'subscribers' ? 'active' : ''
+                    activeTab === 'subscribers' ? 'active' : ''
                   }`}
                   onClick={() => {
                     if (isManagerRoute) {
@@ -9966,7 +10135,7 @@ liveGeoLocation.longitude !== null ? (
                 <button
                   type="button"
                   className={`tavila-role-chip ${
-                    superAdminTab === 'orders' ? 'active' : ''
+                    activeTab === 'orders' ? 'active' : ''
                   }`}
                   onClick={() => {
                     if (isManagerRoute) {
@@ -9980,7 +10149,7 @@ liveGeoLocation.longitude !== null ? (
                 <button
                   type="button"
                   className={`tavila-role-chip ${
-                    superAdminTab === 'delivered' ? 'active' : ''
+                    activeTab === 'delivered' ? 'active' : ''
                   }`}
                   onClick={() => {
                     if (isManagerRoute) {
@@ -9995,7 +10164,7 @@ liveGeoLocation.longitude !== null ? (
                 <button
                   type="button"
                   className={`tavila-role-chip ${
-                    superAdminTab === 'returned' ? 'active' : ''
+                    activeTab === 'returned' ? 'active' : ''
                   }`}
                   onClick={() => {
                     if (isManagerRoute) {
@@ -10009,7 +10178,7 @@ liveGeoLocation.longitude !== null ? (
                 <button
                   type="button"
                   className={`tavila-role-chip ${
-                    superAdminTab === 'accounts' ? 'active' : ''
+                    activeTab === 'accounts' ? 'active' : ''
                   }`}
                   onClick={() => {
                     if (isManagerRoute) {
@@ -10023,7 +10192,7 @@ liveGeoLocation.longitude !== null ? (
                 <button
                   type="button"
                   className={`tavila-role-chip ${
-                    superAdminTab === 'ledger' ? 'active' : ''
+                    activeTab === 'ledger' ? 'active' : ''
                   }`}
                   onClick={() => {
                     if (isManagerRoute) {
@@ -10037,7 +10206,7 @@ liveGeoLocation.longitude !== null ? (
                 <button
                   type="button"
                   className={`tavila-role-chip ${
-                    superAdminTab === 'pnl' ? 'active' : ''
+                    activeTab === 'pnl' ? 'active' : ''
                   }`}
                   onClick={() => {
                     if (isManagerRoute) {
@@ -10052,7 +10221,7 @@ liveGeoLocation.longitude !== null ? (
                 <button
                   type="button"
                   className={`tavila-role-chip ${
-                    superAdminTab === 'links' ? 'active' : ''
+                    activeTab === 'links' ? 'active' : ''
                   }`}
                   onClick={() => {
                     if (isManagerRoute) {
@@ -10067,7 +10236,7 @@ liveGeoLocation.longitude !== null ? (
                 <button
                   type="button"
                   className={`tavila-role-chip ${
-                    superAdminTab === 'ads' ? 'active' : ''
+                    activeTab === 'ads' ? 'active' : ''
                   }`}
                   onClick={() => {
                     if (isManagerRoute) {
@@ -10082,7 +10251,7 @@ liveGeoLocation.longitude !== null ? (
                 <button
                   type="button"
                   className={`tavila-role-chip ${
-                    superAdminTab === 'commission' ? 'active' : ''
+                    activeTab === 'commission' ? 'active' : ''
                   }`}
                   onClick={() => {
                     if (isManagerRoute) {
@@ -10097,7 +10266,7 @@ liveGeoLocation.longitude !== null ? (
                 <button
                   type="button"
                   className={`tavila-role-chip ${
-                    superAdminTab === 'change_code' ? 'active' : ''
+                    activeTab === 'change_code' ? 'active' : ''
                   }`}
                   onClick={() => {
                     if (isManagerRoute) {
@@ -10158,19 +10327,19 @@ liveGeoLocation.longitude !== null ? (
                 </div>
               )}
 
-              {isManagerRoute && superAdminTab === 'links' && <ManagerLinks />}
-              {isManagerRoute && superAdminTab === 'ads' && <ManagerAds />}
-              {isManagerRoute && superAdminTab === 'commission' && (
+              {isManagerRoute && activeTab === 'links' && <ManagerLinks />}
+              {isManagerRoute && activeTab === 'ads' && <ManagerAds />}
+              {isManagerRoute && activeTab === 'commission' && (
                 <ManagerCommission />
               )}
-              {isManagerRoute && superAdminTab === 'change_code' && (
+              {isManagerRoute && activeTab === 'change_code' && (
                 <ManagerChangeCode />
               )}
 
-              {superAdminTab === 'call_center_admin' &&
+              {activeTab === 'call_center_admin' &&
                 renderCallCenterManagementPanel()}
 
-              {superAdminTab === 'storefront_studio' && (
+              {activeTab === 'storefront_studio' && (
                 <div style={{ display: 'grid', gap: 10, marginTop: 8 }}>
                   <div className="tavila-order-card mgr-panel-card">
                     <strong className="mgr-card-title">
@@ -11051,14 +11220,14 @@ liveGeoLocation.longitude !== null ? (
                 </div>
               )}
 
-              {superAdminTab === 'products_manager' &&
+              {activeTab === 'products_manager' &&
                 renderProductAddEditSection(
                   isArabic
                     ? 'إضافة وتعديل وحذف المنتجات والمخزون بواسطة المدير العام'
                     : 'Add, Edit, Delete Products & Stock (General Manager)'
                 )}
 
-              {superAdminTab === 'subscribers' && (
+              {activeTab === 'subscribers' && (
                 <div style={{ marginTop: 6 }}>
                   {!customerSub.name &&
                     partnerRecords.length === 0 &&
@@ -11091,7 +11260,7 @@ liveGeoLocation.longitude !== null ? (
                 </div>
               )}
 
-              {superAdminTab === 'orders' && (
+              {activeTab === 'orders' && (
                 <div style={{ marginTop: 6 }}>
                   {deliveryOrders.length === 0 && (
                     <p className="mgr-screens-hint">
@@ -11108,7 +11277,7 @@ liveGeoLocation.longitude !== null ? (
                 </div>
               )}
 
-              {superAdminTab === 'delivered' && (
+              {activeTab === 'delivered' && (
                 <div style={{ marginTop: 6 }}>
                   {deliveredOrders.length === 0 && (
                     <p className="mgr-screens-hint">
@@ -11124,7 +11293,7 @@ liveGeoLocation.longitude !== null ? (
                 </div>
               )}
 
-              {superAdminTab === 'returned' && (
+              {activeTab === 'returned' && (
                 <div style={{ marginTop: 6 }}>
                   {returnedOrders.length === 0 && (
                     <p className="mgr-screens-hint">
@@ -11140,7 +11309,7 @@ liveGeoLocation.longitude !== null ? (
                 </div>
               )}
 
-              {superAdminTab === 'accounts' && (
+              {activeTab === 'accounts' && (
                 <div className="tavila-order-card">
                   <div>
                     <strong>
@@ -11372,7 +11541,7 @@ liveGeoLocation.longitude !== null ? (
                 </div>
               )}
 
-              {superAdminTab === 'ledger' && (
+              {activeTab === 'ledger' && (
                 <div style={{ marginTop: 6 }}>
                   {deliveryOrders.length === 0 && (
                     <p className="mgr-screens-hint">
@@ -11468,7 +11637,7 @@ liveGeoLocation.longitude !== null ? (
                 </div>
               )}
 
-              {superAdminTab === 'pnl' && (
+              {activeTab === 'pnl' && (
                 <div className="tavila-order-card">
                   <div
                     style={{
@@ -12395,15 +12564,7 @@ liveGeoLocation.longitude !== null ? (
           {(() => {
             const categoryAd = adFor('category_page');
             if (!categoryAd) return null;
-            return (
-              <div className="tavila-category-ad">
-                <img
-                  src={categoryAd.image_url}
-                  alt={categoryAd.title || getDisplayCategoryName(selectedCategory)}
-                  loading="lazy"
-                />
-              </div>
-            );
+            return renderAdBanner(categoryAd, 'tavila-category-ad', 'category-ad');
           })()}
 
           {availableSubcategories.length > 0 && (

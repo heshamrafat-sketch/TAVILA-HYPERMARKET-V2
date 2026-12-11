@@ -41,10 +41,15 @@ export default function ManagerAds() {
   const [ads, setAds] = useState<AdRow[]>([]);
   const [slots, setSlots] = useState<string[]>([]);
   const [imageUrl, setImageUrl] = useState('');
+  const [imageRatio, setImageRatio] = useState(0);
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
   const [badge, setBadge] = useState('');
   const [discount, setDiscount] = useState('');
+  const [linkKind, setLinkKind] = useState('');
+  const [linkUrl, setLinkUrl] = useState('');
+  const [linkCategory, setLinkCategory] = useState('');
+  const [linkSub, setLinkSub] = useState('');
   const [startsAt, setStartsAt] = useState(todayInput());
   const [endsAt, setEndsAt] = useState('');
   const [state, setState] = useState<'idle' | 'uploading' | 'saving' | 'error' | 'done'>('idle');
@@ -102,6 +107,24 @@ export default function ManagerAds() {
       setMessage('اختار صورة ومكان واحد على الأقل.');
       return;
     }
+    if (linkKind === 'url' && !linkUrl.trim()) {
+      setState('error');
+      setMessage('اكتب اللينك اللي الإعلان يفتحه، أو اختار «مفيش ربط».');
+      return;
+    }
+    if (
+      (linkKind === 'category' || linkKind === 'subcategory') &&
+      !linkCategory.trim()
+    ) {
+      setState('error');
+      setMessage('اكتب اسم القسم اللي الإعلان يفتحه.');
+      return;
+    }
+    if (linkKind === 'subcategory' && !linkSub.trim()) {
+      setState('error');
+      setMessage('اكتب اسم القسم الفرعي كمان.');
+      return;
+    }
     setState('saving');
     const { ok, body } = await call({
       action: 'save_ad',
@@ -112,6 +135,14 @@ export default function ManagerAds() {
         subtitle,
         badgeText: badge,
         discountLabel: discount,
+        linkKind: linkKind || null,
+        linkValue:
+          linkKind === 'url'
+            ? linkUrl.trim()
+            : linkKind === 'category' || linkKind === 'subcategory'
+              ? linkCategory.trim()
+              : null,
+        linkSub: linkKind === 'subcategory' ? linkSub.trim() : null,
         startsAt: new Date(`${startsAt}T00:00:00`).toISOString(),
         endsAt: endsAt ? new Date(`${endsAt}T23:59:59`).toISOString() : null,
       },
@@ -120,7 +151,12 @@ export default function ManagerAds() {
       setState('done');
       setMessage('الإعلان اتحفظ وطلع على الواجهة في الأماكن اللي اخترتها.');
       setSlots([]);
+      setLinkKind('');
+      setLinkUrl('');
+      setLinkCategory('');
+      setLinkSub('');
       setImageUrl('');
+      setImageRatio(0);
       setTitle('');
       setSubtitle('');
       setBadge('');
@@ -171,11 +207,40 @@ export default function ManagerAds() {
           <p style={{ margin: 0, fontSize: 11.5, color: '#777' }}>بيرفع الصورة…</p>
         )}
         {imageUrl && (
-          <img
-            src={imageUrl}
-            alt="معاينة الإعلان"
-            style={{ width: '100%', borderRadius: 12, border: '1px solid #f1e5dc' }}
-          />
+          <div>
+            {/* المعاينة بنسبة الصورة الحقيقية وبعرض الموبايل، زي ما هتطلع في
+                المتجر بالظبط. */}
+            <img
+              src={imageUrl}
+              alt="معاينة الإعلان"
+              onLoad={(e) => {
+                const img = e.currentTarget;
+                setImageRatio(
+                  img.naturalWidth > 0 ? img.naturalHeight / img.naturalWidth : 0
+                );
+              }}
+              style={{
+                display: 'block',
+                width: '100%',
+                height: 'auto',
+                borderRadius: 12,
+                border: '1px solid #f1e5dc'
+              }}
+            />
+            {imageRatio > 1.25 && (
+              <p style={{ margin: '6px 0 0', fontSize: 11, color: '#b45309' }}>
+                الصورة أطول من المسموح (طولها {imageRatio.toFixed(2)} ضعف عرضها).
+                هتتعرض كاملة من غير قص، بس أصغر من عرض المكان. الأفضل صورة أوسع،
+                لحد ١.٢٥ ضعف العرض.
+              </p>
+            )}
+            {imageRatio > 0 && imageRatio < 0.18 && (
+              <p style={{ margin: '6px 0 0', fontSize: 11, color: '#777' }}>
+                الصورة عريضة أوي، فهتطلع شريط رفيع. لو عايزها تبان أكتر، ارفع
+                صورة أقرب للمربع.
+              </p>
+            )}
+          </div>
         )}
 
         <div>
@@ -203,6 +268,57 @@ export default function ManagerAds() {
               </label>
             ))}
           </div>
+        </div>
+
+        <div>
+          <div className="mgr-label">لما حد يضغط على الإعلان يفتح إيه؟</div>
+          <select
+            className="tavila-input"
+            value={linkKind}
+            onChange={(e) => setLinkKind(e.target.value)}
+          >
+            <option value="">مفيش ربط — الإعلان يتعرض بس</option>
+            <option value="offers">صفحة العروض</option>
+            <option value="category">قسم</option>
+            <option value="subcategory">قسم فرعي</option>
+            <option value="url">صفحة أو لينك جديد</option>
+          </select>
+          {linkKind === 'url' && (
+            <input
+              type="text"
+              className="tavila-input"
+              value={linkUrl}
+              onChange={(e) => setLinkUrl(e.target.value)}
+              placeholder="https://..."
+              style={{ marginTop: 6 }}
+            />
+          )}
+          {(linkKind === 'category' || linkKind === 'subcategory') && (
+            <input
+              type="text"
+              className="tavila-input"
+              value={linkCategory}
+              onChange={(e) => setLinkCategory(e.target.value)}
+              placeholder="اسم القسم زي ما هو في المتجر"
+              style={{ marginTop: 6 }}
+            />
+          )}
+          {linkKind === 'subcategory' && (
+            <input
+              type="text"
+              className="tavila-input"
+              value={linkSub}
+              onChange={(e) => setLinkSub(e.target.value)}
+              placeholder="اسم القسم الفرعي"
+              style={{ marginTop: 6 }}
+            />
+          )}
+          {linkKind === 'offers' && (
+            <p style={{ margin: '6px 0 0', fontSize: 11, color: '#777' }}>
+              بيفتح صفحة العروض اللي زرار «شوف العروض» بيروحها: المنتجات اللي
+              عليها خصم حقيقي.
+            </p>
+          )}
         </div>
 
         <label className="mgr-label">

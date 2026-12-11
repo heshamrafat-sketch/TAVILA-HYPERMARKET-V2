@@ -705,6 +705,9 @@ Deno.serve(async (req) => {
       image_url: ad.imageUrl,
       starts_at: ad.startsAt || new Date().toISOString(),
       ends_at: ad.endsAt || null,
+      link_kind: ad.linkKind || null,
+      link_value: ad.linkValue || null,
+      link_sub: ad.linkSub || null,
       active: true,
       created_by: cred.owner_user_id,
     }));

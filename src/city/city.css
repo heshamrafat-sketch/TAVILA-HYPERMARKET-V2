@@ -5,7 +5,7 @@
 .city-shell select,
 .city-shell textarea,
 .city-shell button {
-  font-family: 'Alexandria', sans-serif;
+  font-family: var(--font-display);
 }
 
 .city-shell {
@@ -124,7 +124,7 @@ body.city-route {
   border-radius: 999px;
   white-space: nowrap;
   cursor: pointer;
-  font-family: 'Alexandria', sans-serif;
+  font-family: var(--font-display);
 }
 
 .city-filter-on {
@@ -211,7 +211,7 @@ body.city-route {
   cursor: pointer;
   text-align: right;
   width: 100%;
-  font-family: 'Alexandria', sans-serif;
+  font-family: var(--font-display);
 }
 
 .city-tile:hover {
@@ -327,7 +327,7 @@ body.city-route {
   background: var(--background);
   color: var(--text);
   cursor: pointer;
-  font-family: 'Alexandria', sans-serif;
+  font-family: var(--font-display);
 }
 
 .act-primary {
@@ -351,7 +351,7 @@ body.city-route {
   font-weight: 800;
   color: var(--text);
   cursor: pointer;
-  font-family: 'Alexandria', sans-serif;
+  font-family: var(--font-display);
 }
 
 .trade-chip-on {

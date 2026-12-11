@@ -240,6 +240,7 @@ import type { DeliveryArea } from "./lib/deliveryAreas";
 import { setDeliveryAreaActive, setDeliveryFee } from "./lib/deliveryFeeRules";
 import { CoverageEditor } from "./location/CoverageEditor";
 import { coverageLabel, readCoverageMap } from "./location/merchantCoverage";
+import "./panel-v2.css";
 
 const CATALOG_OVERRIDES_KEY = CATALOG_PANEL_OVERRIDES_KEY;
 
@@ -1290,7 +1291,7 @@ export default function ControlCenter({
   };
 
   return (
-    <div dir="rtl" className="min-h-screen bg-tavila-bg text-tavila-text p-3 sm:p-6">
+    <div dir="rtl" className="tavila-panel-v2 min-h-screen bg-tavila-bg text-tavila-text p-3 sm:p-6">
       <div className="max-w-6xl mx-auto space-y-4">
         {/* ترويسة تنفيذية واضحة */}
         <header className="bg-gradient-to-l from-tavila-green via-tavila-green to-tavila-text text-white rounded-2xl p-4 sm:p-5 shadow-tavila">

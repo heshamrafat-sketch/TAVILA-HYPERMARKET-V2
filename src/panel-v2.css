@@ -1,0 +1,59 @@
+/* لوحة الإدارة بالشكل الهادي: أسطح بيضاء، أخضر خط رفيع، وأورنج واحد للإجراء.
+   كل القواعد محصورة تحت .tavila-panel-v2 فمفيش أي أثر على واجهة المتجر. */
+
+.tavila-panel-v2 header {
+  background: #fff !important;
+  color: #252525 !important;
+  border: 1px solid #f1e5dc !important;
+  border-top: 3px solid #14532d !important;
+  border-radius: 18px !important;
+  box-shadow: 0 10px 26px rgba(80, 45, 20, 0.06) !important;
+}
+
+.tavila-panel-v2 header,
+.tavila-panel-v2 header * {
+  color: #252525 !important;
+}
+
+.tavila-panel-v2 header .text-tavila-muted,
+.tavila-panel-v2 header .text-tavila-muted * {
+  color: #777 !important;
+}
+
+/* شارة الهوية: أخضر خفيف بدل الكتلة الغامقة */
+.tavila-panel-v2 header span.bg-tavila-orange {
+  background: #fff0e5 !important;
+  color: #c2410c !important;
+  border: 1px solid #f7d7bd;
+}
+
+/* أزرار الترويسة: حدود رفيعة بدل الأزرار الملوّنة */
+.tavila-panel-v2 header button {
+  background: #fff !important;
+  color: #14532d !important;
+  border: 1px solid #e7d9cd !important;
+  box-shadow: none !important;
+  font-weight: 800 !important;
+}
+
+.tavila-panel-v2 header button:hover {
+  border-color: #14532d !important;
+}
+
+/* شريط التبويبات: المختار أخضر خفيف بخط رفيع، مش كتلة خضرا */
+.tavila-panel-v2 nav button {
+  border: 1px solid transparent !important;
+}
+
+.tavila-panel-v2 nav button.bg-tavila-green {
+  background: #dcfce7 !important;
+  color: #14532d !important;
+  border-color: #14532d !important;
+  box-shadow: none !important;
+}
+
+/* البطاقات: نفس الأبيض بحدود أهدى */
+.tavila-panel-v2 .rounded-2xl.border {
+  border-color: #f1e5dc !important;
+  box-shadow: 0 8px 20px rgba(80, 45, 20, 0.04) !important;
+}

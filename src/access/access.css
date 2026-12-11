@@ -11,7 +11,7 @@
 .portal-shell input,
 .portal-shell select,
 .portal-shell button {
-  font-family: 'Alexandria', 'IBM Plex Sans Arabic', sans-serif;
+  font-family: var(--font-display);
 }
 
 .door-shell,
@@ -479,7 +479,7 @@
   padding: 9px 13px;
   border-radius: 11px;
   cursor: pointer;
-  font-family: 'Alexandria', sans-serif;
+  font-family: var(--font-display);
   transition: background 0.15s ease;
 }
 
@@ -553,7 +553,7 @@
   cursor: pointer;
   text-align: start;
   width: 100%;
-  font-family: 'Alexandria', sans-serif;
+  font-family: var(--font-display);
   transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
@@ -756,7 +756,7 @@
   padding: 7px 11px;
   border-radius: 10px;
   cursor: pointer;
-  font-family: 'Alexandria', sans-serif;
+  font-family: var(--font-display);
 }
 
 /* ---------- الشاشات الأكبر ---------- */

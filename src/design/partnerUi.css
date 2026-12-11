@@ -22,7 +22,7 @@
   --tv-danger: #b91c1c;
   --tv-radius: 18px;
   color: var(--tv-ink);
-  font-family: 'Alexandria', 'IBM Plex Sans Arabic', sans-serif;
+  font-family: var(--font-display);
   text-align: start;
 }
 

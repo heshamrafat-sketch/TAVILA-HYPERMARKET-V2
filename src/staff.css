@@ -8,7 +8,7 @@
 .staff-shell select,
 .staff-shell textarea,
 .staff-shell button {
-  font-family: 'Alexandria', sans-serif;
+  font-family: var(--font-display);
 }
 
 .staff-shell {

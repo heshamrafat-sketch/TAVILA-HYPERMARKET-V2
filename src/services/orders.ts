@@ -32,13 +32,26 @@ export type SubmitOrderResult =
   | { ok: true; orderId: string; token: string; total: number }
   | { ok: false; reason: string };
 
-// طرق الدفع المسموحة في قاعدة البيانات، والواجهة بتكتبها بالعربي.
-export const toDbPaymentMethod = (label: string): string => {
-  const text = (label || '').toLowerCase();
-  if (text.includes('محفظة') || text.includes('wallet')) return 'wallet';
-  if (text.includes('تحويل') || text.includes('bank')) return 'bank_transfer';
-  if (text.includes('كارت') || text.includes('card') || text.includes('إلكترون')) return 'card';
-  return 'cash_on_delivery';
+// طرق الدفع في قاعدة البيانات. الخريطة صريحة بالمعرّف: مفيش مطابقة كلمات،
+// ومفيش قيمة افتراضية. الاختيار اللي مش معروف بيرجع null والطلب بيترفض،
+// عشان مايتسجلش اختيار على إنه اختيار تاني.
+export const toDbPaymentMethod = (id: string): string | null => {
+  switch ((id || '').trim().toLowerCase()) {
+    case 'cod':
+      return 'cash_on_delivery';
+    case 'visa':
+    case 'mastercard':
+    case 'meeza':
+      return 'card';
+    case 'ewallet':
+      return 'wallet';
+    case 'instapay':
+      return 'bank_transfer';
+    case 'other':
+      return 'other';
+    default:
+      return null;
+  }
 };
 
 // المحافظة اللي الطلب بيتسجل عليها: لو فيه محافظة شغالة واحدة، هي؛ لو أكتر،
@@ -61,6 +74,8 @@ export const submitOrder = async (
   input: SubmitOrderInput
 ): Promise<SubmitOrderResult> => {
   if (!hasConfiguredSupabase) return { ok: false, reason: 'not_configured' };
+  const dbPaymentMethod = toDbPaymentMethod(input.paymentMethod);
+  if (!dbPaymentMethod) return { ok: false, reason: 'payment_method_unresolved' };
   try {
     const { data, error } = await supabase.rpc('create_order', {
       p_customer_name: input.customerName,
@@ -69,7 +84,7 @@ export const submitOrder = async (
       p_governorate_id: input.governorateId,
       // الرسوم بقت من السيرفر: بنبعت المنطقة بس، ومفيش p_delivery_fee.
       p_delivery_area: input.deliveryArea,
-      p_payment_method: toDbPaymentMethod(input.paymentMethod),
+      p_payment_method: dbPaymentMethod,
       p_latitude: input.latitude ?? null,
       p_longitude: input.longitude ?? null,
       p_items: input.items,

@@ -57,6 +57,16 @@ import {
 import { arDigits } from "./lib/digits";
 import SectionTreeEditor from "./sections/SectionTreeEditor";
 import ServiceRequestsCard from "./operations/ServiceRequestsCard";
+import OrdersCard from "./operations/OrdersCard";
+import {
+  fetchStaffOrders,
+  orderTotal,
+  shortRef,
+  statusLabel,
+  updateOrderStatus,
+  type StaffOrderItemRow,
+  type StaffOrderRow,
+} from "./services/staffOrders";
 import { scopeAllows, scopeLabel, scopedRows } from "./access/scope";
 import StaffAccessCard from "./operations/StaffAccessCard";
 
@@ -417,15 +427,6 @@ const INITIAL_PROMOS: PromoBanner[] = [
   { id: "prm-2", badge: "أوكازيون", title: "أوكازيون الأزياء والإلكترونيات الموسمية", active: true },
 ];
 
-const INITIAL_ORDERS: OrderRecord[] = [
-  { id: "ORD-101", customer: "أحمد محمود", area: "الضواحي", governorateId: "gov-portsaid", merchant: "سوق الضواحي", courier: "كريم سمير", amount: 640, status: "جديد" },
-  { id: "ORD-102", customer: "مينا عادل", area: "بورفؤاد", governorateId: "gov-portsaid", merchant: "ماركت بورفؤاد", courier: "تامر حسن", amount: 920, status: "في الطريق" },
-  { id: "ORD-103", customer: "منى السيد", area: "العرب", governorateId: "gov-portsaid", merchant: "سوق الضواحي", courier: "كريم سمير", amount: 410, status: "تم التسليم" },
-  { id: "ORD-104", customer: "سارة إبراهيم", area: "المناخ", governorateId: "gov-portsaid", merchant: "ماركت بورفؤاد", courier: "غير معيّن", amount: 310, status: "مرتجع" },
-  { id: "ORD-105", customer: "طارق عبد الله", area: "الشيخ زايد", governorateId: "gov-ismailia", merchant: "ماركت الإسماعيلية", courier: "حسن فتحي", amount: 520, status: "جديد" },
-  { id: "ORD-106", customer: "نهى رمضان", area: "حي الأمل", governorateId: "gov-ismailia", merchant: "ماركت الإسماعيلية", courier: "غير معيّن", amount: 275, status: "قيد التجهيز" },
-];
-
 const INITIAL_PARTNERS: PartnerAccount[] = [
   { id: "PRT-1", name: "سوق الضواحي", kind: "تاجر", governorateId: "gov-portsaid", zone: "الضواحي", commissionOrFee: "بدون عمولة", active: true },
   { id: "PRT-2", name: "ماركت بورفؤاد", kind: "تاجر", governorateId: "gov-portsaid", zone: "بورفؤاد", commissionOrFee: "بدون عمولة", active: true },
@@ -434,6 +435,19 @@ const INITIAL_PARTNERS: PartnerAccount[] = [
   { id: "PRT-5", name: "ماركت الإسماعيلية", kind: "تاجر", governorateId: "gov-ismailia", zone: "الشيخ زايد", commissionOrFee: "بدون عمولة", active: true },
   { id: "PRT-6", name: "حسن فتحي", kind: "مندوب", governorateId: "gov-ismailia", zone: "حي الأمل", commissionOrFee: "توصيل 25 ج", active: true },
 ];
+
+// طلب قاعدة البيانات ← صف اللوحة. الحقول اللي مالهاش مصدر في القاعدة
+// بتفضل فاضية بدل ما تتخمّم (التاجر والمندوب لسه مش مسجلين على الطلب).
+const orderRowToRecord = (row: StaffOrderRow): OrderRecord => ({
+  id: shortRef(row.id),
+  customer: row.customer_name || "—",
+  area: row.delivery_address || "",
+  governorateId: row.governorate_id || "",
+  merchant: "",
+  courier: "",
+  amount: orderTotal(row),
+  status: statusLabel(row.status) as OrderRecord["status"],
+});
 
 interface ControlCenterProps {
   currentUserName?: string;
@@ -528,7 +542,43 @@ export default function ControlCenter({
   const [sections, setSections] = useState<HomeSection[]>(INITIAL_SECTIONS);
   const [categories, setCategories] = useState<CategoryItem[]>(INITIAL_CATEGORIES);
   const [promos, setPromos] = useState<PromoBanner[]>(INITIAL_PROMOS);
-  const [orders, setOrders] = useState<OrderRecord[]>(INITIAL_ORDERS);
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+
+  // ===== الطلبات الحقيقية =====
+  // المصدر الوحيد: جدول orders و order_items. النطاق بيتفلتر على السيرفر
+  // بمحافظات الحساب، والقراءة نفسها محكومة بـ RLS على قاعدة البيانات.
+  const [staffOrders, setStaffOrders] = useState<StaffOrderRow[]>([]);
+  const [staffOrderItems, setStaffOrderItems] = useState<
+    Record<string, StaffOrderItemRow[]>
+  >({});
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState("");
+  const [ordersLoadedAt, setOrdersLoadedAt] = useState("");
+
+  const loadStaffOrders = async () => {
+    setOrdersLoading(true);
+    const result = await fetchStaffOrders(governorateIds);
+    setOrdersLoading(false);
+    if (result.error) {
+      setOrdersError(result.error);
+      setStaffOrders([]);
+      setStaffOrderItems({});
+      setOrders([]);
+      return;
+    }
+    setOrdersError("");
+    setStaffOrders(result.orders);
+    setStaffOrderItems(result.itemsByOrder);
+    setOrdersLoadedAt(new Date().toISOString());
+    setOrders(result.orders.map(orderRowToRecord));
+  };
+
+  useEffect(() => {
+    void loadStaffOrders();
+    // النطاق بس هو اللي بيعيد التحميل.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [governorateIds.join(",")]);
+
   const [partners, setPartners] = useState<PartnerAccount[]>(INITIAL_PARTNERS);
   // التاجر اللي محرّر التغطية مفتوح تحته
   const [coveragePartnerId, setCoveragePartnerId] = useState<string | null>(null);
@@ -896,7 +946,11 @@ export default function ControlCenter({
       .reduce((acc, o) => acc + o.amount, 0);
     const returnsCount = visibleOrders.filter((o) => o.status === "مرتجع").length;
     const deliveredCount = visibleOrders.filter((o) => o.status === "تم التسليم").length;
-    const estimatedProfit = Math.round(totalSales * 0.18);
+    const commissionTotal = staffOrders.reduce(
+      (acc, row) => acc + Number(row.platform_commission || 0),
+      0
+    );
+    const estimatedProfit = Math.round(commissionTotal);
     const attentionOrders = visibleOrders.filter(
       (o) => o.status === "مرتجع" || o.courier === "غير معيّن"
     );
@@ -908,7 +962,7 @@ export default function ControlCenter({
       estimatedProfit,
       attentionOrders,
     };
-  }, [visibleOrders]);
+  }, [visibleOrders, staffOrders]);
 
   const gmOverview = useMemo(() => {
     const sales = visibleOrders
@@ -917,7 +971,9 @@ export default function ControlCenter({
     return {
       orders: visibleOrders.length,
       sales,
-      profit: Math.round(sales * 0.18),
+      profit: Math.round(
+        staffOrders.reduce((acc, row) => acc + Number(row.platform_commission || 0), 0)
+      ),
       returns: visibleOrders.filter((o) => o.status === "مرتجع").length,
       activeCouriers: visiblePartners.filter((p) => p.kind === "مندوب" && p.active)
         .length,
@@ -1164,29 +1220,6 @@ export default function ControlCenter({
     pushLog(`نشر إعلان/عرض: ${title}`);
   };
 
-  const cycleOrderStatus = (orderId: string) => {
-    const flow: OrderRecord["status"][] = [
-      "جديد",
-      "قيد التجهيز",
-      "في الطريق",
-      "تم التسليم",
-      "مرتجع",
-    ];
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== orderId) return o;
-        if (currentRole === "COURIER") {
-          const nextStatus: OrderRecord["status"] =
-            o.status === "في الطريق" ? "تم التسليم" : "في الطريق";
-          pushLog(`المندوب حدّث الطلب ${o.id} إلى: ${nextStatus}`);
-          return { ...o, status: nextStatus };
-        }
-        const nextStatus = flow[(flow.indexOf(o.status) + 1) % flow.length];
-        pushLog(`تحديث حالة الطلب ${o.id} إلى: ${nextStatus}`);
-        return { ...o, status: nextStatus };
-      })
-    );
-  };
 
   const togglePartnerActive = (partnerId: string) => {
     if (!roleCfg.canManageUsersAndRoles && currentRole !== "ADMIN") return;
@@ -1460,59 +1493,35 @@ export default function ControlCenter({
         {/* 1. التشغيل والطلبات */}
         {activeTab === "operations" && (
           <section className="space-y-4">
-            <div className="bg-white border border-tavila-border rounded-2xl p-4 sm:p-5 space-y-3">
-              <h2 className="font-extrabold text-base sm:text-lg">
-                متابعة الطلبات والمرتجعات والتوصيل
-              </h2>
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs sm:text-sm text-right border-collapse min-w-[660px]">
-                  <thead>
-                    <tr className="bg-tavila-bg text-tavila-muted border-b border-tavila-border">
-                      <th className="p-3">الطلب</th>
-                      <th className="p-3">العميل والمنطقة</th>
-                      <th className="p-3">التاجر</th>
-                      <th className="p-3">المندوب</th>
-                      <th className="p-3">القيمة</th>
-                      <th className="p-3">التغطية</th>
-                      <th className="p-3">الحالة</th>
-                      <th className="p-3">إجراء</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleOrders.map((o) => (
-                      <tr key={o.id} className="border-b border-tavila-bg hover:bg-tavila-bg/70">
-                        <td className="p-3 font-extrabold whitespace-nowrap">{o.id}</td>
-                        <td className="p-3">
-                          <span className="font-semibold">{o.customer}</span> —{" "}
-                          <span className="text-tavila-muted">{o.area}</span>
-                        </td>
-                        <td className="p-3">{o.merchant}</td>
-                        <td className="p-3">{o.courier}</td>
-                        <td className="p-3 font-bold whitespace-nowrap">{o.amount} ج</td>
-                        <td className="p-3 whitespace-nowrap">
-                          <span
-                            className={`px-2.5 py-1 rounded-full text-xs font-bold ${statusBadgeClass(
-                              o.status
-                            )}`}
-                          >
-                            {o.status}
-                          </span>
-                        </td>
-                        <td className="p-3">
-                          <button
-                            type="button"
-                            onClick={() => cycleOrderStatus(o.id)}
-                            className="px-3 py-1.5 rounded-xl border border-tavila-border bg-white hover:bg-tavila-bg text-xs font-bold whitespace-nowrap transition"
-                          >
-                            تحديث الحالة
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <OrdersCard
+              rows={staffOrders}
+              itemsByOrder={staffOrderItems}
+              loading={ordersLoading}
+              error={ordersError}
+              scopeText={scopeName}
+              loadedAt={ordersLoadedAt}
+              governorateName={(id) =>
+                (id && geo.governorates.find((g) => g.id === id)?.name) || "بدون محافظة"
+              }
+              canChangeStatus={
+                currentRole === "GM" ||
+                currentRole === "ADMIN" ||
+                currentRole === "CALL_CENTER"
+              }
+              onRefresh={() => void loadStaffOrders()}
+              onStatusChange={(orderId, label) => {
+                void (async () => {
+                  const result = await updateOrderStatus(orderId, label);
+                  if (!result.ok) {
+                    setOrdersError(
+                      `مش قادر أحفظ حالة الطلب على السيرفر (${result.reason || "خطأ"}). الحالة زي ما هي.`
+                    );
+                    return;
+                  }
+                  await loadStaffOrders();
+                })();
+              }}
+            />
 
             <ServiceRequestsCard />
 

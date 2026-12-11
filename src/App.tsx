@@ -273,6 +273,9 @@ type BottomPanel =
   | null;
 type PartnerRole = 'merchant' | 'courier' | 'delivery_company' | 'call_center_partner';
 type PaymentMethodOption =
+  // الدفع عند الاستلام هو الوحيد الشغال دلوقتي. الباقي معروض «قريباً» لحد ما
+  // تبقى فيه بوابة دفع حقيقية، عشان العميل ما يختارش حاجة تتسجل غيرها.
+  | 'cod'
   | 'visa'
   | 'mastercard'
   | 'meeza'
@@ -672,76 +675,20 @@ const normalizeRoutePath = (rawPath: string): string => {
   return cleaned || '/';
 };
 
-const paymentMethodChoices: Array<{ id: PaymentMethodOption; ar: string; en: string }> = [
-  { id: 'visa', ar: 'فيزا (Visa)', en: 'Visa' },
-  { id: 'mastercard', ar: 'ماستر كارد (Mastercard)', en: 'Mastercard' },
-  { id: 'meeza', ar: 'ميزة (Meeza)', en: 'Meeza' },
-  { id: 'ewallet', ar: 'محفظة إلكترونية', en: 'E-Wallet' },
-  { id: 'instapay', ar: 'إنستا باي (InstaPay)', en: 'InstaPay' },
-  { id: 'other', ar: 'خيارات أخرى', en: 'Other Options' }
-];
-
-const initialDeliveryOrders: DeliveryOrderRecord[] = [
-  {
-    id: 'ORD-101',
-    customerName: 'أحمد محمود',
-    customerPhone: '01011112233',
-    customerAddress: 'بورسعيد - حي الشرق - شارع طرح البحر',
-    merchantName: 'تافيلا ماركت الرئيسي',
-    merchantPhone: '01211112233',
-    merchantLocation: 'بورسعيد - حي الشرق - شارع الجمهورية',
-    courierName: 'كابتن كريم حسن',
-    courierPhone: '01111112233',
-    deliveryCompanyName: 'شركة السريع للتوصيل',
-    itemSummary: 'عصائر طبيعية + ألبان وحلويات الماركت (3 أصناف)',
-    dateTime: '2026-12-03 04:15',
-    amount: 450,
-    deliveryFee: 35,
-    cashCollected: true,
-    settledToManagement: false,
-    returned: false,
-    stage: 'cash_collected'
-  },
-  {
-    id: 'ORD-102',
-    customerName: 'منى السيد',
-    customerPhone: '01022223344',
-    customerAddress: 'بورسعيد - حي الزهور - مساكن السلام',
-    merchantName: 'سوبر ماركت الأمل',
-    merchantPhone: '01222223344',
-    merchantLocation: 'بورسعيد - حي الضواحي',
-    courierName: 'كابتن يوسف عادل',
-    courierPhone: '01122223344',
-    deliveryCompanyName: 'شركة الدلتا اللوجستية',
-    itemSummary: 'مخبوزات ومعجنات + مجمدات (4 أصناف)',
-    dateTime: '2026-12-03 03:40',
-    amount: 620,
-    deliveryFee: 40,
-    cashCollected: true,
-    settledToManagement: true,
-    returned: false,
-    stage: 'settled_to_management_net_fee'
-  },
-  {
-    id: 'ORD-103',
-    customerName: 'سامح إبراهيم',
-    customerPhone: '01033334455',
-    customerAddress: 'بورفؤاد - شارع 23 يوليو',
-    merchantName: 'ماركت النور',
-    merchantPhone: '01233334455',
-    merchantLocation: 'بورفؤاد - وسط المدينة',
-    courierName: 'كابتن كريم حسن',
-    courierPhone: '01111112233',
-    deliveryCompanyName: 'شركة السريع للتوصيل',
-    itemSummary: 'منظفات منزلية (2 صنف)',
-    dateTime: '2026-12-03 02:50',
-    amount: 210,
-    deliveryFee: 30,
-    cashCollected: false,
-    settledToManagement: false,
-    returned: true,
-    stage: 'approved_with_merchant'
-  }
+const paymentMethodChoices: Array<{
+  id: PaymentMethodOption;
+  ar: string;
+  en: string;
+  // available = العميل يقدر يختارها فعلاً. غير كده بتظهر «قريباً» ومتقفولة.
+  available: boolean;
+}> = [
+  { id: 'cod', ar: 'الدفع عند الاستلام (كاش للمندوب)', en: 'Cash on delivery', available: true },
+  { id: 'visa', ar: 'فيزا (Visa)', en: 'Visa', available: false },
+  { id: 'mastercard', ar: 'ماستر كارد (Mastercard)', en: 'Mastercard', available: false },
+  { id: 'meeza', ar: 'ميزة (Meeza)', en: 'Meeza', available: false },
+  { id: 'ewallet', ar: 'محفظة إلكترونية', en: 'E-Wallet', available: false },
+  { id: 'instapay', ar: 'إنستا باي (InstaPay)', en: 'InstaPay', available: false },
+  { id: 'other', ar: 'خيارات أخرى', en: 'Other Options', available: false }
 ];
 
 // اسم المندوب في سجل البيع بيتشال قبل أي تخزين: ده اسم موظف، مش بيانات
@@ -3748,9 +3695,9 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
 
 
   // سجل التوصيل فيه بيانات العميل والمندوب: للجلسة دي بس.
-  const [deliveryOrders, setDeliveryOrders] = useState<DeliveryOrderRecord[]>(
-    () => initialDeliveryOrders
-  );
+  // الطلبات بتبدأ فاضية: مفيش أي طلب تجريبي في اللوحة. الطلب الحقيقي
+  // بيتضاف لما العميل يخلصه من المتجر على نفس الجهاز.
+  const [deliveryOrders, setDeliveryOrders] = useState<DeliveryOrderRecord[]>([]);
   const [highlightedOrderIds, setHighlightedOrderIds] = useState<
     Record<string, boolean>
   >({});
@@ -3792,10 +3739,9 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
 
   const [selectedPaymentMethod, setSelectedPaymentMethod] =
     useState<PaymentMethodOption>(() => {
-      const saved = safeStorageGet(
-        'tavila-payment-method'
-      ) as PaymentMethodOption | null;
-      return saved || 'visa';
+      // الاختيار الافتراضي كاش عند الاستلام. الاختيارات القديمة المحفوظة على
+      // الجهاز (فيزا/محفظة) مش بتترجع، عشان مايبقاش العميل على طريقة مش شغالة.
+      return 'cod';
     });
   // رقم الكارت وتاريخه ورقم المحفظة: في الذاكرة للجلسة دي بس، وعمرهم ما
   // بيتخزنوا على الجهاز.
@@ -7191,6 +7137,11 @@ const availableSubcategories = useMemo(() => {
       (isArabic ? liveGeoLocation.fullLabelAr : liveGeoLocation.fullLabelEn);
 
     const createdAtMs = Date.now();
+    // اللي العميل شايفه في الفاتورة، ونفس الاختيار هو اللي بيتسجل في القاعدة.
+    const chosenPaymentChoice =
+      paymentMethodChoices.find((pm) => pm.id === selectedPaymentMethod) ||
+      paymentMethodChoices[0];
+
     const newOrder: CustomerOrderRecord = {
       orderId,
       createdAt: nowFormatted,
@@ -7201,9 +7152,7 @@ const availableSubcategories = useMemo(() => {
       // الرسوم هنا رقم مؤكد: الطلب مش بيتسجل من غير رسوم متحددة.
       deliveryFee: deliveryFee as number,
       total,
-      paymentMethod:
-        checkoutPayload?.paymentMethod ||
-        (isArabic ? 'الدفع عند الاستلام / إلكتروني' : 'Cash / Electronic'),
+      paymentMethod: isArabic ? chosenPaymentChoice.ar : chosenPaymentChoice.en,
       customerName: resolvedCustomerName,
       customerPhone: resolvedPhone,
       deliveryAddress: resolvedAddress,
@@ -7284,7 +7233,8 @@ const availableSubcategories = useMemo(() => {
           governorateId,
           deliveryArea: checkoutPayload?.deliveryAreaName ?? null,
           deliveryFee: deliveryFee as number,
-          paymentMethod: newOrder.paymentMethod,
+          // الخريطة الصريحة في services/orders.ts بتحوّل المعرّف لطريقة القاعدة.
+          paymentMethod: selectedPaymentMethod,
           latitude: checkoutPayload?.location?.latitude ?? null,
           longitude: checkoutPayload?.location?.longitude ?? null,
           items: orderItems.map((item) => ({
@@ -13692,15 +13642,42 @@ width: 124,
                   <button
                     type="button"
                     key={pm.id}
+                    disabled={!pm.available}
                     className={`tavila-payment-choice ${
                       selectedPaymentMethod === pm.id ? 'selected' : ''
                     }`}
-                    onClick={() => setSelectedPaymentMethod(pm.id)}
+                    style={
+                      pm.available
+                        ? undefined
+                        : { opacity: 0.55, cursor: 'not-allowed' }
+                    }
+                    onClick={() => {
+                      if (pm.available) setSelectedPaymentMethod(pm.id);
+                    }}
                   >
-                    <span>{isArabic ? pm.ar : pm.en}</span>
+                    <span>
+                      {isArabic ? pm.ar : pm.en}
+                      {pm.available
+                        ? ''
+                        : isArabic
+                          ? ' — لسه مش متاح'
+                          : ' — not available yet'}
+                    </span>
                     <span>{selectedPaymentMethod === pm.id ? '✓' : ''}</span>
                   </button>
                 ))}
+                <div
+                  style={{
+                    fontSize: 11,
+                    color: '#777777',
+                    lineHeight: 1.8,
+                    marginTop: 2
+                  }}
+                >
+                  {isArabic
+                    ? 'الدفع عند الاستلام شغال دلوقتي: بتستلم وتدفع كاش للمندوب. الدفع بالبطاقة أو المحفظة لسه مش متاح، وبيتفتح لما يبقى فيه بوابة دفع موصولة.'
+                    : 'Cash on delivery is the only method live now. Card and wallet are not available until a payment gateway is connected.'}
+                </div>
 
                 {(selectedPaymentMethod === 'visa' ||
                   selectedPaymentMethod === 'mastercard' ||

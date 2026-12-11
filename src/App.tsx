@@ -1,4 +1,6 @@
 import './notifications-mobile-fix.css';
+import StaffCodeEntry from './access/StaffCodeEntry';
+import { requestStaffCode } from './access/staffCode';
 // src/App.tsx
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -3424,6 +3426,9 @@ export default function App() {
     };
   });
   const [customerCodeInput, setCustomerCodeInput] = useState('');
+  // كود دخول الطاقم: نفس الشكل لكل الناس، والفرق بس إن الكود بيوصل لبريد الموظف.
+  const [staffCodeOpen, setStaffCodeOpen] = useState(false);
+  const [staffCodeEmail, setStaffCodeEmail] = useState('');
   // صاحب الصلاحيات اللي رجع بعد ريفريش بيفتح على لوحته مباشرة، مش على شاشة
   // الترحيب.
   const [customerConfirmedWelcome, setCustomerConfirmedWelcome] = useState(
@@ -4529,7 +4534,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     };
   }, []);
 
-  // بطاقة التثبيت: بتظهر بعد ١٥ ثانية من التصفح، مرة واحدة، ولو العميل قفلها
+  // بطاقة التثبيت: ٢٠ ثانية للمتصفح العادي، أو بعد التسجيل مباشرة، مرة واحدة، ولو العميل قفلها
   // مش بترجع تاني. المتصفح نفسه بيتمنع إنه يعرض شرطه (preventDefault في
   // main.tsx)، فالبطاقة دي هي اللي بتظهر.
   useEffect(() => {
@@ -5846,6 +5851,11 @@ const availableSubcategories = useMemo(() => {
       setCustomerConfirmedWelcome(true);
       setPanelFeedback('');
       recordAuditEntry(`اشتراك عميل: ${cleanName}`);
+      setBottomPanel(null);
+      if (cleanEmail) {
+        setStaffCodeEmail(cleanEmail);
+        void requestStaffCode(cleanEmail);
+      }
     }
   };
 
@@ -8633,7 +8643,7 @@ const availableSubcategories = useMemo(() => {
         .tavila-role-chip.active { background:#14532d; color:#fff; border-color:#14532d; }
         .tavila-payment-choice { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:7px 9px; border-radius:9px; border:1px solid var(--tavila-border); background:#fffaf5; font-size:11.5px; font-weight:700; cursor:pointer; }
         .tavila-payment-choice.selected { border-color:#14532d; background:#f2f9f0; color:#14532d; }
-        .tavila-welcome-card { text-align:center; padding:10px; border-radius:12px; background:#fffaf5; border:1px solid var(--tavila-border); display:grid; gap:8px; }
+        .tavila-welcome-card { text-align:center; padding:14px 12px; border-radius:0; background:#ffffff; border:1.5px solid #f97316; display:grid; gap:10px; }
         .tavila-cart-section,.tavila-category-panel { margin:10px 3%; padding:10px; border:1px solid var(--tavila-border); border-radius:12px; background:#fff; box-shadow:0 3px 12px #00000007; }
         .tavila-cart-line { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:7px 0; border-bottom:1px solid #eee; }
         .tavila-quantity { display:flex; align-items:center; gap:6px; }
@@ -13419,75 +13429,34 @@ width: 124,
                       style={{
                         fontSize: 16,
                         fontWeight: 800,
-                        color: '#14532d'
+                        color: '#111111'
                       }}
                     >
                       {isArabic
                         ? customerSub.name.trim()
-                          ? `أهلاً بك يا ${customerSub.name} في موقع TAVILA`
-                          : 'أهلاً بك في موقع TAVILA'
+                          ? `أهلاً ${getFirstNameOnly(customerSub.name)} في TAVILA`
+                          : 'أهلاً بك في TAVILA'
                         : customerSub.name.trim()
-                          ? `Welcome ${customerSub.name} to TAVILA`
+                          ? `Welcome ${getFirstNameOnly(customerSub.name)} to TAVILA`
                           : 'Welcome to TAVILA'}
                     </div>
-                    <div style={{ fontSize: 12, color: '#555' }}>
+                    <div style={{ fontSize: 12.5, color: '#252525' }}>
                       {isArabic
-                        ? 'تم تأكيد دخولك بنجاح. اكتب ما تبحث عنه أو اختر قسماً لبدء الطلب:'
-                        : 'Your entry is confirmed. Search or choose a category to start ordering:'}
+                        ? 'تم تأكيد دخولك بنجاح.'
+                        : 'Your entry is confirmed.'}
                     </div>
-                    <input
-                      type="text"
-                      className="tavila-input"
-                      value={welcomeSearchQuery}
-                      onChange={(e) => {
-                        setWelcomeSearchQuery(e.target.value);
-                        setSearch(e.target.value);
+                    <button
+                      type="button"
+                      className="tavila-primary"
+                      style={{ marginTop: 2 }}
+                      onClick={() => {
+                        setCustomerConfirmedWelcome(false);
+                        setBottomPanel(null);
+                        goToHome();
                       }}
-                      placeholder={
-                        isArabic
-                          ? 'ابحث عن منتج أو قسم (مثال: الماركت، ألبان، ملابس، إلكترونيات...)'
-                          : 'Search for a product or category...'
-                      }
-                    />
-                    <div className="tavila-role-row">
-                      {activeCategories.slice(0, 6).map((cat) => (
-                        <button
-                          type="button"
-                          key={cat.name}
-                          className="tavila-role-chip"
-                          onClick={() => {
-                            setCustomerConfirmedWelcome(false);
-                            setBottomPanel(null);
-                            openCategory(cat.name);
-                          }}
-                        >
-                          {getDisplayCategoryName(cat.name)}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="tavila-role-row">
-                      <button
-                        type="button"
-                        className="tavila-primary"
-                        onClick={() => {
-                          setCustomerConfirmedWelcome(false);
-                          setBottomPanel(null);
-                          goToHome();
-                        }}
-                      >
-                        {isArabic ? 'تصفح كل الأقسام' : 'Browse All Categories'}
-                      </button>
-                      <button
-                        type="button"
-                        className="tavila-role-chip"
-                        onClick={() => {
-                          setPanelFeedback('');
-                          setBottomPanel('payment');
-                        }}
-                      >
-                        {translate(language, 'paymentMethods')}
-                      </button>
-                    </div>
+                    >
+                      {isArabic ? 'يلا نبدأ' : "Let's start"}
+                    </button>
                   </div>
                 ) : (
                   <form
@@ -13651,6 +13620,29 @@ width: 124,
                   {isArabic
                     ? 'عندك نشاط تجاري؟ سجّل كشريك مع تافيلا'
                     : 'Have a business? Join TAVILA as a partner'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = (customerSub.email || '').trim();
+                    setStaffCodeEmail(target);
+                    setStaffCodeOpen(true);
+                  }}
+                  style={{
+                    marginTop: 8,
+                    width: '100%',
+                    padding: '10px 12px',
+                    border: 0,
+                    background: 'transparent',
+                    color: '#777',
+                    fontSize: 11.5,
+                    cursor: 'pointer'
+                  }}
+                >
+                  {isArabic
+                    ? 'عندك كود دخول على بريدك؟ اكتبه هنا'
+                    : 'Have a sign-in code in your inbox? Enter it'}
                 </button>
               </>
             )}
@@ -14494,6 +14486,98 @@ width: 124,
           </a>
         )}
       </section>
+
+      {customerConfirmedWelcome &&
+        customerSub.isVerified &&
+        bottomPanel === null && (
+          <div
+            dir={isArabic ? 'rtl' : 'ltr'}
+            role="dialog"
+            aria-label={isArabic ? 'أهلاً بك في تافيلا' : 'Welcome to TAVILA'}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 10040,
+              background: 'rgba(255,255,255,0.42)',
+              backdropFilter: 'blur(7px)',
+              WebkitBackdropFilter: 'blur(7px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 16
+            }}
+          >
+            <div
+              style={{
+                width: '100%',
+                maxWidth: 380,
+                background: '#ffffff',
+                border: '1.5px solid #f97316',
+                borderRadius: 0,
+                padding: '22px 18px',
+                textAlign: 'center',
+                display: 'grid',
+                gap: 10,
+                boxShadow: '0 18px 44px rgba(20,83,45,0.18)'
+              }}
+            >
+              <div style={{ fontSize: 17, fontWeight: 800, color: '#111111' }}>
+                {isArabic
+                  ? customerSub.name.trim()
+                    ? `أهلاً ${getFirstNameOnly(customerSub.name)} في TAVILA`
+                    : 'أهلاً بك في TAVILA'
+                  : customerSub.name.trim()
+                    ? `Welcome ${getFirstNameOnly(customerSub.name)} to TAVILA`
+                    : 'Welcome to TAVILA'}
+              </div>
+              <div style={{ fontSize: 12.5, color: '#111111' }}>
+                {isArabic ? 'تم تأكيد دخولك بنجاح.' : 'Your entry is confirmed.'}
+              </div>
+              <button
+                type="button"
+                className="tavila-primary"
+                style={{ marginTop: 6 }}
+                onClick={() => {
+                  setCustomerConfirmedWelcome(false);
+                  goToHome();
+                }}
+              >
+                {isArabic ? 'يلا نبدأ' : "Let's start"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomerConfirmedWelcome(false);
+                  setStaffCodeEmail((customerSub.email || '').trim());
+                  setStaffCodeOpen(true);
+                }}
+                style={{
+                  background: 'transparent',
+                  border: 0,
+                  color: '#777777',
+                  fontSize: 11.5,
+                  cursor: 'pointer',
+                  padding: 4
+                }}
+              >
+                {isArabic
+                  ? 'عندك كود دخول على بريدك؟ اكتبه هنا'
+                  : 'Have a sign-in code in your inbox? Enter it'}
+              </button>
+            </div>
+          </div>
+        )}
+
+      {staffCodeOpen && (
+        <StaffCodeEntry
+          email={staffCodeEmail || customerSub.email}
+          onClose={() => setStaffCodeOpen(false)}
+          onVerified={() => {
+            setStaffCodeOpen(false);
+            window.location.assign('/enter/admin');
+          }}
+        />
+      )}
 
       {showInstallCard && (
         <div

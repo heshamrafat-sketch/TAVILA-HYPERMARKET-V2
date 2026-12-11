@@ -14,16 +14,20 @@ import {
   ShieldCheck,
   Store,
   Truck,
+  Wrench
 } from 'lucide-react';
 import MobileCameraUploader from '../MobileCameraUploader';
 import type { Language } from '../translations';
+import { useState } from 'react';
+import { HOME_SERVICE_TRADES } from '../lib/homeServiceTrades';
 import './partnerUi.css';
 
 export type PartnerSignupRole =
   | 'merchant'
   | 'courier'
   | 'delivery_company'
-  | 'call_center_partner';
+  | 'call_center_partner'
+  | 'home_services';
 
 type Copy = {
   brandSub: string;
@@ -109,6 +113,7 @@ const COPY: Record<'ar' | 'en', Copy> = {
       courier: { label: 'مندوب', hint: 'توصّل طلبات وتكسب على كل طلب' },
       delivery_company: { label: 'شركة توصيل', hint: 'فريق مناديب وتغطية مناطق' },
       call_center_partner: { label: 'شريك خدمة عملاء', hint: 'متابعة الطلبات والعملاء' },
+      home_services: { label: 'خدمات منزلية وصيانة', hint: 'المهن اللي الناس بتطلبها يومياً' },
     },
     name: 'الاسم الكامل',
     phone: 'رقم الهاتف',
@@ -177,6 +182,7 @@ const COPY: Record<'ar' | 'en', Copy> = {
       courier: { label: 'Courier', hint: 'Deliver orders and earn per order' },
       delivery_company: { label: 'Delivery company', hint: 'A fleet and area coverage' },
       call_center_partner: { label: 'Call center partner', hint: 'Orders and customer follow-up' },
+      home_services: { label: 'Home services & maintenance', hint: 'Trades people ask for every day' },
     },
     name: 'Full name',
     phone: 'Phone number',
@@ -228,6 +234,7 @@ const TYPE_ORDER: PartnerSignupRole[] = [
   'courier',
   'delivery_company',
   'call_center_partner',
+  'home_services',
 ];
 
 const TYPE_ICONS: Record<PartnerSignupRole, React.ComponentType<{ size?: number }>> = {
@@ -235,6 +242,7 @@ const TYPE_ICONS: Record<PartnerSignupRole, React.ComponentType<{ size?: number 
   courier: Bike,
   delivery_company: Truck,
   call_center_partner: Headset,
+  home_services: Wrench,
 };
 
 const Req = () => (
@@ -289,6 +297,7 @@ export interface PartnerSignupSheetProps {
 }
 
 export function PartnerSignupSheet(props: PartnerSignupSheetProps) {
+  const [tradeId, setTradeId] = useState('');
   const isArabic = props.language === 'ar';
   const copy = COPY[isArabic ? 'ar' : 'en'];
   const { role } = props;
@@ -367,6 +376,44 @@ export function PartnerSignupSheet(props: PartnerSignupSheetProps) {
                 );
               })}
             </div>
+
+            {role === 'home_services' && (
+              <div style={{ marginTop: 10 }}>
+                <p className="tv-hint" style={{ marginBottom: 6, fontWeight: 800 }}>
+                  {isArabic ? 'اختار المهنة اللي هتشتغل فيها' : 'Pick your trade'}
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {HOME_SERVICE_TRADES.map((trade) => {
+                    const active = tradeId === trade.id;
+                    return (
+                      <button
+                        key={trade.id}
+                        type="button"
+                        onClick={() => setTradeId(trade.id)}
+                        aria-pressed={active}
+                        style={{
+                          border: active ? '2px solid #f97316' : '1px solid #e5e7eb',
+                          background: active ? '#fff7ed' : '#fff',
+                          color: active ? '#9a3412' : '#252525',
+                          borderRadius: 999,
+                          padding: '5px 11px',
+                          fontSize: 12,
+                          fontWeight: 800,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        {isArabic ? trade.nameAr : trade.nameEn}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="tv-hint" style={{ marginTop: 6 }}>
+                  {isArabic
+                    ? 'المهنة بتتسجل مع طلبك، والاشتراك بيبدأ من اختيارها.'
+                    : 'Your trade is saved with the request, and the subscription starts from it.'}
+                </p>
+              </div>
+            )}
 
             <p className="tv-hint" style={{ marginTop: 10 }}>
               {copy.noLoginNote}

@@ -3991,7 +3991,9 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   const [showSearch, setShowSearch] = useState(false);
   const [showSearchIcon, setShowSearchIcon] = useState(false);
   const [bottomPanel, setBottomPanel] = useState<BottomPanel>(null);
-    const [installPromptEvent, setInstallPromptEvent] =
+    const [installAfterWelcome, setInstallAfterWelcome] = useState(false);
+  const [installShowCount, setInstallShowCount] = useState(0);
+  const [installPromptEvent, setInstallPromptEvent] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [showInstallCard, setShowInstallCard] = useState(false);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
@@ -4558,6 +4560,8 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
       'tavila-beforeinstallprompt',
       handleBeforeInstallPrompt
     );
+    const onRegistered = () => setInstallAfterWelcome(true);
+    window.addEventListener('tavila-customer-registered', onRegistered);
     window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
@@ -4565,37 +4569,63 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
         'tavila-beforeinstallprompt',
         handleBeforeInstallPrompt
       );
+      window.removeEventListener('tavila-customer-registered', onRegistered);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);
 
-  // بطاقة التثبيت: ٢٠ ثانية للمتصفح العادي، أو بعد التسجيل مباشرة، مرة واحدة، ولو العميل قفلها
-  // مش بترجع تاني. المتصفح نفسه بيتمنع إنه يعرض شرطه (preventDefault في
-  // main.tsx)، فالبطاقة دي هي اللي بتظهر.
-  useEffect(() => {
-    if (showInstallCard) return;
-
+  // بطاقة التثبيت: ٢٠ ثانية للمتصفح العادي، أو بعد التسجيل. لو قفلها الزائر
+  // بترجع تاني بعد ٣٠ ثانية، وبحد أقصى ٣ مرات في الزيارة الواحدة.
+  // المتصفح نفسه بيتمنع إنه يعرض شرطه (preventDefault في main.tsx).
+  const installBlocked = () => {
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as Navigator & { standalone?: boolean })
-        .standalone === true;
+      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+    return isStandalone || safeStorageGet('tavila-install-card-installed') === 'true';
+  };
 
-    if (
-      isStandalone ||
-      safeStorageGet('tavila-install-card-dismissed') === 'true' ||
-      safeStorageGet('tavila-install-card-installed') === 'true' ||
-      safeStorageGet('tavila-install-card-offered') === 'true'
-    ) {
+  // أي شيت مفتوح أو أي إجراء في النص = البطاقة مبتظهرش خالص، والعدّاد يبدأ
+  // لما الشاشة تفضى قدام الزائر تاني.
+  const installBusy =
+    bottomPanel !== null ||
+    showCart ||
+    showSearch ||
+    Boolean(selectedProduct) ||
+    Boolean(selectedCampaign) ||
+    Boolean(activeOrderInvoice) ||
+    showLocationPicker ||
+    showOwnerRoleConfirmation ||
+    showOrderSuccessModal ||
+    staffCodeOpen ||
+    customerConfirmedWelcome;
+
+  useEffect(() => {
+    if (showInstallCard || installBlocked() || installBusy) return;
+    if (installShowCount >= 3) return;
+    const delay = installShowCount === 0 ? 20000 : 30000;
+    const timer = window.setTimeout(() => {
+      setShowInstallCard(true);
+      setInstallShowCount((n) => n + 1);
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [showInstallCard, installShowCount, installBusy]);
+
+  // بعد التسجيل: تستنى كارت الترحيب يخرج من الشاشة، وبعدها بلحظة.
+  useEffect(() => {
+    if (!installAfterWelcome || showInstallCard) return;
+    const welcomeOnScreen = customerConfirmedWelcome && bottomPanel === 'account';
+    if (welcomeOnScreen) return;
+    if (installBlocked() || installShowCount >= 3) {
+      setInstallAfterWelcome(false);
       return;
     }
-
-    const timer = window.setTimeout(() => {
-      safeStorageSet('tavila-install-card-offered', 'true');
+    const t = window.setTimeout(() => {
+      setInstallAfterWelcome(false);
       setShowInstallCard(true);
-    }, 15000);
-
-    return () => window.clearTimeout(timer);
-  }, [showInstallCard]);
+      setInstallShowCount((n) => n + 1);
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [installAfterWelcome, customerConfirmedWelcome, bottomPanel, showInstallCard, installShowCount]);
 
     
   useEffect(() => {
@@ -5891,6 +5921,7 @@ const availableSubcategories = useMemo(() => {
       setPanelFeedback('');
       recordAuditEntry(`اشتراك عميل: ${cleanName}`);
       setBottomPanel(null);
+      window.dispatchEvent(new Event('tavila-customer-registered'));
       if (cleanEmail) {
         setStaffCodeEmail(cleanEmail);
         void requestStaffCode(cleanEmail);
@@ -14709,29 +14740,28 @@ width: 124,
             zIndex: 10030,
             maxWidth: 420,
             margin: '0 auto',
-            borderRadius: 22,
+            borderRadius: 16,
             overflow: 'hidden',
-            background: '#fffaf6',
-            border: '1px solid #f1e5dc',
-            boxShadow: '0 18px 44px rgba(20,83,45,0.22)'
+            background: '#ffffff',
+            border: '1px solid #ececec',
+            borderTop: '3px solid #14532d',
+            boxShadow: '0 14px 34px rgba(0,0,0,0.14)'
           }}
         >
           <div
             style={{
               position: 'relative',
-              background:
-                'linear-gradient(135deg, #14532d 0%, #1c6b3c 55%, #f97316 190%)',
-              padding: '16px 16px 14px',
-              color: '#ffffff'
+              background: '#ffffff',
+              padding: '14px 16px 10px',
+              maxWidth: 640,
+              margin: '0 auto',
+              color: '#111111'
             }}
           >
             <button
               type="button"
               aria-label={isArabic ? 'إغلاق' : 'Close'}
-              onClick={() => {
-                safeStorageSet('tavila-install-card-dismissed', 'true');
-                setShowInstallCard(false);
-              }}
+              onClick={() => setShowInstallCard(false)}
               style={{
                 position: 'absolute',
                 top: 10,
@@ -14739,9 +14769,9 @@ width: 124,
                 width: 28,
                 height: 28,
                 borderRadius: 999,
-                border: '1px solid rgba(255,255,255,0.45)',
-                background: 'rgba(255,255,255,0.12)',
-                color: '#ffffff',
+                border: '1px solid #e5e5e5',
+                background: '#ffffff',
+                color: '#777777',
                 fontSize: 15,
                 lineHeight: 1,
                 cursor: 'pointer'
@@ -14754,21 +14784,21 @@ width: 124,
                 src={LOGO_IMAGE}
                 alt="TAVILA"
                 style={{
-                  width: 54,
-                  height: 54,
+                  width: 38,
+                  height: 38,
                   objectFit: 'contain',
-                  borderRadius: 14,
-                  background: '#ffffff',
-                  padding: 4
+                  borderRadius: 0,
+                  background: 'transparent',
+                  padding: 0
                 }}
               />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div
                   style={{
-                    fontSize: 11,
+                    fontSize: 10.5,
                     fontWeight: 800,
-                    color: '#ffedd5',
-                    letterSpacing: 0.4
+                    color: '#14532d',
+                    letterSpacing: 0.6
                   }}
                 >
                   {isArabic ? 'تطبيق تافيلا' : 'TAVILA app'}
@@ -14779,6 +14809,7 @@ width: 124,
                     fontSize: 17,
                     lineHeight: 1.35,
                     marginTop: 2,
+                    color: '#111111',
                     whiteSpace: 'normal'
                   }}
                 >
@@ -14790,19 +14821,26 @@ width: 124,
             </div>
             <p
               style={{
-                margin: '10px 0 0',
+                margin: '8px 0 0',
                 fontSize: 12.5,
                 lineHeight: 1.7,
-                color: '#e7f5ec'
+                color: '#555555'
               }}
             >
               {isArabic
-                ? 'تسوّق أسرع، طلبك في مكانه، وبدون ما تدوّر على الموقع كل مرة.'
-                : 'Shop faster, keep your order in place, no need to look for the site again.'}
+                ? 'تفتح من غير متصفح، سلتك زي ما هي، والمتجر يفتح أسرع.'
+                : 'Opens without a browser, your cart stays put, and the store loads faster.'}
             </p>
           </div>
 
-          <div style={{ padding: '13px 14px 14px', background: '#fffaf6' }}>
+          <div
+            style={{
+              padding: '4px 16px 16px',
+              background: '#ffffff',
+              maxWidth: 640,
+              margin: '0 auto'
+            }}
+          >
             <div
               style={{
                 display: 'flex',
@@ -14819,10 +14857,10 @@ width: 124,
                   key={chip}
                   style={{
                     fontSize: 11,
-                    fontWeight: 800,
-                    color: '#14532d',
-                    background: '#dcfce7',
-                    border: '1px solid #bbf7d0',
+                    fontWeight: 700,
+                    color: '#444444',
+                    background: '#f6f6f6',
+                    border: '1px solid #ececec',
                     borderRadius: 999,
                     padding: '5px 10px',
                     whiteSpace: 'nowrap'
@@ -14840,11 +14878,11 @@ width: 124,
                 width: '100%',
                 padding: '13px 16px',
                 border: 0,
-                borderRadius: 14,
-                background: '#f97316',
+                borderRadius: 12,
+                background: '#c2410c',
                 color: '#ffffff',
                 fontSize: 14,
-                fontWeight: 900,
+                fontWeight: 800,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap'
               }}
@@ -14852,53 +14890,43 @@ width: 124,
               {isArabic ? 'ثبّت الآن' : 'Install now'}
             </button>
 
-            <div
+            <button
+              type="button"
+              onClick={() => setShowInstallHelp((value) => !value)}
               style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: 8,
-                marginTop: 8
+                marginTop: 8,
+                width: '100%',
+                padding: '9px 10px',
+                border: '1px solid #ececec',
+                borderRadius: 12,
+                background: '#ffffff',
+                color: '#555555',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap'
               }}
             >
-              <button
-                type="button"
-                onClick={() => setShowInstallHelp((value) => !value)}
-                style={{
-                  flex: 1,
-                  padding: '9px 10px',
-                  border: '1px solid #f1e5dc',
-                  borderRadius: 12,
-                  background: '#ffffff',
-                  color: '#14532d',
-                  fontSize: 12,
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                {isArabic ? 'إزاي أضيفها؟' : 'How do I add it?'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  safeStorageSet('tavila-install-card-dismissed', 'true');
-                  setShowInstallCard(false);
-                }}
-                style={{
-                  padding: '9px 12px',
-                  border: 0,
-                  background: 'transparent',
-                  color: '#777777',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                {isArabic ? 'مش دلوقتي' : 'Not now'}
-              </button>
-            </div>
+              {isArabic ? 'تثبيت يدوي' : 'Install manually'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowInstallCard(false)}
+              style={{
+                marginTop: 6,
+                width: '100%',
+                padding: '6px 10px',
+                border: 0,
+                background: 'transparent',
+                color: '#999999',
+                fontSize: 11.5,
+                fontWeight: 600,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              {isArabic ? 'إغلاق' : 'Close'}
+            </button>
 
             {showInstallHelp && (
               <div
@@ -14906,8 +14934,8 @@ width: 124,
                   marginTop: 10,
                   padding: 10,
                   borderRadius: 12,
-                  background: '#f0f7f2',
-                  color: '#14532d',
+                  background: '#f6f6f6',
+                  color: '#444444',
                   fontSize: 12,
                   lineHeight: 1.8
                 }}

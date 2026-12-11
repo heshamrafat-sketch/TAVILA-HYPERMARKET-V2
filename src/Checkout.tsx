@@ -17,7 +17,6 @@ import {
   readSavedProfile,
   saveProfile
 } from './lib/savedProfile';
-import { readDeliveryAreas } from './lib/deliveryAreas';
 import {
   feeForAreaName,
   isAreaExcluded,
@@ -122,7 +121,6 @@ export default function Checkout({
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [addressParts, setAddressParts] = useState<AddressParts>(emptyAddress);
-  const [areas, setAreas] = useState<DeliveryArea[]>(() => readDeliveryAreas());
   // منطقة التوصيل بتبدأ من المكان اللي العميل اختاره من الشريط، لو موجود.
   const [areaId, setAreaId] = useState<string>(() => {
     const chosen = readCustomerArea();
@@ -165,10 +163,8 @@ export default function Checkout({
       });
       // عنوان محفوظ بمنطقة موجودة في القائمة: نختارها لوحدنا بدل ما نطلب منه يعيد الاختيار.
       // بس منطقة رسومها متحددة: منطقة من غير رسوم مش بتتختار لوحدها.
-      const matchedArea = readDeliveryAreas().find(
-        (area) => area.name.trim() === profile.district.trim()
-      );
-      if (matchedArea) setAreaId(matchedArea.id);
+      // بنسيب الاختيار يتحدد من قواعد السيرفر بعد ما تتحمّل (شوف الـeffect تحت).
+      if (profile.district.trim()) setAreaId(`name:${profile.district.trim()}`);
       if (profile.latitude !== null && profile.longitude !== null) {
         setLocation({
           address: profileAddressLine(profile),
@@ -195,13 +191,6 @@ export default function Checkout({
     } catch {
       setLocation((current) => current);
     }
-  }, []);
-
-  useEffect(() => {
-    const refresh = () => setAreas(readDeliveryAreas());
-    window.addEventListener('tavila-delivery-areas-updated', refresh);
-    refresh();
-    return () => window.removeEventListener('tavila-delivery-areas-updated', refresh);
   }, []);
 
   const updateAddress = (field: keyof AddressParts, value: string) => {
@@ -293,22 +282,16 @@ export default function Checkout({
     const norm = (value: string) =>
       value.replace(/\s+/g, ' ').replace(/^حي\s+/, '').trim();
     const wanted = norm(areaId.slice(5));
-    const pool =
-      feeRules.length > 0
-        ? feeRules
-            .filter((rule) => rule.areaName !== null)
-            .map((rule) => ({ id: `rule:${rule.areaName}`, name: rule.areaName as string }))
-        : areas.map((area) => ({ id: area.id, name: area.name }));
-    const match =
-      pool.find((area) => norm(area.name) === wanted) ??
-      pool.find((area) => {
-        const name = norm(area.name);
-        return name.includes(wanted) || wanted.includes(name);
-      });
+    const pool = feeRules
+      .filter((rule) => rule.areaName !== null)
+      .map((rule) => ({ id: `rule:${rule.areaName}`, name: rule.areaName as string }));
+    // مطابقة بالاسم بالظبط بس. مفيش «يحتوي على» هنا: «شرق بورسعيد» ممنوعة من
+    // التوصيل و«الشرق» بـ35، فأي تسامح بينهم بياخد فلوس من العميل غلط.
+    const match = pool.find((area) => norm(area.name) === wanted);
     // مفيش قاعدة للمنطقة: بنسيب الاختيار فاضي بدل ما نفترض منطقة أو سعر.
     setAreaId(match ? match.id : '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [areas, feeRules]);
+  }, [feeRules]);
 
   // قايمة الاختيار بتيجي من قواعد السيرفر، والمتصفح بديل وقت التحميل بس.
   const serverAreaChoices = feeRules
@@ -318,24 +301,11 @@ export default function Checkout({
       name: rule.areaName as string,
       fee: rule.flatFee
     }));
-  // القايمة = مناطق المدينة + أي قاعدة على السيرفر مش موجودة في القايمة المحلية.
-  const areaChoices: { id: string; name: string; fee: number | null }[] = (() => {
-    const merged: { id: string; name: string; fee: number | null }[] = [];
-    const seen = new Set<string>();
-    for (const area of areas) {
-      const key = area.name.trim();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      merged.push({ id: area.id, name: area.name, fee: area.fee });
-    }
-    for (const rule of serverAreaChoices) {
-      const key = rule.name.trim();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      merged.push(rule);
-    }
-    return merged;
-  })();
+  // القايمة بتيجي من قواعد السيرفر بس (list_delivery_areas). قايمة المدينة في
+  // geo.ts بتفضل لخريطة العنوان والمندوب، ومش بتغذّي اختيار المنطقة هنا،
+  // عشان بورفؤاد ما تظهرش مرتين (مدينة ومنطقة).
+  const areaChoices: { id: string; name: string; fee: number | null }[] =
+    serverAreaChoices;
 
   const selectedArea = areaChoices.find((area) => area.id === areaId) ?? null;
   // الرسوم بقت لكل منطقة لوحدها: مفيش رقم افتراضي، ومفيش منطقة ممنوعة
@@ -396,7 +366,7 @@ export default function Checkout({
     }
     if (!hasValidDeliveryFee || finalTotal === null) {
       setError(
-        areas.length === 0
+        areaChoices.length === 0
           ? 'لسه مفيش مناطق توصيل متسجلة في اللوحة، فمش ممكن نحسب رسوم التوصيل. تواصل مع الإدارة.'
           : selectedArea && selectedArea.fee === null
             ? 'الإدارة لسه ما حددتش رسوم التوصيل للمنطقة دي، فمش ممكن نأكد الطلب عليها.'
@@ -423,7 +393,7 @@ export default function Checkout({
     }
     if (!selectedArea) {
       setError(
-        areas.length === 0
+        areaChoices.length === 0
           ? 'لسه مفيش مناطق توصيل متسجلة في اللوحة، فمش ممكن نحسب رسوم التوصيل. تواصل مع الإدارة.'
           : 'اختر منطقة التوصيل عشان نحسب رسوم التوصيل.'
       );
@@ -723,7 +693,7 @@ export default function Checkout({
             onChange={(e) => {
               const nextId = e.target.value;
               setAreaId(nextId);
-              const area = areas.find((row) => row.id === nextId) || null;
+              const area = areaChoices.find((row) => row.id === nextId) || null;
               updateAddress('district', area ? area.name : '');
             }}
             disabled={isSubmitting || areaChoices.length === 0}
@@ -759,7 +729,7 @@ export default function Checkout({
                 : selectedArea
                   ? `رسوم التوصيل ${money(deliveryFee as number)}.`
                   : 'الرسوم بتتحدد من المنطقة، عشان كده لازم تختارها قبل التأكيد.'}
-            {areas.length > 0 && !selectedArea
+            {areaChoices.length > 0 && !selectedArea
               ? ' لو منطقتك مش موجودة، اكتب اسمها في علامة مميزة والفريق هيتواصل معاك.'
               : ''}
           </span>

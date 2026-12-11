@@ -226,7 +226,7 @@ import {
   writeDeliveryAreas
 } from "./lib/deliveryAreas";
 import type { DeliveryArea } from "./lib/deliveryAreas";
-import { setDeliveryDefaultFee, setDeliveryFee } from "./lib/deliveryFeeRules";
+import { setDeliveryAreaActive, setDeliveryFee } from "./lib/deliveryFeeRules";
 import { CoverageEditor } from "./location/CoverageEditor";
 import { coverageLabel, readCoverageMap } from "./location/merchantCoverage";
 
@@ -471,11 +471,13 @@ export default function ControlCenter({
     setAreaFeedback(message);
     void (async () => {
       const results = await Promise.all(
-        saved.map((area) =>
-          area.fee === null
-            ? setDeliveryFee(area.name, null)
-            : setDeliveryFee(area.name, area.fee)
-        )
+        saved.map(async (area) => {
+          const wrote = await setDeliveryFee(area.name, area.fee);
+          if (!wrote.ok) return wrote;
+          // منطقة ليها رسوم = نشطة؛ منطقة بدون رسوم = متقفلة عشان تختفي من
+          // قايمة العميل بدل ما تظهر بدون سعر.
+          return setDeliveryAreaActive(area.name, area.fee !== null);
+        })
       );
       const failed = results.filter((row) => !row.ok);
       if (failed.length > 0) {

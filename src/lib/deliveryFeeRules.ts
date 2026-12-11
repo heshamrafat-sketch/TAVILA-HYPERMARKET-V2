@@ -68,6 +68,18 @@ export const defaultAreaFee = (rules: DeliveryAreaRule[]): number | null => {
   return rule && rule.flatFee !== null ? rule.flatFee : null;
 };
 
+/**
+ * أسماء أخطاء السيرفر زي ما اتفق عليها مع وكيل قاعدة البيانات. ده المكان الوحيد
+ * اللي بيتحدد فيه الاسم، وأي اسم جديد بيتضاف هنا وبس.
+ */
+export const SERVER_ERROR_NAMES = {
+  noDeliveryForArea: 'no_delivery_for_area',
+  deliveryAreaRequired: 'delivery_area_required'
+} as const;
+
+export const isUncoveredAreaError = (reason?: string | null): boolean =>
+  (reason || '').trim() === SERVER_ERROR_NAMES.noDeliveryForArea;
+
 /** المنطقة ممنوعة من التوصيل (زي الجنوب وغرب بورسعيد وشرق بورسعيد). */
 export const isAreaExcluded = (
   rules: DeliveryAreaRule[],
@@ -135,14 +147,18 @@ export const setDeliveryFee = async (
   }
 };
 
-/** الرسوم الافتراضية للمحافظة (الـ35) من نفس مسار المدير العام. */
-export const setDeliveryDefaultFee = async (
-  flatFee: number
+/** تشغيل/إيقاف منطقة من نفس مسار المدير العام. */
+export const setDeliveryAreaActive = async (
+  areaName: string,
+  active: boolean
 ): Promise<{ ok: boolean; reason?: string }> => {
   if (!hasConfiguredSupabase) return { ok: false, reason: 'not_configured' };
+  const name = areaName.trim();
+  if (!name) return { ok: false, reason: 'empty_name' };
   try {
-    const { error } = await supabase.rpc('set_delivery_default_fee', {
-      p_flat_fee: flatFee
+    const { error } = await supabase.rpc('set_delivery_area_active', {
+      p_area: name,
+      p_active: active
     });
     return error ? { ok: false, reason: error.message } : { ok: true };
   } catch (err) {

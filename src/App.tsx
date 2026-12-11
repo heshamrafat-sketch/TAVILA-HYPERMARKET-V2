@@ -1800,13 +1800,23 @@ const buildPairingProducts = (
     return true;
   };
 
-  // ١) خريطة «بيكمل إيه»
-  for (const token of targets) {
-    if (picked.length >= limit) break;
-    for (const candidate of all) {
+  // ١) خريطة «بيكمل إيه» — بالتناوب: صنف من كل نوع في الدورة الأولى،
+  // وبعدين التاني، عشان أول كارتين ما يبقوش نفس الحاجة (بطاطس وبطاطس).
+  const buckets = targets.map((token) => ({
+    token,
+    items: all.filter(
+      (candidate) =>
+        candidate.id !== product.id &&
+        typeof candidate.price === 'number' &&
+        candidate.price > 0 &&
+        `${candidate.name} ${candidate.subcategory || ''}`.includes(token)
+    )
+  }));
+  for (let round = 0; round < 3 && picked.length < limit; round += 1) {
+    for (const bucket of buckets) {
       if (picked.length >= limit) break;
-      const candidateHay = `${candidate.name} ${candidate.subcategory || ''}`;
-      if (candidateHay.includes(token)) take(candidate);
+      const next = bucket.items.shift();
+      if (next) take(next);
     }
   }
 

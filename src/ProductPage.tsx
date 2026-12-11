@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Check, Minus, Plus, ShoppingCart } from 'lucide-react';
+import { ArrowRight, Check, Minus, Plus, ShoppingCart, Store } from 'lucide-react';
 import { Language, formatMoney } from './translations';
 
 
@@ -200,6 +200,8 @@ function MiniTile({
     onOpen: () => void;
   } | null;
   variety?: { id: string; name: string; image: string; price: number; stallName: string }[];
+  stallName?: string | null;
+  onOpenStall?: () => void;
 }) {
   const isAr = language === 'ar';
   const [added, setAdded] = useState(false);
@@ -330,7 +332,9 @@ export default function ProductPage({
   onAdd,
   onOpen,
   promo = null,
-  variety = []
+  variety = [],
+  stallName = null,
+  onOpenStall
 }: {
   product: ProductPageItem;
   similar: ProductPageItem[];
@@ -619,10 +623,32 @@ export default function ProductPage({
       </h1>
 
       <div style={{ fontSize: 12, color: MUTED, lineHeight: 1.7 }}>
-        {[product.brand, product.packSize, product.subcategory || product.category]
-          .filter(Boolean)
-          .join(' • ')}
+        {[product.brand, product.packSize].filter(Boolean).join(' • ')}
       </div>
+
+      {stallName ? (
+        <button
+          type="button"
+          onClick={onOpenStall}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            marginTop: 8,
+            padding: '5px 11px',
+            borderRadius: 999,
+            border: `1px solid #fdba74`,
+            background: '#fff7ed',
+            color: '#9a3412',
+            fontSize: 11.5,
+            fontWeight: 800,
+            cursor: 'pointer'
+          }}
+        >
+          <Store size={13} />
+          {isAr ? `دكان: ${stallName}` : `Stall: ${stallName}`}
+        </button>
+      ) : null}
 
       <div
         style={{

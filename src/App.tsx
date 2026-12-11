@@ -8623,6 +8623,12 @@ const availableSubcategories = useMemo(() => {
     const requestedProductId = decodeURIComponent(productPageMatch[1]);
     const pageProduct =
       products.find((item) => item.id === requestedProductId) || null;
+    // دكان المنتج: بندور عليه في دكاكين السوق الكبير عشان نعرضه فوق السعر
+    const pageStall = pageProduct
+      ? buildSouqStalls(products).find((stall) =>
+          stall.items.some((entry) => entry.id === pageProduct.id)
+        ) || null
+      : null;
     // The product page must show the same price the card and the cart use.
     const pageProductDeal = pageProduct
       ? offerForProduct(
@@ -8646,6 +8652,10 @@ const availableSubcategories = useMemo(() => {
             similar={buildSimilarProducts(products, pageProduct)}
             pairings={buildPairingProducts(products, pageProduct)}
             variety={buildSouqVariety(products, pageProduct.id)}
+            stallName={pageStall ? pageStall.name : null}
+            onOpenStall={() =>
+              pageStall ? navigateToPath(`/souq/${encodeURIComponent(pageStall.id)}`) : undefined
+            }
             promo={
               pagePromoAd
                 ? {

@@ -1,5 +1,7 @@
 // دخول الطاقم: إيميل وكلمة سر لحساب حقيقي على Supabase. مفيش أكواد في الصفحة.
+// الشكل بس هنا؛ الدخول والصلاحيات زي ما هما في staffAuth وRolePortal.
 import React, { useState } from "react";
+import { ArrowLeft, KeyRound, LogIn, Mail, ShieldCheck } from "lucide-react";
 import { signInStaff } from "./staffAuth";
 import { sendStaffSignInLink } from "../services/serviceRequests";
 import type { DoorDef } from "./roles";
@@ -66,6 +68,14 @@ export default function StaffSignIn({
   return (
     <div dir="rtl" lang="ar" className="door-shell">
       <div className="door-wrap">
+        <div className="door-brandbar">
+          <span className="door-brandmark">ت</span>
+          <div className="door-brandtext">
+            <span className="door-brandname">تافيلا</span>
+            <span className="door-brandsub">TAVILA</span>
+          </div>
+        </div>
+
         <div className="door-card">
           <div className="door-band">
             <span className="door-chip">TAVILA</span>
@@ -77,9 +87,15 @@ export default function StaffSignIn({
               </div>
             </div>
           </div>
+
           <form className="door-body" onSubmit={submit}>
-            {error ? <div className="door-error">{error}</div> : null}
-            <div className="door-field">
+            {error ? (
+              <div className="door-error" role="alert">
+                {error}
+              </div>
+            ) : null}
+
+            <label className="door-field">
               <span className="door-label">إيميل الحساب</span>
               <input
                 className="door-input"
@@ -88,9 +104,13 @@ export default function StaffSignIn({
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 autoComplete="username"
+                inputMode="email"
+                placeholder="name@tavila.com"
+                disabled={busy}
               />
-            </div>
-            <div className="door-field">
+            </label>
+
+            <label className="door-field">
               <span className="door-label">كلمة السر</span>
               <input
                 className="door-input"
@@ -99,34 +119,46 @@ export default function StaffSignIn({
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="current-password"
+                placeholder="••••••••"
+                disabled={busy}
               />
-            </div>
+            </label>
+
             <button
               type="submit"
               className="door-btn"
               disabled={busy || !email.trim() || !password}
             >
+              <LogIn size={17} />
               {busy ? "جارٍ الدخول…" : "دخول"}
             </button>
+
             <button
               type="button"
               className="door-btn door-btn-ghost"
               onClick={() => void sendLink()}
               disabled={linkState === "sending"}
             >
-              {linkState === "sent" ? "الرابط اتبعت — بص على إيميلك" : "ابعتلي رابط دخول على الإيميل"}
+              <Mail size={15} />
+              {linkState === "sent"
+                ? "الرابط اتبعت — بص على إيميلك"
+                : "ابعتلي رابط دخول على الإيميل"}
             </button>
+
             <div className="door-note">
-              الدخول بحساب الطاقم اللي اتعمل على النظام، والدور والمحافظة بييجوا من
-              الحساب نفسه. مفيش أكواد دخول محفوظة في الصفحة، ولو ما عندكش كلمة سر
-              استخدم رابط الإيميل.
+              الدخول بحساب الطاقم اللي اتعمل على النظام، والدور والمحافظة بييجوا
+              من الحساب نفسه. مفيش أكواد دخول محفوظة في الصفحة، ولو ما عندكش
+              كلمة سر استخدم رابط الإيميل.
             </div>
           </form>
+
           <div className="door-foot">
             <button type="button" className="door-btn door-btn-ghost" onClick={onOpenIndex}>
+              <KeyRound size={14} />
               كل أبواب الدخول
             </button>
             <button type="button" className="door-btn door-btn-ghost" onClick={onBackToStore}>
+              <ShieldCheck size={14} />
               العودة إلى المتجر
             </button>
           </div>

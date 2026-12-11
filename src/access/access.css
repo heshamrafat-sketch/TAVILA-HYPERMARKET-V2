@@ -1,4 +1,7 @@
-/* أنماط أبواب الدخول وبوابات الأدوار — تُحمَّل مع مسار /enter فقط ولا تمس واجهة المتجر */
+/* ==========================================================================
+   أبواب الدخول وبوابات الأدوار — تُحمَّل مع مسار /enter و/staff فقط،
+   ولا تلمس واجهة المتجر. الخط والألوان من هوية تافيلا نفسها.
+   ========================================================================== */
 
 .door-shell,
 .portal-shell,
@@ -8,15 +11,20 @@
 .portal-shell input,
 .portal-shell select,
 .portal-shell button {
-  font-family: 'Alexandria', sans-serif;
+  font-family: 'Alexandria', 'IBM Plex Sans Arabic', sans-serif;
 }
 
 .door-shell,
 .portal-shell {
   min-height: 100vh;
-  background: var(--background);
-  color: var(--text);
-  padding: 16px;
+  background-color: var(--background, #fffaf6);
+  background-image:
+    radial-gradient(760px 380px at 100% -6%, #fff0e5 0%, rgba(255, 240, 229, 0) 62%),
+    radial-gradient(680px 340px at 0% 0%, #e8f5ec 0%, rgba(232, 245, 236, 0) 58%);
+  background-repeat: no-repeat;
+  color: var(--text, #252525);
+  padding: 18px 14px 44px;
+  box-sizing: border-box;
 }
 
 .door-wrap {
@@ -24,34 +32,87 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
+/* ---------- شريط الهوية أعلى كل شاشة ---------- */
+.door-brandbar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 2px 2px 4px;
+}
+
+.door-brandmark {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--green, #14532d);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 900;
+  box-shadow: 0 8px 18px rgba(20, 83, 45, 0.2);
+}
+
+.door-brandtext {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.door-brandname {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--green, #14532d);
+  line-height: 1.2;
+}
+
+.door-brandsub {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--orange-dark, #ea580c);
+}
+
+/* ---------- الكارت ---------- */
 .door-card {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  box-shadow: var(--shadow);
+  background: #fff;
+  border: 1px solid var(--border, #f1e5dc);
+  border-radius: 22px;
+  box-shadow: 0 14px 34px rgba(80, 45, 20, 0.07);
   overflow: hidden;
 }
 
 .door-band {
-  background: linear-gradient(90deg, var(--green) 0%, var(--green) 55%, var(--text) 100%);
-  color: #ffffff;
-  padding: 18px 18px 16px;
+  position: relative;
+  background: var(--green, #14532d);
+  color: #fff;
+  padding: 17px 16px 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
+}
+
+.door-band::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--orange, #f97316) 0%, var(--orange-dark, #ea580c) 100%);
 }
 
 .door-chip {
-  display: inline-block;
   align-self: flex-start;
-  background: var(--orange);
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.13em;
   padding: 4px 10px;
   border-radius: 999px;
 }
@@ -59,47 +120,48 @@
 .door-band-head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  justify-content: flex-start;
+  gap: 11px;
 }
 
 .door-band-head > div {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
 .door-monogram {
+  flex: 0 0 auto;
   width: 46px;
   height: 46px;
-  border-radius: 14px;
+  border-radius: 15px;
   display: grid;
   place-items: center;
-  font-size: 20px;
-  font-weight: 800;
+  font-size: 19px;
+  font-weight: 900;
   background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  flex: 0 0 auto;
+  border: 1px solid rgba(255, 255, 255, 0.24);
 }
 
 .door-title {
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1.3;
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1.34;
 }
 
 .door-subtitle {
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: 11.5px;
+  line-height: 1.75;
   color: rgba(255, 255, 255, 0.86);
+  margin-top: 2px;
 }
 
 .door-body {
-  padding: 18px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 13px;
 }
 
+/* ---------- الحقول ---------- */
 .door-field {
   display: flex;
   flex-direction: column;
@@ -107,49 +169,37 @@
 }
 
 .door-label {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.door-account-chip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid var(--border);
-  background: var(--background);
-  border-radius: 12px;
-  padding: 10px 12px;
-}
-
-.door-account-name {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
-}
-
-.door-account-job {
-  font-size: 11px;
-  color: var(--muted);
+  color: #4a3f36;
 }
 
 .door-input,
 .door-select {
   width: 100%;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 11px 12px;
-  font-size: 14px;
-  background: #ffffff;
-  color: var(--text);
+  min-height: 50px;
+  border: 1.5px solid var(--border, #f1e5dc);
+  border-radius: 14px;
+  padding: 13px 14px;
+  font-size: 14.5px;
+  background: #fff;
+  color: var(--text, #252525);
   direction: ltr;
   text-align: left;
-  letter-spacing: 0.04em;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.door-input::placeholder {
+  color: #b0a294;
+  letter-spacing: 0;
 }
 
 .door-input:focus,
 .door-select:focus {
-  outline: 2px solid var(--green-soft);
-  border-color: var(--green);
+  outline: none;
+  border-color: var(--green, #14532d);
+  box-shadow: 0 0 0 3px rgba(20, 83, 45, 0.12);
 }
 
 .door-select {
@@ -158,75 +208,105 @@
   letter-spacing: 0;
 }
 
+/* ---------- الأزرار ---------- */
 .door-btn {
   width: 100%;
+  min-height: 52px;
   border: none;
-  border-radius: 12px;
-  padding: 12px;
-  font-size: 14px;
-  font-weight: 800;
+  border-radius: 15px;
+  padding: 13px 16px;
+  font-size: 15px;
+  font-weight: 900;
   cursor: pointer;
-  background: var(--green);
-  color: #ffffff;
-  transition: background 0.15s ease;
+  background: var(--green, #14532d);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 0.15s ease, transform 0.12s ease;
 }
 
 .door-btn:hover {
   background: #0f3d22;
 }
 
+.door-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
 .door-btn:disabled {
-  background: #9ca3af;
+  background: #ece3dc;
+  color: #a2938a;
   cursor: not-allowed;
 }
 
 .door-btn-ghost {
-  background: transparent;
-  color: var(--text);
-  border: 1px solid var(--border);
-  font-weight: 700;
-  font-size: 12px;
-  padding: 10px;
+  background: #fff;
+  color: var(--green, #14532d);
+  border: 1.5px solid var(--border, #f1e5dc);
+  font-size: 12.5px;
+  font-weight: 800;
+  min-height: 46px;
+  padding: 10px 14px;
 }
 
 .door-btn-ghost:hover {
-  background: var(--background);
+  background: #fffdfb;
+  border-color: #e6d3c5;
 }
 
 .door-error {
-  background: var(--orange-light);
-  border: 1px solid var(--orange);
-  color: var(--orange-dark);
-  border-radius: 12px;
-  padding: 10px 12px;
-  font-size: 12px;
+  display: flex;
+  gap: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  border-radius: 14px;
+  padding: 11px 12px;
+  font-size: 12.5px;
   font-weight: 700;
-  line-height: 1.6;
+  line-height: 1.8;
 }
 
 .door-note {
   font-size: 11px;
-  color: var(--muted);
-  line-height: 1.7;
-  text-align: center;
+  color: var(--muted, #777);
+  line-height: 1.9;
 }
 
 .door-foot {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 0 16px 16px;
 }
 
-/* فهرس الأبواب */
-.door-index-title {
-  font-size: 20px;
-  font-weight: 800;
+/* ---------- فهرس الأبواب ---------- */
+.door-hero {
+  display: grid;
+  gap: 6px;
+  padding: 6px 2px 2px;
 }
 
-.door-index-sub {
+.door-hero-eyebrow {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: var(--orange-dark, #ea580c);
+}
+
+.door-hero-title {
+  font-size: 25px;
+  font-weight: 900;
+  line-height: 1.3;
+  color: var(--green, #14532d);
+}
+
+.door-hero-sub {
   font-size: 12px;
-  color: var(--muted);
-  line-height: 1.7;
+  line-height: 1.85;
+  color: var(--muted, #777);
 }
 
 .door-grid {
@@ -238,64 +318,97 @@
 .door-tile {
   display: flex;
   align-items: center;
-  gap: 12px;
-  background: #ffffff;
-  border: 1px solid var(--border);
+  gap: 11px;
+  background: #fff;
+  border: 1.5px solid var(--border, #f1e5dc);
   border-radius: 16px;
   padding: 12px;
-  box-shadow: var(--shadow);
+  box-shadow: 0 8px 20px rgba(80, 45, 20, 0.05);
   cursor: pointer;
-  text-align: right;
+  text-align: start;
   width: 100%;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 .door-tile:hover {
-  border-color: var(--green);
+  border-color: var(--green, #14532d);
+  box-shadow: 0 12px 24px rgba(20, 83, 45, 0.09);
+  transform: translateY(-1px);
 }
 
 .door-tile-mono {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
   display: grid;
   place-items: center;
-  font-weight: 800;
+  font-weight: 900;
   font-size: 17px;
-  flex: 0 0 auto;
+}
+
+.door-tile-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
 }
 
 .door-tile-title {
-  font-size: 14px;
-  font-weight: 800;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--text, #252525);
 }
 
 .door-tile-sub {
-  font-size: 11px;
-  color: var(--muted);
-  line-height: 1.6;
+  font-size: 10.5px;
+  color: var(--muted, #777);
+  line-height: 1.7;
 }
 
-/* بوابة الدور بعد الدخول */
+.door-tile-arrow {
+  flex: 0 0 auto;
+  color: #cbb9a9;
+  display: grid;
+  place-items: center;
+}
+
+/* ---------- بوابة الدور بعد الدخول ---------- */
 .portal-wrap {
-  max-width: 720px;
+  max-width: 760px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .portal-head {
-  background: linear-gradient(90deg, var(--green) 0%, var(--green) 55%, var(--text) 100%);
-  color: #ffffff;
-  border-radius: 18px;
+  position: relative;
+  overflow: hidden;
+  background: var(--green, #14532d);
+  color: #fff;
+  border-radius: 22px;
   padding: 16px;
-  box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  box-shadow: 0 16px 32px rgba(20, 83, 45, 0.18);
+}
+
+.portal-head::after {
+  content: '';
+  position: absolute;
+  top: -110px;
+  inset-inline-start: -70px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(249, 115, 22, 0.34) 0%, rgba(249, 115, 22, 0) 68%);
+  pointer-events: none;
 }
 
 .portal-head-row {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -303,44 +416,75 @@
   flex-wrap: wrap;
 }
 
-.portal-role-chip {
-  font-size: 11px;
-  font-weight: 800;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--orange);
-  color: var(--text);
+.portal-identity {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.portal-avatar {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.portal-identity-text {
+  min-width: 0;
 }
 
 .portal-name {
-  font-size: 18px;
-  font-weight: 800;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .portal-job {
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.85);
+  font-size: 10.5px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.portal-role-chip {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--orange, #f97316);
+  color: #fff;
 }
 
 .portal-actions {
+  position: relative;
   display: flex;
-  gap: 8px;
+  gap: 7px;
+  flex-wrap: wrap;
 }
 
 .portal-btn {
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 8px 12px;
-  border-radius: 10px;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 9px 13px;
+  border-radius: 11px;
   cursor: pointer;
   font-family: 'Alexandria', sans-serif;
+  transition: background 0.15s ease;
 }
 
 .portal-btn:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.24);
 }
 
 .kpi-grid {
@@ -349,40 +493,46 @@
   gap: 10px;
 }
 
+/* كارت وحيد في آخر الصف بيتاخد العرض كله، عشان الصف مايفضلش نصه فاضي */
 .kpi-grid > .kpi-card:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
 
 .kpi-card {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 12px;
-  box-shadow: var(--shadow);
+  background: #fff;
+  border: 1px solid var(--border, #f1e5dc);
+  border-radius: 16px;
+  padding: 13px;
+  box-shadow: 0 8px 20px rgba(80, 45, 20, 0.05);
 }
 
 .kpi-label {
-  font-size: 11px;
-  color: var(--muted);
-  font-weight: 700;
+  font-size: 10.5px;
+  color: var(--muted, #777);
+  font-weight: 800;
+  line-height: 1.6;
 }
 
 .kpi-value {
-  font-size: 18px;
-  font-weight: 800;
-  margin-top: 2px;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--green, #14532d);
+  margin-top: 3px;
+  line-height: 1.3;
 }
 
 .kpi-hint {
   font-size: 10px;
-  color: var(--muted);
+  color: var(--muted, #777);
   margin-top: 2px;
+  line-height: 1.65;
 }
 
 .section-title {
   font-size: 14px;
-  font-weight: 800;
-  margin-top: 4px;
+  font-weight: 900;
+  color: var(--text, #252525);
+  margin-top: 6px;
 }
 
 .page-list {
@@ -392,22 +542,25 @@
 }
 
 .page-card {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 12px;
-  box-shadow: var(--shadow);
+  background: #fff;
+  border: 1.5px solid var(--border, #f1e5dc);
+  border-radius: 16px;
+  padding: 13px;
+  box-shadow: 0 8px 20px rgba(80, 45, 20, 0.05);
   display: flex;
   flex-direction: column;
   gap: 6px;
   cursor: pointer;
-  text-align: right;
+  text-align: start;
   width: 100%;
   font-family: 'Alexandria', sans-serif;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 .page-card:hover {
-  border-color: var(--green);
+  border-color: var(--green, #14532d);
+  box-shadow: 0 12px 24px rgba(20, 83, 45, 0.08);
+  transform: translateY(-1px);
 }
 
 .page-card-top {
@@ -418,46 +571,49 @@
 }
 
 .page-card-title {
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--text, #252525);
+  line-height: 1.5;
 }
 
 .page-card-desc {
   font-size: 11px;
-  color: var(--muted);
-  line-height: 1.7;
+  color: var(--muted, #777);
+  line-height: 1.75;
 }
 
 .page-card-roles {
   font-size: 10px;
-  color: var(--green);
-  font-weight: 700;
+  color: var(--green, #14532d);
+  font-weight: 800;
+  line-height: 1.7;
 }
 
 .page-badge {
+  flex: 0 0 auto;
   font-size: 10px;
-  font-weight: 800;
-  padding: 3px 8px;
+  font-weight: 900;
+  padding: 3px 9px;
   border-radius: 999px;
   white-space: nowrap;
 }
 
 .page-badge-ready {
-  background: var(--green-soft);
-  color: var(--green);
+  background: var(--green-soft, #dcfce7);
+  color: var(--green, #14532d);
 }
 
 .page-badge-soon {
-  background: var(--orange-light);
-  color: var(--orange-dark);
+  background: var(--orange-light, #fff0e5);
+  color: var(--orange-dark, #ea580c);
 }
 
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  background: #ffffff;
-  border: 1px solid var(--border);
+  background: #fff;
+  border: 1px solid var(--border, #f1e5dc);
   border-radius: 14px;
   overflow: hidden;
   font-size: 12px;
@@ -465,17 +621,17 @@
 
 .data-table th,
 .data-table td {
-  padding: 9px 10px;
+  padding: 10px;
   text-align: right;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border, #f1e5dc);
   white-space: nowrap;
 }
 
 .acct-reset {
   margin-top: 4px;
-  border: 1px solid var(--border);
-  background: #ffffff;
-  color: var(--muted);
+  border: 1px solid var(--border, #f1e5dc);
+  background: #fff;
+  color: var(--muted, #777);
   border-radius: 8px;
   padding: 3px 8px;
   font-size: 11px;
@@ -484,9 +640,9 @@
 }
 
 .data-table th {
-  background: var(--background);
+  background: var(--background, #fffaf6);
   font-size: 11px;
-  color: var(--muted);
+  color: var(--muted, #777);
   font-weight: 800;
 }
 
@@ -520,15 +676,15 @@
 }
 
 .matrix-row {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border, #f1e5dc);
   border-radius: 12px;
-  padding: 9px 10px;
-  background: #ffffff;
+  padding: 10px;
+  background: #fff;
 }
 
 .matrix-page {
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 900;
   margin-bottom: 6px;
 }
 
@@ -550,13 +706,13 @@
 }
 
 .matrix-chip-on {
-  background: var(--green-soft);
-  color: var(--green);
-  border-color: var(--green-soft);
+  background: var(--green-soft, #dcfce7);
+  color: var(--green, #14532d);
+  border-color: var(--green-soft, #dcfce7);
 }
 
 .matrix-yes {
-  color: var(--green);
+  color: var(--green, #14532d);
   font-weight: 800;
 }
 
@@ -566,12 +722,12 @@
 
 .portal-note {
   font-size: 11px;
-  color: var(--muted);
-  line-height: 1.8;
-  background: #ffffff;
-  border: 1px dashed var(--border);
-  border-radius: 12px;
-  padding: 10px 12px;
+  color: var(--muted, #777);
+  line-height: 1.85;
+  background: #fff;
+  border: 1px dashed var(--border, #f1e5dc);
+  border-radius: 14px;
+  padding: 11px 12px;
 }
 
 .back-bar {
@@ -579,30 +735,31 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 8px 12px;
-  box-shadow: var(--shadow);
+  background: #fff;
+  border: 1px solid var(--border, #f1e5dc);
+  border-radius: 14px;
+  padding: 9px 12px;
+  box-shadow: 0 6px 16px rgba(80, 45, 20, 0.05);
 }
 
 .back-bar-title {
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 900;
 }
 
 .back-bar-btn {
-  border: 1px solid var(--border);
-  background: var(--background);
-  color: var(--text);
+  border: 1px solid var(--border, #f1e5dc);
+  background: var(--background, #fffaf6);
+  color: var(--text, #252525);
   font-size: 11px;
-  font-weight: 700;
-  padding: 6px 10px;
-  border-radius: 9px;
+  font-weight: 800;
+  padding: 7px 11px;
+  border-radius: 10px;
   cursor: pointer;
   font-family: 'Alexandria', sans-serif;
 }
 
+/* ---------- الشاشات الأكبر ---------- */
 @media (min-width: 640px) {
   .door-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -610,7 +767,36 @@
   .kpi-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .kpi-grid > .kpi-card:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
   .page-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .door-shell,
+  .portal-shell {
+    padding: 34px 24px 56px;
+  }
+  .door-wrap {
+    max-width: 460px;
+  }
+  .door-band {
+    padding: 20px 20px 18px;
+  }
+  .door-body {
+    padding: 20px;
+    gap: 15px;
+  }
+  .door-foot {
+    padding: 0 20px 20px;
+  }
+  .door-hero-title {
+    font-size: 28px;
+  }
+  .portal-head {
+    padding: 20px;
   }
 }

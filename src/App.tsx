@@ -54,6 +54,19 @@ import type CallCenterDashboardType from './CallCenterDashboard';
 const LazyCheckout = React.lazy(() => import('./Checkout'));
 const LazyProductPage = React.lazy(() => import('./ProductPage'));
 const LazyPartnerLogin = React.lazy(() => import('./PartnerLogin'));
+
+// شاشات الشركاء (الاشتراك والدخول) بتتحمّل عند الحاجة بس، فالمتجر مايدفعش
+// حجمها في التحميل الأول.
+const LazyPartnerSignupSheet = React.lazy(() =>
+  import('./design/PartnerSignupSheet').then((module) => ({
+    default: module.PartnerSignupSheet
+  }))
+);
+const LazyPartnerLoginSheet = React.lazy(() =>
+  import('./design/PartnerSignupSheet').then((module) => ({
+    default: module.PartnerLoginSheet
+  }))
+);
 const LazyMobileCameraUploader = React.lazy(
   () => import('./MobileCameraUploader')
 );
@@ -13796,59 +13809,21 @@ width: 124,
             )}
             
             {bottomPanel === 'merchant_login' && (
-              <form
-                onSubmit={handleMerchantLogin}
-                style={{ display: 'grid', gap: 8 }}
-              >
-                <p style={{ fontSize: 12, color: '#4b5563', margin: 0 }}>
-                  {isArabic
-                    ? 'أدخل رقم هاتفك أو بريدك الإلكتروني وكلمة المرور المعتمدة.'
-                    : 'Enter your approved phone number or email and password.'}
-                </p>
-
-                <input
-                  type="text"
-                  required
-                  className="tavila-input"
-                  value={merchantLoginIdentifier}
-                  onChange={(e) =>
-                    setMerchantLoginIdentifier(e.target.value)
-                  }
-                  placeholder={
-                    isArabic
-                      ? 'رقم الهاتف أو البريد الإلكتروني'
-                      : 'Phone number or email'
-                  }
-                />
-
-                <input
-                  type="password"
-                  required
-                  className="tavila-input"
-                  value={merchantLoginPassword}
-                  onChange={(e) =>
-                    setMerchantLoginPassword(e.target.value)
-                  }
-                  placeholder={isArabic ? 'كلمة المرور' : 'Password'}
-                />
-
-                <button type="submit" className="tavila-primary">
-                  {isArabic ? 'دخول حساب التاجر' : 'Login to Merchant Account'}
-                </button>
-
-                <button
-                  type="button"
-                  className="tavila-role-chip"
-                  onClick={() => {
+              <React.Suspense fallback={null}>
+                <LazyPartnerLoginSheet
+                  language={language}
+                  identifier={merchantLoginIdentifier}
+                  onIdentifierChange={setMerchantLoginIdentifier}
+                  password={merchantLoginPassword}
+                  onPasswordChange={setMerchantLoginPassword}
+                  onSubmit={handleMerchantLogin}
+                  onClose={() => setBottomPanel(null)}
+                  onJoin={() => {
                     setPanelFeedback('');
                     setBottomPanel('partner');
                   }}
-                >
-                  {isArabic
-                    ? 'ليس لديك حساب؟ انضم كتاجر'
-                    : 'No account? Join as a merchant'}
-                </button>
-              </form>
+                />
+              </React.Suspense>
             )}
 
             {bottomPanel === 'sections' && (
@@ -14037,518 +14012,62 @@ width: 124,
             )}
 
             {bottomPanel === 'partner' && (
-              <form
-                onSubmit={handlePartnerSubmit}
-                style={{ display: 'grid', gap: 6 }}
-              >
-                {panelFeedback && (
-                  <div
-                    role="alert"
-                    style={{
-                      background: '#fef2f2',
-                      border: '1px solid #fca5a5',
-                      color: '#b91c1c',
-                      borderRadius: 10,
-                      padding: '8px 10px',
-                      fontSize: 11.5,
-                      fontWeight: 800,
-                      lineHeight: 1.8
-                    }}
-                  >
-                    {panelFeedback}
-                  </div>
-                )}
-                <div className="tavila-partner-cards">
-                  <button
-                    type="button"
-                    className={`tavila-partner-card${
-                      partnerRole === 'merchant' ? ' active' : ''
-                    }`}
-                    aria-pressed={partnerRole === 'merchant'}
-                    onClick={() => setPartnerRole('merchant')}
-                  >
-                    <img
-                      src="/banners/partners-phone.png"
-                      alt=""
-                      width={780}
-                      height={504}
-                      loading="lazy"
-                    />
-                    <span>
-                      {isArabic ? 'تاجر / بيّاع' : 'Merchant'}
-                      {partnerRole === 'merchant' ? ' ✓' : ''}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className={`tavila-partner-card${
-                      partnerRole === 'delivery_company' ? ' active' : ''
-                    }`}
-                    aria-pressed={partnerRole === 'delivery_company'}
-                    onClick={() => setPartnerRole('delivery_company')}
-                  >
-                    <img
-                      src="/banners/couriers-phone.png"
-                      alt=""
-                      width={780}
-                      height={504}
-                      loading="lazy"
-                    />
-                    <span>
-                      {isArabic ? 'شركة توصيل' : 'Delivery company'}
-                      {partnerRole === 'delivery_company' ? ' ✓' : ''}
-                    </span>
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  className="tavila-role-chip"
-                  onClick={() => {
+              <React.Suspense fallback={null}>
+                <LazyPartnerSignupSheet
+                  language={language}
+                  role={partnerRole}
+                  onRoleChange={setPartnerRole}
+                  name={partnerName}
+                  onNameChange={setPartnerName}
+                  email={partnerEmail}
+                  onEmailChange={setPartnerEmail}
+                  password={partnerPassword}
+                  onPasswordChange={setPartnerPassword}
+                  phone={partnerPhone}
+                  onPhoneChange={setPartnerPhone}
+                  whatsapp={partnerWhatsapp}
+                  onWhatsappChange={setPartnerWhatsapp}
+                  storeName={partnerStoreName}
+                  onStoreNameChange={setPartnerStoreName}
+                  address={partnerAddress}
+                  onAddressChange={setPartnerAddress}
+                  vehicleType={vehicleType}
+                  onVehicleTypeChange={setVehicleType}
+                  code={partnerCodeInput}
+                  onCodeChange={setPartnerCodeInput}
+                  feedback={panelFeedback}
+                  demoCode={
+                    partnerRole === 'call_center_partner'
+                      ? undefined
+                      : findDemoCode(partnerRole)?.code || undefined
+                  }
+                  idCardImage={idCardImage}
+                  onIdCardChange={setIdCardImage}
+                  extraDocImage={callCenterExtraDocImage}
+                  onExtraDocChange={setCallCenterExtraDocImage}
+                  commercialRegisterImage={commercialRegisterImage}
+                  onCommercialRegisterChange={setCommercialRegisterImage}
+                  driverLicenseImage={driverLicenseImage}
+                  onDriverLicenseChange={setDriverLicenseImage}
+                  vehicleLicenseImage={vehicleLicenseImage}
+                  onVehicleLicenseChange={setVehicleLicenseImage}
+                  applicationReference={partnerApplication?.reference}
+                  statusLookupInput={statusLookupInput}
+                  onStatusLookupInputChange={(value) => {
+                    setStatusLookupInput(value);
+                    setStatusLookupResult('');
+                  }}
+                  statusLookupResult={statusLookupResult}
+                  onStatusLookup={handleApplicationStatusLookup}
+                  onApplyWhatsApp={handleApplyOnWhatsApp}
+                  onSubmit={handlePartnerSubmit}
+                  onClose={() => setBottomPanel(null)}
+                  onOpenLogin={() => {
                     setPanelFeedback('');
                     setBottomPanel('merchant_login');
                   }}
-                >
-                  {isArabic
-                    ? 'لديك حساب تاجر بالفعل؟ تسجيل الدخول'
-                    : 'Already a merchant? Login'}
-                </button>
-
-                <div className="tavila-role-row">
-                  <button
-                    type="button"
-                    className={`tavila-role-chip ${
-                      partnerRole === 'merchant' ? 'active' : ''
-                    }`}
-                    onClick={() => setPartnerRole('merchant')}
-                  >
-                    {isArabic ? 'تاجر' : 'Merchant'}
-                  </button>
-                  <button
-                    type="button"
-                    className={`tavila-role-chip ${
-                      partnerRole === 'courier' ? 'active' : ''
-                    }`}
-                    onClick={() => setPartnerRole('courier')}
-                  >
-                    {isArabic ? 'مندوب' : 'Courier'}
-                  </button>
-                  <button
-                    type="button"
-                    className={`tavila-role-chip ${
-                      partnerRole === 'delivery_company' ? 'active' : ''
-                    }`}
-                    onClick={() => setPartnerRole('delivery_company')}
-                  >
-                    {isArabic ? 'شركة توصيل' : 'Delivery Company'}
-                  </button>
-                  <button
-                    type="button"
-                    className={`tavila-role-chip ${
-                      partnerRole === 'call_center_partner' ? 'active' : ''
-                    }`}
-                    onClick={() => setPartnerRole('call_center_partner')}
-                  >
-                    {isArabic ? 'شريك خدمة عملاء' : 'Call Center Partner'}
-                  </button>
-                </div>
-
-                <input
-                  type="text"
-                  required
-                  className="tavila-input"
-                  value={partnerName}
-                  onChange={(e) => setPartnerName(e.target.value)}
-                  placeholder={isArabic ? 'الاسم الكامل' : 'Full Name'}
                 />
-                <input
-                  type="email"
-                  required={partnerRole !== 'call_center_partner'}
-                  className="tavila-input"
-                  value={partnerEmail}
-                  onChange={(e) => setPartnerEmail(e.target.value)}
-                  placeholder={isArabic ? 'البريد الإلكتروني' : 'Email'}
-                />
-                <input
-                  type="password"
-                  required
-                  className="tavila-input"
-                  value={partnerPassword}
-                  onChange={(e) => setPartnerPassword(e.target.value)}
-                  placeholder={isArabic ? 'كلمة المرور' : 'Password'}
-                />
-                <input
-                  type="tel"
-                  required
-                  className="tavila-input"
-                  value={partnerPhone}
-                  onChange={(e) => setPartnerPhone(e.target.value)}
-                  placeholder={isArabic ? 'رقم الهاتف' : 'Phone Number'}
-                />
-
-                {partnerRole === 'call_center_partner' ? (
-                  <>
-                    <input
-                      type="tel"
-                      required
-                      className="tavila-input"
-                      value={partnerWhatsapp}
-                      onChange={(e) => setPartnerWhatsapp(e.target.value)}
-                      placeholder={
-                        isArabic ? 'رقم الواتساب' : 'WhatsApp Number'
-                      }
-                    />
-                    <input
-                      type="text"
-                      required
-                      className="tavila-input"
-                      value={partnerAddress}
-                      onChange={(e) => setPartnerAddress(e.target.value)}
-                      placeholder={isArabic ? 'العنوان بالتفصيل' : 'Address'}
-                    />
-                    <p
-                      style={{
-                        fontSize: 11,
-                        color: '#777',
-                        lineHeight: 1.6,
-                        margin: 0
-                      }}
-                    >
-                      {isArabic
-                        ? 'الصور مش بتتحفظ على الموقع لحد ما التخزين الحقيقي يشتغل: ارفعها تاني في كل مرة، والإدارة مش هتشوفها بعد ما تقفل الصفحة.'
-                        : 'Photos are not kept on the site until real storage is connected: upload them again each time, and staff will not see them after you close the page.'}
-                    </p>
-                    <MobileCameraUploader
-                      language={language}
-                      label={
-                        isArabic
-                          ? 'بطاقة الهوية (مطلوبة - تصوير بالكاميرا أو رفع)'
-                          : 'ID Card (Required - Camera or Upload)'
-                      }
-                      folder="call-center-id"
-                      privateDoc
-                      kind="call-center-id"
-                      value={idCardImage}
-                      onChange={setIdCardImage}
-                    />
-                    <MobileCameraUploader
-                      language={language}
-                      label={
-                        isArabic
-                          ? 'مستندات داعمة إضافية (اختياري)'
-                          : 'Additional Documents (Optional)'
-                      }
-                      folder="call-center-docs"
-                      privateDoc
-                      kind="call-center-docs"
-                      value={callCenterExtraDocImage}
-                      onChange={setCallCenterExtraDocImage}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <input
-                      type="text"
-                      required
-                      className="tavila-input"
-                      value={partnerStoreName}
-                      onChange={(e) => setPartnerStoreName(e.target.value)}
-                      placeholder={
-                        partnerRole === 'merchant'
-                          ? isArabic
-                            ? 'اسم النشاط أو المتجر'
-                            : 'Store Name'
-                          : partnerRole === 'delivery_company'
-                            ? isArabic
-                              ? 'اسم شركة التوصيل'
-                              : 'Delivery Company Name'
-                            : isArabic
-                              ? 'المدينة / منطقة العمل'
-                              : 'City / Work Area'
-                      }
-                    />
-                    <input
-                      type="text"
-                      required
-                      className="tavila-input"
-                      value={partnerAddress}
-                      onChange={(e) => setPartnerAddress(e.target.value)}
-                      placeholder={isArabic ? 'العنوان بالتفصيل' : 'Address'}
-                    />
-                    {partnerRole === 'merchant' && (
-                      <>
-                        <MobileCameraUploader
-                          language={language}
-                          label={
-                            isArabic
-                              ? 'السجل التجاري (اختياري)'
-                              : 'Commercial Register (Optional)'
-                          }
-                          folder="commercial-register"
-                      privateDoc
-                      kind="commercial-register"
-                          value={commercialRegisterImage}
-                          onChange={setCommercialRegisterImage}
-                        />
-                        <MobileCameraUploader
-                          language={language}
-                          label={
-                            isArabic
-                              ? 'بطاقة الهوية (اختياري)'
-                              : 'ID Card (Optional)'
-                          }
-                          folder="id-card"
-                      privateDoc
-                      kind="id-card"
-                          value={idCardImage}
-                          onChange={setIdCardImage}
-                        />
-                      </>
-                    )}
-                    {(partnerRole === 'courier' ||
-                      partnerRole === 'delivery_company') && (
-                      <>
-                        <input
-                          type="text"
-                          required
-                          className="tavila-input"
-                          value={vehicleType}
-                          onChange={(e) => setVehicleType(e.target.value)}
-                          placeholder={
-                            isArabic
-                              ? 'نوع المركبة (موتوسيكل / سيارة / فان)'
-                              : 'Vehicle Type'
-                          }
-                        />
-                        <MobileCameraUploader
-                          language={language}
-                          label={
-                            isArabic
-                              ? 'رخصة القيادة (اختياري)'
-                              : 'Driver License (Optional)'
-                          }
-                          folder="driver-license"
-                      privateDoc
-                      kind="driver-license"
-                          value={driverLicenseImage}
-                          onChange={setDriverLicenseImage}
-                        />
-                        <MobileCameraUploader
-                          language={language}
-                          label={
-                            isArabic
-                              ? 'رخصة المركبة (اختياري)'
-                              : 'Vehicle License (Optional)'
-                          }
-                          folder="vehicle-license"
-                      privateDoc
-                      kind="vehicle-license"
-                          value={vehicleLicenseImage}
-                          onChange={setVehicleLicenseImage}
-                        />
-                      </>
-                    )}
-                  </>
-                )}
-
-                <div
-                  style={{
-                    border: '1px solid #bbf7d0',
-                    background: '#f7fdf9',
-                    borderRadius: 14,
-                    padding: '11px 12px',
-                    display: 'grid',
-                    gap: 8
-                  }}
-                >
-                  <strong style={{ fontSize: 12.5, color: '#14532d' }}>
-                    {isArabic
-                      ? 'قدّم على واتساب'
-                      : 'Apply on WhatsApp'}
-                  </strong>
-                  <p
-                    style={{
-                      fontSize: 11.5,
-                      lineHeight: 1.75,
-                      color: '#4b5563',
-                      margin: 0
-                    }}
-                  >
-                    {isArabic
-                      ? 'بياناتك بتروح للإدارة على واتساب برقم مرجعي، وبعد الموافقة بيوصلك كود التفعيل على نفس المحادثة، وتقدر تتابع حالة الطلب بالرقم المرجعي من هنا.'
-                      : 'Your details go to the admin team on WhatsApp with a reference code. Once approved, the activation code comes back on the same chat, and you can check the status here.'}
-                  </p>
-
-                  <button
-                    type="button"
-                    className="tavila-primary"
-                    onClick={handleApplyOnWhatsApp}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 7,
-                      minHeight: 44
-                    }}
-                  >
-                    <MessageCircle size={17} />
-                    {isArabic ? 'قدّم على واتساب' : 'Apply on WhatsApp'}
-                  </button>
-
-                  {partnerApplication && (
-                    <div
-                      style={{
-                        background: '#ffffff',
-                        border: '1px solid #dcfce7',
-                        borderRadius: 11,
-                        padding: '8px 10px',
-                        fontSize: 11.5,
-                        color: '#14532d',
-                        fontWeight: 800,
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        gap: 8,
-                        flexWrap: 'wrap'
-                      }}
-                    >
-                      <span>
-                        {isArabic ? 'الرقم المرجعي:' : 'Reference:'}{' '}
-                        <span dir="ltr">{partnerApplication.reference}</span>
-                      </span>
-                      <span style={{ color: '#6b7280', fontWeight: 700 }}>
-                        {isArabic ? 'قيد المراجعة' : 'Under review'}
-                      </span>
-                    </div>
-                  )}
-
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <input
-                      type="text"
-                      className="tavila-input"
-                      value={statusLookupInput}
-                      onChange={(e) => {
-                        setStatusLookupInput(e.target.value);
-                        setStatusLookupResult('');
-                      }}
-                      placeholder={
-                        isArabic
-                          ? 'الرقم المرجعي (REQ-...) لمتابعة الطلب'
-                          : 'Reference code (REQ-...)'
-                      }
-                      style={{ flex: 1, minWidth: 0 }}
-                    />
-                    <button
-                      type="button"
-                      className="tavila-role-chip"
-                      onClick={handleApplicationStatusLookup}
-                      style={{ whiteSpace: 'nowrap' }}
-                    >
-                      {isArabic ? 'حالة الطلب' : 'Status'}
-                    </button>
-                  </div>
-
-                  {statusLookupResult && (
-                    <div
-                      style={{
-                        fontSize: 11.5,
-                        fontWeight: 800,
-                        lineHeight: 1.7,
-                        color: '#166534',
-                        background: '#ffffff',
-                        border: '1px solid #dcfce7',
-                        borderRadius: 10,
-                        padding: '8px 10px'
-                      }}
-                    >
-                      {statusLookupResult}
-                    </div>
-                  )}
-
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 6,
-                      borderTop: '1px dashed #e5e7eb',
-                      paddingTop: 8
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: 10.5,
-                        color: '#9a3412',
-                        fontWeight: 800,
-                        lineHeight: 1.8
-                      }}
-                    >
-                      {isArabic
-                        ? 'كود ديمو للعرض فقط (مش للاستخدام الحقيقي):'
-                        : 'Demo-only code (not for real use):'}{' '}
-                      <span dir="ltr">
-                        {partnerRole === 'call_center_partner'
-                          ? '—'
-                          : findDemoCode(partnerRole)?.code || '—'}
-                      </span>
-                      <br />
-                      <span style={{ color: '#6b7280', fontWeight: 700 }}>
-                        {isArabic
-                          ? 'في التشغيل الحقيقي الكود بيوصلك من الإدارة على واتساب بعد الموافقة، ومينفعش تسجّل من غيره.'
-                          : 'In real use the admin team sends the code on WhatsApp after approval, and signup cannot finish without it.'}
-                      </span>
-                    </span>
-                  </div>
-                </div>
-
-                <label
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 800,
-                    color: '#14532d',
-                    marginTop: 4
-                  }}
-                >
-                  {isArabic ? 'كود التفعيل (مطلوب)' : 'Activation code (required)'}
-                </label>
-                <input
-                  type="text"
-                  className="tavila-input"
-                  value={partnerCodeInput}
-                  onChange={(e) => setPartnerCodeInput(e.target.value)}
-                  placeholder={
-                    isArabic
-                      ? 'اكتب الكود اللي وصلك على واتساب (TVL-XXXX-XXXX)'
-                      : 'Enter the code you received (TVL-XXXX-XXXX)'
-                  }
-                  dir="ltr"
-                />
-                <p
-                  style={{
-                    fontSize: 11,
-                    lineHeight: 1.75,
-                    color: '#7c2d12',
-                    background: '#fff7ed',
-                    border: '1px solid #fb923c',
-                    borderRadius: 10,
-                    padding: '8px 10px',
-                    margin: 0
-                  }}
-                >
-                  {isArabic
-                    ? 'صور المستندات بتروح للتخزين على السيرفر، وعمرها ما بتتخزن على جهازك. بيانات التسجيل (الاسم والرقم والعنوان والباسورد) بتفضل للجلسة دي بس لحد ما يبقى فيه حساب شريك على السيرفر، فلو قفلت الصفحة هتحتاج تعيد التسجيل.'
-                    : 'Document photos go to server storage and are never saved on your device. The registration details (name, phone, address, password) are kept for this session only until partner accounts exist on the server, so closing the page means registering again.'}
-                </p>
-                <button type="submit" className="tavila-primary">
-                  {partnerRole === 'call_center_partner'
-                    ? isArabic
-                      ? 'إرسال طلب الانضمام لخدمة العملاء'
-                      : 'Submit Call Center Application'
-                    : isArabic
-                      ? 'تأكيد اشتراك الشريك'
-                      : 'Confirm Partner Subscription'}
-                </button>
-              </form>
+              </React.Suspense>
             )}
           </div>
         </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { ChevronLeft } from "lucide-react";
 import "./access.css";
 // لوحة التحكم تستخدم أصناف Tailwind الموجودة في staff.css، فتُحمَّل مع البوابة.
 import "../staff.css";
@@ -150,43 +151,50 @@ function DoorIndex({
   return (
     <div dir="rtl" lang="ar" className="door-shell">
       <div className="door-wrap">
-        <div className="door-card">
-          <div className="door-band">
-            <span className="door-chip">TAVILA</span>
-            <div className="door-title">أبواب الدخول</div>
-            <div className="door-subtitle">
-              كل دور يدخل من بابه وحسابه. هذه الصفحة غير مرتبطة بواجهة المتجر.
-            </div>
-          </div>
-          <div className="door-body">
-            <div className="door-grid">
-              {DOORS.map((door) => (
-                <button
-                  key={door.role}
-                  type="button"
-                  className="door-tile"
-                  onClick={() => onPick(door)}
-                >
-                  <span
-                    className="door-tile-mono"
-                    style={{ background: door.accentSoft, color: door.accent }}
-                  >
-                    {door.monogram}
-                  </span>
-                  <span>
-                    <span className="door-tile-title">{door.title}</span>
-                    <span className="door-tile-sub" style={{ display: "block" }}>
-                      {door.summary}
-                    </span>
-                  </span>
-                </button>
-              ))}
-            </div>
-            <button type="button" className="door-btn door-btn-ghost" onClick={onBackToStore}>
-              العودة إلى المتجر
-            </button>
+        <div className="door-brandbar">
+          <span className="door-brandmark">ت</span>
+          <div className="door-brandtext">
+            <span className="door-brandname">تافيلا</span>
+            <span className="door-brandsub">TAVILA</span>
           </div>
         </div>
+
+        <div className="door-hero">
+          <span className="door-hero-eyebrow">TAVILA ACCESS</span>
+          <h1 className="door-hero-title">أبواب الدخول</h1>
+          <p className="door-hero-sub">
+            كل دور يدخل من بابه وحسابه. هذه الصفحة غير مرتبطة بواجهة المتجر.
+          </p>
+        </div>
+
+        <div className="door-grid">
+          {DOORS.map((door) => (
+            <button
+              key={door.role}
+              type="button"
+              className="door-tile"
+              onClick={() => onPick(door)}
+            >
+              <span
+                className="door-tile-mono"
+                style={{ background: door.accentSoft, color: door.accent }}
+              >
+                {door.monogram}
+              </span>
+              <span className="door-tile-body">
+                <span className="door-tile-title">{door.title}</span>
+                <span className="door-tile-sub">{door.summary}</span>
+              </span>
+              <span className="door-tile-arrow" aria-hidden="true">
+                <ChevronLeft size={17} />
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <button type="button" className="door-btn door-btn-ghost" onClick={onBackToStore}>
+          العودة إلى المتجر
+        </button>
       </div>
     </div>
   );
@@ -343,7 +351,7 @@ function DoorGate({
   );
 }
 
-function PortalHome({
+export function PortalHome({
   door,
   session,
   initialPageId,
@@ -483,10 +491,12 @@ function PortalHome({
       <div className="portal-wrap">
         <header className="portal-head">
           <div className="portal-head-row">
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span className="door-monogram">{door.monogram}</span>
-              <div>
-                <div className="portal-name">{session.name}</div>
+            <div className="portal-identity">
+              <span className="portal-avatar">{door.monogram}</span>
+              <div className="portal-identity-text">
+                <div className="portal-name" dir="auto">
+                  {session.name}
+                </div>
                 <div className="portal-job">
                   {session.jobTitle} · الجلسة تنتهي بعد {formatRemaining(session.expiresAt)}
                 </div>

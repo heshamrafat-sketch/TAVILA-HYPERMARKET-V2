@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 export type ShopTileProps = {
@@ -35,6 +36,8 @@ export default function ShopTile({
   onClick,
   onImageError
 }: ShopTileProps) {
+  // الرسمة بتختفي لما الصورة الحقيقية تخلص تحميل، فمفيش شرايط باينة من وراها.
+  const [artLoaded, setArtLoaded] = useState(false);
   return (
     <button
       type="button"
@@ -42,12 +45,20 @@ export default function ShopTile({
       aria-pressed={selected}
       className={`shop-tile${selected ? ' shop-tile-selected' : ''}`}
     >
-      <span className="shop-tile-media">
+      <span className={`shop-tile-media${artLoaded ? ' is-loaded' : ''}`}>
+        {/* الرسمة بتحت طول الوقت، والصورة الحقيقية بتظهر فوقها لما تتحمّل —
+            فمافيش خانة فاضية ولا صورة مكسورة. */}
+        {icon ? <span className="shop-tile-fallback">{icon}</span> : null}
         {image ? (
-          <img src={image} alt={name} loading="lazy" onError={onImageError} />
-        ) : (
-          icon
-        )}
+          <img
+            src={image}
+            alt={name}
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setArtLoaded(true)}
+            onError={onImageError}
+          />
+        ) : null}
       </span>
       <strong className="shop-tile-name">{name}</strong>
       <span className="shop-tile-meta">

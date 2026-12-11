@@ -8,8 +8,16 @@ import {
   type SouqStallIcon
 } from './stalls';
 import ShopTile, { itemsLabel } from './ShopTile';
+
+
 import { StallFacade, StallInterior, pickStallPhoto } from './StallArt';
 import './souq.css';
+
+// رندرات الدكاكين الحقيقية: مفتاحها نوع الدكان. اللي مش موجود بيفضل بالرسمة.
+const SHOP_RENDERS: Partial<Record<SouqStallIcon, string>> = {
+  grocery: '/banners/shop-render.webp'
+};
+
 
 export type SouqCategoryTile = {
   name: string;
@@ -281,6 +289,7 @@ export default function SouqPage<T extends SouqProductLike>({
                         name={stall.name}
                         count={stall.items.length}
                         fromPrice={stall.fromPrice}
+                        image={SHOP_RENDERS[stall.icon]}
                         icon={
                           <StallFacade
                             icon={stall.icon}

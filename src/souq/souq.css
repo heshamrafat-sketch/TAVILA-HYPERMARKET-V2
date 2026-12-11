@@ -166,17 +166,80 @@
   line-height: 1.35;
 }
 
+/* الدكاكين: دكان واحد عريض في الصف على الموبايل، الدكان هو الصورة مش أيقونة صغيرة */
 .souq-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 7px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
 }
 
-.souq-grid .shop-tile-media img {
-  height: 46px;
+.souq-grid.souq-cats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.souq-grid .shop-tile {
+  justify-items: stretch;
+  text-align: start;
+  padding: 10px 10px 12px;
+  gap: 6px;
 }
 
 .souq-grid .shop-tile-name {
-  font-size: 10.5px;
+  font-size: 15px;
+}
+
+.souq-grid .shop-tile-meta {
+  font-size: 12.5px;
+}
+
+.souq-grid .shop-tile-media {
+  position: relative;
+  aspect-ratio: 5 / 4;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #fffaf1, #f3e9db);
+}
+
+.souq-grid .shop-tile-media .shop-tile-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+}
+
+.souq-grid .shop-tile-media .shop-tile-fallback .stall-art {
+  border-radius: 0;
+}
+
+.souq-grid .shop-tile-media.is-loaded .shop-tile-fallback {
+  opacity: 0;
+}
+
+.souq-grid .shop-tile-media .shop-tile-fallback {
+  transition: opacity 0.25s ease;
+}
+
+.souq-grid .shop-tile-media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+/* الأقسام (الشبكة التانية) تفضل صغيرة زي ما هي */
+.souq-grid.souq-cats .shop-tile-media {
+  aspect-ratio: 4 / 3;
+}
+
+.souq-grid.souq-cats .shop-tile-name {
+  font-size: 11.5px;
+}
+
+.souq-grid.souq-cats .shop-tile-meta {
+  font-size: 10px;
 }
 
 /* مفتاح الأقسام/الدكاكين: زرارين كبار بالإبهام */

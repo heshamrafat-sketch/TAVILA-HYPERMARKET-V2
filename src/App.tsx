@@ -133,6 +133,7 @@ import { translate, translateCategory, formatMoney } from './translations';
 import { formatDigits, formatTextDigits } from './lib/digits';
 import { HOME_SERVICE_TRADES, tradeLabel } from './lib/homeServiceTrades';
 import { StallFacade } from './souq/StallArt';
+import LegalPage, { LEGAL_LINKS, type LegalSlug } from './legal/LegalPages';
 import { pickStallPhoto } from './souq/StallArt';
 import CategoryBand from './souq/CategoryBand';
 import { hasConfiguredSupabase, supabaseUrl, supabaseAnonKey } from './lib/supabaseEnv';
@@ -8471,6 +8472,30 @@ const availableSubcategories = useMemo(() => {
     );
   }
 
+  const legalSlug = LEGAL_LINKS.find(
+    (link) => currentPath === `/${link.slug}`
+  )?.slug;
+  if (legalSlug) {
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        <LegalPage
+          slug={legalSlug as LegalSlug}
+          isArabic={isArabic}
+          onBack={() => navigateToPath('/')}
+          onOpen={(next) => navigateToPath(`/${next}`)}
+          supportPhone={parsedCustomerServicePhone.e164 || ''}
+          whatsappHref={
+            parsedWhatsappSupport.isValid
+              ? `https://wa.me/${parsedWhatsappSupport.e164.replace('+', '')}?text=${encodeURIComponent(
+                  translate(language, 'whatsappDefaultGreeting')
+                )}`
+              : ''
+          }
+        />
+      </div>
+    );
+  }
+
   if (currentPath === '/souq' || currentPath.startsWith('/souq/')) {
     const stallParam = currentPath.startsWith('/souq/')
       ? decodeURIComponent(currentPath.slice('/souq/'.length))
@@ -15938,6 +15963,35 @@ liveGeoLocation.longitude !== null ? (
         </div>
       )}
       <footer className="tavila-footer">
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            gap: 6,
+            marginBottom: 8
+          }}
+        >
+          {LEGAL_LINKS.map((link) => (
+            <button
+              key={link.slug}
+              type="button"
+              onClick={() => navigateToPath(`/${link.slug}`)}
+              style={{
+                border: '1px solid #f1e5dc',
+                background: '#fffaf6',
+                borderRadius: 999,
+                padding: '5px 11px',
+                fontSize: 11,
+                fontWeight: 800,
+                color: '#7a5b3a',
+                cursor: 'pointer'
+              }}
+            >
+              {isArabic ? link.ar : link.en}
+            </button>
+          ))}
+        </div>
         <strong>TAVILA</strong> •{' '}
         {translate(language, 'footerTagline')} •{' '}
         {translate(language, 'allRightsReserved')}

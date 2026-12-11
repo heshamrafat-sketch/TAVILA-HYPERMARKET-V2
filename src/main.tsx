@@ -6,6 +6,7 @@ import AppErrorBoundary from './AppErrorBoundary';
 import { purgeLegacyPersonalStorage } from './lib/sessionOnlyStorage';
 import './fonts.css';
 import './index.css';
+import './manager-v2.css';
 
 // أول حاجة بتحصل: مسح أي بيانات شخصية أو أسرار كانت نسخة قديمة من الموقع
 // خزنتها على الجهاز (باسوردات، رقم قومي، صور مستندات، طلبات، عناوين،

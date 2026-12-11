@@ -612,7 +612,7 @@ export default function ControlCenter({
   const [marketingDraft, setMarketingDraft] = useState(() => readMarketingSettings());
   const [marketingNote, setMarketingNote] = useState("");
   const [promoTitle, setPromoTitle] = useState("");
-  const [whatsappNumber, setWhatsappNumber] = useState("+201000000000");
+  const [whatsappNumber, setWhatsappNumber] = useState("");
   const [welcomeMsg, setWelcomeMsg] = useState(
     "مرحباً، أتواصل مع خدمة عملاء TAVILA وأحتاج إلى المساعدة."
   );
@@ -1555,6 +1555,7 @@ export default function ControlCenter({
                       type="text"
                       value={whatsappNumber}
                       onChange={(e) => setWhatsappNumber(e.target.value)}
+                      placeholder="01xxxxxxxxx"
                       className="w-full border border-tavila-border rounded-xl px-3 py-2 text-sm"
                     />
                   </div>
@@ -2636,7 +2637,7 @@ export default function ControlCenter({
                   inputMode="tel"
                   value={whatsappDraft}
                   onChange={(e) => setWhatsappDraft(e.target.value)}
-                  placeholder="مثال: 201000000000"
+                  placeholder="مثال: 01xxxxxxxxx"
                   className="flex-1 min-w-[190px] px-3 py-2.5 rounded-xl border border-tavila-border bg-tavila-bg text-sm"
                   dir="ltr"
                 />

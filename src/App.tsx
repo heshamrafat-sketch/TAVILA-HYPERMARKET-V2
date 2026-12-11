@@ -8885,9 +8885,7 @@ const availableSubcategories = useMemo(() => {
             <h1>
               TA<span>VILA</span>
             </h1>
-            <span className="tavila-header-slogan">
-              {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
-            </span>
+
             {headerFirstNameOnly && (
               <div>
                 <button
@@ -9536,9 +9534,7 @@ liveGeoLocation.longitude !== null ? (
           <div className="tavila-section-head">
             <div>
               <h2>
-                {isArabic
-                  ? `صفحة المدير العام (${SUPER_ADMIN_FULL_NAME})`
-                  : `General Manager (${SUPER_ADMIN_FULL_NAME})`}
+                {isArabic ? 'صفحة المدير العام' : 'General Manager'}
               </h2>
               <p>
                 {isArabic
@@ -9824,7 +9820,7 @@ liveGeoLocation.longitude !== null ? (
                             className="tavila-input"
                             value={waNumberDraft}
                             onChange={(e) => setWaNumberDraft(e.target.value)}
-                            placeholder="+201000000000"
+                            placeholder="01xxxxxxxxx"
                           />
                         </div>
                       </div>

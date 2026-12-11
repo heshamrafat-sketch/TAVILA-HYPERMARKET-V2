@@ -11195,16 +11195,35 @@ liveGeoLocation.longitude !== null ? (
                               background: '#fff'
                             }}
                           >
-                            <img
-                              src={cmpImageUrl || LOGO_IMAGE}
-                              alt=""
-                              style={{
-                                display: 'block',
-                                width: '100%',
-                                height: 130,
-                                objectFit: 'cover'
-                              }}
-                            />
+                            {cmpImageUrl ? (
+                              <img
+                                src={cmpImageUrl}
+                                alt=""
+                                style={{
+                                  display: 'block',
+                                  width: '100%',
+                                  height: 130,
+                                  objectFit: 'cover'
+                                }}
+                              />
+                            ) : (
+                              <div
+                                style={{
+                                  height: 130,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  background: '#f7f2ee',
+                                  color: '#9a8f88',
+                                  fontSize: 11.5,
+                                  borderBottom: '1px dashed #e6d8cc'
+                                }}
+                              >
+                                {isArabic
+                                  ? 'مفيش صورة — ارفع البوستر وهيبان هنا'
+                                  : 'No poster yet — upload one to preview it'}
+                              </div>
+                            )}
                             <div style={{ padding: '8px 10px', display: 'grid', gap: 3 }}>
                               {(cmpBadgeText.trim() || cmpDiscountLabel.trim()) && (
                                 <span

@@ -491,6 +491,8 @@ const PRODUCT_PLACEHOLDER_IMAGE =
   'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=85';
 
 const ATTACHED_BRAND_BANNER = '/1000252998_2.png';
+// صورة حقيقية لكارت «عرض خاص على سلة الماركت اليومية» (Pexels، ترخيص يسمح بالاستخدام التجاري بدون إسناد).
+const SPECIAL_OFFER_CARD_IMAGE = '/campaigns/daily-market-basket.jpg';
 
 const MERGED_MARKET_SOURCE_CATEGORIES = new Set([
   'الألبان والجبن',
@@ -750,7 +752,7 @@ const initialCampaigns: StorefrontCampaign[] = [
     title: 'عرض خاص على سلة الماركت اليومية',
     subtitle: 'توصيل سريع مباشرة إلى باب منزلك بأفضل جودة',
     badgeText: 'عرض خاص',
-    imageUrl: '/category-marks/mark-01.svg',
+    imageUrl: SPECIAL_OFFER_CARD_IMAGE,
     targetCategory: 'الماركت',
     active: true,
     priority: 1
@@ -3078,10 +3080,22 @@ export default function App() {
       const parsed = raw ? JSON.parse(raw) : null;
       const items: StorefrontCampaign[] =
         Array.isArray(parsed) && parsed.length > 0 ? parsed : initialCampaigns;
+      // صورة حقيقية بدل الرسم الخطي في كارت «عرض خاص»، مرة واحدة، ومن غير ما نلمس صورة اختارها بنفسه.
+      let base = items;
+      if (!safeStorageGet('tavila-campaigns-real-offer-photo-v1')) {
+        base = items.map((cmp) =>
+          cmp.id === 'CMP-1' &&
+          (!cmp.imageUrl || cmp.imageUrl === '/category-marks/mark-01.svg')
+            ? { ...cmp, imageUrl: SPECIAL_OFFER_CARD_IMAGE }
+            : cmp
+        );
+        safeStorageSet('tavila-campaigns', JSON.stringify(base));
+        safeStorageSet('tavila-campaigns-real-offer-photo-v1', '1');
+      }
       // شيل أي نسبة خصم كانت مخترعة في البذرة. النسبة بتتكتب من استوديو الإعلانات بس.
       if (!safeStorageGet('tavila-campaigns-invented-discount-v1')) {
         const invented = new Set(['وفر حتى 15%', 'خصم حتى 30%']);
-        const cleaned = items.map((cmp) =>
+        const cleaned = base.map((cmp) =>
           cmp.discountLabel && invented.has(cmp.discountLabel)
             ? { ...cmp, discountLabel: '' }
             : cmp
@@ -3090,7 +3104,7 @@ export default function App() {
         safeStorageSet('tavila-campaigns-invented-discount-v1', '1');
         return cleaned;
       }
-      return items;
+      return base;
     } catch {
       return initialCampaigns;
     }

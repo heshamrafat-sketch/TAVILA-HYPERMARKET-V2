@@ -17,7 +17,12 @@ import {
   readSavedProfile,
   saveProfile
 } from './lib/savedProfile';
-import { deliveryFeeFor, readDeliveryAreas } from './lib/deliveryAreas';
+import { readDeliveryAreas } from './lib/deliveryAreas';
+import {
+  feeForAreaName,
+  readActiveFeeRules,
+  type DeliveryFeeRule
+} from './lib/deliveryFeeRules';
 import { formatDigits } from './lib/digits';
 import type { DeliveryArea } from './lib/deliveryAreas';
 import { checkCoupon } from './lib/offers';
@@ -282,10 +287,28 @@ export default function Checkout({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [areas]);
 
+  // الرسوم الرسمية من السيرفر: هي اللي بتتخصم، مش الرقم المكتوب في المتصفح.
+  const [feeRules, setFeeRules] = useState<DeliveryFeeRule[]>([]);
+  const [feeRulesLoaded, setFeeRulesLoaded] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void readActiveFeeRules().then((result) => {
+      if (!alive) return;
+      setFeeRules(result.rules);
+      setFeeRulesLoaded(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const selectedArea = areas.find((area) => area.id === areaId) ?? null;
-  const feePlan = deliveryFeeFor(selectedArea);
+  // منطقة بدون قاعدة رسمية = مفيش سعر، والطلب بيترفض زي المحافظة غير المحددة.
+  const ruleFee = selectedArea
+    ? feeForAreaName(feeRules, selectedArea.name)
+    : null;
   const deliveryFee =
-    typeof deliveryFeeOverride === 'number' ? deliveryFeeOverride : feePlan.fee;
+    typeof deliveryFeeOverride === 'number' ? deliveryFeeOverride : ruleFee;
 
   const hasValidDeliveryFee =
     typeof deliveryFee === 'number' &&
@@ -307,6 +330,7 @@ export default function Checkout({
     !hasInvalidItem &&
     !hasPendingOrInvalidPrices &&
     !isBelowMinimumOrder &&
+    feeRulesLoaded &&
     hasValidDeliveryFee &&
     finalTotal !== null;
 
@@ -669,18 +693,22 @@ export default function Checkout({
             <option value="">
               {areas.length === 0 ? 'لسه مفيش مناطق متسجلة' : 'اختر منطقتك'}
             </option>
-            {areas.map((area) => (
-              <option key={area.id} value={area.id} disabled={area.fee === null}>
-                {area.fee === null
-                  ? `${area.name} — الرسوم لسه متحددتش`
-                  : `${area.name} — ${money(area.fee)}`}
-              </option>
-            ))}
+            {areas.map((area) => {
+              const optionFee = feeForAreaName(feeRules, area.name);
+              return (
+                <option key={area.id} value={area.id} disabled={optionFee === null}>
+                  {optionFee === null
+                    ? `${area.name} — الرسوم لسه متحددتش`
+                    : `${area.name} — ${money(optionFee)}`}
+                </option>
+              );
+            })}
           </select>
           <span style={{ display: 'block', marginTop: 6, fontSize: 12, lineHeight: 1.7, color: '#8a6a3f' }}>
             {areas.length === 0
               ? 'الإدارة لسه مضافتش مناطق التوصيل، فمش ممكن نحسب الرسوم دلوقتي.'
-              : selectedArea && selectedArea.fee === null
+              : selectedArea &&
+                  feeForAreaName(feeRules, selectedArea.name) === null
                 ? 'الإدارة لسه ما حددتش رسوم التوصيل للمنطقة دي، فمش ممكن نأكد الطلب عليها. اختار منطقة تانية أو كلّم الإدارة.'
                 : selectedArea
                   ? `رسوم التوصيل ${money(deliveryFee as number)}.`
@@ -1031,7 +1059,8 @@ export default function Checkout({
               ? money(deliveryFee as number)
               : areas.length === 0
                 ? 'هتتأكد من الفريق — لسه مفيش مناطق متسجلة'
-                : selectedArea && selectedArea.fee === null
+                : selectedArea &&
+                    feeForAreaName(feeRules, selectedArea.name) === null
                   ? 'لسه متحددتش للمنطقة دي'
                   : 'اختر منطقة التوصيل'}
           </strong>

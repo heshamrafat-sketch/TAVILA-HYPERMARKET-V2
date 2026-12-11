@@ -71,6 +71,9 @@ export const DEFAULT_GEO: GeoStore = {
         { id: "zohour", name: "الزهور", active: true, deliveryFee: null },
         { id: "ganoub", name: "الجنوب", active: true, deliveryFee: null },
         { id: "salam", name: "السلام", active: true, deliveryFee: null },
+        // منطقتين بيرجعلهم سعر مختلف في قواعد الرسوم الرسمية.
+        { id: "emirati", name: "الحي الإماراتي", active: true, deliveryFee: null },
+        { id: "fayrouz", name: "الفيروز", active: true, deliveryFee: null },
       ],
     },
     // بورفؤاد مدينة في المحافظة، مش حي في مدينة بورسعيد.

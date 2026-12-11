@@ -226,6 +226,7 @@ import {
   writeDeliveryAreas
 } from "./lib/deliveryAreas";
 import type { DeliveryArea } from "./lib/deliveryAreas";
+import { upsertFeeRule } from "./lib/deliveryFeeRules";
 import { CoverageEditor } from "./location/CoverageEditor";
 import { coverageLabel, readCoverageMap } from "./location/merchantCoverage";
 
@@ -462,10 +463,25 @@ export default function ControlCenter({
   );
   const [areaFeedback, setAreaFeedback] = useState("");
 
+  // القايمة بتتحفظ في المتصفح عشان تفضل ظاهرة للمدير، والرقم الرسمي بيتحفظ
+  // على السيرفر في delivery_fee_rules، وهو اللي العميل بيدفعه.
   const persistAreas = (next: DeliveryArea[], message: string) => {
     const saved = writeDeliveryAreas(next);
     setDeliveryAreas(saved);
     setAreaFeedback(message);
+    void (async () => {
+      const results = await Promise.all(
+        saved.map((area) => upsertFeeRule(area.name, area.fee))
+      );
+      const failed = results.filter((row) => !row.ok);
+      if (failed.length > 0) {
+        setAreaFeedback(
+          `اتحفظت في المتصفح بس مش على السيرفر (${failed[0].reason || "خطأ"}). الرسوم الرسمية لازم تتسجل على السيرفر عشان العميل يدفعها.`
+        );
+      } else if (saved.length > 0) {
+        setAreaFeedback(`${message} الرسوم الرسمية اتسجلت على السيرفر.`);
+      }
+    })();
   };
 
   const addDeliveryArea = () => {

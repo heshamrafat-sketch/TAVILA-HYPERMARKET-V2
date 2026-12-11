@@ -1019,7 +1019,7 @@ const APP_STYLESHEET = `
         .tavila-home-feed { display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; scrollbar-width:none; }
         .tavila-home-feed::-webkit-scrollbar { display:none; }
         .tavila-home-feed-page > * { min-width:0; width:100%; }
-        .tavila-home-feed-page { flex:0 0 100%; scroll-snap-align:start; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:auto; gap:6px; padding:0 10px; box-sizing:border-box; }
+        .tavila-home-feed-page { flex:0 0 100%; scroll-snap-align:start; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:auto; gap:6px; padding:0 10px; box-sizing:border-box; }
         .tavila-home-feed-dots { display:flex; justify-content:center; align-items:center; gap:5px; margin-top:7px; }
         .tavila-home-feed-dot { width:6px; height:6px; border-radius:999px; background:#e7d8cc; display:block; }
         .tavila-home-feed-dot.is-active { background:#ea580c; width:16px; }
@@ -7094,8 +7094,8 @@ const availableSubcategories = useMemo(() => {
 
   // شبكة الرئيسية: ٣×٣ = ٩ منتجات في الصفحة، والصفحة بتتقلّب بالسحب الأفقي.
   // بتتحمّل ٩ في الأول و٩ كل ما توصل آخر صفحة.
-  const HOME_FEED_PAGE_SIZE = 9;
-  const [homeFeedCount, setHomeFeedCount] = useState(18);
+  const HOME_FEED_PAGE_SIZE = 6;
+  const [homeFeedCount, setHomeFeedCount] = useState(12);
   const [homeFeedPage, setHomeFeedPage] = useState(0);
   const homeFeedProducts = useMemo<StoreProduct[]>(() => {
     let seed = (stripSeed || 1) + 7;

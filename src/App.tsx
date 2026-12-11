@@ -1007,6 +1007,14 @@ const APP_STYLESHEET = `
           text-align:center;
         }
 
+        .tavila-bare-add { position:relative; width:32px; height:32px; border-radius:999px; border:none; background:#ea580c; color:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+        .tavila-bare-add:active { transform:scale(.94); }
+        .tavila-bare-add-badge { position:absolute; top:-5px; inset-inline-start:-5px; min-width:16px; height:16px; border-radius:999px; background:#14532d; color:#fff; font-size:9.5px; font-weight:900; display:inline-flex; align-items:center; justify-content:center; padding:0 3px; }
+        .tavila-home-feed .tavila-product-square { padding:6px; gap:3px; border-radius:12px; }
+        .tavila-home-feed .tavila-product-square-actions { justify-content:flex-end; gap:0; }
+        .tavila-home-feed .tavila-product-item-title { font-size:12px; line-height:1.35; }
+        .tavila-home-feed .tavila-product-price { font-size:15px !important; }
+        .tavila-home-feed .tavila-product-under-actions { display:none; }
         .tavila-home-feed { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:2px 12px 6px; }
         @media (min-width:640px) { .tavila-home-feed { grid-template-columns:repeat(3,minmax(0,1fr)); } }
         .tavila-home-feed-more { width:100%; margin:6px 0 10px; padding:11px; border:1px solid #fdba74; border-radius:12px; background:#fff7ed; color:#9a3412; font-size:12.5px; font-weight:900; cursor:pointer; }
@@ -3024,6 +3032,26 @@ function ProductCardDetails({
             </button>
           </div>
         ) : canAddToCart(item) ? (
+          bare ? (
+            // كارت شبكة الرئيسية: زرار «+» صغير مدوّر، من غير نص ولا أزرار تانية.
+            <button
+              type="button"
+              className="tavila-bare-add"
+              aria-label={isAr ? `أضف ${item.name} للسلة` : `Add ${item.name} to cart`}
+              onClick={() => {
+                onAdd(item.id);
+                setJustAdded(true);
+                window.setTimeout(() => setJustAdded(false), 1100);
+              }}
+            >
+              {justAdded ? <Check size={16} /> : <Plus size={16} />}
+              {quantityInCart > 0 && (
+                <span className="tavila-bare-add-badge">
+                  {formatCount(quantityInCart, language)}
+                </span>
+              )}
+            </button>
+          ) : (
           <button
             type="button"
             aria-label={isAr ? `أضف ${item.name} للسلة` : `Add ${item.name} to cart`}
@@ -3080,6 +3108,7 @@ function ProductCardDetails({
               </span>
             )}
           </button>
+          )
         ) : (
           <span
             className="tavila-card-btn muted"
@@ -3111,6 +3140,7 @@ function ProductCardDetails({
           type="button"
           className="tavila-card-btn ghost"
           onClick={() => onDetails(item)}
+          style={bare ? { display: 'none' } : undefined}
         >
           {isAr ? 'التفاصيل' : 'Details'}
         </button>

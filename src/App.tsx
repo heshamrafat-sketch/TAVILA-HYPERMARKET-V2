@@ -2923,6 +2923,34 @@ export default function App() {
     );
   });
 
+  // رجوع اللوحة بعد الريفريش: اللوحة اللي بتتفتح من المتجر حالة في الصفحة مش
+  // عنوان، فالريفريش كان بيرجّع الزائر للصفحة الرئيسية. بنحفظ آخر باب دخله
+  // الموظف، ولو فيه جلسة سارية بنرجّعه لنفس الباب بدل ما نسيبه في المتجر.
+  useEffect(() => {
+    if (!hasConfiguredSupabase) return;
+    let cancelled = false;
+    void (async () => {
+      let slug = '';
+      try {
+        slug = window.sessionStorage.getItem('tavila-last-staff-door') || '';
+      } catch {
+        slug = '';
+      }
+      if (!slug) return;
+      const client = await getSupabaseClient();
+      if (!client) return;
+      const { data } = await client.auth.getSession();
+      if (cancelled || !data?.session) return;
+      const here = normalizeRoutePath(window.location.pathname);
+      if (here === '/' || here === '/staff') {
+        navigateToPath(`/enter/${slug}`);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // أي تعديل من لوحة الكتالوج (إضافة، صورة، نقل، ترتيب) بيوصل للمتجر على طول.
   useEffect(() => {
     const refreshCatalog = () => {

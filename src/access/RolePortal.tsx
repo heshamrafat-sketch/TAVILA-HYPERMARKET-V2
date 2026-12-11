@@ -218,7 +218,8 @@ function DoorGate({
       const profile = await readStaffProfile();
       if (!alive) return;
       const mapped = profile ? mapStaffRole(profile.role) : null;
-      if (profile && mapped && mapped.role === door.role && profile.active) {
+      if (profile && mapped && canEnterDoor(mapped.role, door.role) && profile.active) {
+        rememberDoor(door.slug);
         setSession(createSessionFromProfile(profile, mapped.jobTitle));
         setSignInError("");
       } else {
@@ -253,11 +254,12 @@ function DoorGate({
       return;
     }
     const mapped = mapStaffRole(profile.role);
-    if (!mapped || mapped.role !== door.role) {
+    if (!mapped || !canEnterDoor(mapped.role, door.role)) {
       setSignInError("الحساب ده مش من طاقم الباب ده. ادخل من بابك.");
       await signOutStaff();
       return;
     }
+    rememberDoor(door.slug);
     setSession(createSessionFromProfile(profile, mapped.jobTitle));
   };
 
@@ -638,5 +640,20 @@ function MatrixList() {
     </div>
   );
 }
+
+
+// المدير العام بيدخل باب الأدمن كمان: هو اللي بيشرف عليه، ومفيش سبب يترفض
+// منها ويرجع للصفحة الرئيسية. أي دور تاني بيفضل على بابه بس.
+const canEnterDoor = (role: string, doorRole: string): boolean =>
+  role === doorRole || (role === "GM" && doorRole === "ADMIN");
+
+// آخر باب دخله الموظف: بيتحفظ عشان الريفريش يرجّعه للوحة بدل الصفحة الرئيسية.
+const rememberDoor = (slug: string): void => {
+  try {
+    window.sessionStorage.setItem("tavila-last-staff-door", slug);
+  } catch {
+    /* التخزين مقفول */
+  }
+};
 
 export const roleDoorPath = (role: DoorRole): string => `/enter/${doorByRole(role).slug}`;

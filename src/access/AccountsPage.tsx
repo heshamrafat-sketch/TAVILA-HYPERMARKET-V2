@@ -82,7 +82,7 @@ export default function AccountsPage({
     <>
       <div className="back-bar">
         <span className="back-bar-title">المستخدمون والحسابات</span>
-        <button type="button" className="back-bar-btn" onClick={onBack}>
+        <button type="button" className="back-bar-btn whitespace-nowrap shrink-0" onClick={onBack}>
           رجوع للبوابة
         </button>
       </div>

@@ -2446,7 +2446,7 @@ export default function ControlCenter({
                 <button
                   type="button"
                   onClick={addDeliveryArea}
-                  className="px-3 py-2 rounded-xl bg-tavila-green text-white text-xs font-extrabold"
+                  className="px-3 py-2 rounded-xl bg-tavila-green text-white text-xs font-extrabold whitespace-nowrap shrink-0"
                 >
                   + إضافة منطقة
                 </button>

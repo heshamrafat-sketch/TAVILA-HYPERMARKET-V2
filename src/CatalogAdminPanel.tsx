@@ -171,7 +171,7 @@ function PreviewBlock({
         <button
           type="button"
           onClick={onClose}
-          className="px-3 py-1.5 rounded-lg bg-tavila-green text-white text-[11px] font-extrabold"
+          className="px-3 py-1.5 rounded-lg bg-tavila-green text-white text-[11px] font-extrabold whitespace-nowrap shrink-0"
         >
           إغلاق
         </button>

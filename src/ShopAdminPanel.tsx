@@ -322,7 +322,7 @@ export default function ShopAdminPanel({
             <button
               type="button"
               onClick={addBand}
-              className="px-3 py-2 rounded-xl border border-tavila-green text-tavila-green text-xs font-extrabold"
+              className="px-3 py-2 rounded-xl border border-tavila-green text-tavila-green text-xs font-extrabold whitespace-nowrap shrink-0"
             >
               إضافة شريحة
             </button>
@@ -488,7 +488,7 @@ export default function ShopAdminPanel({
         <button
           type="button"
           onClick={handleCreateOffer}
-          className="w-full px-4 py-3 rounded-xl bg-tavila-green text-white text-xs font-extrabold"
+          className="w-full px-4 py-3 rounded-xl bg-tavila-green text-white text-xs font-extrabold whitespace-nowrap shrink-0"
         >
           إنشاء العرض
         </button>

@@ -13423,8 +13423,12 @@ width: 124,
                       }}
                     >
                       {isArabic
-                        ? `أهلاً بك يا ${customerSub.name} في موقع TAVILA`
-                        : `Welcome ${customerSub.name} to TAVILA`}
+                        ? customerSub.name.trim()
+                          ? `أهلاً بك يا ${customerSub.name} في موقع TAVILA`
+                          : 'أهلاً بك في موقع TAVILA'
+                        : customerSub.name.trim()
+                          ? `Welcome ${customerSub.name} to TAVILA`
+                          : 'Welcome to TAVILA'}
                     </div>
                     <div style={{ fontSize: 12, color: '#555' }}>
                       {isArabic
@@ -13521,7 +13525,7 @@ width: 124,
                         label: isArabic ? 'الاسم بالكامل' : 'Full name',
                         required: true,
                         type: 'text',
-                        placeholder: isArabic ? 'مثال: أحمد محمود' : 'e.g. Ahmed Mahmoud',
+                        placeholder: isArabic ? 'اكتب اسمك بالكامل' : 'Type your full name',
                         value: customerSub.name,
                         onChange: (v: string) =>
                           setCustomerSub((prev) => ({ ...prev, name: v }))

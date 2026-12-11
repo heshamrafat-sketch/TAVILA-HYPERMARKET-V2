@@ -7647,7 +7647,7 @@ const availableSubcategories = useMemo(() => {
               {translate(language, 'noMatchingCategories')}
             </p>
           ) : (
-            <div className="tavila-home-category-grid">
+            <div className="tavila-category-grid-3x3">
               {/* نفس عدّاد شيت الأقسام: عدد الأقسام الفرعية الجاهزة من الكتالوج،
                   والقسم اللي مالوش ولا قسم جاهز بيتكتب «قريباً» ومش بيفتح صفحة فاضية. */}
               {filteredCategories.map((category) => {
@@ -8095,7 +8095,7 @@ const availableSubcategories = useMemo(() => {
         .tavila-section-head p { color:#8a8a8a; font-size:11px; font-weight:600; margin:1px 0 0; }
         .tavila-view-all { border:1px solid var(--tavila-border); background:#fff7ed; color:var(--tavila-orange-deep); font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap; padding:4px 11px; border-radius:999px; }
          
-        /* شبكة الأقسام في الرئيسية: عمودين، سكرول رأسي، من غير قلب أفقي */
+        /* شبكة الأقسام في الرئيسية: عمودين × 3 صفوف، تمرير أفقي، 6 أقسام في الشاشة */
         .tavila-home-category-grid {
           display:grid;
           grid-template-columns:repeat(2,minmax(0,1fr));

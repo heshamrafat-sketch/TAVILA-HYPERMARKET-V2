@@ -7370,6 +7370,78 @@ const availableSubcategories = useMemo(() => {
             onChange={setNewProdImage}
           />
 
+          {(newProdName.trim() || newProdImage) && (
+            <div
+              style={{
+                border: '1px solid #f1e5dc',
+                borderRadius: 14,
+                padding: 10,
+                background: '#fffdfb',
+                display: 'grid',
+                gap: 8
+              }}
+            >
+              <div className="mgr-label">
+                {isArabic
+                  ? 'معاينة على الموبايل — زي ما هتظهر في المتجر'
+                  : 'Phone preview — as it appears in the store'}
+              </div>
+              <div
+                style={{
+                  width: 172,
+                  border: '1px solid #f1e5dc',
+                  borderRadius: 12,
+                  overflow: 'hidden',
+                  background: '#fff'
+                }}
+              >
+                <img
+                  src={newProdImage || LOGO_IMAGE}
+                  alt=""
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    height: 120,
+                    objectFit: 'cover'
+                  }}
+                />
+                <div style={{ padding: '6px 8px' }}>
+                  <strong
+                    style={{
+                      display: 'block',
+                      fontSize: 12,
+                      color: '#252525',
+                      lineHeight: 1.35
+                    }}
+                  >
+                    {newProdName.trim() ||
+                      (isArabic ? 'اسم المنتج' : 'Product name')}
+                  </strong>
+                  {newProdWeightOrVolume && (
+                    <span style={{ fontSize: 10.5, color: '#777' }}>
+                      {newProdWeightOrVolume}
+                    </span>
+                  )}
+                  <div
+                    style={{
+                      fontSize: 13,
+                      fontWeight: 800,
+                      color: '#14532d',
+                      marginTop: 2
+                    }}
+                  >
+                    {newProdPrice ? `${newProdPrice} ج.م` : '—'}
+                  </div>
+                  {newProdStock && (
+                    <span style={{ fontSize: 10, color: '#777' }}>
+                      {isArabic ? 'متوفر' : 'In stock'}: {newProdStock}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           <button type="submit" className="tavila-primary">
             {editingDraftId
               ? isArabic

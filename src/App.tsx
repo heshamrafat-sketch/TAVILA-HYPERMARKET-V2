@@ -132,6 +132,7 @@ const CityRouter = React.lazy(() => import('./city/CityRouter'));
 import { translate, translateCategory, formatMoney } from './translations';
 import { formatDigits, formatTextDigits } from './lib/digits';
 import { HOME_SERVICE_TRADES, tradeLabel } from './lib/homeServiceTrades';
+import { StallFacade } from './souq/StallArt';
 import { hasConfiguredSupabase, supabaseUrl, supabaseAnonKey } from './lib/supabaseEnv';
 import { normalizeInternationalPhone } from './lib/phone';
 import { getSupabaseClient } from './lib/supabaseClientLazy';
@@ -8950,49 +8951,72 @@ const availableSubcategories = useMemo(() => {
       return (
         <section key="sec-main-cats" className="tavila-section">
           {/* بوابة دخول السوق الكبير: باب واضح فوق شبكة الأقسام */}
+          {/* الباب الرئيسي للسوق: كلمتين واضحتين على رسم الدكان نفسه */}
           <button
             type="button"
             onClick={() => navigateToPath('/souq')}
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
+              position: 'relative',
+              display: 'block',
               width: '100%',
-              minHeight: 72,
-              padding: '10px 12px',
-              marginBottom: 10,
+              minHeight: 108,
+              padding: '14px 16px',
+              marginBottom: 12,
               border: '1px solid #fdba74',
-              borderRadius: 16,
+              borderRadius: 18,
               background: 'linear-gradient(135deg,#fff7ed,#f0fdf4)',
               cursor: 'pointer',
-              textAlign: 'start'
+              textAlign: 'start',
+              overflow: 'hidden'
             }}
           >
             <span
+              aria-hidden="true"
               style={{
+                position: 'absolute',
+                top: 0,
+                bottom: 0,
+                insetInlineStart: 0,
+                width: 118,
                 display: 'grid',
                 placeItems: 'center',
-                width: 46,
-                height: 46,
-                borderRadius: 12,
-                background: '#14532d',
-                color: '#fff',
-                flexShrink: 0
+                pointerEvents: 'none',
+                padding: 6
               }}
             >
-              <Store size={22} />
+              <StallFacade icon="grocery" photo={null} />
             </span>
-            <span style={{ display: 'grid', gap: 2, minWidth: 0 }}>
-              <strong style={{ fontSize: 14, fontWeight: 900, color: '#14532d' }}>
-                بوابة دخول السوق الكبير
+            <span
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background:
+                  'linear-gradient(90deg, rgba(255,247,237,0.15) 0%, rgba(255,247,237,0.85) 26%, rgba(255,247,237,1) 44%)',
+                pointerEvents: 'none'
+              }}
+            />
+            <span
+              style={{
+                position: 'relative',
+                display: 'grid',
+                gap: 4,
+                maxWidth: '66%',
+                marginInlineStart: 'auto'
+              }}
+            >
+              <strong style={{ fontSize: 22, fontWeight: 900, color: '#14532d', lineHeight: 1.2 }}>
+                تعالي السوق
               </strong>
-              <span style={{ fontSize: 11, color: '#9a3412' }}>
+              <span style={{ fontSize: 13, fontWeight: 800, color: '#9a3412' }}>
+                بوابة السوق الكبير
+              </span>
+              <span style={{ fontSize: 11, color: '#7a5b3a', fontWeight: 700 }}>
                 {isArabic
-                  ? `${souqStalls.length} دكان بأسمائهم وأسعارهم، وأقسام المتجر زي ما هي`
-                  : `${souqStalls.length} stalls with prices, plus the store categories`}
+                  ? `${souqStalls.length} دكان بأسمائهم وأسعارهم`
+                  : `${souqStalls.length} stalls with prices`}
               </span>
             </span>
-            <span style={{ marginInlineStart: 'auto', color: '#ea580c', fontWeight: 900 }}>‹</span>
           </button>
           {/* اطلب فني: باب تاني جانب بوابة السوق، لنفس الناس اللي بتدور على صنايعي */}
           <button

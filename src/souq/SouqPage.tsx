@@ -8,6 +8,7 @@ import {
   type SouqStallIcon
 } from './stalls';
 import ShopTile, { itemsLabel } from './ShopTile';
+import { StallFacade, StallInterior, pickStallPhoto } from './StallArt';
 import './souq.css';
 
 export type SouqCategoryTile = {
@@ -188,6 +189,13 @@ export default function SouqPage<T extends SouqProductLike>({
 
       {activeStall ? (
         <main className="souq-body">
+          <div className="souq-stall-inside">
+            <StallInterior
+              icon={activeStall.icon}
+              photo={pickStallPhoto(activeStall.items, activeStall.icon)}
+            />
+            <p className="souq-stall-inside-note">{activeStall.note}</p>
+          </div>
           <div className="tavila-product-grid souq-products">
             {activeStall.items.map((item) => (
               <div key={item.id}>{renderProduct(item)}</div>
@@ -273,7 +281,12 @@ export default function SouqPage<T extends SouqProductLike>({
                         name={stall.name}
                         count={stall.items.length}
                         fromPrice={stall.fromPrice}
-                        icon={<StallIcon icon={stall.icon} />}
+                        icon={
+                          <StallFacade
+                            icon={stall.icon}
+                            photo={pickStallPhoto(stall.items, stall.icon)}
+                          />
+                        }
                         onClick={() => onOpenStall(stall.id)}
                       />
                     ))}

@@ -1223,3 +1223,22 @@ h1, h2, h3, h4, .display-font, .section-heading h2, .search-section h2 {
   background: #fffaf6;
   box-shadow: 0 -6px 14px #14532d0f;
 }
+
+/* ---------- صور المنتجات: قاعدة واحدة لكل الصفحات ----------
+   صور الكتالوج بتيجي بكل نسبة أبعاد (علبة لبن طويلة، صينية عريضة، مربعة)،
+   وكانت بتطلع بحجمها الأصلي في الصفحات اللي مش محمّل فيها ستايل الهوم (زي
+   صفحة الدكان)، فصورة واحدة تاخد الشاشة كلها. القاعدة دي بتحط سقف للارتفاع
+   وبتحافظ على نسبة الصورة من غير قص، وخلفية محايدة بدل الأبيض الفاضي. */
+.tavila-product-top-img,
+.souq-products img,
+.souq-body img.tavila-product-top-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 150px;
+  object-fit: contain;
+  object-position: center;
+  background: #f7f2ee;
+  border: 1px solid #f1e5dc;
+  border-radius: 9px;
+}

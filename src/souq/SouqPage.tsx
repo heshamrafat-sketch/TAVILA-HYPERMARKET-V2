@@ -7,6 +7,7 @@ import {
   type SouqStall,
   type SouqStallIcon
 } from './stalls';
+import ShopTile, { itemsLabel } from './ShopTile';
 import './souq.css';
 
 type SouqPageProps<T extends SouqProductLike> = {
@@ -20,14 +21,6 @@ type SouqPageProps<T extends SouqProductLike> = {
 };
 
 const money = (value: number): string => `${value.toFixed(2)} جنيه`;
-
-/** عدّاد الأصناف بالعربي الصح: صنف واحد / صنفين / ٥ أصناف / ١٥ صنف */
-const itemsLabel = (count: number): string => {
-  if (count === 1) return 'صنف واحد';
-  if (count === 2) return 'صنفين';
-  if (count >= 3 && count <= 10) return `${count} أصناف`;
-  return `${count} صنف`;
-};
 
 /** واجهة دكان مرسومة: مظلة مخططة + لافتة + رمز الحاجة اللي الدكان بيبيعها. */
 function StallIcon({ icon }: { icon: SouqStallIcon }) {
@@ -194,22 +187,14 @@ export default function SouqPage<T extends SouqProductLike>({
               <h2 className="souq-group-title">{group.name}</h2>
               <div className="souq-grid">
                 {group.stalls.map((stall) => (
-                  <button
-                    type="button"
+                  <ShopTile
                     key={stall.id}
-                    className="souq-stall"
+                    name={stall.name}
+                    count={stall.items.length}
+                    fromPrice={stall.fromPrice}
+                    icon={<StallIcon icon={stall.icon} />}
                     onClick={() => onOpenStall(stall.id)}
-                  >
-                    <StallIcon icon={stall.icon} />
-                    <strong>{stall.name}</strong>
-                    <span className="souq-stall-note">{stall.note}</span>
-                    <span className="souq-stall-meta">
-                      {itemsLabel(stall.items.length)}
-                      {stall.fromPrice !== null && (
-                        <> • يبدأ من {money(stall.fromPrice)}</>
-                      )}
-                    </span>
-                  </button>
+                  />
                 ))}
               </div>
             </section>

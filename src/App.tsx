@@ -215,6 +215,7 @@ import {
 } from './components/CustomerNotificationsPage';
 import RewardsHomeSection from './points/RewardsHomeSection';
 import SouqPage from './souq/SouqPage';
+import ShopTile from './souq/ShopTile';
 import { buildSouqStalls } from './souq/stalls';
 import InlineAdStripView from './ads/InlineAdStripView';
 import AnnouncementBar from './marketing/AnnouncementBar';
@@ -13062,70 +13063,31 @@ liveGeoLocation.longitude !== null ? (
 
     <div
   style={{
-    display: 'flex',
-    flexWrap: 'nowrap',
-    gap: 10,
-    overflowX: 'auto',
-    overflowY: 'hidden',
-    paddingBottom: 8,
-    marginBottom: 12,
-    WebkitOverflowScrolling: 'touch'
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    gap: 8,
+    marginBottom: 12
   }}
 >
-<button
-  type="button"
-  aria-pressed={selectedSubcategory === null}
+<ShopTile
+  name={isArabic ? 'كل المنتجات' : 'All products'}
+  count={categoryProductsFiltered.length}
+  fromPrice={(() => {
+    const prices = categoryProductsFiltered
+      .map((item) => item.price)
+      .filter((price): price is number => typeof price === 'number' && price > 0);
+    return prices.length ? Math.min(...prices) : null;
+  })()}
+  image={
+    categoryImages[normalizeMergedCategory(selectedCategory || '')] || LOGO_IMAGE
+  }
+  selected={selectedSubcategory === null}
   onClick={() => {
     setSelectedSubcategory(null);
     setSubcategorySearch('');
   }}
-  style={{
-    border: selectedSubcategory === null
-      ? '2px solid #f97316'
-      : '1px solid #e5e7eb',
-    borderRadius: 12,
-    padding: 8,
-    background: selectedSubcategory === null ? '#fff7ed' : '#fff',
-    cursor: 'pointer',
-    textAlign: 'center',
-    flex: '0 0 124px',
-minWidth: 124,
-maxWidth: 124,
-width: 124
-  }}
->
-  <img
-    src={
-      products.find(
-        (item) =>
-          item.category === normalizeMergedCategory(selectedCategory || '') &&
-          item.image
-      )?.image || LOGO_IMAGE
-    }
-    alt={isArabic ? 'كل المنتجات' : 'All products'}
-    onError={handleTileImageError}
-    style={{
-      width: '100%',
-      height: 68,
-      objectFit: 'cover',
-      objectPosition: 'center',
-      borderRadius: 9
-    }}
-
-  />
-  
-  <strong style={{
-    display: 'block',
-    marginTop: 6,
-    fontSize: 11.5,
-    lineHeight: 1.35,
-    whiteSpace: 'normal',
-    overflowWrap: 'anywhere'
-  }}>
-
-    {isArabic ? 'كل المنتجات' : 'All products'}
-  </strong>
-</button>
+  onImageError={handleTileImageError}
+/>
 
   {availableSubcategories
     .filter((subName) =>
@@ -13146,12 +13108,31 @@ width: 124
           item.image
       );
 
+  const subItems = products.filter(
+    (item) =>
+      item.category === normalizeMergedCategory(selectedCategory || '') &&
+      normalizeSubcategoryKey(item.subcategory || '') ===
+        normalizeSubcategoryKey(subName)
+  );
+
       return (
-        <button
-          type="button"
+        <ShopTile
           key={subName}
-          aria-pressed={isSelected}
-  
+          name={subName}
+          count={subItems.length}
+          fromPrice={(() => {
+            const prices = subItems
+              .map((item) => item.price)
+              .filter((price): price is number => typeof price === 'number' && price > 0);
+            return prices.length ? Math.min(...prices) : null;
+          })()}
+          image={
+            previewProduct?.image ||
+            subcategoryImages[subName] ||
+            categoryImages[normalizeMergedCategory(selectedCategory || '')] ||
+            LOGO_IMAGE
+          }
+          selected={isSelected}
           onClick={() => {
             setSelectedSubcategory(subName);
             setSubcategorySearch('');
@@ -13167,54 +13148,8 @@ width: 124
               });
             });
           }}
-
-          style={{
-            border: isSelected
-  ? '2px solid #f97316'
-  : '1px solid #e5e7eb',
-            borderRadius: 12,
-            padding: 8,
-            background: isSelected ? '#fff7ed' : '#fff',
-flex: '0 0 124px',
-minWidth: 124,
-maxWidth: 124,
-width: 124,
-            cursor: 'pointer',
-            textAlign: 'center'
-          }}
-        >
-<img
-  src={
-    previewProduct?.image ||
-    subcategoryImages[subName] ||
-    categoryImages[normalizeMergedCategory(selectedCategory || '')] ||
-    LOGO_IMAGE
-  }
-  alt={subName}
-  onError={handleTileImageError}
-  
-  style={{
-    width: '100%',
-    height: 68,
-    objectFit: 'cover',
-    objectPosition: 'center',
-    borderRadius: 9
-  }}
-
-/>
-          
-          <strong style={{
-            display: 'block',
-            marginTop: 6,
-            fontSize: 11.5,
-            lineHeight: 1.35,
-            whiteSpace: 'normal',
-            overflowWrap: 'anywhere'
-          }}>
-
-            {subName}
-          </strong>
-        </button>
+          onImageError={handleTileImageError}
+        />
       );
     })}
 </div>

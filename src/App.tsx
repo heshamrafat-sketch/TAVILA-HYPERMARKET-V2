@@ -11378,6 +11378,61 @@ liveGeoLocation.longitude !== null ? (
                         value={gmNewCatImage}
                         onChange={setGmNewCatImage}
                       />
+                      {(gmNewCatName.trim() || gmNewCatImage) && (
+                        <div
+                          style={{
+                            border: '1px solid #f1e5dc',
+                            borderRadius: 14,
+                            padding: 10,
+                            background: '#fffdfb',
+                            display: 'grid',
+                            gap: 6
+                          }}
+                        >
+                          <div className="mgr-label">
+                            {isArabic
+                              ? 'معاينة على الموبايل — زي ما هتظهر في المتجر'
+                              : 'Phone preview — as it appears in the store'}
+                          </div>
+                          <div
+                            style={{
+                              width: 150,
+                              border: '1px solid #f1e5dc',
+                              borderRadius: 12,
+                              overflow: 'hidden',
+                              background: '#fff'
+                            }}
+                          >
+                            <img
+                              src={gmNewCatImage || LOGO_IMAGE}
+                              alt=""
+                              style={{
+                                display: 'block',
+                                width: '100%',
+                                height: 92,
+                                objectFit: 'cover'
+                              }}
+                            />
+                            <div style={{ padding: '6px 8px' }}>
+                              <strong
+                                style={{
+                                  display: 'block',
+                                  fontSize: 11.5,
+                                  color: '#14532d',
+                                  lineHeight: 1.35
+                                }}
+                              >
+                                {gmNewCatName.trim() ||
+                                  (isArabic ? 'اسم القسم' : 'Category name')}
+                              </strong>
+                              <span style={{ fontSize: 10, color: '#777' }}>
+                                {isArabic ? 'قسم فرعي' : 'subcategory'}: 0
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
                       <button type="submit" className="tavila-primary">
                         {isArabic
                           ? 'إنشاء القسم الرئيسي'

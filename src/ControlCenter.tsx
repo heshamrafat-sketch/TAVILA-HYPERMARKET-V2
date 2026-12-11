@@ -1,4 +1,5 @@
 import React, { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { readMarketingSettings, saveMarketingSettings } from "./marketing/marketingSettings";
 import ShopAdminPanel from "./ShopAdminPanel";
 import { products as tavilaProducts } from "./products";
 import {
@@ -595,6 +596,8 @@ export default function ControlCenter({
   const [newSectionTitle, setNewSectionTitle] = useState("");
   const [newCategoryName, setNewCategoryName] = useState("");
   const [promoBadge, setPromoBadge] = useState("عرض خاص");
+  const [marketingDraft, setMarketingDraft] = useState(() => readMarketingSettings());
+  const [marketingNote, setMarketingNote] = useState("");
   const [promoTitle, setPromoTitle] = useState("");
   const [whatsappNumber, setWhatsappNumber] = useState("+201000000000");
   const [welcomeMsg, setWelcomeMsg] = useState(
@@ -1941,6 +1944,47 @@ export default function ControlCenter({
             <h2 className="font-extrabold text-base sm:text-lg">
               استوديو الإعلانات والبوسترات والعروض
             </h2>
+            <details className="border border-tavila-border rounded-xl p-3">
+              <summary className="cursor-pointer text-sm font-extrabold text-tavila-green">
+                نص الشريط العلوي ونص المشاركة
+              </summary>
+              <div className="mt-3 space-y-2">
+                <label className="block text-xs font-bold text-tavila-muted">نص الشريط (فاضي = الشريط يقول الحقيقة الافتراضية)</label>
+                <input
+                  type="text"
+                  value={marketingDraft.announcementText}
+                  onChange={(e) => setMarketingDraft({ ...marketingDraft, announcementText: e.target.value })}
+                  placeholder="مثال: التوصيل لحد باب البيت في بورسعيد"
+                  className="w-full border border-tavila-border rounded-xl px-3 py-2 text-sm"
+                />
+                <label className="block text-xs font-bold text-tavila-muted">نص المشاركة على واتساب</label>
+                <textarea
+                  value={marketingDraft.shareMessage}
+                  onChange={(e) => setMarketingDraft({ ...marketingDraft, shareMessage: e.target.value })}
+                  rows={3}
+                  className="w-full border border-tavila-border rounded-xl px-3 py-2 text-sm"
+                />
+                <label className="flex items-center gap-2 text-xs font-bold text-tavila-muted">
+                  <input
+                    type="checkbox"
+                    checked={marketingDraft.announcementEnabled}
+                    onChange={(e) => setMarketingDraft({ ...marketingDraft, announcementEnabled: e.target.checked })}
+                  />
+                  الشريط العلوي ظاهر
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveMarketingSettings(marketingDraft);
+                    setMarketingNote("اتحفظ.");
+                  }}
+                  className="w-full rounded-xl bg-tavila-orange px-3 py-2 text-sm font-extrabold text-white"
+                >
+                  حفظ نص الشريط والمشاركة
+                </button>
+                {marketingNote && <div className="text-xs font-bold text-tavila-green">{marketingNote}</div>}
+              </div>
+            </details>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <select
                 value={promoBadge}

@@ -259,6 +259,7 @@ import {
   type InlineAdStrip
 } from './ads/inlineAds';
 import { isUncoveredAreaError } from './lib/deliveryFeeRules';
+import { fetchCatalogFromDb } from './lib/catalogDb';
 import './ads/inlineAds.css';
 import PointsPage from './points/PointsPage';
 import { shareProductLink } from './lib/productLink';
@@ -4679,6 +4680,28 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
         getCategoryImage(normalizeMergedCategory(rawName)),
       PRODUCT_PLACEHOLDER_IMAGE
     );
+
+  // الكتالوج بيتقرا من الداتابيز: أي تعديل سعر من اللوحة يبان على الموقع
+  // في أقل من ٣٠ ثانية من غير نشر. الملف المدمج fallback لو القراءة فشلت.
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      const dbRecords = await fetchCatalogFromDb();
+      if (!alive || !dbRecords || dbRecords.length === 0) return;
+      setCatalogRecords(ensureCatalogAssignments(dbRecords));
+    };
+    load();
+    const timer = window.setInterval(load, 30000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
 
   const products = useMemo<StoreProduct[]>(() => {
     const approvedMerchantDrafts = merchantDrafts.filter(

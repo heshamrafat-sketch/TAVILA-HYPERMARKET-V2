@@ -11191,43 +11191,26 @@ liveGeoLocation.longitude !== null ? (
                             className="tavila-campaign-card"
                             style={{ display: 'flex', alignItems: 'stretch', pointerEvents: 'none' }}
                           >
-                            {cmpImageUrl ? (
-                              <img
-                                src={cmpImageUrl}
-                                alt=""
-                                style={{
-                                  width: 92,
-                                  minHeight: 72,
-                                  alignSelf: 'stretch',
-                                  objectFit: 'cover',
-                                  borderRadius: 10,
-                                  border: '1px solid #fdba74',
-                                  background: '#dcfce7',
-                                  flexShrink: 0
-                                }}
-                              />
-                            ) : (
-                              <div
-                                style={{
-                                  width: 92,
-                                  minHeight: 72,
-                                  alignSelf: 'stretch',
-                                  borderRadius: 10,
-                                  border: '1px dashed #e6d8cc',
-                                  background: '#f7f2ee',
-                                  color: '#9a8f88',
-                                  fontSize: 9.5,
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  textAlign: 'center',
-                                  padding: 4,
-                                  flexShrink: 0
-                                }}
-                              >
-                                {isArabic ? 'مفيش صورة' : 'No image'}
-                              </div>
-                            )}
+                            <img
+                              src={
+                                cmpImageUrl ||
+                                resolveSafeImage(
+                                  categoryImages[cmpTargetCategory],
+                                  LOGO_IMAGE
+                                )
+                              }
+                              alt=""
+                              style={{
+                                width: 92,
+                                minHeight: 72,
+                                alignSelf: 'stretch',
+                                objectFit: 'cover',
+                                borderRadius: 10,
+                                border: '1px solid #fdba74',
+                                background: '#dcfce7',
+                                flexShrink: 0
+                              }}
+                            />
                             <div style={{ display: 'grid', gap: 3, alignContent: 'center', textAlign: 'start' }}>
                               <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center' }}>
                                 <span className="tavila-campaign-badge">
@@ -11256,6 +11239,13 @@ liveGeoLocation.longitude !== null ? (
                               </span>
                             </div>
                           </div>
+                          {!cmpImageUrl && (
+                            <div style={{ fontSize: 10, color: '#9a8f88' }}>
+                              {isArabic
+                                ? 'الصورة اللي فوق دي صورة القسم — المتجر بيعرضها لحد ما ترفع بوستر.'
+                                : 'The image above is the category image — the store shows it until you upload a poster.'}
+                            </div>
+                          )}
                         </div>
                       )}
 

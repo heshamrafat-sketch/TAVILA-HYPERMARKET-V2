@@ -63,9 +63,12 @@ export const DEFAULT_GEO: GeoStore = {
       active: true,
       districts: [
         { id: "sharq", name: "الشرق", active: true },
-        // شرق بورسعيد منطقة تانية غير حي الشرق، وليها حكم مختلف في التوصيل.
+        // شرق بورسعيد (سلام مصر) منطقة شرق القناة، مش حي الشرق، ومفيش توصيل لها.
         { id: "sharq-borsaid", name: "شرق بورسعيد", active: true },
-        { id: "gharb", name: "غرب بورسعيد", active: true },
+        // سلام مصر اسم تاني لنفس المنطقة شرق القناة، بنسجله عشان عنوان العميل يتحل لمنطقة.
+        { id: "salam-masr", name: "سلام مصر", active: true },
+        // حي الغرب حي عادي في بورسعيد، ومفيش توصيل له.
+        { id: "gharb", name: "الغرب", active: true },
         { id: "arab", name: "العرب", active: true },
         { id: "manakh", name: "المناخ", active: true },
         { id: "dawahi", name: "الضواحي", active: true },

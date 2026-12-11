@@ -71,7 +71,7 @@ export const SERVER_ERROR_NAMES = {
 export const isUncoveredAreaError = (reason?: string | null): boolean =>
   (reason || '').trim() === SERVER_ERROR_NAMES.noDeliveryForArea;
 
-/** المنطقة ممنوعة من التوصيل (زي الجنوب وغرب بورسعيد وشرق بورسعيد). */
+/** المنطقة ممنوعة من التوصيل (زي الجنوب والغرب وشرق بورسعيد). */
 export const isAreaExcluded = (
   rules: DeliveryAreaRule[],
   areaName: string

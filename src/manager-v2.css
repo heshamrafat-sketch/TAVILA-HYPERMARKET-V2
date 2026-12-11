@@ -222,3 +222,13 @@
   padding: 7px 9px;
   text-align: center;
 }
+
+.tavila-workspace-box .mgr-cms-row {
+  border-color: #f1e5dc;
+  background: #fff;
+  padding: 8px 10px;
+}
+
+.tavila-workspace-box .mgr-cms-row.is-hidden {
+  background: #f7f7f7;
+}

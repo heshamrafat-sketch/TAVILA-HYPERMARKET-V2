@@ -9761,11 +9761,8 @@ liveGeoLocation.longitude !== null ? (
 
               {superAdminTab === 'storefront_studio' && (
                 <div style={{ display: 'grid', gap: 10, marginTop: 8 }}>
-                  <div
-                    className="tavila-order-card"
-                    style={{ background: '#f0fdf4', borderColor: '#86efac' }}
-                  >
-                    <strong style={{ color: '#14532d', fontSize: 12.5 }}>
+                  <div className="tavila-order-card mgr-panel-card">
+                    <strong className="mgr-card-title">
                       <MessageCircle
                         size={13}
                         style={{ verticalAlign: 'middle', color: '#16a34a' }}
@@ -9870,7 +9867,7 @@ liveGeoLocation.longitude !== null ? (
                     className="tavila-order-card"
                     style={{ background: '#fff' }}
                   >
-                    <strong style={{ color: '#14532d', fontSize: 12.5 }}>
+                    <strong className="mgr-card-title">
                       <Layers
                         size={13}
                         style={{ verticalAlign: 'middle', color: '#ea580c' }}
@@ -9879,30 +9876,23 @@ liveGeoLocation.longitude !== null ? (
                         ? '1) إدارة قيم الواجهة الرئيسية وترتيب الظهور (قيمة 1 إلى قيمة 6)'
                         : '1) Storefront Showcase Values & Section Ordering'}
                     </strong>
-                    <div style={{ display: 'grid', gap: 5, marginTop: 6 }}>
+                    <div className="mgr-value-list">
                       {showcaseValues.map((sv, idx) => (
                         <div
                           key={sv.id}
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: 6,
-                            padding: '5px 8px',
-                            borderRadius: 8,
-                            border: '1px solid #fed7aa',
-                            background: sv.visible ? '#fffaf5' : '#f3f4f6'
-                          }}
+                          className={`mgr-value-row${
+                            sv.visible ? '' : ' is-hidden'
+                          }`}
                         >
-                          <div>
-                            <strong style={{ color: '#ea580c' }}>
+                          <div className="mgr-value-text">
+                            <strong className="mgr-value-num">
                               {isArabic
                                 ? `قيمة ${idx + 1}: `
                                 : `Value ${idx + 1}: `}
                             </strong>
                             <span>{isArabic ? sv.labelAr : sv.labelEn}</span>
                           </div>
-                          <div style={{ display: 'flex', gap: 4 }}>
+                          <div className="mgr-value-actions">
                             <button
                               type="button"
                               className="tavila-role-chip"
@@ -9946,7 +9936,7 @@ liveGeoLocation.longitude !== null ? (
                     className="tavila-order-card"
                     style={{ background: '#fff', border: '1px solid #fdba74' }}
                   >
-                    <strong style={{ color: '#14532d', fontSize: 12.5 }}>
+                    <strong className="mgr-card-title">
                       {isArabic
                         ? 'لوحة التحكم الإدارية الكاملة وشاشة عرض التعديلات (إضافة • تعديل • حذف • إخفاء • ترحيل)'
                         : 'Master Admin Control & Live Changes Preview (Add • Edit • Delete • Hide • Relocate)'}
@@ -10000,17 +9990,9 @@ liveGeoLocation.longitude !== null ? (
                         .map(({ sv, idx }) => (
                           <div
                             key={sv.id}
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                              gap: 6,
-                              padding: '6px 8px',
-                              borderRadius: 8,
-                              border: '1px solid #fed7aa',
-                              background: sv.visible ? '#fffaf5' : '#f3f4f6',
-                              flexWrap: 'wrap'
-                            }}
+                            className={`mgr-value-row mgr-cms-row${
+                              sv.visible ? '' : ' is-hidden'
+                            }`}
                           >
                             {editingItemId === sv.id ? (
                               <div
@@ -10205,7 +10187,7 @@ liveGeoLocation.longitude !== null ? (
                     className="tavila-order-card"
                     style={{ background: '#fff' }}
                   >
-                    <strong style={{ color: '#14532d', fontSize: 12.5 }}>
+                    <strong className="mgr-card-title">
                       <Megaphone
                         size={13}
                         style={{ verticalAlign: 'middle', color: '#ea580c' }}
@@ -10423,7 +10405,7 @@ liveGeoLocation.longitude !== null ? (
                     className="tavila-order-card"
                     style={{ background: '#fff' }}
                   >
-                    <strong style={{ color: '#14532d', fontSize: 12.5 }}>
+                    <strong className="mgr-card-title">
                       <TrendingUp
                         size={13}
                         style={{ verticalAlign: 'middle', color: '#ea580c' }}

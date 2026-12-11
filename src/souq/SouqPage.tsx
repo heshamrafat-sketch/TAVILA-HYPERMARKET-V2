@@ -195,7 +195,8 @@ export default function SouqPage<T extends SouqProductLike>({
   onBack,
   onOpenCart
 }: SouqPageProps<T>) {
-  const [mode, setMode] = useState<'categories' | 'stalls'>('categories');
+  // السوق والدكاكين هي أول حاجة بتفتح: الرندرات هي أقوى حاجة في الصفحة.
+  const [mode, setMode] = useState<'categories' | 'stalls'>('stalls');
   const groupRefs = useRef<Record<string, HTMLElement | null>>({});
 
   const activeStall = useMemo(
@@ -250,19 +251,8 @@ export default function SouqPage<T extends SouqProductLike>({
         </main>
       ) : (
         <main className="souq-body">
-          {/* صف ثابت تحت الهيدر: الأقسام أو الدكاكين، لكل واحد أيقونته وعدده */}
+          {/* صف ثابت تحت الهيدر: السوق والدكاكين الأول، وبعده أقسام Tavila */}
           <div className="souq-switch" role="tablist" aria-label="طريقة العرض">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'categories'}
-              className={`souq-switch-btn${mode === 'categories' ? ' is-on' : ''}`}
-              onClick={() => setMode('categories')}
-            >
-              <ShoppingBasket size={18} strokeWidth={2} />
-              <strong>الأقسام</strong>
-              <span>{categories.length} قسم</span>
-            </button>
             <button
               type="button"
               role="tab"
@@ -270,9 +260,32 @@ export default function SouqPage<T extends SouqProductLike>({
               className={`souq-switch-btn${mode === 'stalls' ? ' is-on' : ''}`}
               onClick={() => setMode('stalls')}
             >
-              <Store size={18} strokeWidth={2} />
-              <strong>الدكاكين</strong>
-              <span>{stalls.length} دكان</span>
+              <img
+                src={SHOP_RENDERS.produce || SHOP_RENDERS.grocery || '/banners/shops/gate-1200x600.webp'}
+                alt=""
+                loading="lazy"
+              />
+              <span className="souq-switch-text">
+                <strong>السوق والدكاكين</strong>
+                <small>{stalls.length} دكان</small>
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'categories'}
+              className={`souq-switch-btn${mode === 'categories' ? ' is-on' : ''}`}
+              onClick={() => setMode('categories')}
+            >
+              <img
+                src={categories[0]?.image || SHOP_RENDERS.grocery || '/banners/shops/gate-1200x600.webp'}
+                alt=""
+                loading="lazy"
+              />
+              <span className="souq-switch-text">
+                <strong>أقسام Tavila</strong>
+                <small>{categories.length} قسم</small>
+              </span>
             </button>
           </div>
 
@@ -302,7 +315,7 @@ export default function SouqPage<T extends SouqProductLike>({
                   }}
                 >
                   <Store size={17} strokeWidth={2} />
-                  <span>الدكاكين</span>
+                  <span>السوق والدكاكين</span>
                   <small>{stalls.length} دكان</small>
                 </button>
               </section>
@@ -367,7 +380,7 @@ export default function SouqPage<T extends SouqProductLike>({
                 }}
               >
                 <ShoppingBasket size={17} strokeWidth={2} />
-                <span>الأقسام</span>
+                <span>أقسام Tavila</span>
                 <small>{categories.length} قسم</small>
               </button>
             </>

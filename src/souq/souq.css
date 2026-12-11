@@ -310,14 +310,12 @@
 }
 
 .souq-switch-btn {
-  display: grid;
-  grid-template-columns: auto auto;
+  display: flex;
   align-items: center;
   justify-content: center;
-  column-gap: 6px;
-  row-gap: 1px;
-  padding: 9px 8px;
-  min-height: 56px;
+  gap: 8px;
+  padding: 8px;
+  min-height: 58px;
   border: 2px solid #14532d;
   border-radius: 14px;
   background: #fff;
@@ -325,23 +323,48 @@
   font-size: 14px;
   font-weight: 900;
   cursor: pointer;
+  overflow: hidden;
 }
 
-.souq-switch-btn strong {
-  font-size: 14.5px;
-  font-weight: 900;
+/* صورة صغيرة جوه كل تاب: الرندر بتاع الدكان وصورة القسم */
+.souq-switch-btn img {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #fffaf1;
+  display: block;
 }
+
+.souq-switch-text {
+  display: grid;
+  gap: 1px;
+  text-align: start;
+  min-width: 0;
+}
+
+.souq-switch-text strong {
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.souq-switch-text small {
+  font-size: 10px;
+  font-weight: 700;
+  color: #7a6a5f;
+  line-height: 1.2;
+}
+
+
 
 .souq-switch-btn svg {
   flex: 0 0 auto;
 }
 
-.souq-switch-btn span {
-  grid-column: 1 / -1;
-  font-size: 10.5px;
-  font-weight: 700;
-  color: #7a6a5f;
-}
+
 
 .souq-switch-btn.is-on {
   border-color: #14532d;
@@ -349,7 +372,7 @@
   color: #fff;
 }
 
-.souq-switch-btn.is-on span {
+.souq-switch-btn.is-on small {
   color: #dcfce7;
 }
 

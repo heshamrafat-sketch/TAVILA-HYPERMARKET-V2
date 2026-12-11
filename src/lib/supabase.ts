@@ -74,6 +74,26 @@ export const supabase: SupabaseClient =
 
 export const PRODUCT_IMAGE_BUCKET = 'product-images';
 
+/**
+ * رابط صورة المنتج من مخزننا: الملف بيتخزن في الكتالوج باسمه بس
+ * (`<code>.jpg` في جذر الباكِت)، والرابط العام بيتولد هنا. أي قيمة كاملة
+ * (http أو data) بتعدي زي ما هي، والفاضي بيرجع فاضي عشان الكارت يحط بديله.
+ */
+export const productImageUrl = (value: string | null | undefined): string => {
+  const clean = (value || '').trim();
+  if (!clean) return '';
+  if (/^(https?:)?\/\//i.test(clean) || clean.startsWith('data:') || clean.startsWith('blob:')) {
+    return clean;
+  }
+  if (!hasConfiguredSupabase) return '';
+  try {
+    const { data } = supabase.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(clean);
+    return data?.publicUrl || '';
+  } catch {
+    return '';
+  }
+};
+
 const dataUrlToBlob = (dataUrl: string): Blob => {
   const match = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(dataUrl);
   if (!match) {

@@ -5,6 +5,7 @@
  */
 import rows from '../data/catalogExport.json';
 import type { CatalogRecord } from './catalogStore';
+import { productImageUrl } from './supabase';
 
 export type ExportPriceConfidence =
   | 'sourced'
@@ -55,7 +56,8 @@ export const exportRowToRecord = (
   price: typeof row.price === 'number' ? row.price : null,
   category: row.section,
   subcategory: row.subdivision || 'عام',
-  image: row.image || '',
+  // الصورة في الملف باسم الملف في مخزننا، والرابط العام بيتولد من getPublicUrl.
+  image: productImageUrl(row.image),
   brand: row.brand || 'تافيلا',
   variant: row.subdivision || '',
   packSize: row.size || 'متوفر',
@@ -131,7 +133,8 @@ export const catalogFilePrices = (): Record<string, CatalogFilePrice> => {
           : null,
       referenceSourceUrl: row.referenceSourceUrl || '',
       referenceDate: row.referenceDate || '',
-      image: row.image ?? null
+      // نفس تحويل الصورة اللي في السيد: الملف فيه اسم الملف بس.
+      image: row.image ? productImageUrl(row.image) : null
     };
   });
   return out;

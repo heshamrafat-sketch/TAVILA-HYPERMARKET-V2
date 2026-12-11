@@ -182,6 +182,101 @@ async function verifyToken(
   return { ok: toHex(new Uint8Array(sig)) === sigHex, version };
 }
 
+
+// ---------- روابط الإسناد ----------
+const CODE_TTL_MINUTES = 10;
+const SESSION_TTL_HOURS = { partner: 1, admin: 168 } as const;
+
+const newToken = (bytes = 24) =>
+  toHex(crypto.getRandomValues(new Uint8Array(bytes)));
+
+const sha256Hex = async (value: string) => {
+  const digest = await crypto.subtle.digest('SHA-256', enc.encode(value));
+  return toHex(new Uint8Array(digest));
+};
+
+const logActivity = async (
+  url: string,
+  serviceKey: string,
+  row: Record<string, unknown>
+) => {
+  await fetch(`${url}/rest/v1/access_activity`, {
+    method: 'POST',
+    headers: {
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
+      'content-type': 'application/json',
+      Prefer: 'return=minimal',
+    },
+    body: JSON.stringify(row),
+  });
+};
+
+const notifyOwner = async (
+  url: string,
+  serviceKey: string,
+  line: string
+) => {
+  try {
+    const listRes = await fetch(`${url}/auth/v1/admin/users?per_page=200`, {
+      headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+    });
+    const list = listRes.ok ? await listRes.json() : { users: [] };
+    const owner = (list?.users || []).find((u: { email?: string }) =>
+      OWNER_EMAILS.includes((u?.email || '').toLowerCase())
+    );
+    if (!owner?.email) return;
+    await sendTextMail(owner.email, 'حركة دخول على صفحة المدير', line);
+  } catch {
+    /* الإيميل مش حرج */
+  }
+};
+
+async function sendTextMail(to: string, subject: string, body: string) {
+  const user = Deno.env.get('GMAIL_USER')!;
+  const pass = Deno.env.get('GMAIL_APP_PASS')!;
+  const conn = await Deno.connectTls({ hostname: 'smtp.gmail.com', port: 465 });
+  const reader = conn.readable.getReader();
+  const writer = conn.writable.getWriter();
+  const dec = new TextDecoder();
+  let buf = '';
+  const readLine = async (): Promise<string> => {
+    while (!buf.includes('\n')) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+    }
+    const i = buf.indexOf('\n');
+    const line = buf.slice(0, i + 1);
+    buf = buf.slice(i + 1);
+    return line.trimEnd();
+  };
+  const expect = async (codes: string[]) => {
+    let line = await readLine();
+    while (/^\d{3}-/.test(line)) line = await readLine();
+    const code3 = line.slice(0, 3);
+    if (!codes.includes(code3)) throw new Error(`smtp ${code3}`);
+  };
+  const send = async (line: string) => {
+    await writer.write(enc.encode(line + '\r\n'));
+  };
+  await expect(['220']);
+  await send('EHLO tavila'); await expect(['250']);
+  await send('AUTH LOGIN'); await expect(['334']);
+  await send(btoa(user)); await expect(['334']);
+  await send(btoa(pass)); await expect(['235']);
+  await send(`MAIL FROM:<${user}>`); await expect(['250']);
+  await send(`RCPT TO:<${to}>`); await expect(['250', '251']);
+  await send('DATA'); await expect(['354']);
+  const subjectEnc = `=?UTF-8?B?${btoa(unescape(encodeURIComponent(subject)))}?=`;
+  const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;line-height:1.9;font-size:14px">${body}</div>`;
+  const msg = `From: TAVILA <${user}>\r\nTo: <${to}>\r\nSubject: ${subjectEnc}\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n${html}\r\n.\r\n`;
+  await writer.write(enc.encode(msg));
+  await expect(['250']);
+  await send('QUIT');
+  try { await writer.close(); await conn.close(); } catch { /* مقفول */ }
+}
+
 const clientIp = (req: Request): string => {
   const forwarded = req.headers.get('x-forwarded-for') || '';
   const first = forwarded.split(',')[0].trim();
@@ -271,6 +366,15 @@ Deno.serve(async (req) => {
     googleCode?: string;
     token?: string;
     commissionPercent?: number;
+    linkRole?: string;
+    governorates?: string[];
+    merchantStoreId?: string | null;
+    displayName?: string;
+    linkId?: string;
+    purpose?: string;
+    linkToken?: string;
+    code?: string;
+    device?: string;
     adId?: string;
     ad?: {
       slots?: string[];
@@ -302,9 +406,225 @@ Deno.serve(async (req) => {
               ? 'set_commission'
               : payload.action === 'save_ad' || payload.action === 'delete_ad'
                 ? payload.action
-                : 'unlock';
+                : [
+                      'create_link',
+                      'rotate_code',
+                      'revoke_link',
+                      'redeem_code',
+                    ].includes(String(payload.action))
+                  ? (payload.action as string)
+                  : 'unlock';
   const pin = (payload.pin || '').trim();
   const googleCode = (payload.googleCode || '').trim();
+
+  // ---------- روابط الإسناد ----------
+  const managerGuard = async () => {
+    const check = await verifyToken(serviceKey, (payload.token || '').trim());
+    if (!check.ok) return { ok: false as const };
+    const credRes = await fetch(
+      `${url}/rest/v1/owner_access_credentials?select=token_version,owner_user_id`,
+      { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+    );
+    const credRows = credRes.ok ? await credRes.json() : [];
+    const cred = Array.isArray(credRows) ? credRows[0] : null;
+    if (!cred || check.version !== (cred.token_version || 0)) {
+      return { ok: false as const };
+    }
+    return { ok: true as const, ownerId: cred.owner_user_id as string };
+  };
+
+  if (action === 'create_link') {
+    const guard = await managerGuard();
+    if (!guard.ok) return json({ error: 'unauthorized' }, 401);
+    const role = String(payload.linkRole || '').toUpperCase();
+    const allowed = ['ADMIN', 'CALL_CENTER', 'SERVICE', 'COURIER', 'MERCHANT', 'PARTNER'];
+    if (!allowed.includes(role)) return json({ error: 'bad_role' }, 400);
+    const governorates = Array.isArray(payload.governorates)
+      ? payload.governorates.filter((g: unknown) => typeof g === 'string')
+      : [];
+    if (role === 'MERCHANT' && !payload.merchantStoreId) {
+      return json({ error: 'store_required' }, 400);
+    }
+    const token = newToken();
+    const write = await fetch(`${url}/rest/v1/access_links`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'content-type': 'application/json',
+        Prefer: 'return=representation',
+      },
+      body: JSON.stringify({
+        link_token: token,
+        role,
+        governorate_ids: governorates,
+        merchant_store_id: payload.merchantStoreId || null,
+        display_name: payload.displayName || null,
+        created_by: guard.ownerId,
+        session_ttl_hours: role === 'PARTNER' || role === 'MERCHANT' ? 1 : 168,
+      }),
+    });
+    if (!write.ok) return json({ error: 'store_failed' }, 500);
+    const rows = await write.json();
+    const link = Array.isArray(rows) ? rows[0] : null;
+    return json({
+      ok: true,
+      linkId: link?.id,
+      url: `https://tavila-hypermarket-v2.vercel.app/enter/link?t=${token}`,
+    });
+  }
+
+  if (action === 'rotate_code') {
+    const guard = await managerGuard();
+    if (!guard.ok) return json({ error: 'unauthorized' }, 401);
+    const linkId = String(payload.linkId || '');
+    const linkRes = await fetch(
+      `${url}/rest/v1/access_links?id=eq.${linkId}&select=id,role,revoked_at`,
+      { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+    );
+    const linkRows = linkRes.ok ? await linkRes.json() : [];
+    const link = Array.isArray(linkRows) ? linkRows[0] : null;
+    if (!link || link.revoked_at) return json({ error: 'bad_link' }, 400);
+    // أي كود قديم لسه ما استخدمش بيبطل.
+    await fetch(
+      `${url}/rest/v1/access_codes?link_id=eq.${linkId}&used_at=is.null`,
+      {
+        method: 'PATCH',
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          'content-type': 'application/json',
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify({ used_at: new Date().toISOString() }),
+      }
+    );
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+    const kind = ['PARTNER', 'MERCHANT'].includes(link.role) ? 'partner' : 'admin';
+    const expiresAt = new Date(Date.now() + CODE_TTL_MINUTES * 60 * 1000).toISOString();
+    const write = await fetch(`${url}/rest/v1/access_codes`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'content-type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({
+        link_id: linkId,
+        code_hash: await sha256Hex(code),
+        kind,
+        purpose: payload.purpose || null,
+        expires_at: expiresAt,
+      }),
+    });
+    if (!write.ok) return json({ error: 'store_failed' }, 500);
+    return json({ ok: true, code, expiresAt, kind });
+  }
+
+  if (action === 'revoke_link') {
+    const guard = await managerGuard();
+    if (!guard.ok) return json({ error: 'unauthorized' }, 401);
+    const linkId = String(payload.linkId || '');
+    await fetch(`${url}/rest/v1/access_codes?link_id=eq.${linkId}&used_at=is.null`, {
+      method: 'PATCH',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'content-type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({ used_at: new Date().toISOString() }),
+    });
+    const revoke = await fetch(`${url}/rest/v1/access_links?id=eq.${linkId}`, {
+      method: 'PATCH',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'content-type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({
+        revoked_at: new Date().toISOString(),
+        revoked_by: guard.ownerId,
+      }),
+    });
+    if (!revoke.ok) return json({ error: 'store_failed' }, 500);
+    return json({ ok: true });
+  }
+
+  if (action === 'redeem_code') {
+    const linkToken = String(payload.linkToken || '').trim();
+    const code = String(payload.code || '').trim();
+    const device = String(payload.device || '').slice(0, 120);
+    const ip = clientIp(req);
+    const fail = async (reason: string) => {
+      await logActivity(url, serviceKey, {
+        result: 'refused',
+        reason,
+        device,
+        ip,
+        role: null,
+      });
+      await notifyOwner(
+        url,
+        serviceKey,
+        `محاولة دخول مرفوضة<br>السبب: ${reason}<br>الجهاز: ${device || 'غير معروف'}<br>الوقت: ${new Date().toISOString()}`
+      );
+      return json({ error: reason }, 401);
+    };
+    const linkRes = await fetch(
+      `${url}/rest/v1/access_links?link_token=eq.${encodeURIComponent(linkToken)}&select=id,role,governorate_ids,merchant_store_id,revoked_at,session_ttl_hours`,
+      { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+    );
+    const linkRows = linkRes.ok ? await linkRes.json() : [];
+    const link = Array.isArray(linkRows) ? linkRows[0] : null;
+    if (!link) return await fail('bad_link');
+    if (link.revoked_at) return await fail('revoked_link');
+    const codeHash = await sha256Hex(code);
+    const codeRes = await fetch(
+      `${url}/rest/v1/access_codes?link_id=eq.${link.id}&code_hash=eq.${codeHash}&used_at=is.null&select=id,expires_at,kind,purpose`,
+      { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+    );
+    const codeRows = codeRes.ok ? await codeRes.json() : [];
+    const codeRow = Array.isArray(codeRows) ? codeRows[0] : null;
+    if (!codeRow) return await fail('bad_code');
+    if (new Date(codeRow.expires_at).getTime() < Date.now()) {
+      return await fail('code_expired');
+    }
+    await fetch(`${url}/rest/v1/access_codes?id=eq.${codeRow.id}`, {
+      method: 'PATCH',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'content-type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({ used_at: new Date().toISOString() }),
+    });
+    const sessionExpiresAt = new Date(
+      Date.now() + (link.session_ttl_hours || 168) * 3600 * 1000
+    ).toISOString();
+    await logActivity(url, serviceKey, {
+      link_id: link.id,
+      role: link.role,
+      device,
+      result: 'success',
+      ip,
+    });
+    await notifyOwner(
+      url,
+      serviceKey,
+      `دخول ناجح<br>الدور: ${link.role}<br>الجهاز: ${device || 'غير معروف'}<br>الوقت: ${new Date().toISOString()}<br>ينتهي: ${sessionExpiresAt}`
+    );
+    return json({
+      ok: true,
+      role: link.role,
+      governorates: link.governorate_ids,
+      merchantStoreId: link.merchant_store_id,
+      sessionExpiresAt,
+    });
+  }
 
   // إعلانات الواجهة: الحفظ والمسح محتاجين توكن مدير ساري.
   if (action === 'save_ad' || action === 'delete_ad') {

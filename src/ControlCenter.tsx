@@ -83,6 +83,7 @@ export type UserRole =
 
 type TabKey =
   | "operations"
+  | "whatsapp"
   | "catalog"
   | "sections"
   | "marketing"
@@ -107,6 +108,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
     label: "المدير العام",
     badgeStyle: "bg-tavila-orange-light text-tavila-text border-tavila-orange",
     allowedTabs: [
+      "whatsapp",
       "operations",
       "catalog",
       "sections",
@@ -125,7 +127,7 @@ const ROLE_PERMISSIONS: Record<UserRole, RoleConfig> = {
   ADMIN: {
     label: "أدمن التشغيل",
     badgeStyle: "bg-tavila-green-soft text-tavila-green border-tavila-green-soft",
-    allowedTabs: ["operations", "catalog", "sections", "marketing", "shop", "areas", "geo"],
+    allowedTabs: ["whatsapp", "operations", "catalog", "sections", "marketing", "shop", "areas", "geo"],
     canManageUsersAndRoles: false,
     canViewFinance: false,
     canEditCatalog: true,
@@ -241,6 +243,7 @@ import { setDeliveryAreaActive, setDeliveryFee } from "./lib/deliveryFeeRules";
 import { CoverageEditor } from "./location/CoverageEditor";
 import { coverageLabel, readCoverageMap } from "./location/merchantCoverage";
 import "./panel-v2.css";
+import WhatsAppPage from "./whatsapp/WhatsAppPage";
 
 const CATALOG_OVERRIDES_KEY = CATALOG_PANEL_OVERRIDES_KEY;
 
@@ -1266,6 +1269,10 @@ export default function ControlCenter({
   };
 
   const tabMeta: Record<TabKey, { label: string; hint: string }> = {
+    whatsapp: {
+      label: "واتس",
+      hint: "المحادثات، الأوردرات، الكتالوج، والرد الآلي"
+    },
     operations: { label: "التشغيل والطلبات", hint: "الطلبات، المرتجعات، والتواصل" },
     catalog: { label: "الواجهة", hint: "ترتيب عناصر الواجهة والرئيسية" },
     sections: { label: "الأقسام", hint: "شجرة الأقسام والمهن" },
@@ -1508,6 +1515,8 @@ export default function ControlCenter({
         </nav>
 
         {/* 1. التشغيل والطلبات */}
+        {activeTab === "whatsapp" && <WhatsAppPage />}
+
         {activeTab === "operations" && (
           <section className="space-y-4">
             <OrdersCard

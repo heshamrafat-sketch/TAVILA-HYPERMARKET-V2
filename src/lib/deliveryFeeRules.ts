@@ -8,10 +8,13 @@
 import { hasConfiguredSupabase, supabase } from './supabase';
 
 export type DeliveryAreaRule = {
-  /** null معناه القاعدة الافتراضية للمحافظة. */
+  /** null معناه القاعدة الافتراضية للمحافظة (بقت للتوافق بس). */
   areaName: string | null;
-  flatFee: number;
+  /** null معناه المنطقة ممنوعة من التوصيل خالص. */
+  flatFee: number | null;
   isDefault: boolean;
+  /** منطقة مفيش توصيل لها: مش بتتختار، والطلب عليها بيترفض. */
+  isExcluded: boolean;
 };
 
 /** اسم المنطقة للمقارنة: بدون مسافات زايدة وبدون تشكيل. */
@@ -37,13 +40,24 @@ export const mapAreaRules = (rows: unknown): DeliveryAreaRule[] => {
       flat_fee?: unknown;
       is_default?: unknown;
     };
-    const fee = parseFee(item.flat_fee);
-    if (fee === null) continue;
+    const raw = (row || {}) as Record<string, unknown>;
     const isDefault = item.is_default === true;
     const name =
       typeof item.area_name === 'string' ? item.area_name.trim() : '';
     if (!isDefault && !name) continue;
-    out.push({ areaName: isDefault ? null : name, flatFee: fee, isDefault });
+    // مفيش سعر: يا إما المنطقة ممنوعة من التوصيل، يا إما الرسوم لسه متحددتش.
+    // الدالة لو رجّعت علامة صريحة بنمشي عليها، وإلا null معناها ممنوع.
+    const fee = parseFee(item.flat_fee);
+    const deliverableFlag = raw.is_deliverable ?? raw.deliverable ?? raw.is_served;
+    const isExcluded =
+      fee === null &&
+      (deliverableFlag === false || deliverableFlag === undefined || deliverableFlag === null);
+    out.push({
+      areaName: isDefault ? null : name,
+      flatFee: fee,
+      isDefault,
+      isExcluded
+    });
   }
   return out;
 };
@@ -51,7 +65,20 @@ export const mapAreaRules = (rows: unknown): DeliveryAreaRule[] => {
 /** الرسوم الافتراضية للمحافظة، أو null لو مفيش قاعدة افتراضية. */
 export const defaultAreaFee = (rules: DeliveryAreaRule[]): number | null => {
   const rule = rules.find((row) => row.isDefault);
-  return rule ? rule.flatFee : null;
+  return rule && rule.flatFee !== null ? rule.flatFee : null;
+};
+
+/** المنطقة ممنوعة من التوصيل (زي الجنوب وغرب بورسعيد وشرق بورسعيد). */
+export const isAreaExcluded = (
+  rules: DeliveryAreaRule[],
+  areaName: string
+): boolean => {
+  const target = normalizeAreaName(areaName);
+  if (!target) return false;
+  const match = rules.find(
+    (rule) => rule.areaName !== null && normalizeAreaName(rule.areaName) === target
+  );
+  return Boolean(match && match.isExcluded);
 };
 
 /**
@@ -67,7 +94,7 @@ export const feeForAreaName = (
   const match = rules.find(
     (rule) => rule.areaName !== null && normalizeAreaName(rule.areaName) === target
   );
-  return match ? match.flatFee : null;
+  return match && match.flatFee !== null ? match.flatFee : null;
 };
 
 export const readDeliveryAreaRules = async (): Promise<{

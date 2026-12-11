@@ -63,7 +63,9 @@ export const DEFAULT_GEO: GeoStore = {
       active: true,
       districts: [
         { id: "sharq", name: "الشرق", active: true },
-        { id: "gharb", name: "الغرب", active: true },
+        // شرق بورسعيد منطقة تانية غير حي الشرق، وليها حكم مختلف في التوصيل.
+        { id: "sharq-borsaid", name: "شرق بورسعيد", active: true },
+        { id: "gharb", name: "غرب بورسعيد", active: true },
         { id: "arab", name: "العرب", active: true },
         { id: "manakh", name: "المناخ", active: true },
         { id: "dawahi", name: "الضواحي", active: true },

@@ -7159,7 +7159,11 @@ const availableSubcategories = useMemo(() => {
           ? 'الطلب ما اتحفظش، فمش متسجل. سلة الطلب زي ما هي، جرّب تاني.'
           : serverError === 'governorate_unresolved'
             ? 'مش قادرين نحدد المحافظة من العنوان، فمش ممكن نسجل الطلب. راجع العنوان وجرّب تاني.'
-              : serverError === 'delivery_area_unresolved'
+              : /not_covered|no_delivery|area_not_served|excluded/i.test(
+                serverError || ''
+              )
+              ? 'مفيش توصيل للمنطقة دي. اختار منطقة تانية أو كلّمنا.'
+            : serverError === 'delivery_area_unresolved'
               ? 'منطقة التوصيل دي مش متسجلة عندنا، فمش ممكن نسعّر الطلب. اختار منطقة تانية أو كلّمنا.'
             : serverError === 'fee_unresolved'
                 ? 'منطقة التوصيل دي لسه من غير رسوم متحددة، فمش ممكن نسعّر الطلب. اختار منطقة تانية أو كلّمنا.'

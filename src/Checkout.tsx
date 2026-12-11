@@ -19,8 +19,8 @@ import {
 } from './lib/savedProfile';
 import { readDeliveryAreas } from './lib/deliveryAreas';
 import {
-  defaultAreaFee,
   feeForAreaName,
+  isAreaExcluded,
   readDeliveryAreaRules,
   type DeliveryAreaRule
 } from './lib/deliveryFeeRules';
@@ -305,8 +305,8 @@ export default function Checkout({
         const name = norm(area.name);
         return name.includes(wanted) || wanted.includes(name);
       });
-    // مفيش قاعدة للمنطقة: الافتراضي هو اللي بياخده العميل بدل ما نسيب الفراغ.
-    setAreaId(match ? match.id : feeRules.some((rule) => rule.isDefault) ? '__default__' : '');
+    // مفيش قاعدة للمنطقة: بنسيب الاختيار فاضي بدل ما نفترض منطقة أو سعر.
+    setAreaId(match ? match.id : '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [areas, feeRules]);
 
@@ -318,23 +318,34 @@ export default function Checkout({
       name: rule.areaName as string,
       fee: rule.flatFee
     }));
-  const areaChoices =
-    serverAreaChoices.length > 0
-      ? serverAreaChoices
-      : areas.map((area) => ({ id: area.id, name: area.name, fee: area.fee }));
+  // القايمة = مناطق المدينة + أي قاعدة على السيرفر مش موجودة في القايمة المحلية.
+  const areaChoices: { id: string; name: string; fee: number | null }[] = (() => {
+    const merged: { id: string; name: string; fee: number | null }[] = [];
+    const seen = new Set<string>();
+    for (const area of areas) {
+      const key = area.name.trim();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push({ id: area.id, name: area.name, fee: area.fee });
+    }
+    for (const rule of serverAreaChoices) {
+      const key = rule.name.trim();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(rule);
+    }
+    return merged;
+  })();
 
-  const isDefaultArea = areaId === '__default__';
-  const selectedArea = isDefaultArea
-    ? null
-    : areaChoices.find((area) => area.id === areaId) ?? null;
-  const fallbackFee = defaultAreaFee(feeRules);
-  // الرسوم: الافتراضي لو العميل اختاره، وإلا قاعدة المنطقة بالاسم.
-  // منطقة بدون قاعدة = مفيش سعر، والطلب بيترفض زي المحافظة غير المحددة.
-  const ruleFee = isDefaultArea
-    ? fallbackFee
-    : selectedArea
-      ? feeForAreaName(feeRules, selectedArea.name)
-      : null;
+  const selectedArea = areaChoices.find((area) => area.id === areaId) ?? null;
+  // الرسوم بقت لكل منطقة لوحدها: مفيش رقم افتراضي، ومفيش منطقة ممنوعة
+  // بتتختار. منطقة بدون قاعدة = مفيش سعر، والطلب بيترفض.
+  const ruleFee = selectedArea
+    ? feeForAreaName(feeRules, selectedArea.name)
+    : null;
+  const selectedIsExcluded = selectedArea
+    ? isAreaExcluded(feeRules, selectedArea.name)
+    : false;
   const deliveryFee =
     typeof deliveryFeeOverride === 'number' ? deliveryFeeOverride : ruleFee;
 
@@ -721,18 +732,20 @@ export default function Checkout({
             <option value="">
               {areaChoices.length === 0 ? 'لسه مفيش مناطق متسجلة' : 'اختر منطقتك'}
             </option>
-            {fallbackFee !== null && (
-              <option value="__default__">
-                {`الرسوم الافتراضية لكل بورسعيد — ${money(fallbackFee)}`}
-              </option>
-            )}
             {areaChoices.map((area) => {
               const optionFee = feeForAreaName(feeRules, area.name);
+              const excluded = isAreaExcluded(feeRules, area.name);
               return (
-                <option key={area.id} value={area.id} disabled={optionFee === null}>
-                  {optionFee === null
-                    ? `${area.name} — الرسوم لسه متحددتش`
-                    : `${area.name} — ${money(optionFee)}`}
+                <option
+                  key={area.id}
+                  value={area.id}
+                  disabled={optionFee === null || excluded}
+                >
+                  {excluded
+                    ? `${area.name} — مفيش توصيل`
+                    : optionFee === null
+                      ? `${area.name} — الرسوم لسه متحددتش`
+                      : `${area.name} — ${money(optionFee)}`}
                 </option>
               );
             })}
@@ -1092,9 +1105,11 @@ export default function Checkout({
               ? money(deliveryFee as number)
               : areaChoices.length === 0
                 ? 'هتتأكد من الفريق — لسه مفيش مناطق متسجلة'
-                : selectedArea &&
-                    feeForAreaName(feeRules, selectedArea.name) === null
-                  ? 'لسه متحددتش للمنطقة دي'
+                : selectedIsExcluded
+                  ? 'مفيش توصيل للمنطقة دي'
+                  : selectedArea &&
+                      feeForAreaName(feeRules, selectedArea.name) === null
+                    ? 'لسه متحددتش للمنطقة دي'
                   : 'اختر منطقة التوصيل'}
           </strong>
         </div>

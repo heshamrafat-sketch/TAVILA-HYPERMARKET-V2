@@ -7647,6 +7647,33 @@ const availableSubcategories = useMemo(() => {
   const isManagerRoute =
     currentPath === '/enter/manager' || currentPath.startsWith('/enter/manager/');
 
+  // كل شاشة في صفحة المدير ليها مسارها، عشان الريفريش يرجع لنفس الشاشة
+  // واللينك يفتح الشاشة نفسها.
+  const managerScreenFromPath = currentPath.startsWith('/enter/manager/')
+    ? currentPath.split('/')[3] || ''
+    : '';
+  const MANAGER_SCREENS = [
+    'storefront_studio',
+    'call_center_admin',
+    'products_manager',
+    'subscribers',
+    'orders',
+    'delivered',
+    'returned',
+    'accounts',
+    'ledger',
+    'pnl'
+  ] as const;
+
+  useEffect(() => {
+    if (!isManagerRoute) return;
+    const screen = MANAGER_SCREENS.find((x) => x === managerScreenFromPath);
+    if (screen && screen !== superAdminTab) {
+      setSuperAdminTab(screen);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isManagerRoute, managerScreenFromPath]);
+
   // صفحة المدير معزولة: مانيفست لوحدها عشان تتحط أيقونة على الهاتف وتفتح
   // standalone، ومنع الفهرسة، ومفيش أي لينك ليها من المتجر.
   useEffect(() => {
@@ -9647,7 +9674,11 @@ liveGeoLocation.longitude !== null ? (
       )}
 
       {activeRoleWorkspace === 'super_admin' && (
-        <section className="tavila-workspace-box">
+        <section
+          className={`tavila-workspace-box${
+            isManagerRoute && !managerScreenFromPath ? ' mgr-list-mode' : ''
+          }`}
+        >
           <div className="tavila-section-head">
             <div>
               <h2>
@@ -9692,6 +9723,36 @@ liveGeoLocation.longitude !== null ? (
               </button>
             </div>
           </div>
+
+          {isManagerRoute && !managerScreenFromPath && (
+            <div className="mgr-screens-list">
+              <p className="mgr-screens-hint">
+                اختار شاشة. كل شاشة ليها مسارها وممكن تتحفظ في المفضلة.
+              </p>
+              {[
+                ['storefront_studio', 'إدارة الواجهة الرئيسية'],
+                ['call_center_admin', 'الكول سنتر'],
+                ['products_manager', 'إضافة/تعديل منتج'],
+                ['subscribers', 'المشتركين'],
+                ['orders', 'الطلبات'],
+                ['delivered', 'تم التسليم'],
+                ['returned', 'المرتجع'],
+                ['accounts', 'الحسابات والأمان'],
+                ['ledger', 'كشف حساب'],
+                ['pnl', 'الأرباح والخسائر']
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="mgr-screen-row"
+                  onClick={() => navigateToPath(`/enter/manager/${id}`)}
+                >
+                  <span>{label}</span>
+                  <span aria-hidden="true">‹</span>
+                </button>
+              ))}
+            </div>
+          )}
 
           {!isAuthorizedOwner && (!isManagerRoute || ownerSessionPresent) ? (
             <p style={{ color: '#b91c1c', fontWeight: 700, fontSize: 12 }}>
@@ -9743,7 +9804,12 @@ liveGeoLocation.longitude !== null ? (
                   className={`tavila-role-chip ${
                     superAdminTab === 'storefront_studio' ? 'active' : ''
                   }`}
-                  onClick={() => setSuperAdminTab('storefront_studio')}
+                  onClick={() => {
+                    if (isManagerRoute) {
+                      navigateToPath(`/enter/manager/storefront_studio`);
+                    }
+                    setSuperAdminTab('storefront_studio');
+                  }}
                 >
                   {isArabic
                     ? 'إدارة الواجهة الرئيسية'
@@ -9754,7 +9820,12 @@ liveGeoLocation.longitude !== null ? (
                   className={`tavila-role-chip ${
                     superAdminTab === 'call_center_admin' ? 'active' : ''
                   }`}
-                  onClick={() => setSuperAdminTab('call_center_admin')}
+                  onClick={() => {
+                    if (isManagerRoute) {
+                      navigateToPath(`/enter/manager/call_center_admin`);
+                    }
+                    setSuperAdminTab('call_center_admin');
+                  }}
                 >
                   {isArabic
                     ? `الكول سنتر (${callCenterPartners.length})`
@@ -9765,7 +9836,12 @@ liveGeoLocation.longitude !== null ? (
                   className={`tavila-role-chip ${
                     superAdminTab === 'products_manager' ? 'active' : ''
                   }`}
-                  onClick={() => setSuperAdminTab('products_manager')}
+                  onClick={() => {
+                    if (isManagerRoute) {
+                      navigateToPath(`/enter/manager/products_manager`);
+                    }
+                    setSuperAdminTab('products_manager');
+                  }}
                 >
                   {isArabic ? 'إضافة/تعديل منتج' : 'Add/Edit Product'}
                 </button>
@@ -9774,7 +9850,12 @@ liveGeoLocation.longitude !== null ? (
                   className={`tavila-role-chip ${
                     superAdminTab === 'subscribers' ? 'active' : ''
                   }`}
-                  onClick={() => setSuperAdminTab('subscribers')}
+                  onClick={() => {
+                    if (isManagerRoute) {
+                      navigateToPath(`/enter/manager/subscribers`);
+                    }
+                    setSuperAdminTab('subscribers');
+                  }}
                 >
                   {isArabic ? 'المشتركين' : 'Subscribers'} (
                   {partnerRecords.length + (customerSub.name ? 1 : 0)})
@@ -9784,7 +9865,12 @@ liveGeoLocation.longitude !== null ? (
                   className={`tavila-role-chip ${
                     superAdminTab === 'orders' ? 'active' : ''
                   }`}
-                  onClick={() => setSuperAdminTab('orders')}
+                  onClick={() => {
+                    if (isManagerRoute) {
+                      navigateToPath(`/enter/manager/orders`);
+                    }
+                    setSuperAdminTab('orders');
+                  }}
                 >
                   {isArabic ? 'الطلبات' : 'Orders'} ({deliveryOrders.length})
                 </button>
@@ -9793,7 +9879,12 @@ liveGeoLocation.longitude !== null ? (
                   className={`tavila-role-chip ${
                     superAdminTab === 'delivered' ? 'active' : ''
                   }`}
-                  onClick={() => setSuperAdminTab('delivered')}
+                  onClick={() => {
+                    if (isManagerRoute) {
+                      navigateToPath(`/enter/manager/delivered`);
+                    }
+                    setSuperAdminTab('delivered');
+                  }}
                 >
                   {isArabic ? 'تم التسليم' : 'Delivered'} (
                   {deliveredOrders.length})
@@ -9803,7 +9894,12 @@ liveGeoLocation.longitude !== null ? (
                   className={`tavila-role-chip ${
                     superAdminTab === 'returned' ? 'active' : ''
                   }`}
-                  onClick={() => setSuperAdminTab('returned')}
+                  onClick={() => {
+                    if (isManagerRoute) {
+                      navigateToPath(`/enter/manager/returned`);
+                    }
+                    setSuperAdminTab('returned');
+                  }}
                 >
                   {isArabic ? 'المرتجع' : 'Returned'} ({returnedOrders.length})
                 </button>
@@ -9812,7 +9908,12 @@ liveGeoLocation.longitude !== null ? (
                   className={`tavila-role-chip ${
                     superAdminTab === 'accounts' ? 'active' : ''
                   }`}
-                  onClick={() => setSuperAdminTab('accounts')}
+                  onClick={() => {
+                    if (isManagerRoute) {
+                      navigateToPath(`/enter/manager/accounts`);
+                    }
+                    setSuperAdminTab('accounts');
+                  }}
                 >
                   {isArabic ? 'الحسابات والأمان' : 'Accounts & Security'}
                 </button>
@@ -9821,7 +9922,12 @@ liveGeoLocation.longitude !== null ? (
                   className={`tavila-role-chip ${
                     superAdminTab === 'ledger' ? 'active' : ''
                   }`}
-                  onClick={() => setSuperAdminTab('ledger')}
+                  onClick={() => {
+                    if (isManagerRoute) {
+                      navigateToPath(`/enter/manager/ledger`);
+                    }
+                    setSuperAdminTab('ledger');
+                  }}
                 >
                   {isArabic ? 'كشف حساب' : 'Ledger'}
                 </button>
@@ -9830,7 +9936,12 @@ liveGeoLocation.longitude !== null ? (
                   className={`tavila-role-chip ${
                     superAdminTab === 'pnl' ? 'active' : ''
                   }`}
-                  onClick={() => setSuperAdminTab('pnl')}
+                  onClick={() => {
+                    if (isManagerRoute) {
+                      navigateToPath(`/enter/manager/pnl`);
+                    }
+                    setSuperAdminTab('pnl');
+                  }}
                 >
                   {isArabic ? 'الأرباح والخسائر' : 'P&L'}
                 </button>

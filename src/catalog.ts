@@ -504,7 +504,8 @@ export const defaultPricing: ProductPricing = {
   wholesalePrice: null,
   taxRate: null,
   taxIncluded: false,
-  siteCommissionRate: 15,
+  // تافيلا ما بتاخدش عمولة على البيع: صفر هي القيمة الصحيحة، مش مجرد قيمة مبدئية.
+  siteCommissionRate: 0,
   deliveryFee: null
 };
 

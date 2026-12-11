@@ -668,27 +668,15 @@ const normalizeArabicName = (val: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
+// قاعدة المالك واحدة في كل مكان: إيميل الجلسة لازم يكون في قايمة المالك.
+// الاسم والتليفون مابقوش شرط — كانوا بيقفلوا عليه صفحته لأن بروفايله فاضي.
 const isOwnerIdentityMatch = (params: {
   name?: string;
   email?: string;
   phone?: string;
 }): boolean => {
   const cleanEmail = (params.email || '').trim().toLowerCase();
-  const cleanPhone = normalizeDigits(params.phone || '');
-  const cleanName = normalizeArabicName(params.name || '');
-
-  const emailMatch = Boolean(cleanEmail && SUPER_ADMIN_OWNER_EMAILS.includes(cleanEmail));
-  const phoneMatch = Boolean(
-    cleanPhone &&
-      SUPER_ADMIN_OWNER_PHONES.some((p) => canonicalPhone(p) === canonicalPhone(cleanPhone))
-  );
-  const nameMatch = Boolean(
-    cleanName &&
-      (cleanName.includes(normalizeArabicName(SUPER_ADMIN_OWNER_FIRST_NAME)) ||
-        cleanName.includes('هشام'))
-  );
-
-  return emailMatch && phoneMatch && nameMatch;
+  return Boolean(cleanEmail && SUPER_ADMIN_OWNER_EMAILS.includes(cleanEmail));
 };
 
 const getFirstNameOnly = (fullName: string): string => {

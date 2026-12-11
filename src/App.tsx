@@ -14404,7 +14404,11 @@ liveGeoLocation.longitude !== null ? (
                     fontVariantNumeric: 'tabular-nums'
                   }}
                 >
-                  {formatMoney(language, knownTotal)}
+                  {knownTotal > 0
+                    ? formatMoney(language, knownTotal)
+                    : isArabic
+                      ? 'يتحدد عند التجهيز'
+                      : 'Confirmed at packing'}
                 </strong>
               </div>
               {pendingPriceCount > 0 && (

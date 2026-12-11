@@ -151,3 +151,74 @@
     overflow: visible;
   }
 }
+
+/* الكروت الداخلية في صفحة المدير: نفس الأسطح البيضا والحدود الناعمة */
+.tavila-workspace-box .mgr-panel-card {
+  background: #fff;
+  border-color: #f1e5dc;
+}
+
+.tavila-workspace-box .mgr-card-title {
+  display: block;
+  color: #14532d;
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.4;
+  margin: 0 0 8px;
+}
+
+.tavila-workspace-box .mgr-label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #14532d;
+  margin-bottom: 4px;
+}
+
+.tavila-workspace-box .mgr-value-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tavila-workspace-box .mgr-value-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #f1e5dc;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.tavila-workspace-box .mgr-value-row.is-hidden {
+  background: #f7f7f7;
+}
+
+.tavila-workspace-box .mgr-value-text {
+  flex: 1 1 150px;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #252525;
+}
+
+.tavila-workspace-box .mgr-value-num {
+  color: #c2410c;
+  font-weight: 800;
+}
+
+.tavila-workspace-box .mgr-value-actions {
+  display: flex;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+
+.tavila-workspace-box .mgr-value-actions .tavila-role-chip {
+  min-width: 36px;
+  padding: 7px 9px;
+  text-align: center;
+}

@@ -277,6 +277,14 @@ async function sendTextMail(to: string, subject: string, body: string) {
   try { await writer.close(); await conn.close(); } catch { /* مقفول */ }
 }
 
+// علامة الاختبار: الهيدر لازم يطابق سر في إعدادات الدالة، فمحدش يقدر
+// يسكّت التنبيهات بمفتاح في الـbody. الاختبار بيتسجل في السجل بعلامة،
+// ومابيتبعتش عنه إيميل.
+const isTestRequest = (req: Request): boolean => {
+  const marker = Deno.env.get('TEST_MARKER');
+  return Boolean(marker) && req.headers.get('x-tavila-test') === marker;
+};
+
 const clientIp = (req: Request): string => {
   const forwarded = req.headers.get('x-forwarded-for') || '';
   const first = forwarded.split(',')[0].trim();
@@ -407,6 +415,7 @@ Deno.serve(async (req) => {
               : payload.action === 'save_ad' || payload.action === 'delete_ad'
                 ? payload.action
                 : [
+                      'list_links',
                       'create_link',
                       'rotate_code',
                       'revoke_link',
@@ -432,6 +441,32 @@ Deno.serve(async (req) => {
     }
     return { ok: true as const, ownerId: cred.owner_user_id as string };
   };
+
+  if (action === 'list_links') {
+    const guard = await managerGuard();
+    if (!guard.ok) return json({ error: 'unauthorized' }, 401);
+    const linksRes = await fetch(
+      `${url}/rest/v1/access_links?select=id,role,governorate_ids,merchant_store_id,display_name,created_at,revoked_at,link_token&order=created_at.desc`,
+      { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+    );
+    const links = linksRes.ok ? await linksRes.json() : [];
+    const actRes = await fetch(
+      `${url}/rest/v1/access_activity?select=role,result,reason,device,created_at,is_test&order=created_at.desc&limit=30`,
+      { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+    );
+    const activity = actRes.ok ? await actRes.json() : [];
+    return json({
+      ok: true,
+      links: (Array.isArray(links) ? links : []).map(
+        (l: { link_token: string } & Record<string, unknown>) => ({
+          ...l,
+          url: `https://tavila-hypermarket-v2.vercel.app/enter/link?t=${l.link_token}`,
+          link_token: undefined,
+        })
+      ),
+      activity,
+    });
+  }
 
   if (action === 'create_link') {
     const guard = await managerGuard();
@@ -558,6 +593,7 @@ Deno.serve(async (req) => {
     const code = String(payload.code || '').trim();
     const device = String(payload.device || '').slice(0, 120);
     const ip = clientIp(req);
+    const testRequest = isTestRequest(req);
     const fail = async (reason: string) => {
       await logActivity(url, serviceKey, {
         result: 'refused',
@@ -565,8 +601,9 @@ Deno.serve(async (req) => {
         device,
         ip,
         role: null,
+        is_test: testRequest,
       });
-      await notifyOwner(
+      if (!testRequest) await notifyOwner(
         url,
         serviceKey,
         `محاولة دخول مرفوضة<br>السبب: ${reason}<br>الجهاز: ${device || 'غير معروف'}<br>الوقت: ${new Date().toISOString()}`
@@ -611,8 +648,9 @@ Deno.serve(async (req) => {
       device,
       result: 'success',
       ip,
+      is_test: testRequest,
     });
-    await notifyOwner(
+    if (!testRequest) await notifyOwner(
       url,
       serviceKey,
       `دخول ناجح<br>الدور: ${link.role}<br>الجهاز: ${device || 'غير معروف'}<br>الوقت: ${new Date().toISOString()}<br>ينتهي: ${sessionExpiresAt}`

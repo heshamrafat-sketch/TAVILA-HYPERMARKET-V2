@@ -121,6 +121,8 @@ const GmSetup = React.lazy(() => import('./access/GmSetup'));
 const ManagerChangeCode = React.lazy(() => import('./access/ManagerChangeCode'));
 const ManagerCommission = React.lazy(() => import('./access/ManagerCommission'));
 const ManagerAds = React.lazy(() => import('./access/ManagerAds'));
+const ManagerLinks = React.lazy(() => import('./access/ManagerLinks'));
+const LinkRedeem = React.lazy(() => import('./access/LinkRedeem'));
 import { supabase } from './lib/supabase';
 const CityRouter = React.lazy(() => import('./city/CityRouter'));
 import { translate, translateCategory, formatMoney } from './translations';
@@ -7744,6 +7746,20 @@ const availableSubcategories = useMemo(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isManagerRoute]);
 
+  if (currentPath === '/enter/link') {
+    const linkToken =
+      typeof window === 'undefined'
+        ? ''
+        : new URLSearchParams(window.location.search).get('t') || '';
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        <React.Suspense fallback={null}>
+          <LinkRedeem token={linkToken} />
+        </React.Suspense>
+      </div>
+    );
+  }
+
   if (currentPath === '/enter/manager/code') {
     return (
       <div className="app tavila-app" dir={direction} lang={language}>
@@ -9827,6 +9843,7 @@ liveGeoLocation.longitude !== null ? (
               {isManagerRoute && <ManagerChangeCode />}
               {isManagerRoute && <ManagerCommission />}
               {isManagerRoute && <ManagerAds />}
+              {isManagerRoute && <ManagerLinks />}
               <div className="tavila-role-row">
                 <button
                   type="button"

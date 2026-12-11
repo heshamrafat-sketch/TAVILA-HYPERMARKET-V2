@@ -8243,6 +8243,10 @@ const availableSubcategories = useMemo(() => {
         .tavila-campaign-card > div { flex:1 1 auto; min-width:0; }
         .tavila-campaign-card { border:1.5px solid #fdba74; border-radius:13px; background:linear-gradient(135deg,#ffffff 0%,#fff7ed 100%); padding:6px; display:flex; align-items:center; gap:7px; box-shadow:0 4px 12px #ea580c1f; text-align:start; }
         .tavila-campaign-card img { width:92px; align-self:stretch; min-height:72px; border-radius:10px; object-fit:cover; flex-shrink:0; border:1px solid #fdba74; background:#dcfce7; }
+        /* على الشاشات الكبيرة الكارت بياخد عرض الصف، فالصورة بتكبر معاه بدل ما تفضل ٩٢px في الركن. */
+        @media (min-width:700px) {
+          .tavila-campaign-card img { width:210px; min-height:124px; }
+        }
         .tavila-campaign-badge { display:inline-flex; align-items:center; gap:3px; padding:2px 9px; border-radius:999px; font-size:10px; font-weight:900; background:#fff7ed; color:#ea580c; border:1px solid #fdba74; }
         .tavila-campaign-discount { display:inline-block; margin-inline-start:5px; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:900; background:#14532d; color:#fff; }
         .tavila-partner-ad-banner { margin:4px 3%; padding:0; border-radius:14px; background:#fffaf5; color:#fff; border:1px solid #fed7aa; box-shadow:0 4px 14px #ea580c29; cursor:pointer; display:block; text-align:start; width:calc(100% - 6%); overflow:hidden; }

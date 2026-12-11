@@ -1785,6 +1785,19 @@ function ProductCardDetails({
                     deal ? deal.finalPrice : item.price
                   )}
                 </strong>
+                <span
+                  className="tavila-product-price-trial"
+                  style={{
+                    display: 'block',
+                    fontSize: 9.5,
+                    lineHeight: 1.2,
+                    fontWeight: 700,
+                    color: '#a39a93',
+                    marginTop: 1
+                  }}
+                >
+                  {isAr ? 'تجربة سعر' : 'Trial price'}
+                </span>
                 {(() => {
                   const unitLabel = unitPriceLabel(
                     deal ? deal.finalPrice : item.price,

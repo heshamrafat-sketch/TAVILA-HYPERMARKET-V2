@@ -261,6 +261,7 @@ import {
 import { isUncoveredAreaError } from './lib/deliveryFeeRules';
 import './ads/inlineAds.css';
 import PointsPage from './points/PointsPage';
+import { shareProductLink } from './lib/productLink';
 
 type Language = 'ar' | 'en';
 type BeforeInstallPromptEvent = Event & {
@@ -1969,6 +1970,7 @@ function ProductCardDetails({
 }) {
   const isAr = language === 'ar';
   const [justAdded, setJustAdded] = useState(false);
+  const [shareState, setShareState] = useState<'idle' | 'copied' | 'shared'>('idle');
   const openPage = () => {
     if (onOpenPage) onOpenPage(item.id);
     else onDetails(item);
@@ -2023,17 +2025,41 @@ function ProductCardDetails({
           />
         </button>
 
-        {/* كل صورة منتج تحتها طريق مباشر لقسمها */}
-        {onGoToCategory ? (
+        {/* كل صورة منتج تحتها طريق مباشر لقسمها، وزرار شير للينك المنتج */}
+        <div className="tavila-product-under-actions">
+          {onGoToCategory ? (
+            <button
+              type="button"
+              className="tavila-product-go-cat"
+              onClick={() => onGoToCategory(item)}
+            >
+              {isAr ? 'اذهب للقسم' : 'Go to category'}
+              <ChevronLeft size={11} />
+            </button>
+          ) : null}
           <button
             type="button"
-            className="tavila-product-go-cat"
-            onClick={() => onGoToCategory(item)}
+            className={`tavila-product-share${shareState === 'copied' ? ' is-copied' : ''}`}
+            onClick={async () => {
+              const result = await shareProductLink(item.id, item.name);
+              setShareState(result === 'copied' ? 'copied' : result === 'shared' ? 'shared' : 'idle');
+              window.setTimeout(() => setShareState('idle'), 1800);
+            }}
+            aria-label={isAr ? 'شارك المنتج' : 'Share product'}
           >
-            {isAr ? 'اذهب للقسم' : 'Go to category'}
-            <ChevronLeft size={11} />
+            {shareState === 'copied'
+              ? isAr
+                ? 'اتنسخ'
+                : 'Copied'
+              : shareState === 'shared'
+                ? isAr
+                  ? 'اتشير'
+                  : 'Shared'
+                : isAr
+                  ? 'شارك'
+                  : 'Share'}
           </button>
-        ) : null}
+        </div>
 
         <div className="tavila-product-horizontal-meta">
           <h3
@@ -8588,7 +8614,8 @@ const availableSubcategories = useMemo(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isManagerRoute]);
 
-  const productPageMatch = currentPath.match(/^\/product\/(.+)$/);
+  // لينك المنتج المباشر /p/<id> بيفتح نفس صفحة المنتج من غير تنقّل
+  const productPageMatch = currentPath.match(/^\/(?:p|product)\/(.+)$/);
   if (productPageMatch) {
     // إعلان التسويق اللي بيتحط مكان قسم فاضي في صفحة المنتج
     const pagePromoAd =
@@ -9757,6 +9784,10 @@ const availableSubcategories = useMemo(() => {
         .tavila-service-entry-text strong { font-size:16px; font-weight:900; color:#14532d; line-height:1.2; }
         .tavila-service-entry-text span { font-size:11.5px; font-weight:700; color:#9a3412; line-height:1.35; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .tavila-service-entry-go { margin-inline-start:auto; color:#ea580c; display:inline-flex; align-items:center; }
+        .tavila-product-under-actions { display:flex; gap:4px; align-items:stretch; }
+        .tavila-product-under-actions .tavila-product-go-cat { flex:1 1 auto; }
+        .tavila-product-share { flex:0 0 auto; margin:4px 0 2px; padding:4px 9px; border:1px solid #f1e5dc; border-radius:999px; background:#fff; color:#14532d; font-size:10.5px; font-weight:800; cursor:pointer; }
+        .tavila-product-share.is-copied { border-color:#14532d; background:#14532d; color:#fff; }
         .tavila-product-go-cat { display:inline-flex; align-items:center; justify-content:center; gap:3px; width:100%; margin:4px 0 2px; padding:4px 6px; border:1px solid #f1e5dc; border-radius:999px; background:#fffaf6; color:#14532d; font-size:10.5px; font-weight:800; cursor:pointer; }
         .tavila-product-go-cat:hover { border-color:#f97316; color:#ea580c; }
         .tavila-mini-cat-btn { scroll-snap-align:start; border:1px solid var(--tavila-border); background:#fffaf5; color:var(--tavila-green); border-radius:999px; padding:3px 9px; font-size:10px; font-weight:800; cursor:pointer; white-space:nowrap; flex-shrink:0; }

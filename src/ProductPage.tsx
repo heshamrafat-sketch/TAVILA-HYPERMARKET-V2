@@ -2,6 +2,37 @@ import { useState } from 'react';
 import { ArrowRight, Check, Minus, Plus, ShoppingCart } from 'lucide-react';
 import { Language, formatMoney } from './translations';
 
+
+/** لينك المنتج المباشر: /p/<id> — الـid ثابت ومش بيتغير مع تغيير الاسم. */
+const productShareLink = (id: string): string =>
+  `${typeof window !== 'undefined' ? window.location.origin : ''}/p/${encodeURIComponent(id)}`;
+
+/** على الموبايل شير النظام، وعلى الديسكتوب نسخ اللينك. */
+const shareProductLink = async (
+  id: string,
+  name: string
+): Promise<'copied' | 'shared' | 'failed'> => {
+  const url = productShareLink(id);
+  const nav = typeof navigator !== 'undefined' ? navigator : undefined;
+  if (nav && typeof nav.share === 'function') {
+    try {
+      await nav.share({ title: name, text: name, url });
+      return 'shared';
+    } catch {
+      // المستخدم قفل الشير — بنكمل على النسخ
+    }
+  }
+  try {
+    if (nav && nav.clipboard && nav.clipboard.writeText) {
+      await nav.clipboard.writeText(url);
+      return 'copied';
+    }
+  } catch {
+    // fallback تحت
+  }
+  return 'failed';
+};
+
 export type ProductPageItem = {
   id: string;
   name: string;
@@ -317,6 +348,7 @@ export default function ProductPage({
 }) {
   const isAr = language === 'ar';
   const [quantity, setQuantity] = useState(1);
+  const [shareNote, setShareNote] = useState('');
   const [added, setAdded] = useState(false);
   const buyable = canBuy(product);
   const description =
@@ -483,6 +515,30 @@ export default function ProductPage({
           {isAr ? 'رجوع' : 'Back'}
         </button>
 
+        <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+        <button
+          type="button"
+          onClick={async () => {
+            const result = await shareProductLink(product.id, product.name);
+            setShareNote(result === 'copied' ? 'اتنسخ' : result === 'shared' ? 'اتشير' : '');
+            window.setTimeout(() => setShareNote(''), 1800);
+          }}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '8px 12px',
+            borderRadius: 999,
+            border: `1px solid ${BORDER}`,
+            background: '#ffffff',
+            color: GREEN,
+            fontSize: 12.5,
+            fontWeight: 800,
+            cursor: 'pointer'
+          }}
+        >
+          {shareNote || (isAr ? 'شارك' : 'Share')}
+        </button>
         <button
           type="button"
           onClick={onOpenCart}
@@ -523,6 +579,7 @@ export default function ProductPage({
             {cartCount}
           </span>
         </button>
+        </span>
       </div>
 
       <div

@@ -273,3 +273,14 @@
   color: var(--muted);
   padding-bottom: 20px;
 }
+
+.pc-link {
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fffaf6;
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}

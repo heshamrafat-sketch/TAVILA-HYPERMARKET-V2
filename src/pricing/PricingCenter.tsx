@@ -52,6 +52,24 @@ type Draft = {
 
 const catalog = catalogRows as CatalogRow[];
 
+/** لينك المنتج المباشر اللي بيتنسخ للإعلانات: /p/<id> */
+const productShareLink = (id: string): string =>
+  `${typeof window !== 'undefined' ? window.location.origin : ''}/p/${encodeURIComponent(id)}`;
+
+const copyLink = async (id: string): Promise<boolean> => {
+  const url = productShareLink(id);
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(url);
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+};
+
+
 const num = (value: string): number | null => {
   const trimmed = value.trim();
   if (!trimmed) return null;
@@ -102,6 +120,7 @@ export default function PricingCenter({ userName }: { userName?: string }) {
   const [sort, setSort] = useState<"margin" | "name" | "category">("margin");
   const [limit, setLimit] = useState(40);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -356,6 +375,17 @@ export default function PricingCenter({ userName }: { userName?: string }) {
               <span className="pc-updated">
                 آخر تحديث {day(rows[item.id]?.updated_at ?? null)}
               </span>
+              <button
+                type="button"
+                className="pc-link"
+                onClick={async () => {
+                  const ok = await copyLink(item.id);
+                  setCopiedId(ok ? item.id : "");
+                  window.setTimeout(() => setCopiedId(""), 1600);
+                }}
+              >
+                {copiedId === item.id ? "اتنسخ" : "لينك المنتج"}
+              </button>
               <button
                 type="button"
                 className="pc-save"

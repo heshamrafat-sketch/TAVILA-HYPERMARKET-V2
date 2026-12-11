@@ -345,6 +345,15 @@ export default function Checkout({
 
   const handleSubmit = async () => {
     if (isSubmitting) return;
+    // مفيش إرسال لمنطقة ممنوعة أو بدون سعر، حتى لو الاختيار وصل بالكود.
+    if (!selectedArea || selectedIsExcluded || ruleFee === null) {
+      setError(
+        selectedIsExcluded
+          ? 'مفيش توصيل للمنطقة دي. اختار منطقة تانية.'
+          : 'اختر منطقة توصيل متاحة قبل تأكيد الطلب.'
+      );
+      return;
+    }
     setError('');
     setConfirmedOrderId(null);
 

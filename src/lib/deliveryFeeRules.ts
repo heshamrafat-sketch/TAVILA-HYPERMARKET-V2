@@ -9,11 +9,12 @@ import { hasConfiguredSupabase, supabase } from './supabase';
 
 export type DeliveryAreaRule = {
   /** null معناه القاعدة الافتراضية للمحافظة (بقت للتوافق بس). */
-  areaName: string | null;
+  areaName: string;
   /** null معناه المنطقة ممنوعة من التوصيل خالص. */
   flatFee: number | null;
-  isDefault: boolean;
-  /** منطقة مفيش توصيل لها: مش بتتختار، والطلب عليها بيترفض. */
+  /** is_deliverable من السيرفر: false معناها مفيش توصيل للمنطقة. */
+  isDeliverable: boolean;
+  /** نفس القيمة بشكل واضح للواجهة: منطقة ممنوعة من التوصيل. */
   isExcluded: boolean;
 };
 
@@ -38,34 +39,24 @@ export const mapAreaRules = (rows: unknown): DeliveryAreaRule[] => {
     const item = (row || {}) as {
       area_name?: unknown;
       flat_fee?: unknown;
-      is_default?: unknown;
     };
     const raw = (row || {}) as Record<string, unknown>;
-    const isDefault = item.is_default === true;
     const name =
       typeof item.area_name === 'string' ? item.area_name.trim() : '';
-    if (!isDefault && !name) continue;
-    // مفيش سعر: يا إما المنطقة ممنوعة من التوصيل، يا إما الرسوم لسه متحددتش.
-    // الدالة لو رجّعت علامة صريحة بنمشي عليها، وإلا null معناها ممنوع.
+    if (!name) continue;
+    // is_deliverable هي اللي بتقول المنطقة ليها توصيل ولا لأ. الرسوم null معناها
+    // «لسه متحددتش»، وده مش نفس «مفيش توصيل». لو العلامة مش موجودة بنعتبر
+    // المنطقة متاحة، عشان الصفوف القديمة ما تختفيش من القايمة.
     const fee = parseFee(item.flat_fee);
-    const deliverableFlag = raw.is_deliverable ?? raw.deliverable ?? raw.is_served;
-    const isExcluded =
-      fee === null &&
-      (deliverableFlag === false || deliverableFlag === undefined || deliverableFlag === null);
+    const isDeliverable = raw.is_deliverable !== false;
     out.push({
-      areaName: isDefault ? null : name,
+      areaName: name,
       flatFee: fee,
-      isDefault,
-      isExcluded
+      isDeliverable,
+      isExcluded: !isDeliverable
     });
   }
   return out;
-};
-
-/** الرسوم الافتراضية للمحافظة، أو null لو مفيش قاعدة افتراضية. */
-export const defaultAreaFee = (rules: DeliveryAreaRule[]): number | null => {
-  const rule = rules.find((row) => row.isDefault);
-  return rule && rule.flatFee !== null ? rule.flatFee : null;
 };
 
 /**
@@ -88,7 +79,7 @@ export const isAreaExcluded = (
   const target = normalizeAreaName(areaName);
   if (!target) return false;
   const match = rules.find(
-    (rule) => rule.areaName !== null && normalizeAreaName(rule.areaName) === target
+    (rule) => normalizeAreaName(rule.areaName) === target
   );
   return Boolean(match && match.isExcluded);
 };
@@ -104,9 +95,10 @@ export const feeForAreaName = (
   const target = normalizeAreaName(areaName);
   if (!target) return null;
   const match = rules.find(
-    (rule) => rule.areaName !== null && normalizeAreaName(rule.areaName) === target
+    (rule) => normalizeAreaName(rule.areaName) === target
   );
-  return match && match.flatFee !== null ? match.flatFee : null;
+  if (!match || !match.isDeliverable) return null;
+  return match.flatFee !== null ? match.flatFee : null;
 };
 
 export const readDeliveryAreaRules = async (): Promise<{

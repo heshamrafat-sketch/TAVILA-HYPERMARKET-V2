@@ -1,0 +1,338 @@
+/* الطبقة التسويقية: شريط علوي، مميزات الشراء، شوفته قبل كده، والمشاركة.
+   نفس لغة التصميم: أخضر تافيلا، برتقالي للفعل، وخلفيات كريمي. */
+
+.mk-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 3%;
+  background: linear-gradient(90deg, #14532d 0%, #166534 55%, #14532d 100%);
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.mk-bar-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mk-bar-static {
+  cursor: default;
+}
+
+.mk-bar-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mk-bar-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f97316;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 900;
+}
+
+.mk-bar-close {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 2px;
+  background: transparent;
+  border: 0;
+  color: #ffffff;
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.mk-section {
+  margin: 4px 3%;
+}
+
+.mk-trust-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 720px) {
+  .mk-trust-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.mk-trust-item {
+  min-width: 0;
+}
+
+.mk-trust-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  height: 100%;
+  padding: 8px 9px;
+  border: 1px solid #fed7aa;
+  border-radius: 12px;
+  background: #ffffff;
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.06);
+}
+
+.mk-trust-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 2px;
+  border-radius: 8px;
+  background: #fff7ed;
+  color: #ea580c;
+}
+
+.mk-trust-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.mk-trust-link strong {
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 1.25;
+  color: #14532d;
+}
+
+.mk-trust-link small {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #8a8a8a;
+}
+
+.mk-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.mk-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  color: #14532d;
+}
+
+.mk-head h2::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 14px;
+  border-radius: 3px;
+  margin-inline-end: 6px;
+  vertical-align: -2px;
+  background: linear-gradient(180deg, #f97316, #ea580c);
+}
+
+.mk-head span {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #8a8a8a;
+}
+
+.mk-recent-rail {
+  display: flex;
+  gap: 7px;
+  margin: 0;
+  padding: 0 0 4px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.mk-recent-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.mk-recent-card {
+  display: flex;
+  flex: 0 0 116px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid #f1e5dc;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(80, 45, 20, 0.05);
+}
+
+.mk-recent-open {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mk-recent-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 78px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #fff7ed;
+}
+
+.mk-recent-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mk-recent-open strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #252525;
+}
+
+.mk-recent-price {
+  font-size: 11px;
+  font-weight: 900;
+  color: #ea580c;
+}
+
+.mk-recent-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border: 1px solid #fdba74;
+  border-radius: 999px;
+  background: #fff7ed;
+  color: #ea580c;
+  font-size: 10.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.mk-share {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 11px;
+  border: 1px solid #fed7aa;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ffffff 0%, #fff7ed 100%);
+}
+
+.mk-share-copy {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mk-share-copy strong {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #14532d;
+}
+
+.mk-share-copy span {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #8a8a8a;
+}
+
+.mk-share-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mk-share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mk-share-wa {
+  border: 1px solid #15803d;
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.mk-share-copy-btn {
+  border: 1px solid #fdba74;
+  background: #ffffff;
+  color: #ea580c;
+}
+
+/* على الشاشات الكبيرة الخانة بتتحول لسطر واحد: أيقونة ثم العنوان والتفصيلة،
+   بدل عمود قصير في ركن خانة عريضة. */
+@media (min-width: 720px) {
+  .mk-trust-link {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .mk-trust-icon {
+    flex: 0 0 auto;
+    margin-bottom: 0;
+  }
+}

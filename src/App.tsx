@@ -194,6 +194,14 @@ import {
 } from './components/CustomerNotificationsPage';
 import RewardsHomeSection from './points/RewardsHomeSection';
 import InlineAdStripView from './ads/InlineAdStripView';
+import AnnouncementBar from './marketing/AnnouncementBar';
+import TrustBar from './marketing/TrustBar';
+import RecentlyViewedRail from './marketing/RecentlyViewedRail';
+import ShareRow from './marketing/ShareRow';
+import {
+  readRecentlyViewedIds,
+  recordProductView
+} from './marketing/marketingState';
 import {
   AD_DESTINATIONS_STORAGE_KEY,
   AD_EVERY_N_PRODUCTS,
@@ -283,7 +291,10 @@ type ShowcaseValueItem = {
     | 'rewards'
     | 'featured_products'
     | 'interesting_cats'
-    | 'opening_soon';
+    | 'opening_soon'
+    | 'trust_bar'
+    | 'recently_viewed'
+    | 'share_row';
   visible: boolean;
 };
 
@@ -783,6 +794,14 @@ const initialShowcaseValues: ShowcaseValueItem[] = [
     visible: true
   },
   {
+    id: 'SV-8',
+    labelAr: 'مميزات الشراء (دفع عند الاستلام • توصيل • سلة واحدة • تواصل)',
+    labelEn: 'Why Buy From Us Bar',
+    valueText: 'قيمة 7',
+    sectionKey: 'trust_bar',
+    visible: true
+  },
+  {
     id: 'SV-7',
     labelAr: 'قسم النقاط والاستقطاب (نقاط • دعوة صديق • أول طلب)',
     labelEn: 'Points & Acquisition Section',
@@ -796,6 +815,14 @@ const initialShowcaseValues: ShowcaseValueItem[] = [
     labelEn: 'Main Categories Grid',
     valueText: 'قيمة 3',
     sectionKey: 'main_cats',
+    visible: true
+  },
+  {
+    id: 'SV-9',
+    labelAr: 'شوفته قبل كده (سجل تصفح الزائر)',
+    labelEn: 'Recently Viewed Rail',
+    valueText: 'قيمة 8',
+    sectionKey: 'recently_viewed',
     visible: true
   },
   {
@@ -828,6 +855,14 @@ const initialShowcaseValues: ShowcaseValueItem[] = [
     labelEn: 'Opening Soon Card',
     valueText: 'قيمة 6',
     sectionKey: 'opening_soon',
+    visible: true
+  },
+  {
+    id: 'SV-10',
+    labelAr: 'شارك تافيلا (واتساب + نسخ اللينك)',
+    labelEn: 'Share TAVILA Row',
+    valueText: 'قيمة 9',
+    sectionKey: 'share_row',
     visible: true
   }
 ];
@@ -5260,6 +5295,8 @@ const availableSubcategories = useMemo(() => {
   };
 
   const openProductDetails = (item: StoreProduct) => {
+    // سجل التصفح: أساس قسم «شوفته قبل كده».
+    recordProductView(item.id);
     productScrollPosition.current = window.scrollY;
     setSheetQuantity(1);
     setSelectedProduct({
@@ -5429,6 +5466,8 @@ const availableSubcategories = useMemo(() => {
   }, [currentPath]);
 
   const openProductPage = (id: string) => {
+    // سجل التصفح: صفحة المنتج هي الطريق الأساسي لفتح منتج.
+    recordProductView(id);
     if (!currentPath.startsWith('/product/')) {
       productReturnPath.current = currentPath || '/products';
       // نحفظ مكان الليستة عشان الرجوع يرجّعه، وصفحة المنتج نفسها تبدأ من فوق.
@@ -7731,6 +7770,62 @@ const availableSubcategories = useMemo(() => {
   ): React.ReactNode => {
     if (!key || !isShowcaseSectionVisible(key)) return null;
 
+    // مميزات الشراء: كل خانة حقيقة في المتجر، والرابعة بتظهر بس لو فيه رقم متظبط.
+    if (key === 'trust_bar') {
+      return (
+        <TrustBar
+          key="sec-trust-bar"
+          language={language}
+          whatsappHref={
+            parsedWhatsappSupport.isValid
+              ? `https://wa.me/${parsedWhatsappSupport.e164.replace('+', '')}?text=${encodeURIComponent(
+                  translate(language, 'whatsappDefaultGreeting')
+                )}`
+              : ''
+          }
+          telHref={
+            parsedCustomerServicePhone.isValid
+              ? parsedCustomerServicePhone.telHref
+              : ''
+          }
+        />
+      );
+    }
+
+    // سجل تصفح الزائر نفسه: منتجات فتحها في المتصفح ده، من الكتالوج الحقيقي.
+    if (key === 'recently_viewed') {
+      const recentItems = readRecentlyViewedIds()
+        .map((id) => products.find((item) => item.id === id))
+        .filter((item): item is StoreProduct => Boolean(item))
+        .slice(0, 8)
+        .map((item) => ({
+          id: item.id,
+          name: item.name,
+          price: offerPriceFor(item),
+          image: item.image
+        }));
+      if (recentItems.length < 2) return null;
+      return (
+        <RecentlyViewedRail
+          key="sec-recently-viewed"
+          language={language}
+          items={recentItems}
+          onOpen={(id) => openProductPage(id)}
+          onAdd={(id) => addToCart(id)}
+        />
+      );
+    }
+
+    if (key === 'share_row') {
+      return (
+        <ShareRow
+          key="sec-share-row"
+          language={language}
+          url={window.location.origin}
+        />
+      );
+    }
+
     if (key === 'banner') {
       return (
         <div key="sec-banner" className="tavila-brand-band">
@@ -8708,6 +8803,28 @@ const availableSubcategories = useMemo(() => {
             </button>
           </div>
         </div>
+      )}
+
+      {showStorefrontHomeBlocks && (
+        <AnnouncementBar
+          language={language}
+          activeOfferLabel={activeOfferRecords[0]?.label || ''}
+          cartItemCount={cartItems.length}
+          onOpenOffers={() => {
+            if (anyRealSaving) {
+              setSavingsOnly(true);
+              navigateToPath('/products');
+              return;
+            }
+            window.setTimeout(() => {
+              const row = document.querySelector('.tavila-campaigns-strip');
+              if (row) {
+                row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+              }
+            }, 300);
+          }}
+          onOpenCart={() => setShowCart(true)}
+        />
       )}
 
       <header className="tavila-header">

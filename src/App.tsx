@@ -8239,13 +8239,15 @@ const availableSubcategories = useMemo(() => {
         @media (min-width:768px) { .tavila-couriers-strip { display:block; margin:16px auto 4px; max-width:800px; } }
         .tavila-banner-slogan-pill { display:inline-flex; align-items:center; gap:5px; padding:3px 12px; border-radius:999px; background:linear-gradient(90deg,#14532d,#ea580c); color:#fff; font-size:11px; font-weight:900; box-shadow:0 2px 6px #ea580c26; }
         .tavila-campaigns-strip { margin:4px 3%; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:8px; }
+        /* كارت واحد ميفردش على عرض الصفحة كلها: بيتحدد بعرض معقول ويتوسّط الشريط. */
+        .tavila-campaigns-strip:has(.tavila-campaign-card:only-child) { grid-template-columns:minmax(0,560px); justify-content:center; }
         .tavila-home-ad-slot { margin:4px 3%; }
         .tavila-campaign-card > div { flex:1 1 auto; min-width:0; }
         .tavila-campaign-card { border:1.5px solid #fdba74; border-radius:13px; background:linear-gradient(135deg,#ffffff 0%,#fff7ed 100%); padding:6px; display:flex; align-items:center; gap:7px; box-shadow:0 4px 12px #ea580c1f; text-align:start; }
         .tavila-campaign-card img { width:92px; align-self:stretch; min-height:72px; border-radius:10px; object-fit:cover; flex-shrink:0; border:1px solid #fdba74; background:#dcfce7; }
         /* على الشاشات الكبيرة الكارت بياخد عرض الصف، فالصورة بتكبر معاه بدل ما تفضل ٩٢px في الركن. */
         @media (min-width:700px) {
-          .tavila-campaign-card img { width:210px; min-height:124px; }
+          .tavila-campaigns-strip:has(.tavila-campaign-card:only-child) .tavila-campaign-card img { width:210px; min-height:124px; }
         }
         .tavila-campaign-badge { display:inline-flex; align-items:center; gap:3px; padding:2px 9px; border-radius:999px; font-size:10px; font-weight:900; background:#fff7ed; color:#ea580c; border:1px solid #fdba74; }
         .tavila-campaign-discount { display:inline-block; margin-inline-start:5px; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:900; background:#14532d; color:#fff; }

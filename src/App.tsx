@@ -9285,6 +9285,12 @@ const availableSubcategories = useMemo(() => {
     }
 
     if (key === 'main_cats') {
+      // الأقسام اللي مفيش فيها ولا منتج جاهز مش بتظهر للعميل خالص — لا مربع
+      // «قريباً» ولا قسم فاضي. بتفضل موجودة في الكتالوج وبس.
+      const homeGridCategories = filteredCategories.filter(
+        (category) =>
+          (sectionReadyCounts.get(normalizeMergedCategory(category.name))?.size || 0) > 0
+      );
       return (
         <section key="sec-main-cats" className="tavila-section">
           {/* بوابة دخول السوق الكبير: باب واضح فوق شبكة الأقسام */}
@@ -9384,7 +9390,7 @@ const availableSubcategories = useMemo(() => {
               {translate(language, 'browseProducts')}
             </button>
           </div>
-          {filteredCategories.length === 0 ? (
+          {homeGridCategories.length === 0 ? (
             <p style={{ color: '#666', fontSize: 11.5 }}>
               {translate(language, 'noMatchingCategories')}
             </p>
@@ -9395,9 +9401,9 @@ const availableSubcategories = useMemo(() => {
               {/* صفحات: كل صفحة ٩ مربعات (٣×٣). آخر صفحة بتخلص عند آخر قسم،
                   من غير تكرار ومن غير مربعات فاضية. */}
               {Array.from(
-                { length: Math.max(1, Math.ceil(filteredCategories.length / 9)) },
+                { length: Math.max(1, Math.ceil(homeGridCategories.length / 9)) },
                 (_, pageIndex) =>
-                  filteredCategories.slice(pageIndex * 9, pageIndex * 9 + 9)
+                  homeGridCategories.slice(pageIndex * 9, pageIndex * 9 + 9)
               ).map((page, pageIndex) => (
                 <div className="tavila-category-page" key={`cat-page-${pageIndex}`}>
                   {page.map((category) => {

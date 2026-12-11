@@ -295,13 +295,58 @@
 }
 
 /* مفتاح الأقسام/الدكاكين: زرارين كبار بالإبهام */
+.souq-searchbar {
+  position: sticky;
+  top: 56px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #fffaf6;
+  color: #14532d;
+  box-shadow: 0 6px 10px -8px #14532d40;
+}
+
+.souq-searchbar input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 1px solid #fdba74;
+  background: #fff;
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #252525;
+}
+
+/* علامة المسح واحدة بس: بنشيل علامة المتصفح الأصلية */
+.souq-searchbar input::-webkit-search-cancel-button,
+.souq-searchbar input::-webkit-search-decoration {
+  display: none;
+  -webkit-appearance: none;
+}
+
+.souq-search-clear {
+  border: 0;
+  background: #fff0e5;
+  color: #ea580c;
+  border-radius: 999px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
 .souq-switch {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  /* الصف بيفضل ظاهر وانت نازل، تحت الهيدر الأخضر مباشرة */
+  /* الصف بيفضل ظاهر وانت نازل، تحت الهيدر وخانة البحث */
   position: sticky;
-  top: 56px;
+  top: 106px;
   z-index: 4;
   margin: 0 -12px;
   padding: 8px 12px;

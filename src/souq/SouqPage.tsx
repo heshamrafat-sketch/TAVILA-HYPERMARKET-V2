@@ -19,6 +19,8 @@ import {
   SprayCan,
   Store,
   UtensilsCrossed,
+  Search,
+  X,
   type LucideIcon
 } from 'lucide-react';
 import {
@@ -197,6 +199,19 @@ export default function SouqPage<T extends SouqProductLike>({
 }: SouqPageProps<T>) {
   // السوق والدكاكين هي أول حاجة بتفتح: الرندرات هي أقوى حاجة في الصفحة.
   const [mode, setMode] = useState<'categories' | 'stalls'>('stalls');
+
+  // بحث ثابت في السوق والدكان: بيفلتر اللي في الصفحة، مش بينقلّك لصفحة تانية
+  const [query, setQuery] = useState('');
+  const searchKey = (value: string): string =>
+    (value || '')
+      .replace(/[\u064B-\u0652]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .trim()
+      .toLowerCase();
+  const q = searchKey(query);
+  const matches = (value: string): boolean => !q || searchKey(value).includes(q);
   const groupRefs = useRef<Record<string, HTMLElement | null>>({});
 
   const activeStall = useMemo(
@@ -212,6 +227,21 @@ export default function SouqPage<T extends SouqProductLike>({
       })).filter((group) => group.stalls.length > 0),
     [stalls]
   );
+
+  // البحث بيفلتر الدكاكين باسمها أو باسم أي منتج جواها
+  const searchedGroups = useMemo(() => {
+    if (!q) return grouped;
+    return grouped
+      .map((group) => ({
+        ...group,
+        stalls: group.stalls.filter(
+          (stall) =>
+            matches(stall.name) ||
+            stall.items.some((item) => matches(String((item as { name?: string }).name || '')))
+        )
+      }))
+      .filter((group) => group.stalls.length > 0);
+  }, [grouped, q]);
 
   return (
     <div className="souq-page" dir="rtl">
@@ -234,6 +264,23 @@ export default function SouqPage<T extends SouqProductLike>({
         </button>
       </header>
 
+      {/* بحث ثابت تحت الهيدر: بيفضل في مكانه وانت نازل، وبيفلتر اللي في الصفحة */}
+      <div className="souq-searchbar">
+        <Search size={15} strokeWidth={2.2} aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={activeStall ? `ابحث في ${activeStall.name}` : 'ابحث في السوق والدكاكين'}
+          aria-label="بحث"
+        />
+        {query ? (
+          <button type="button" className="souq-search-clear" onClick={() => setQuery('')} aria-label="مسح البحث">
+            <X size={14} />
+          </button>
+        ) : null}
+      </div>
+
       {activeStall ? (
         <main className="souq-body">
           <div className="souq-stall-inside">
@@ -244,9 +291,11 @@ export default function SouqPage<T extends SouqProductLike>({
             <p className="souq-stall-inside-note">{activeStall.note}</p>
           </div>
           <div className="tavila-product-grid souq-products">
-            {activeStall.items.map((item) => (
-              <div key={item.id}>{renderProduct(item)}</div>
-            ))}
+            {activeStall.items
+              .filter((item) => matches(String((item as { name?: string }).name || '')))
+              .map((item) => (
+                <div key={item.id}>{renderProduct(item)}</div>
+              ))}
           </div>
         </main>
       ) : (
@@ -294,7 +343,7 @@ export default function SouqPage<T extends SouqProductLike>({
               <section className="souq-group">
                 <h2 className="souq-group-title">أقسام المتجر زي ما هي</h2>
                 <div className="souq-grid souq-cats">
-                  {categories.map((category) => (
+                  {categories.filter((category) => matches(category.name)).map((category) => (
                     <ShopTile
                       key={category.name}
                       name={category.name}
@@ -325,7 +374,7 @@ export default function SouqPage<T extends SouqProductLike>({
           ) : (
             <>
               <div className="souq-chips" aria-label="انتقال سريع بين مجموعات الدكاكين">
-                {grouped.map((group) => (
+                {searchedGroups.map((group) => (
                   <button
                     type="button"
                     key={group.id}
@@ -339,7 +388,7 @@ export default function SouqPage<T extends SouqProductLike>({
                   </button>
                 ))}
               </div>
-              {grouped.map((group) => (
+              {searchedGroups.map((group) => (
                 <section
                   key={group.id}
                   className="souq-group"

@@ -508,11 +508,6 @@ type CatalogSubcategoryDef = { name: string; products: string[] };
 type CatalogCategoryDef = { name: string; subcategories: CatalogSubcategoryDef[] };
 
 
-const BRAND_SLOGAN_AR = 'عبر TAVILA إليك مباشرة';
-const BRAND_SLOGAN_EN = 'Directly to You via TAVILA';
-const PARTNER_SLOGAN_AR = 'مباشرة من الشركاء عبر TAVILA';
-const PARTNER_SLOGAN_EN = 'Direct from Partners via TAVILA';
-
 const SUPER_ADMIN_FULL_NAME = 'هشام أحمد رأفت محمد حلمي عبد العزيز الفيومي';
 const SUPER_ADMIN_OWNER_FIRST_NAME = 'هشام';
 const SUPER_ADMIN_OWNER_EMAILS = ['hesham.rafat@gmail.com'];
@@ -5477,7 +5472,7 @@ const availableSubcategories = useMemo(() => {
       id: `CMP-${Date.now().toString().slice(-4)}`,
       type: cmpType,
       title: sanitizeInput(cmpTitle.trim()),
-      subtitle: sanitizeInput(cmpSubtitle.trim()) || BRAND_SLOGAN_AR,
+      subtitle: sanitizeInput(cmpSubtitle.trim()),
       badgeText: sanitizeInput(cmpBadgeText.trim()) || defaultBadgeByType[cmpType],
       discountLabel: sanitizeInput(cmpDiscountLabel.trim()),
       imageUrl: resolveSafeImage(
@@ -8463,9 +8458,7 @@ const availableSubcategories = useMemo(() => {
             <img
               src={adFor('banner')?.image_url || '/banners/brand-band-desktop.png'}
               alt={
-                isArabic
-                  ? 'تافيلا TAVILA - عبر TAVILA إليك'
-                  : 'TAVILA - through TAVILA to you'
+                isArabic ? 'تافيلا TAVILA' : 'TAVILA'
               }
               width={2400}
               height={391}
@@ -8744,9 +8737,6 @@ const availableSubcategories = useMemo(() => {
             {isArabic
               ? 'منصة بيع وشراء لكل احتياجاتك اليومية والأسرية والشخصية من تجار موثوقين بكل سهولة وأمان.'
               : 'A buying and selling platform for your daily, family, and personal needs, from trusted merchants.'}
-          </p>
-          <p className="tavila-opening-subline">
-            {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
           </p>
         </div>
         <button
@@ -9429,9 +9419,6 @@ const availableSubcategories = useMemo(() => {
               }}
             />
             <strong style={{ color: '#14532d', fontSize: 15 }}>TAVILA</strong>
-            <span style={{ color: '#ea580c', fontSize: 12, fontWeight: 900 }}>
-              {isArabic ? BRAND_SLOGAN_AR : BRAND_SLOGAN_EN}
-            </span>
             <button
               type="button"
               className="tavila-primary"

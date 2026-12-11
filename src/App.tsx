@@ -8993,24 +8993,19 @@ const availableSubcategories = useMemo(() => {
                 padding: 6
               }}
             >
-              {/* صورة السوق اللي هو بعتها: اتشال منها الشعار، والخلفية المتقلّبة
-                  اتنضفت للون واحد، ومضغوطة للموبايل (98KB بدل 605KB). */}
-              <img
-                src="/banners/market-gate.jpg"
-                alt=""
-                width={116}
-                height={116}
-                loading="eager"
-                style={{ width: '100%', height: 'auto', objectFit: 'contain' }}
-              />
+              {/* بوابة السوق: دكان مرسوم بمظلته المخططة، مش صورة. */}
+              <StallFacade icon="grocery" photo={null} />
             </span>
             <span
               aria-hidden="true"
               style={{
                 position: 'absolute',
                 inset: 0,
-                background:
-                  'linear-gradient(90deg, rgba(255,247,237,0.15) 0%, rgba(255,247,237,0.85) 26%, rgba(255,247,237,1) 44%)',
+                // الرسمة على جنب البداية (يمين في العربي)، فالتلاشي بيتحرك معاه
+                // عشان الكلام يفضل مقروء والرسمة تفضل باينة.
+                background: isArabic
+                  ? 'linear-gradient(270deg, rgba(255,247,237,0) 0%, rgba(255,247,237,0.1) 34%, rgba(255,247,237,0.9) 46%, rgba(255,247,237,1) 56%)'
+                  : 'linear-gradient(90deg, rgba(255,247,237,0) 0%, rgba(255,247,237,0.1) 34%, rgba(255,247,237,0.9) 46%, rgba(255,247,237,1) 56%)',
                 pointerEvents: 'none'
               }}
             />

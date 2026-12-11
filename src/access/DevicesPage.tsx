@@ -82,6 +82,12 @@ export default function DevicesPage({
 
   return (
     <section dir="rtl" style={{ padding: 16, display: 'grid', gap: 14 }}>
+      <style>{`
+        @media (max-width: 640px) {
+          .dev-table th, .dev-table td { padding: 6px 7px !important; font-size: 11.5px !important; }
+          .dev-table th:nth-child(4), .dev-table td:nth-child(4) { display: none; }
+        }
+      `}</style>
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <div>
           <h2 style={{ margin: 0, fontSize: 18, color: '#111111' }}>الأجهزة والجلسات</h2>
@@ -95,7 +101,7 @@ export default function DevicesPage({
       {note && <div style={{ fontSize: 12.5, color: '#14532d' }}>{note}</div>}
 
       <div style={{ border: '1px solid #f1e5dc', borderRadius: 12, overflow: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <table className="dev-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr>
               <th style={head}>الجهاز</th>
@@ -132,7 +138,7 @@ export default function DevicesPage({
       </div>
 
       <div style={{ border: '1px solid #f1e5dc', borderRadius: 12, overflow: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <table className="dev-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr>
               <th style={head}>الجلسة</th>

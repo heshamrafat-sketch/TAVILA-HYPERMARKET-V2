@@ -97,7 +97,18 @@ Deno.serve(async (req) => {
   const customerName = clean(body.customer_name, 120);
   const mobile = normalizeMobile(body.mobile);
   const address = clean(body.address, 300);
-  const governorateId = clean(body.governorate_id, 80) || 'gov-portsaid';
+  // المحافظة: من الطلب لو موجودة ومفعّلة، وإلا من نص العنوان، وإلا (لو فيه
+  // محافظة واحدة شغالة بس) نستخدمها. مفيش افتراض ثابت لبورسعيد.
+  const requestedGov = clean(body.governorate_id, 80);
+  let governorateId: string | null = null;
+  const { data: activeGovs } = await svc
+    .from('governorates')
+    .select('id, name')
+    .eq('active', true);
+  const govList = (activeGovs ?? []) as { id: string; name: string }[];
+  if (requestedGov && govList.some((gov) => gov.id === requestedGov)) {
+    governorateId = requestedGov;
+  }
   const preferredTime = clean(body.preferred_time, 120) || null;
   const notes = clean(body.notes, 1000) || null;
 
@@ -105,6 +116,13 @@ Deno.serve(async (req) => {
   if (customerName.length < 3) return json({ error: 'bad_name' }, 400);
   if (!mobile) return json({ error: 'bad_mobile' }, 400);
   if (address.length < 5) return json({ error: 'bad_address' }, 400);
+
+  if (!governorateId) {
+    const byName = govList.find((gov) => address.includes(gov.name));
+    if (byName) governorateId = byName.id;
+    else if (govList.length === 1) governorateId = govList[0].id;
+  }
+  if (!governorateId) return json({ error: 'bad_governorate' }, 400);
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const ref = makeReference();

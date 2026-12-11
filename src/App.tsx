@@ -7669,12 +7669,25 @@ const availableSubcategories = useMemo(() => {
     setServiceBusy(true);
     try {
       const client = await getSupabaseClient();
+      // المحافظة بتتحدد من نفس مكان التوصيل المختار في المتجر، مش افتراض بورسعيد.
+      const serviceGovernorateId = await resolveOrderGovernorateId(
+        checkoutPayload?.location?.address || liveGeoLocation.city
+      );
+      if (!serviceGovernorateId) {
+        setServiceFeedback(
+          isArabic
+            ? 'اختار منطقتك من فوق الأول عشان نعرف المحافظة.'
+            : 'Choose your area above first so we know the governorate.'
+        );
+        return;
+      }
       const { data, error } = await client.functions.invoke('service-request', {
         body: {
           trade: serviceTradeId,
           customer_name: sanitizeInput(serviceName.trim()),
           mobile: serviceMobile.trim(),
           address: sanitizeInput(serviceAddress.trim()),
+          governorate_id: serviceGovernorateId,
           preferred_time: sanitizeInput(servicePreferred.trim()),
           notes: sanitizeInput(serviceNotes.trim())
         }

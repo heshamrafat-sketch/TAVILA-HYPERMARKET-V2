@@ -14289,8 +14289,8 @@ liveGeoLocation.longitude !== null ? (
                       <div style={{ fontSize: 11, color: item.price === null ? '#b45309' : '#666' }}>
                         {item.price === null
                           ? isArabic
-                            ? 'حسب سعر اليوم'
-                            : 'Price of the day'
+                            ? 'سعر اليوم — يتأكد من الفرع'
+                            : "Today's price — confirmed by the branch"
                           : offerPriceFor(item) !== null &&
                               offerPriceFor(item) !== item.price
                             ? `${formatMoney(

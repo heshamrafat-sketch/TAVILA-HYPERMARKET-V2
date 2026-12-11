@@ -556,6 +556,9 @@ const APP_STYLESHEET = `
         .tavila-app h1, .tavila-app h2, .tavila-app .tavila-opening-heading, .tavila-app .tavila-partner-ad-title, .tavila-app .tavila-brand h1, .tavila-app .tavila-section-head h2 { font-family: var(--font-display); letter-spacing: -0.01em; }
         .tavila-app .tavila-product-item-title { font-family: var(--font-body); letter-spacing: 0; }
         .tavila-app .tavila-product-price, .tavila-app .tavila-product-price-pending, .tavila-app .tavila-cart-line strong { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; }
+        /* أي قفز لكارت منتج لازم يعدّي الهيدر اللاصق (٥٠px) والشريط اللي تحته */
+        .tavila-app { scroll-padding-top: 96px; }
+        .tavila-product-square, .tavila-product-item, .tavila-section { scroll-margin-top: 96px; }
         .tavila-header {
   position: sticky;
   top: 0;

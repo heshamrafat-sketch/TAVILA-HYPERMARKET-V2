@@ -770,13 +770,14 @@
   "price_source_url": "",
   "price_confidence": "catalog_existing",
   "price_note": "سعر موجود في الكتالوج من قبل، بدون مصدر",
-  "image": null,
-  "image_source_url": "",
+  "image": "chicken-wings-500.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/sys-master-root/h51/h63/13802373316638/31784_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": "",
   "referenceSourceUrl": "",
-  "referenceDate": ""
+  "referenceDate": "",
+  "image_note": "صورة كارفور مصر — أجنحة دجاج"
  },
  {
   "id": "chicken-thighs-boneless-500",
@@ -998,13 +999,14 @@
   "price_source_url": "",
   "price_confidence": "catalog_existing",
   "price_note": "سعر موجود في الكتالوج من قبل، بدون مصدر",
-  "image": null,
-  "image_source_url": "",
+  "image": "lamb-shank-500.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/sys-master-root/h11/h18/10856162164766/426242_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": "",
   "referenceSourceUrl": "",
-  "referenceDate": ""
+  "referenceDate": "",
+  "image_note": "صورة كارفور مصر — موزة ضاني بلدي"
  },
  {
   "id": "turkey-fillet-500",
@@ -1454,13 +1456,14 @@
   "price_source_url": "",
   "price_confidence": "catalog_existing",
   "price_note": "سعر موجود في الكتالوج من قبل، بدون مصدر",
-  "image": null,
-  "image_source_url": "https://www.carrefouregypt.com/mafegy/en/legumes/eldoha-wheat-500g/p/17990",
+  "image": "fish-molluscs.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/sys-master-root/h97/hc9/10065703436318/34140_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": "",
   "referenceSourceUrl": "",
-  "referenceDate": ""
+  "referenceDate": "",
+  "image_note": "صورة كارفور مصر — رخويات"
  },
  {
   "id": "fish-red-fillet",
@@ -1492,13 +1495,14 @@
   "price_source_url": "",
   "price_confidence": "catalog_existing",
   "price_note": "سعر موجود في الكتالوج من قبل، بدون مصدر",
-  "image": null,
-  "image_source_url": "",
+  "image": "fish-loot-large.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/sys-master-root/h85/hd1/49643553030174/612828_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": "",
   "referenceSourceUrl": "",
-  "referenceDate": ""
+  "referenceDate": "",
+  "image_note": "صورة كارفور مصر — سمك لوت كبير"
  },
  {
   "id": "fish-calamari-fresh",
@@ -2005,13 +2009,14 @@
   "price_source_url": "https://www.carrefouregypt.com/mafegy/en/special-shape-pasta/elmaleka-pasta-big-elbow-1kg/p/251416?offer=offer_carrefour_&sellerId=0000",
   "price_confidence": "sourced",
   "price_note": "مطابقة أرخص مرجع: أرخص سلسلة (كارفور) = 34.99 جنيه. تم التحقق 2026-12-10 من اللينك المرفق.",
-  "image": null,
-  "image_source_url": "",
+  "image": "pasta-queen-oven-1kg.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/sys-master-root/hf0/h6f/48236820987934/251412_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": 34.99,
   "referenceSourceUrl": "https://www.carrefouregypt.com/mafegy/en/special-shape-pasta/elmaleka-pasta-big-elbow-1kg/p/251416?offer=offer_carrefour_&sellerId=0000",
-  "referenceDate": "2026-12-10"
+  "referenceDate": "2026-12-10",
+  "image_note": "صورة كارفور مصر — مكرونة فرن الملكة - 1 كجم"
  },
  {
   "id": "pasta-queen-spaghetti-1kg",
@@ -2461,13 +2466,14 @@
   "price_source_url": "https://www.carrefouregypt.com/mafegy/en/special-shape-pasta/star-pasta-small-elbow-400g/p/168797",
   "price_confidence": "sourced",
   "price_note": "مطابقة أرخص مرجع: أرخص سلسلة (كارفور) = 17.99 جنيه. تم التحقق 2026-12-10 من اللينك المرفق.",
-  "image": null,
-  "image_source_url": "https://www.carrefouregypt.com/mafegy/ar/special-shape-pasta/ahl-alqema-pasta-elbow-400g/p/644720",
+  "image": "pasta-star-hilalia.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/sys-master-root/ha3/h3d/14609965907998/168797_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": 17.99,
   "referenceSourceUrl": "https://www.carrefouregypt.com/mafegy/en/special-shape-pasta/star-pasta-small-elbow-400g/p/168797",
-  "referenceDate": "2026-12-10"
+  "referenceDate": "2026-12-10",
+  "image_note": "صورة كارفور مصر — ستار مكرونة هلالية - 400 جرام"
  },
  {
   "id": "pasta-star-orzo",
@@ -2499,13 +2505,14 @@
   "price_source_url": "https://www.carrefouregypt.com/mafegy/en/short-cut-pasta/regina-pasta-small-rings-400g/p/17606",
   "price_confidence": "sourced",
   "price_note": "مطابقة أرخص مرجع: أرخص سلسلة (كارفور) = 30.99 جنيه. تم التحقق 2026-12-10 من اللينك المرفق.",
-  "image": null,
-  "image_source_url": "https://www.carrefouregypt.com/mafegy/ar/vermicelli/regina-vermicelli-400g/p/17601?offer=offer_carrefour_&sellerId=0000",
+  "image": "pasta-regina-marmaria.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/pim-content/EGY/media/product/17606/1787727600/17606_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": 30.99,
   "referenceSourceUrl": "https://www.carrefouregypt.com/mafegy/en/short-cut-pasta/regina-pasta-small-rings-400g/p/17606",
-  "referenceDate": "2026-12-10"
+  "referenceDate": "2026-12-10",
+  "image_note": "صورة كارفور مصر — مكرونة مرمرية ريجينا - 400جم"
  },
  {
   "id": "pasta-duha-oven",
@@ -2594,13 +2601,14 @@
   "price_source_url": "https://www.carrefouregypt.com/mafegy/en/special-shape-pasta/cairo-elbow-pasta-400g/p/591996",
   "price_confidence": "sourced",
   "price_note": "مطابقة أرخص مرجع: أرخص سلسلة (كارفور) = 14.99 جنيه. تم التحقق 2026-12-10 من اللينك المرفق.",
-  "image": null,
-  "image_source_url": "https://www.carrefouregypt.com/mafegy/ar/short-cut-pasta/cairo-penne-pasta-400g/p/592001?offer=offer_carrefour_&sellerId=0000",
+  "image": "pasta-cairo-hilalia.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/sys-master-root/h3a/h50/34746897432606/591996_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": 14.99,
   "referenceSourceUrl": "https://www.carrefouregypt.com/mafegy/en/special-shape-pasta/cairo-elbow-pasta-400g/p/591996",
-  "referenceDate": "2026-12-10"
+  "referenceDate": "2026-12-10",
+  "image_note": "صورة كارفور مصر — كايرو مكرونة هلالية - 400 جرام"
  },
  {
   "id": "pasta-italiano-spaghetti-1kg",
@@ -3734,13 +3742,14 @@
   "price_source_url": "",
   "price_confidence": "catalog_existing",
   "price_note": "سعر موجود في الكتالوج من قبل، بدون مصدر",
-  "image": null,
-  "image_source_url": "https://www.carrefouregypt.com/mafegy/en/automatic-powder-detergent/persil-ls-lavander-2-5kg/p/467356",
+  "image": "detergent-pyrol-black.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/pim-content/EGY/media/product/656108/1789981800/656108_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": "",
   "referenceSourceUrl": "",
-  "referenceDate": ""
+  "referenceDate": "",
+  "image_note": "صورة كارفور مصر — منظف بيرول ​​بلاك - 2.5 كجم"
  },
  {
   "id": "detergent-pyrol-colors",
@@ -3772,13 +3781,14 @@
   "price_source_url": "https://www.talabat.com/egypt/talabat-mart/product/cadbury-dairy-milk-plain-minis-chocolate-pouch-156g/s/930588",
   "price_confidence": "sourced",
   "price_note": "مطابقة أرخص مرجع: طلبات مارت = 225.00 جنيه. تم التحقق 2026-12-10 من اللينك المرفق.",
-  "image": null,
-  "image_source_url": "",
+  "image": "chocolate-cadbury-minis.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/pim-content/EGY/media/product/652184/1792501800/652184_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": 225.0,
   "referenceSourceUrl": "https://www.talabat.com/egypt/talabat-mart/product/cadbury-dairy-milk-plain-minis-chocolate-pouch-156g/s/930588",
-  "referenceDate": "2026-12-10"
+  "referenceDate": "2026-12-10",
+  "image_note": "صورة كارفور مصر — شوكولاتة الحليب كادبوري ديري ميلك مينيز - 156 جرام"
  },
  {
   "id": "diapers-fine-size5",
@@ -4000,13 +4010,14 @@
   "price_source_url": "",
   "price_confidence": "catalog_existing",
   "price_note": "سعر موجود في الكتالوج من قبل، بدون مصدر",
-  "image": null,
-  "image_source_url": "",
+  "image": "fruit-banana-500.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/sys-master-root/h54/hae/35139577708574/458546_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": "",
   "referenceSourceUrl": "",
-  "referenceDate": ""
+  "referenceDate": "",
+  "image_note": "صورة كارفور مصر — موز بلدي"
  },
  {
   "id": "fruit-apple-royal-500",
@@ -4057,13 +4068,14 @@
   "price_source_url": "",
   "price_confidence": "catalog_existing",
   "price_note": "سعر موجود في الكتالوج من قبل، بدون مصدر",
-  "image": null,
-  "image_source_url": "",
+  "image": "fruit-pomegranate-500.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/sys-master-root/h2b/haa/35139577872414/397729_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": "",
   "referenceSourceUrl": "",
-  "referenceDate": ""
+  "referenceDate": "",
+  "image_note": "صورة كارفور مصر — رمان"
  },
  {
   "id": "fruit-avocado-500",
@@ -4190,13 +4202,14 @@
   "price_source_url": "",
   "price_confidence": "catalog_existing",
   "price_note": "سعر موجود في الكتالوج من قبل، بدون مصدر",
-  "image": null,
-  "image_source_url": "",
+  "image": "juice-beyti-apple-235.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/sys-master-root/h66/h4b/51756381175838/469574_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": "",
   "referenceSourceUrl": "",
-  "referenceDate": ""
+  "referenceDate": "",
+  "image_note": "صورة كارفور مصر — بيتي تروبيكانا عصير تفاح - 235مل"
  },
  {
   "id": "juice-beyti-guava-235",
@@ -4494,13 +4507,14 @@
   "price_source_url": "",
   "price_confidence": "catalog_existing",
   "price_note": "سعر موجود في الكتالوج من قبل، بدون مصدر",
-  "image": null,
-  "image_source_url": "https://www.carrefouregypt.com/mafegy/ar/sweet-products/domty-croissant-chocolate-1-p/p/611993",
+  "image": "bakery-brunch-chocolate-croissant.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/sys-master-root/h1c/h10/48146404999198/604568_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": "",
   "referenceSourceUrl": "",
-  "referenceDate": ""
+  "referenceDate": "",
+  "image_note": "صورة كارفور مصر — برانش كرواسون شوكولاتة بالبندق - 1 قطعة"
  },
  {
   "id": "bakery-brunch-roumy-pate",
@@ -4627,13 +4641,14 @@
   "price_source_url": "",
   "price_confidence": "catalog_existing",
   "price_note": "سعر موجود في الكتالوج من قبل، بدون مصدر",
-  "image": null,
-  "image_source_url": "",
+  "image": "pizza-molto-round-margheri-426.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/pim-content/EGY/media/product/671416/1769598000/671416_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": "",
   "referenceSourceUrl": "",
-  "referenceDate": ""
+  "referenceDate": "",
+  "image_note": "صورة كارفور مصر — بيتزا مارجريتا مولتو فورني مستديرة - 426 جرام - 1قطعة"
  },
  {
   "id": "pizza-molto-chicken-bbq-300",
@@ -4684,13 +4699,14 @@
   "price_source_url": "",
   "price_confidence": "catalog_existing",
   "price_note": "سعر موجود في الكتالوج من قبل، بدون مصدر",
-  "image": null,
-  "image_source_url": "",
+  "image": "pizza-molto-cheese-lovers.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/pim-content/EGY/media/product/687125/1787751600/687125_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": "",
   "referenceSourceUrl": "",
-  "referenceDate": ""
+  "referenceDate": "",
+  "image_note": "صورة كارفور مصر — مولتو فورني بيتزا تشيز لوفرز - 1 قطعة"
  },
  {
   "id": "pizza-reviola-super-supreme-525",
@@ -4703,13 +4719,14 @@
   "price_source_url": "",
   "price_confidence": "catalog_existing",
   "price_note": "سعر موجود في الكتالوج من قبل، بدون مصدر",
-  "image": null,
-  "image_source_url": "",
+  "image": "pizza-reviola-super-supreme-525.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/sys-master-root/h75/h1b/26947082059806/558151_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": "",
   "referenceSourceUrl": "",
-  "referenceDate": ""
+  "referenceDate": "",
+  "image_note": "صورة كارفور مصر — ريفيولا بيتزا سوبر سوبريم - 525 جرام"
  },
  {
   "id": "pizza-reviola-chicken-525",
@@ -7656,13 +7673,14 @@
   "price_source_url": "https://www.carrefouregypt.com/mafegy/ar/dates-dried-fruits/ha-mint-dry/p/497493",
   "price_confidence": "sourced",
   "price_note": "سعر مرجع متحقق 2026-12-10 من حج عرفة — 250 جم.",
-  "image": "",
-  "image_source_url": "",
+  "image": "herb-mint-ha.jpg",
+  "image_source_url": "https://cdn.mafrservices.com/sys-master-root/h04/h23/14481660936222/497493_main.jpg?im=Resize=(300,300)",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": 37.5,
   "referenceSourceUrl": "https://www.carrefouregypt.com/mafegy/ar/dates-dried-fruits/ha-mint-dry/p/497493",
-  "referenceDate": "2026-12-10"
+  "referenceDate": "2026-12-10",
+  "image_note": "صورة كارفور مصر — نعناع مجفف من حاج عرفة"
  },
  {
   "id": "herb-mint-doha",

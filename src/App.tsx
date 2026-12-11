@@ -8182,7 +8182,10 @@ const availableSubcategories = useMemo(() => {
       // موجودة ومخفية فالصفحة مش بتتنطط) وبنحط إعلان المكان فوقها.
       const trustAd = adFor('campaigns');
       return (
-        <div key="sec-trust-bar" className="tavila-trust-ad-slot">
+        <div
+          key="sec-trust-bar"
+          className={`tavila-trust-ad-slot${trustAd ? ' has-ad' : ''}`}
+        >
           <div className="tavila-trust-hidden" aria-hidden="true">
             <TrustBar
           key="sec-trust-bar"
@@ -8781,6 +8784,7 @@ const availableSubcategories = useMemo(() => {
         .tavila-trust-ad-slot { display:grid; margin:0; }
         .tavila-trust-ad-slot > * { grid-area:1 / 1; }
         .tavila-trust-hidden { visibility:hidden; }
+        .tavila-trust-ad-slot.has-ad .tavila-trust-hidden { display:none; }
         .tavila-trust-ad { margin:10px 3%; width:auto; border:1px solid #f1e5dc; border-radius:12px; overflow:hidden; background:#fffaf6; display:block; padding:0; width:100%; align-self:center; }
         .tavila-trust-ad img, .tavila-category-ad img { display:block; width:100%; height:auto; max-height:calc(94vw * 1.25); object-fit:contain; }
         .tavila-ad-linked { cursor:pointer; border:1px solid #f1e5dc; background:#fffaf6; padding:0; display:block; width:100%; }

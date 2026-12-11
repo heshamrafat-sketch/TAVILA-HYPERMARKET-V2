@@ -5729,13 +5729,14 @@
   "price_source_url": "https://www.jumia.com.eg/shots-turkish-coffee-medium-roast-plain-250g-135178908.html",
   "price_confidence": "sourced",
   "price_note": "شوتس تركي وسط سادة 250 جم.",
-  "image": null,
-  "image_source_url": "https://www.carrefouregypt.com/mafegy/ar/mini-chocolates/shots-peanuts1p/p/664068",
+  "image": "coffee-shots.jpg",
+  "image_source_url": "https://egittocoffee.com/shots/",
   "stock": "in_stock",
   "status": "active",
   "referencePrice": 240.0,
   "referenceSourceUrl": "https://www.jumia.com.eg/shots-turkish-coffee-medium-roast-plain-250g-135178908.html",
-  "referenceDate": "2026-12-10"
+  "referenceDate": "2026-12-10",
+  "image_note": "صورة براند شوتس — Shots medium Special Plain 200 جم"
  },
  {
   "id": "coffee-goodcup",

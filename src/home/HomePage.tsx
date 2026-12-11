@@ -142,7 +142,7 @@ export default function HomePage({
 
           <div className="tv-brand-words">
             <strong>TAVILA</strong>
-            <small>HYPERMARKET</small>
+            <small>تافيلا</small>
           </div>
         </div>
 

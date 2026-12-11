@@ -615,7 +615,7 @@ export default function Checkout({
 
       <header style={{ margin: '8px 2px 20px' }}>
         <div style={{ color: '#c2410c', fontSize: 12, fontWeight: 800, marginBottom: 7 }}>
-          TAVILA HYPERMARKET
+          TAVILA
         </div>
         <h1 style={{ color: '#14532d', fontSize: 'clamp(23px, 6vw, 32px)', lineHeight: 1.35, margin: 0, fontWeight: 900 }}>
           إتمام الطلب

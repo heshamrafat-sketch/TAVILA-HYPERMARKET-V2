@@ -399,7 +399,7 @@ type CustomerOrderRecord = {
   notes?: string;
   deliveryAddress: string;
   deliveryAreaId?: string;
-  deliveryAreaName?: string;
+  deliveryAreaName?: string | null;
   geoLocationText: string;
   customerLatitude?: number | null;
 customerLongitude?: number | null;
@@ -7128,6 +7128,7 @@ const availableSubcategories = useMemo(() => {
           customerPhone: resolvedPhone,
           deliveryAddress: resolvedAddress,
           governorateId,
+          deliveryArea: checkoutPayload?.deliveryAreaName ?? null,
           deliveryFee: deliveryFee as number,
           paymentMethod: newOrder.paymentMethod,
           latitude: checkoutPayload?.location?.latitude ?? null,
@@ -7158,7 +7159,9 @@ const availableSubcategories = useMemo(() => {
           ? 'الطلب ما اتحفظش، فمش متسجل. سلة الطلب زي ما هي، جرّب تاني.'
           : serverError === 'governorate_unresolved'
             ? 'مش قادرين نحدد المحافظة من العنوان، فمش ممكن نسجل الطلب. راجع العنوان وجرّب تاني.'
-              : serverError === 'fee_unresolved'
+              : serverError === 'delivery_area_unresolved'
+              ? 'منطقة التوصيل دي مش متسجلة عندنا، فمش ممكن نسعّر الطلب. اختار منطقة تانية أو كلّمنا.'
+            : serverError === 'fee_unresolved'
                 ? 'منطقة التوصيل دي لسه من غير رسوم متحددة، فمش ممكن نسعّر الطلب. اختار منطقة تانية أو كلّمنا.'
             : 'الطلب ما وصلش للسيرفر، فمش متسجل. سلة الطلب زي ما هي، وجرّب تاني بعد شوية.'
       };

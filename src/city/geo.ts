@@ -6,7 +6,6 @@ export type District = {
   name: string;
   active: boolean;
   /** رسوم المنطقة زي ما الإدارة كتبتها. null يعني لسه متحددتش، ومش معناها صفر. */
-  deliveryFee: number | null;
 };
 
 // المحافظة فوق المدينة: العميل بيختار محافظته، واللي بيظهر له هو مدنها بس.
@@ -63,17 +62,17 @@ export const DEFAULT_GEO: GeoStore = {
       governorateId: "gov-portsaid",
       active: true,
       districts: [
-        { id: "sharq", name: "الشرق", active: true, deliveryFee: null },
-        { id: "gharb", name: "الغرب", active: true, deliveryFee: null },
-        { id: "arab", name: "العرب", active: true, deliveryFee: null },
-        { id: "manakh", name: "المناخ", active: true, deliveryFee: null },
-        { id: "dawahi", name: "الضواحي", active: true, deliveryFee: null },
-        { id: "zohour", name: "الزهور", active: true, deliveryFee: null },
-        { id: "ganoub", name: "الجنوب", active: true, deliveryFee: null },
-        { id: "salam", name: "السلام", active: true, deliveryFee: null },
+        { id: "sharq", name: "الشرق", active: true },
+        { id: "gharb", name: "الغرب", active: true },
+        { id: "arab", name: "العرب", active: true },
+        { id: "manakh", name: "المناخ", active: true },
+        { id: "dawahi", name: "الضواحي", active: true },
+        { id: "zohour", name: "الزهور", active: true },
+        { id: "ganoub", name: "الجنوب", active: true },
+        { id: "salam", name: "السلام", active: true },
         // منطقتين بيرجعلهم سعر مختلف في قواعد الرسوم الرسمية.
-        { id: "emirati", name: "الحي الإماراتي", active: true, deliveryFee: null },
-        { id: "fayrouz", name: "الفيروز", active: true, deliveryFee: null },
+        { id: "emirati", name: "الحي الإماراتي", active: true },
+        { id: "fayrouz", name: "الفيروز", active: true },
       ],
     },
     // بورفؤاد مدينة في المحافظة، مش حي في مدينة بورسعيد.
@@ -82,7 +81,7 @@ export const DEFAULT_GEO: GeoStore = {
       name: "بورفؤاد",
       governorateId: "gov-portsaid",
       active: true,
-      districts: [{ id: "portfouad", name: "بورفؤاد", active: true, deliveryFee: null }],
+      districts: [{ id: "portfouad", name: "بورفؤاد", active: true }],
     },
     {
       id: "ismailia",
@@ -90,8 +89,8 @@ export const DEFAULT_GEO: GeoStore = {
       governorateId: "gov-ismailia",
       active: false,
       districts: [
-        { id: "ism-1", name: "حي أول", active: false, deliveryFee: null },
-        { id: "ism-2", name: "حي ثان", active: false, deliveryFee: null },
+        { id: "ism-1", name: "حي أول", active: false },
+        { id: "ism-2", name: "حي ثان", active: false },
       ],
     },
     {
@@ -100,8 +99,8 @@ export const DEFAULT_GEO: GeoStore = {
       governorateId: "gov-suez",
       active: false,
       districts: [
-        { id: "suez-1", name: "الأربعين", active: false, deliveryFee: null },
-        { id: "suez-2", name: "فيصل", active: false, deliveryFee: null },
+        { id: "suez-1", name: "الأربعين", active: false },
+        { id: "suez-2", name: "فيصل", active: false },
       ],
     },
   ],
@@ -197,7 +196,7 @@ const migrateDistricts = (cities: City[]): City[] => {
   if (portSaid && !portSaid.districts.some((district) => district.id === "gharb")) {
     const index = portSaid.districts.findIndex((district) => district.id === "sharq");
     const next = [...portSaid.districts];
-    next.splice(index + 1, 0, { id: "gharb", name: "الغرب", active: true, deliveryFee: null });
+    next.splice(index + 1, 0, { id: "gharb", name: "الغرب", active: true });
     portSaid.districts = next;
   }
   if (!cleaned.some((city) => city.id === "portfouad")) {
@@ -206,7 +205,7 @@ const migrateDistricts = (cities: City[]): City[] => {
       name: "بورفؤاد",
       governorateId: portSaid?.governorateId ?? "gov-portsaid",
       active: true,
-      districts: [{ id: "portfouad", name: "بورفؤاد", active: true, deliveryFee: null }],
+      districts: [{ id: "portfouad", name: "بورفؤاد", active: true }],
     });
   }
   return cleaned;

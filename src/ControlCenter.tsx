@@ -226,7 +226,7 @@ import {
   writeDeliveryAreas
 } from "./lib/deliveryAreas";
 import type { DeliveryArea } from "./lib/deliveryAreas";
-import { upsertFeeRule } from "./lib/deliveryFeeRules";
+import { setDeliveryDefaultFee, setDeliveryFee } from "./lib/deliveryFeeRules";
 import { CoverageEditor } from "./location/CoverageEditor";
 import { coverageLabel, readCoverageMap } from "./location/merchantCoverage";
 
@@ -471,7 +471,11 @@ export default function ControlCenter({
     setAreaFeedback(message);
     void (async () => {
       const results = await Promise.all(
-        saved.map((area) => upsertFeeRule(area.name, area.fee))
+        saved.map((area) =>
+          area.fee === null
+            ? setDeliveryFee(area.name, null)
+            : setDeliveryFee(area.name, area.fee)
+        )
       );
       const failed = results.filter((row) => !row.ok);
       if (failed.length > 0) {
@@ -2129,7 +2133,7 @@ export default function ControlCenter({
                         color: district.active ? "var(--green)" : "#999",
                       }}
                     >
-                      {district.name} · {district.deliveryFee === null ? "لسه متحددتش" : `${arDigits(district.deliveryFee)} ج`}
+                      {district.name}
                     </button>
                   ))}
                 </div>

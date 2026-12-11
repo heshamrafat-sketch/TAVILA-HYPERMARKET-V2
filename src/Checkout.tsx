@@ -19,9 +19,10 @@ import {
 } from './lib/savedProfile';
 import { readDeliveryAreas } from './lib/deliveryAreas';
 import {
+  defaultAreaFee,
   feeForAreaName,
-  readActiveFeeRules,
-  type DeliveryFeeRule
+  readDeliveryAreaRules,
+  type DeliveryAreaRule
 } from './lib/deliveryFeeRules';
 import { formatDigits } from './lib/digits';
 import type { DeliveryArea } from './lib/deliveryAreas';
@@ -64,7 +65,7 @@ export type CheckoutSubmissionData = {
   commissionTotal: number;
   deliveryFee: number;
   deliveryAreaId?: string;
-  deliveryAreaName?: string;
+  deliveryAreaName?: string | null;
   discount?: number;
   couponCode?: string;
   total: number;
@@ -165,7 +166,7 @@ export default function Checkout({
       // عنوان محفوظ بمنطقة موجودة في القائمة: نختارها لوحدنا بدل ما نطلب منه يعيد الاختيار.
       // بس منطقة رسومها متحددة: منطقة من غير رسوم مش بتتختار لوحدها.
       const matchedArea = readDeliveryAreas().find(
-        (area) => area.name.trim() === profile.district.trim() && area.fee !== null
+        (area) => area.name.trim() === profile.district.trim()
       );
       if (matchedArea) setAreaId(matchedArea.id);
       if (profile.latitude !== null && profile.longitude !== null) {
@@ -269,30 +270,12 @@ export default function Checkout({
 
   const couponDiscount = appliedCoupon ? appliedCoupon.discount : 0;
 
-  // الرسوم بتيجي من منطقة التوصيل اللي العميل اختارها، أو مجاناً فوق الحد.
-  // لو الاختيار جاي من شريط المكان، بنطابق اسم المنطقة مع منطقة توصيل حقيقية
-  // مرة واحدة بعد ما القايمة تتحمّل، وبعدها المعرّف هو اللي بيمشي.
-  useEffect(() => {
-    if (!areaId.startsWith('name:')) return;
-    const norm = (value: string) =>
-      value.replace(/\s+/g, ' ').replace(/^حي\s+/, '').trim();
-    const wanted = norm(areaId.slice(5));
-    const match =
-      areas.find((area) => norm(area.name) === wanted) ??
-      areas.find((area) => {
-        const name = norm(area.name);
-        return name.includes(wanted) || wanted.includes(name);
-      });
-    setAreaId(match ? match.id : '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [areas]);
-
   // الرسوم الرسمية من السيرفر: هي اللي بتتخصم، مش الرقم المكتوب في المتصفح.
-  const [feeRules, setFeeRules] = useState<DeliveryFeeRule[]>([]);
+  const [feeRules, setFeeRules] = useState<DeliveryAreaRule[]>([]);
   const [feeRulesLoaded, setFeeRulesLoaded] = useState(false);
   useEffect(() => {
     let alive = true;
-    void readActiveFeeRules().then((result) => {
+    void readDeliveryAreaRules().then((result) => {
       if (!alive) return;
       setFeeRules(result.rules);
       setFeeRulesLoaded(true);
@@ -302,11 +285,56 @@ export default function Checkout({
     };
   }, []);
 
-  const selectedArea = areas.find((area) => area.id === areaId) ?? null;
-  // منطقة بدون قاعدة رسمية = مفيش سعر، والطلب بيترفض زي المحافظة غير المحددة.
-  const ruleFee = selectedArea
-    ? feeForAreaName(feeRules, selectedArea.name)
-    : null;
+  // الرسوم بتيجي من منطقة التوصيل اللي العميل اختارها، أو مجاناً فوق الحد.
+  // لو الاختيار جاي من شريط المكان، بنطابق اسم المنطقة مع منطقة توصيل حقيقية
+  // مرة واحدة بعد ما القايمة تتحمّل، وبعدها المعرّف هو اللي بيمشي.
+  useEffect(() => {
+    if (!areaId.startsWith('name:')) return;
+    const norm = (value: string) =>
+      value.replace(/\s+/g, ' ').replace(/^حي\s+/, '').trim();
+    const wanted = norm(areaId.slice(5));
+    const pool =
+      feeRules.length > 0
+        ? feeRules
+            .filter((rule) => rule.areaName !== null)
+            .map((rule) => ({ id: `rule:${rule.areaName}`, name: rule.areaName as string }))
+        : areas.map((area) => ({ id: area.id, name: area.name }));
+    const match =
+      pool.find((area) => norm(area.name) === wanted) ??
+      pool.find((area) => {
+        const name = norm(area.name);
+        return name.includes(wanted) || wanted.includes(name);
+      });
+    // مفيش قاعدة للمنطقة: الافتراضي هو اللي بياخده العميل بدل ما نسيب الفراغ.
+    setAreaId(match ? match.id : feeRules.some((rule) => rule.isDefault) ? '__default__' : '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [areas, feeRules]);
+
+  // قايمة الاختيار بتيجي من قواعد السيرفر، والمتصفح بديل وقت التحميل بس.
+  const serverAreaChoices = feeRules
+    .filter((rule) => rule.areaName !== null)
+    .map((rule) => ({
+      id: `rule:${rule.areaName}`,
+      name: rule.areaName as string,
+      fee: rule.flatFee
+    }));
+  const areaChoices =
+    serverAreaChoices.length > 0
+      ? serverAreaChoices
+      : areas.map((area) => ({ id: area.id, name: area.name, fee: area.fee }));
+
+  const isDefaultArea = areaId === '__default__';
+  const selectedArea = isDefaultArea
+    ? null
+    : areaChoices.find((area) => area.id === areaId) ?? null;
+  const fallbackFee = defaultAreaFee(feeRules);
+  // الرسوم: الافتراضي لو العميل اختاره، وإلا قاعدة المنطقة بالاسم.
+  // منطقة بدون قاعدة = مفيش سعر، والطلب بيترفض زي المحافظة غير المحددة.
+  const ruleFee = isDefaultArea
+    ? fallbackFee
+    : selectedArea
+      ? feeForAreaName(feeRules, selectedArea.name)
+      : null;
   const deliveryFee =
     typeof deliveryFeeOverride === 'number' ? deliveryFeeOverride : ruleFee;
 
@@ -420,7 +448,7 @@ export default function Checkout({
         commissionTotal: commissionTotal as number,
         deliveryFee,
         deliveryAreaId: selectedArea ? selectedArea.id : '',
-        deliveryAreaName: selectedArea ? selectedArea.name : '',
+        deliveryAreaName: selectedArea ? selectedArea.name : null,
         discount: couponDiscount,
         couponCode: appliedCoupon ? appliedCoupon.offer.code : '',
         total: finalTotal
@@ -687,13 +715,18 @@ export default function Checkout({
               const area = areas.find((row) => row.id === nextId) || null;
               updateAddress('district', area ? area.name : '');
             }}
-            disabled={isSubmitting || areas.length === 0}
+            disabled={isSubmitting || areaChoices.length === 0}
             style={fieldStyle}
           >
             <option value="">
-              {areas.length === 0 ? 'لسه مفيش مناطق متسجلة' : 'اختر منطقتك'}
+              {areaChoices.length === 0 ? 'لسه مفيش مناطق متسجلة' : 'اختر منطقتك'}
             </option>
-            {areas.map((area) => {
+            {fallbackFee !== null && (
+              <option value="__default__">
+                {`الرسوم الافتراضية لكل بورسعيد — ${money(fallbackFee)}`}
+              </option>
+            )}
+            {areaChoices.map((area) => {
               const optionFee = feeForAreaName(feeRules, area.name);
               return (
                 <option key={area.id} value={area.id} disabled={optionFee === null}>
@@ -705,7 +738,7 @@ export default function Checkout({
             })}
           </select>
           <span style={{ display: 'block', marginTop: 6, fontSize: 12, lineHeight: 1.7, color: '#8a6a3f' }}>
-            {areas.length === 0
+            {areaChoices.length === 0
               ? 'الإدارة لسه مضافتش مناطق التوصيل، فمش ممكن نحسب الرسوم دلوقتي.'
               : selectedArea &&
                   feeForAreaName(feeRules, selectedArea.name) === null
@@ -1057,7 +1090,7 @@ export default function Checkout({
           <strong style={{ textAlign: 'left', maxWidth: '60%' }}>
             {hasValidDeliveryFee
               ? money(deliveryFee as number)
-              : areas.length === 0
+              : areaChoices.length === 0
                 ? 'هتتأكد من الفريق — لسه مفيش مناطق متسجلة'
                 : selectedArea &&
                     feeForAreaName(feeRules, selectedArea.name) === null

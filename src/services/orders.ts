@@ -20,6 +20,8 @@ export type SubmitOrderInput = {
   deliveryAddress: string;
   governorateId: string;
   deliveryFee: number;
+  /** اسم منطقة التوصيل، أو null للرسوم الافتراضية للمحافظة. */
+  deliveryArea?: string | null;
   paymentMethod: string;
   latitude?: number | null;
   longitude?: number | null;
@@ -65,7 +67,8 @@ export const submitOrder = async (
       p_customer_phone: input.customerPhone,
       p_delivery_address: input.deliveryAddress,
       p_governorate_id: input.governorateId,
-      p_delivery_fee: input.deliveryFee,
+      // الرسوم بقت من السيرفر: بنبعت المنطقة بس، ومفيش p_delivery_fee.
+      p_delivery_area: input.deliveryArea,
       p_payment_method: toDbPaymentMethod(input.paymentMethod),
       p_latitude: input.latitude ?? null,
       p_longitude: input.longitude ?? null,

@@ -1896,7 +1896,7 @@ function ProductCardDetails({
                     marginTop: 1
                   }}
                 >
-                  {isAr ? 'تجربة سعر' : 'Trial price'}
+                  {isAr ? 'تجريبي' : 'Trial'}
                 </span>
                 {(() => {
                   const unitLabel = unitPriceLabel(

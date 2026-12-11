@@ -535,3 +535,8 @@
 .souq-page.is-searching .souq-chips {
   display: none;
 }
+
+/* نتيجة واحدة بس: تاخد عرض الصف كله بدل ما تقعد في نص الشاشة */
+.souq-page.is-searching .shop-tile:only-child {
+  grid-column: 1 / -1;
+}

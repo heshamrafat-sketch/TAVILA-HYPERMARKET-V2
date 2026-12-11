@@ -4869,8 +4869,9 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
           PRODUCT_IMAGE_PLACEHOLDER
         );
 
-        const resolvedPrice =
-          ov?.price !== undefined ? ov.price : item.price;
+        // سعر الكتالوج من الداتابيز هو المصدر الوحيد للسعر اللي بيظهر للعميل.
+        // أي تعديل سعر محلي (override) بيتجاهل، والتعديل الحقيقي بيتكتب في الداتابيز.
+        const resolvedPrice = item.price;
 
         if (!ov) {
           return {
@@ -4900,7 +4901,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
         const ov = productOverrides[item.id];
         const raw = rawShelfFields.get(item.id);
         return isShelfVisible({
-          price: ov?.price !== undefined ? ov.price : raw ? raw.price : item.price,
+          price: item.price,
           image: ov?.image ?? (raw ? raw.image : item.image)
         });
       });

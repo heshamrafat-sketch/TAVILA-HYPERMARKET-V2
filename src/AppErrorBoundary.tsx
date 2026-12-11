@@ -145,17 +145,10 @@ export default class AppErrorBoundary extends Component<
             <div style={styles.accent} aria-hidden="true" />
 
             <h1 id="tavila-error-title" style={styles.title}>
-              حدث خطأ غير متوقع أثناء تشغيل الصفحة
+              حصلت مشكلة مؤقتة
             </h1>
 
-            <p style={styles.description}>
-              ظهرت مشكلة أثناء تشغيل الموقع. أرسل رسالة الخطأ التالية إلى الدعم
-              الفني.
-            </p>
-
-            <p style={styles.error}>
-              {this.state.errorMessage || 'تعذر تحديد تفاصيل الخطأ.'}
-            </p>
+            <p style={styles.description}>جرّب تحديث الصفحة.</p>
 
             <button
               type="button"
@@ -164,11 +157,6 @@ export default class AppErrorBoundary extends Component<
             >
               إعادة تحميل الصفحة
             </button>
-
-            <span style={styles.english}>
-              Something went wrong while displaying this page. Reload the page
-              and try again.
-            </span>
           </section>
         </main>
       );

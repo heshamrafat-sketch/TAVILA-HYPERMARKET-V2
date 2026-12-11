@@ -4,6 +4,7 @@
 import React from 'react';
 import {
   AlertCircle,
+  CheckCircle2,
   ArrowRight,
   Bike,
   Check,
@@ -130,11 +131,11 @@ const COPY: Record<'ar' | 'en', Copy> = {
     docExtra: 'مستندات داعمة إضافية (اختياري)',
     docDriver: 'رخصة القيادة (اختياري)',
     docVehicle: 'رخصة المركبة (اختياري)',
-    code: 'كود التفعيل (مطلوب)',
+    code: 'كود التفعيل (لو معاك)',
     codePlaceholder: 'TVL-XXXX-XXXX',
     codeDemo: 'كود ديمو للعرض فقط (مش للاستخدام الحقيقي):',
     codeDemoReal:
-      'في التشغيل الحقيقي الكود بيوصلك من الإدارة على واتساب بعد الموافقة، ومينفعش تسجّل من غيره.',
+      'من غير كود الفورم بيبعت طلب انضمام لسه ما بيدّيش أي صلاحية، وبياخد رقم مرجعي. الكود نفسه بييجي من الإدارة على واتساب بعد الموافقة.',
     codeFootnote:
       'صور المستندات بتروح للتخزين على السيرفر، وعمرها ما بتتخزن على جهازك. بيانات التسجيل (الاسم والرقم والعنوان والباسورد) بتفضل للجلسة دي بس لحد ما يبقى فيه حساب شريك على السيرفر، فلو قفلت الصفحة هتحتاج تعيد التسجيل.',
     waTitle: 'أو قدّم على واتساب',
@@ -199,11 +200,11 @@ const COPY: Record<'ar' | 'en', Copy> = {
     docExtra: 'Supporting documents (optional)',
     docDriver: 'Driver license (optional)',
     docVehicle: 'Vehicle license (optional)',
-    code: 'Activation code (required)',
+    code: 'Activation code (if you have one)',
     codePlaceholder: 'TVL-XXXX-XXXX',
     codeDemo: 'Demo-only code (not for real use):',
     codeDemoReal:
-      'In real use the admin team sends the code on WhatsApp after approval, and signup cannot finish without it.',
+      'Without a code the form sends a join request that grants nothing and returns a reference. The code itself comes from the admin team on WhatsApp after approval.',
     codeFootnote:
       'Document photos go to server storage and are never saved on your device. The registration details (name, phone, address, password) are kept for this session only until partner accounts exist on the server, so closing the page means registering again.',
     waTitle: 'Or apply on WhatsApp',
@@ -275,6 +276,8 @@ export interface PartnerSignupSheetProps {
   serviceTrade?: string;
   onServiceTradeChange?: (value: string) => void;
   feedback: string;
+  /** لون التنبيه: أحمر للخطأ، أخضر للطلب اللي اتسجل بنجاح. */
+  feedbackTone?: 'error' | 'success';
   demoCode?: string;
   idCardImage: string;
   onIdCardChange: (value: string) => void;
@@ -333,8 +336,17 @@ export function PartnerSignupSheet(props: PartnerSignupSheetProps) {
           </section>
 
           {props.feedback ? (
-            <div className="tv-alert" role="alert">
-              <AlertCircle size={17} style={{ flex: '0 0 auto', marginTop: 2 }} />
+            <div
+              className={
+                props.feedbackTone === 'success' ? 'tv-alert tv-alert--ok' : 'tv-alert'
+              }
+              role="alert"
+            >
+              {props.feedbackTone === 'success' ? (
+                <CheckCircle2 size={17} style={{ flex: '0 0 auto', marginTop: 2 }} />
+              ) : (
+                <AlertCircle size={17} style={{ flex: '0 0 auto', marginTop: 2 }} />
+              )}
               <span>{props.feedback}</span>
             </div>
           ) : null}
@@ -642,7 +654,7 @@ export function PartnerSignupSheet(props: PartnerSignupSheetProps) {
             <label className="tv-field">
               <span className="tv-label">
                 <KeyRound size={13} style={{ color: '#ea580c' }} />
-                {copy.code} <Req />
+                {copy.code}
               </span>
               <input
                 className="tv-input tv-code"

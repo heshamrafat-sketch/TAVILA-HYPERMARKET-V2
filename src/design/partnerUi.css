@@ -360,6 +360,12 @@
   line-height: 1.8;
 }
 
+.tv-alert--ok {
+  background: #ecfdf3;
+  border-color: #bbf7d0;
+  color: #128c4a;
+}
+
 .tv-note {
   background: var(--tv-orange-soft);
   border: 1px solid #fbd0ae;

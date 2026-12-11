@@ -3578,6 +3578,9 @@ export default function App() {
     >
   >({});
 
+  // اسم صاحب الهوية لازم يتعرّف قبل سجل التنبيهات، لأنه بيتكتب في أول سطر فيه.
+  const [ownerDisplayName, setOwnerDisplayName] = useState('');
+
   const [securityAlertsLog, setSecurityAlertsLog] = useState<string[]>([
     `المدير العام المعتمد: ${ownerDisplayName}`
   ]);
@@ -3624,7 +3627,6 @@ export default function App() {
   const [superAdminUnlocked, setSuperAdminUnlocked] = useState(false);
   // علامة إن السيرفر أكّد إن اللي داخل هو صاحب المتجر (مش تخمين من بيانات محلية).
   // اسم صاحب المتجر بييجي من السيرفر بعد التحقق من جلسة المدير.
-  const [ownerDisplayName, setOwnerDisplayName] = useState('');
   const [ownerVerified, setOwnerVerified] = useState<boolean>(() =>
     Boolean(readOwnerTabSession()?.ownerVerified)
   );
@@ -4197,6 +4199,10 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   >(() => readSavedProfile());
   const [partnerApplication, setPartnerApplication] =
     useState<PartnerApplicationRecord | null>(null);
+  // لون تنبيه فورم الشريك: أخضر لما الطلب يتسجل، أحمر لأي خطأ.
+  const [partnerFeedbackTone, setPartnerFeedbackTone] = useState<'error' | 'success'>(
+    'error'
+  );
   const [statusLookupInput, setStatusLookupInput] = useState('');
   const [statusLookupResult, setStatusLookupResult] = useState('');
   const [showSearch, setShowSearch] = useState(false);
@@ -6543,25 +6549,10 @@ const availableSubcategories = useMemo(() => {
 
   const handlePartnerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setPartnerFeedbackTone('error');
     const entered = partnerCodeInput.trim();
     const partnerKind: PartnerKind | null =
       partnerRole === 'call_center_partner' ? null : partnerKindOf(partnerRole);
-
-    // كود التفعيل بقى مطلوب للتاجر والمندوب وشركة التوصيل: مفيش دخول من غيره.
-    // الكود لازم يكون من الأكواد المولّدة من لوحة الإدارة: موجود، من نفس النوع،
-    // لسه ما اتستخدمنش، وصلاحيته سارية. الكود التجريبي القديم بيتحسب ديمو بس
-    // ومش بيفتح مسار تسجيل.
-    let registryCode: string | null = null;
-    if (partnerKind) {
-      const check = checkActivationCode(entered, partnerKind);
-
-      if (!check.ok) {
-        setPanelFeedback(CODE_CHECK_MESSAGES[check.reason]);
-        return;
-      }
-
-      registryCode = entered;
-    }
 
     const cleanPartnerName = sanitizeInput(partnerName.trim());
     const cleanPartnerEmail = sanitizeInput(partnerEmail.trim());
@@ -6632,7 +6623,7 @@ const availableSubcategories = useMemo(() => {
         notes: newCcPartner.phone
       });
 
-      setPartnerActivationCode(generateActivationCode());
+      setPartnerActivationCode('');
       setPartnerCodeInput('');
       setPartnerName('');
       setPartnerEmail('');
@@ -6645,6 +6636,97 @@ const availableSubcategories = useMemo(() => {
       setBottomPanel(null);
       setPanelFeedback(translate(language, 'callCenterPendingNotice'));
       return;
+    }
+
+    // مفيش كود مكتوب = ده طلب انضمام عادي. الطلب بيتسجل على السيرفر وبياخد رقم
+    // مرجعي، ومش بيدّي أي صلاحية ولا بيفتح مساحة شغل. الكود واللينك بيجوا من
+    // الإدارة بعد الموافقة بس.
+    if (!entered) {
+      const tradeText = sanitizeInput(partnerStoreName.trim());
+      const serverResult = await postPartnerRequestToServer({
+        applicantName: cleanPartnerName,
+        businessName: tradeText,
+        trade: '',
+        phone: cleanPartnerPhone,
+        whatsapp: cleanPartnerWhatsapp,
+        email: cleanPartnerEmail,
+        partnerType: partnerRole
+      });
+
+      if ('error' in serverResult) {
+        setPanelFeedback(
+          serverResult.error === 'too_many_requests'
+            ? isArabic
+              ? 'وصلت حد الطلبات من الجهاز ده. استنى ساعة وجرب تاني.'
+              : 'Too many requests from this device. Try again in an hour.'
+            : serverResult.error === 'invalid_whatsapp' ||
+                serverResult.error === 'bad_whatsapp'
+              ? isArabic
+                ? 'رقم الواتساب مش مظبوط. اكتبه بالكود الدولي، مثال: +201012345678.'
+                : 'That WhatsApp number does not look right. Use the international format.'
+              : isArabic
+                ? 'مش قادرين نسجل الطلب دلوقتي. جرب تاني بعد شوية.'
+                : 'We could not save the request right now. Please try again.'
+        );
+        return;
+      }
+
+      const application: PartnerApplicationRecord = {
+        id: `app-${Date.now().toString(36)}`,
+        reference: serverResult.reference,
+        kind: partnerKindOf(partnerRole),
+        name: cleanPartnerName,
+        storeName: sanitizeInput(partnerStoreName.trim()),
+        phone: cleanPartnerPhone,
+        email: cleanPartnerEmail,
+        address: cleanPartnerAddress,
+        vehicleType: sanitizeInput(vehicleType.trim()),
+        notes: '',
+        createdAt: new Date().toISOString(),
+        status: 'pending',
+        isDemo: false
+      };
+
+      setPartnerApplication(application);
+      setStatusLookupInput(application.reference);
+      setStatusLookupResult('');
+      recordAuditEntry(`طلب انضمام شريك (${partnerRole}): ${application.name} — ${application.reference}`);
+      setPartnerCodeInput('');
+      setPartnerName('');
+      setPartnerEmail('');
+      setPartnerPassword('');
+      setPartnerPhone('');
+      setPartnerWhatsapp('');
+      setPartnerStoreName('');
+      setPartnerAddress('');
+      setCommercialRegisterImage('');
+      setIdCardImage('');
+      setCallCenterExtraDocImage('');
+      setVehicleType('');
+      setDriverLicenseImage('');
+      setVehicleLicenseImage('');
+      setPartnerFeedbackTone('success');
+      setPanelFeedback(
+        isArabic
+          ? `طلبك اتسجل. رقمك المرجعي ${application.reference} — احتفظ بيه، بيه تتابع الحالة. الكود بييجي على واتساب بعد المراجعة.`
+          : `Request saved. Your reference is ${application.reference}. The code arrives on WhatsApp after review.`
+      );
+      return;
+    }
+
+    // كود التفعيل: للتاجر والمندوب وشركة التوصيل. الكود لازم يكون من الأكواد
+    // المولّدة من لوحة الإدارة: موجود، من نفس النوع، لسه ما اتستخدمنش، وصلاحيته
+    // سارية. الكود التجريبي القديم بيتحسب ديمو بس ومش بيفتح مسار تسجيل.
+    let registryCode: string | null = null;
+    if (partnerKind) {
+      const check = checkActivationCode(entered, partnerKind);
+
+      if (!check.ok) {
+        setPanelFeedback(CODE_CHECK_MESSAGES[check.reason]);
+        return;
+      }
+
+      registryCode = entered;
     }
 
     // الطلب ما بيدّيش أي صلاحية: مفيش كود بيتستهلك هنا ومفيش تفعيل. الكود
@@ -6696,8 +6778,7 @@ const availableSubcategories = useMemo(() => {
       recordAuditEntry(`اشتراك شريك (${partnerRole}): ${newRecord.name}`);
     }
 
-    const nextCode = generateActivationCode();
-    setPartnerActivationCode(nextCode);
+    setPartnerActivationCode('');
     setPartnerCodeInput('');
     setPartnerName('');
     setPartnerEmail('');
@@ -15243,6 +15324,7 @@ liveGeoLocation.longitude !== null ? (
                   code={partnerCodeInput}
                   onCodeChange={setPartnerCodeInput}
                   feedback={panelFeedback}
+                  feedbackTone={partnerFeedbackTone}
                   demoCode={
                     partnerRole === 'call_center_partner'
                       ? undefined

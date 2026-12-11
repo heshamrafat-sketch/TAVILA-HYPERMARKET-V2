@@ -37,7 +37,10 @@ export default function ManagerLinks() {
   const [activity, setActivity] = useState<ActivityRow[]>([]);
   const [role, setRole] = useState('ADMIN');
   const [govs, setGovs] = useState<string[]>([]);
-  const [governorates, setGovernorates] = useState<{ id: string; name: string }[]>([]);
+  const [governorates, setGovernorates] = useState<
+    { id: string; name: string; active?: boolean }[]
+  >([]);
+  const [govSearch, setGovSearch] = useState('');
   const [stores, setStores] = useState<{ id: string; name: string }[]>([]);
   const [storeId, setStoreId] = useState('');
   const [name, setName] = useState('');
@@ -74,8 +77,13 @@ export default function ManagerLinks() {
   useEffect(() => {
     load();
     (async () => {
-      const { data: g } = await supabase.from('governorates').select('id, name');
-      setGovernorates((g as { id: string; name: string }[]) || []);
+      const { data: g } = await supabase
+        .from('governorates')
+        .select('id, name, active, sort_order')
+        .order('sort_order', { ascending: true });
+      setGovernorates(
+        (g as { id: string; name: string; active?: boolean }[]) || []
+      );
       const { data: s } = await supabase.from('merchant_stores').select('id, name').limit(200);
       setStores((s as { id: string; name: string }[]) || []);
     })();
@@ -165,25 +173,80 @@ export default function ManagerLinks() {
 
         {['ADMIN', 'CALL_CENTER', 'SERVICE', 'COURIER'].includes(role) && (
           <div>
-            <div className="mgr-label">المحافظات (أكتر من واحدة مسموح)</div>
-            <div style={{ display: 'grid', gap: 4 }}>
-              {governorates.map((g) => (
-                <label
-                  key={g.id}
-                  style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12 }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={govs.includes(g.id)}
-                    onChange={(e) =>
-                      setGovs((prev) =>
-                        e.target.checked ? [...prev, g.id] : prev.filter((x) => x !== g.id)
-                      )
-                    }
-                  />
-                  {g.name}
-                </label>
-              ))}
+            <div className="mgr-label">
+              المحافظات (أكتر من واحدة مسموح) — متحدد {govs.length}
+            </div>
+            <input
+              type="text"
+              className="tavila-input"
+              value={govSearch}
+              onChange={(e) => setGovSearch(e.target.value)}
+              placeholder="ابحث باسم المحافظة…"
+              style={{ marginBottom: 6 }}
+            />
+            {govs.length > 0 && (
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 4,
+                  flexWrap: 'wrap',
+                  marginBottom: 6,
+                  fontSize: 11,
+                }}
+              >
+                {govs.map((id) => (
+                  <span
+                    key={id}
+                    style={{
+                      background: '#dcfce7',
+                      color: '#14532d',
+                      borderRadius: 999,
+                      padding: '2px 8px',
+                      fontWeight: 700,
+                    }}
+                  >
+                    {governorates.find((g) => g.id === id)?.name || id}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div
+              style={{
+                display: 'grid',
+                gap: 4,
+                maxHeight: 240,
+                overflowY: 'auto',
+                border: '1px solid #f1e5dc',
+                borderRadius: 10,
+                padding: 8,
+              }}
+            >
+              {governorates
+                .filter((g) => !govSearch.trim() || g.name.includes(govSearch.trim()))
+                .map((g) => (
+                  <label
+                    key={g.id}
+                    style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12 }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={govs.includes(g.id)}
+                      onChange={(e) =>
+                        setGovs((prev) =>
+                          e.target.checked
+                            ? [...prev, g.id]
+                            : prev.filter((x) => x !== g.id)
+                        )
+                      }
+                    />
+                    <span>
+                      {g.name}
+                      {g.active ? (
+                        <span style={{ color: '#14532d', fontSize: 10 }}> — توصيل متاح</span>
+                      ) : null}
+                    </span>
+                  </label>
+                ))}
             </div>
           </div>
         )}

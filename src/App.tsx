@@ -11171,6 +11171,84 @@ liveGeoLocation.longitude !== null ? (
                         onChange={setCmpImageUrl}
                       />
 
+                      {(cmpTitle.trim() || cmpImageUrl) && (
+                        <div
+                          style={{
+                            border: '1px solid #f1e5dc',
+                            borderRadius: 14,
+                            padding: 10,
+                            background: '#fffdfb',
+                            display: 'grid',
+                            gap: 6
+                          }}
+                        >
+                          <div className="mgr-label">
+                            {isArabic
+                              ? 'معاينة على الموبايل — زي ما هتظهر في المتجر'
+                              : 'Phone preview — as it appears in the store'}
+                          </div>
+                          <div
+                            style={{
+                              border: '1px solid #fdba74',
+                              borderRadius: 12,
+                              overflow: 'hidden',
+                              background: '#fff'
+                            }}
+                          >
+                            <img
+                              src={cmpImageUrl || LOGO_IMAGE}
+                              alt=""
+                              style={{
+                                display: 'block',
+                                width: '100%',
+                                height: 130,
+                                objectFit: 'cover'
+                              }}
+                            />
+                            <div style={{ padding: '8px 10px', display: 'grid', gap: 3 }}>
+                              {(cmpBadgeText.trim() || cmpDiscountLabel.trim()) && (
+                                <span
+                                  style={{
+                                    justifySelf: 'start',
+                                    background: '#fff0e5',
+                                    color: '#ea580c',
+                                    borderRadius: 999,
+                                    padding: '1px 8px',
+                                    fontSize: 10.5,
+                                    fontWeight: 800
+                                  }}
+                                >
+                                  {cmpBadgeText.trim() || cmpDiscountLabel.trim()}
+                                </span>
+                              )}
+                              <strong style={{ fontSize: 13, color: '#14532d' }}>
+                                {cmpTitle.trim() ||
+                                  (isArabic ? 'عنوان البوستر' : 'Poster title')}
+                              </strong>
+                              {cmpSubtitle.trim() && (
+                                <span style={{ fontSize: 11, color: '#777' }}>
+                                  {cmpSubtitle.trim()}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div style={{ fontSize: 10.5, color: '#777' }}>
+                            {isArabic ? 'هيوصل لـ: قسم ' : 'Links to: category '}
+                            <strong style={{ color: '#14532d' }}>
+                              {getDisplayCategoryName(cmpTargetCategory)}
+                            </strong>
+                            {' · '}
+                            {cmpType === 'okazion'
+                              ? isArabic
+                                ? 'أوكازيون'
+                                : 'Okazion'
+                              : isArabic
+                                ? 'عرض خاص'
+                                : 'Special offer'}
+                          </div>
+                        </div>
+                      )}
+
                       <button type="submit" className="tavila-primary">
                         {isArabic
                           ? 'نشر الإعلان / العرض في الواجهة'

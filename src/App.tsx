@@ -3563,13 +3563,6 @@ export default function App() {
   const [courierOrderNotificationsActive, setCourierOrderNotificationsActive] =
     useState<boolean>(true);
 
-  const [freeActivationCode, setFreeActivationCode] = useState<string>(() =>
-    generateActivationCode()
-  );
-  const [codeDeliveryChannel, setCodeDeliveryChannel] = useState<
-    'phone' | 'whatsapp' | 'gmail'
-  >('whatsapp');
-  const [codeDeliveryTarget, setCodeDeliveryTarget] = useState<string>('');
 
   const [orderFinancialAdj, setOrderFinancialAdj] = useState<
     Record<
@@ -4013,9 +4006,6 @@ export default function App() {
   const [vehicleType, setVehicleType] = useState('');
   const [driverLicenseImage, setDriverLicenseImage] = useState('');
   const [vehicleLicenseImage, setVehicleLicenseImage] = useState('');
-  const [partnerActivationCode, setPartnerActivationCode] = useState<string>(() =>
-    generateActivationCode()
-  );
   const [merchantLoginIdentifier, setMerchantLoginIdentifier] =
   useState('');
 const [merchantLoginPassword, setMerchantLoginPassword] =
@@ -6623,7 +6613,6 @@ const availableSubcategories = useMemo(() => {
         notes: newCcPartner.phone
       });
 
-      setPartnerActivationCode('');
       setPartnerCodeInput('');
       setPartnerName('');
       setPartnerEmail('');
@@ -6778,7 +6767,6 @@ const availableSubcategories = useMemo(() => {
       recordAuditEntry(`اشتراك شريك (${partnerRole}): ${newRecord.name}`);
     }
 
-    setPartnerActivationCode('');
     setPartnerCodeInput('');
     setPartnerName('');
     setPartnerEmail('');
@@ -12216,81 +12204,6 @@ liveGeoLocation.longitude !== null ? (
                           : 'Approve official Gmail connection for General Manager'}
                       </span>
                     </label>
-                  </div>
-
-                  <div
-                    style={{
-                      marginTop: 8,
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: 6
-                    }}
-                  >
-                    <span>
-                      {isArabic ? 'كود تفعيل مجاني:' : 'Free Activation Code:'}{' '}
-                      <strong>{freeActivationCode}</strong>
-                    </span>
-                    <button
-                      type="button"
-                      className="tavila-role-chip"
-                      onClick={() =>
-                        setFreeActivationCode(generateActivationCode())
-                      }
-                    >
-                      {isArabic ? 'توليد كود جديد' : 'Generate New Code'}
-                    </button>
-                  </div>
-
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: '120px 1fr auto',
-                      gap: 6,
-                      marginTop: 6
-                    }}
-                  >
-                    <select
-                      className="tavila-input"
-                      value={codeDeliveryChannel}
-                      onChange={(e) =>
-                        setCodeDeliveryChannel(
-                          e.target.value as 'phone' | 'whatsapp' | 'gmail'
-                        )
-                      }
-                    >
-                      <option value="phone">
-                        {isArabic ? 'الهاتف' : 'Phone'}
-                      </option>
-                      <option value="whatsapp">
-                        {isArabic ? 'واتساب' : 'WhatsApp'}
-                      </option>
-                      <option value="gmail">Gmail</option>
-                    </select>
-                    <input
-                      type="text"
-                      className="tavila-input"
-                      value={codeDeliveryTarget}
-                      onChange={(e) => setCodeDeliveryTarget(e.target.value)}
-                      placeholder={
-                        isArabic
-                          ? 'رقم الهاتف / واتساب أو بريد Gmail'
-                          : 'Phone / WhatsApp or Gmail'
-                      }
-                    />
-                    <button
-                      type="button"
-                      className="tavila-role-chip"
-                      onClick={() => {
-                        if (!codeDeliveryTarget.trim()) return;
-                        recordAuditEntry(
-                          `إرسال كود التفعيل ${freeActivationCode} عبر ${codeDeliveryChannel} إلى ${codeDeliveryTarget.trim()}`
-                        );
-                        setCodeDeliveryTarget('');
-                      }}
-                    >
-                      {isArabic ? 'إرسال' : 'Send'}
-                    </button>
                   </div>
 
                   <div style={{ marginTop: 8 }}>

@@ -96,7 +96,7 @@ const COPY: Record<'ar' | 'en', Copy> = {
     intro:
       'اختار نوع الشراكة وابعت بياناتك مرة واحدة. بعد المراجعة بيوصلك كود التفعيل على واتساب.',
     step1: 'نوع الشريك',
-    step1Sub: 'اختار اللي يناسبك من الأربعة.',
+    step1Sub: 'اختار اللي يناسبك من {n}.',
     step2: 'بياناتك',
     step2Sub: 'الاسم ورقم التواصل اللي هنكلمك عليه.',
     step3: 'بيانات النشاط',
@@ -165,7 +165,7 @@ const COPY: Record<'ar' | 'en', Copy> = {
     intro:
       'Choose the partnership type and send your details once. After review the activation code arrives on WhatsApp.',
     step1: 'Partner type',
-    step1Sub: 'Pick one of the four.',
+    step1Sub: 'Pick one of {n}.',
     step2: 'Your details',
     step2Sub: 'The name and number we will contact you on.',
     step3: 'Business details',
@@ -354,10 +354,12 @@ export function PartnerSignupSheet(props: PartnerSignupSheetProps) {
           <form id="tv-partner-form" onSubmit={props.onSubmit} className="tv-form">
           <section className="tv-card">
             <div className="tv-card-head">
-              <span className="tv-card-num">١</span>
+              <span className="tv-card-num">1</span>
               <div className="tv-card-heading">
                 <span className="tv-card-title">{copy.step1}</span>
-                <span className="tv-card-sub">{copy.step1Sub}</span>
+                <span className="tv-card-sub">
+                  {copy.step1Sub.replace('{n}', String(TYPE_ORDER.length))}
+                </span>
               </div>
             </div>
 
@@ -434,7 +436,7 @@ export function PartnerSignupSheet(props: PartnerSignupSheetProps) {
 
           <section className="tv-card">
             <div className="tv-card-head">
-              <span className="tv-card-num">٢</span>
+              <span className="tv-card-num">2</span>
               <div className="tv-card-heading">
                 <span className="tv-card-title">{copy.step2}</span>
                 <span className="tv-card-sub">{copy.step2Sub}</span>
@@ -495,7 +497,7 @@ export function PartnerSignupSheet(props: PartnerSignupSheetProps) {
 
           <section className="tv-card">
             <div className="tv-card-head">
-              <span className="tv-card-num">٣</span>
+              <span className="tv-card-num">3</span>
               <div className="tv-card-heading">
                 <span className="tv-card-title">{copy.step3}</span>
                 <span className="tv-card-sub">{copy.step3Sub}</span>
@@ -567,7 +569,7 @@ export function PartnerSignupSheet(props: PartnerSignupSheetProps) {
 
           <section className="tv-card">
             <div className="tv-card-head">
-              <span className="tv-card-num">٤</span>
+              <span className="tv-card-num">4</span>
               <div className="tv-card-heading">
                 <span className="tv-card-title">{copy.step4}</span>
                 <span className="tv-card-sub">{copy.step4Sub}</span>
@@ -644,7 +646,7 @@ export function PartnerSignupSheet(props: PartnerSignupSheetProps) {
 
           <section className="tv-card">
             <div className="tv-card-head">
-              <span className="tv-card-num">٥</span>
+              <span className="tv-card-num">5</span>
               <div className="tv-card-heading">
                 <span className="tv-card-title">{copy.step5}</span>
                 <span className="tv-card-sub">{copy.step5Sub}</span>

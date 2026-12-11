@@ -117,6 +117,19 @@ export default class AppErrorBoundary extends Component<
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     console.error('[TAVILA] Application rendering error:', error, errorInfo);
+    // لو الخطأ سببه ملف جافاسكربت اتشال في نشر جديد، بنجرب تحديث واحد بس
+    // بدل ما نعرض شاشة خطأ على العميل.
+    const message = String(error?.message || '');
+    if (!/dynamically imported module|Importing a module script failed|Loading chunk/i.test(message)) {
+      return;
+    }
+    try {
+      if (sessionStorage.getItem('tavila-chunk-reload-once') === '1') return;
+      sessionStorage.setItem('tavila-chunk-reload-once', '1');
+    } catch {
+      return;
+    }
+    window.location.reload();
   }
 
   private handleReload = (): void => {

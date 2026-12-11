@@ -1,3 +1,18 @@
+// لو نسخة قديمة من الصفحة طلبت ملف جافاسكربت اتشال في نشر جديد، المتصفح بيرمي
+// خطأ في التحميل الديناميكي ويفضل واقف على شاشة خطأ. هنا بنعمل تحديث واحد بس
+// للصفحة عشان تجيب النسخة الجديدة، وممنوع يتكرر أكتر من مرة عشان مايعملش حلقة.
+const CHUNK_RELOAD_KEY = 'tavila-chunk-reload-once';
+window.addEventListener('vite:preloadError', (event) => {
+  try {
+    if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === '1') return;
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, '1');
+  } catch {
+    return;
+  }
+  event.preventDefault();
+  window.location.reload();
+});
+
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -48,7 +63,13 @@ createRoot(rootElement).render(
   </React.StrictMode>
 );
 
-// أول ما التطبيق يترسم، شاشة البداية بتتشال.
+// أول ما التطبيق يترسم، شاشة البداية بتتشال، وبندري إن التحميل نجح فنسمح
+// بتحديث واحد تاني لو حصلت مشكلة ملفات بعد كده في نفس التاب.
 requestAnimationFrame(() => {
   document.getElementById('tavila-boot')?.remove();
+  try {
+    sessionStorage.removeItem('tavila-chunk-reload-once');
+  } catch {
+    /* التخزين مش متاح */
+  }
 });

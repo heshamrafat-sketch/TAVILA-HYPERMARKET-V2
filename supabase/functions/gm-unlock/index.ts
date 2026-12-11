@@ -221,13 +221,30 @@ Deno.serve(async (req) => {
     const userRes = await fetch(`${url}/auth/v1/user`, {
       headers: { Authorization: `Bearer ${jwt}`, apikey: serviceKey },
     });
-    if (!userRes.ok) return json({ error: 'unauthorized' }, 401);
-    const user = await userRes.json();
-    const email = (user?.email || '').toLowerCase();
-    if (!email || !OWNER_EMAILS.includes(email)) {
-      return json({ error: 'forbidden' }, 403);
+    if (userRes.ok) {
+      const user = await userRes.json();
+      const email = (user?.email || '').toLowerCase();
+      if (!email || !OWNER_EMAILS.includes(email)) {
+        return json({ error: 'forbidden' }, 403);
+      }
+      ownerId = user.id;
+    } else if (action === 'unlock') {
+      // الكود نفسه هو المفتاح: لو مفيش جلسة، بندور على حساب المالك المعتمد
+      // الوحيد على السيرفر ونقارن الكود بتاعه. مفيش أي كود بيتقارن في المتصفح.
+      const listRes = await fetch(
+        `${url}/auth/v1/admin/users?per_page=200`,
+        { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+      );
+      if (!listRes.ok) return json({ error: 'unauthorized' }, 401);
+      const list = await listRes.json();
+      const owner = (list?.users || []).find((u: { email?: string }) =>
+        OWNER_EMAILS.includes((u?.email || '').toLowerCase())
+      );
+      if (!owner) return json({ error: 'forbidden' }, 403);
+      ownerId = owner.id;
+    } else {
+      return json({ error: 'unauthorized' }, 401);
     }
-    ownerId = user.id;
   }
 
   const restHeaders = {

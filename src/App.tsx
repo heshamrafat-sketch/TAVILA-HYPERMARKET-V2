@@ -122,7 +122,7 @@ import { supabase } from './lib/supabase';
 const CityRouter = React.lazy(() => import('./city/CityRouter'));
 import { translate, translateCategory, formatMoney } from './translations';
 import { formatDigits, formatTextDigits } from './lib/digits';
-import { hasConfiguredSupabase } from './lib/supabaseEnv';
+import { hasConfiguredSupabase, supabaseUrl, supabaseAnonKey } from './lib/supabaseEnv';
 import { normalizeInternationalPhone } from './lib/phone';
 import { getSupabaseClient } from './lib/supabaseClientLazy';
 import { readGeo } from './city/geo';
@@ -4539,12 +4539,14 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   // هوية المالك بتتأكد من جلسة الحساب نفسه: الإيميل المعتمد على السيرفر.
   // ده أهم من حقول بروفايل المتجر، لأن البروفايل ممكن يكون فاضي (اسم وتليفون).
   const [ownerSessionEmail, setOwnerSessionEmail] = useState('');
+  const [ownerSessionPresent, setOwnerSessionPresent] = useState(false);
 
   useEffect(() => {
     let alive = true;
     const read = async () => {
       const { data } = await supabase.auth.getSession();
       if (!alive) return;
+      setOwnerSessionPresent(Boolean(data?.session?.access_token));
       setOwnerSessionEmail((data?.session?.user?.email || '').trim().toLowerCase());
     };
     read();
@@ -6350,66 +6352,68 @@ const availableSubcategories = useMemo(() => {
     );
   };
 
-  const handleUnlockSuperAdmin = (e: React.FormEvent) => {
+  const handleUnlockSuperAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isAuthorizedOwner) {
-      setPanelFeedback(
-        isArabic
-          ? 'هذه الصفحة مخصصة لصاحب الإيميل والتليفون والاسم المعتمد فقط.'
-          : 'Restricted to the authorized owner identity only.'
-      );
-      return;
-    }
-
-    // أول مرة على الجهاز: المدير العام بيعيّن الكود بنفسه، ومش بيتكتب في الكود
-    // المصدري ولا في الحزمة.
-    if (activeAdminPin === '') {
-      const chosen = adminPinInput.trim();
-      if (chosen.length < 6) {
+    // الكود بيتحقق منه على السيرفر. مفيش أي مقارنة كود في المتصفح.
+    try {
+      const res = await fetch(`${supabaseUrl}/functions/v1/gm-unlock`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${supabaseAnonKey}`,
+          apikey: supabaseAnonKey
+        },
+        body: JSON.stringify({
+          action: 'unlock',
+          pin: adminPinInput.trim(),
+          googleCode: adminGoogleCodeInput.trim()
+        })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok && body?.ok && body?.token) {
+        try {
+          sessionStorage.setItem('tavila-manager-token', body.token);
+        } catch {
+          /* التخزين مش متاح */
+        }
+        setSuperAdminUnlocked(true);
+        setAuthenticatedMemberRole('super_admin');
+        setActiveRoleWorkspace('super_admin');
+        setAdminPinInput('');
+        setAdminGoogleCodeInput('');
+        setPanelFeedback('');
+        recordAuditEntry(`دخول المدير العام: ${SUPER_ADMIN_FULL_NAME}`);
+        return;
+      }
+      if (res.status === 423) {
+        const minutes = Math.max(1, Math.ceil((body?.retryAfter || 60) / 60));
         setPanelFeedback(
           isArabic
-            ? 'اختار كود من ٦ حروف أو أرقام على الأقل للمدير العام.'
-            : 'Choose a PIN of at least 6 characters for the General Manager.'
+            ? `المحاولات كترت. جرّب تاني بعد ${minutes} دقيقة، أو اطلب لينك جديد.`
+            : `Too many attempts. Try again in ${minutes} minutes.`
         );
         return;
       }
-      const chosenGoogle = adminGoogleCodeInput.trim();
-      try {
-        localStorage.setItem('tavila-gm-pin', chosen);
-        if (chosenGoogle) localStorage.setItem('tavila-gm-google-code', chosenGoogle);
-      } catch {
-        /* التخزين مش متاح */
+      if (body?.error === 'not_configured') {
+        setPanelFeedback(
+          isArabic
+            ? 'مفيش كود متعيّن على السيرفر. اطلب لينك تعيين جديد.'
+            : 'No code set on the server yet.'
+        );
+        return;
       }
-      setActiveAdminPin(chosen);
-      if (chosenGoogle) setActiveAdminGoogleCode(chosenGoogle);
-      setSuperAdminUnlocked(true);
-      setAuthenticatedMemberRole('super_admin');
-      setActiveRoleWorkspace('super_admin');
-      setPanelFeedback('');
-      recordAuditEntry('تعيين كود المدير العام على الجهاز');
-      return;
-    }
-
-    // كود فاضي = البوابة مقفولة، مش كود افتراضي.
-    const validPin =
-      activeAdminPin !== '' && adminPinInput.trim() === activeAdminPin;
-    const validGoogle =
-      activeAdminGoogleCode !== '' &&
-      adminGoogleCodeInput.trim() === activeAdminGoogleCode;
-
-    if (validPin && validGoogle) {
-      setSuperAdminUnlocked(true);
-      setAuthenticatedMemberRole('super_admin');
-      setActiveRoleWorkspace('super_admin');
-      setPanelFeedback('');
-      recordAuditEntry(`دخول المدير العام: ${SUPER_ADMIN_FULL_NAME}`);
-    } else {
       setPanelFeedback(
         isArabic
-          ? 'الرقم السري أو كود جوجل الخاص بالمدير العام غير صحيح.'
-          : 'Invalid Super Admin PIN or Google code.'
+          ? 'الكود غلط. جرّب تاني.'
+          : 'Wrong code. Try again.'
       );
       recordAuditEntry('محاولة دخول غير صحيحة لصفحة المدير العام');
+    } catch {
+      setPanelFeedback(
+        isArabic
+          ? 'مش قادر أوصل للسيرفر دلوقتي. جرّب تاني.'
+          : 'Could not reach the server.'
+      );
     }
   };
 
@@ -7675,6 +7679,14 @@ const availableSubcategories = useMemo(() => {
 
   useEffect(() => {
     if (!isManagerRoute) return;
+    // لو فيه جلسة مدير سارية من نفس التاب، بيفضل مفتوح من غير ما يكتب الكود تاني.
+    try {
+      if (sessionStorage.getItem('tavila-manager-token')) {
+        setSuperAdminUnlocked(true);
+      }
+    } catch {
+      /* التخزين مش متاح */
+    }
     dismissSessionSplash();
     setAuthenticatedMemberRole('super_admin');
     setActiveRoleWorkspace('super_admin');
@@ -9683,7 +9695,7 @@ liveGeoLocation.longitude !== null ? (
             </div>
           </div>
 
-          {!isAuthorizedOwner ? (
+          {!isAuthorizedOwner && (!isManagerRoute || ownerSessionPresent) ? (
             <p style={{ color: '#b91c1c', fontWeight: 700, fontSize: 12 }}>
               {isArabic
                 ? 'تم رفض الوصول: هذه الصفحة مخصصة لصاحب الإيميل والتليفون والاسم المعتمد فقط.'

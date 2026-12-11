@@ -472,7 +472,20 @@ export default function ControlCenter({
 }: ControlCenterProps) {
   const roleCfg = ROLE_PERMISSIONS[currentRole];
 
-  const [activeTab, setActiveTab] = useState<TabKey>(roleCfg.allowedTabs[0]);
+  // التبويب اللي الصفحة اتفتحت بيه. قبل كده كان بيبدأ دايمًا على أول تبويب،
+  // فكل كارت في البوابة كان بيفتح نفس الشاشة (التشغيل والطلبات).
+  const [activeTab, setActiveTab] = useState<TabKey>(() =>
+    initialTab && roleCfg.allowedTabs.includes(initialTab)
+      ? initialTab
+      : roleCfg.allowedTabs[0]
+  );
+  useEffect(() => {
+    if (initialTab && roleCfg.allowedTabs.includes(initialTab)) {
+      setActiveTab(initialTab);
+    }
+    // بنتبع التبويب اللي الصفحة اتبعتت بيه بس
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialTab]);
   const [deliveryAreas, setDeliveryAreas] = useState<DeliveryArea[]>(() =>
     readDeliveryAreas()
   );

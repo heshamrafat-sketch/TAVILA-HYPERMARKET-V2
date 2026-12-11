@@ -28,6 +28,11 @@ const SLOTS: { id: string; label: string; where: string }[] = [
     label: 'بانر انضمام الشركاء',
     where: 'بعد شبكة الأقسام في نص الرئيسية',
   },
+  {
+    id: 'category_page',
+    label: 'إعلان جوّه صفحة القسم',
+    where: 'شريط قصير تحت عنوان القسم وقبل المنتجات — ما بيزقش المنتجات لتحت',
+  },
 ];
 
 const todayInput = () => new Date().toISOString().slice(0, 10);

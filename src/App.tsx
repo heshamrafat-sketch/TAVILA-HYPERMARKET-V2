@@ -11040,6 +11040,13 @@ liveGeoLocation.longitude !== null ? (
 
               {superAdminTab === 'subscribers' && (
                 <div style={{ marginTop: 6 }}>
+                  {!customerSub.name &&
+                    partnerRecords.length === 0 &&
+                    callCenterPartners.length === 0 && (
+                      <p className="mgr-screens-hint">
+                        {isArabic ? 'مفيش مشتركين لسه.' : 'No subscribers yet.'}
+                      </p>
+                    )}
                   {customerSub.name && (
                     <div className="tavila-order-card">
                       <strong>{customerSub.name}</strong> —{' '}
@@ -11066,6 +11073,11 @@ liveGeoLocation.longitude !== null ? (
 
               {superAdminTab === 'orders' && (
                 <div style={{ marginTop: 6 }}>
+                  {deliveryOrders.length === 0 && (
+                    <p className="mgr-screens-hint">
+                      {isArabic ? 'مفيش طلبات مسجلة لسه.' : 'No orders yet.'}
+                    </p>
+                  )}
                   {deliveryOrders.map((ord) => (
                     <div className="tavila-order-card" key={ord.id}>
                       <strong>{ord.id}</strong> — {ord.customerName} |{' '}
@@ -11078,6 +11090,11 @@ liveGeoLocation.longitude !== null ? (
 
               {superAdminTab === 'delivered' && (
                 <div style={{ marginTop: 6 }}>
+                  {deliveredOrders.length === 0 && (
+                    <p className="mgr-screens-hint">
+                      {isArabic ? 'مفيش طلبات اتسلّمت لسه.' : 'Nothing delivered yet.'}
+                    </p>
+                  )}
                   {deliveredOrders.map((ord) => (
                     <div className="tavila-order-card" key={ord.id}>
                       <strong>{ord.id}</strong> — {ord.customerName} |{' '}
@@ -11089,6 +11106,11 @@ liveGeoLocation.longitude !== null ? (
 
               {superAdminTab === 'returned' && (
                 <div style={{ marginTop: 6 }}>
+                  {returnedOrders.length === 0 && (
+                    <p className="mgr-screens-hint">
+                      {isArabic ? 'مفيش مرتجعات لسه.' : 'No returns yet.'}
+                    </p>
+                  )}
                   {returnedOrders.map((ord) => (
                     <div className="tavila-order-card" key={ord.id}>
                       <strong>{ord.id}</strong> — {ord.customerName} |{' '}
@@ -11332,6 +11354,11 @@ liveGeoLocation.longitude !== null ? (
 
               {superAdminTab === 'ledger' && (
                 <div style={{ marginTop: 6 }}>
+                  {deliveryOrders.length === 0 && (
+                    <p className="mgr-screens-hint">
+                      {isArabic ? 'مفيش حركة حساب لسه.' : 'No ledger entries yet.'}
+                    </p>
+                  )}
                   {deliveryOrders.map((ord) => {
                     const adj = orderFinancialAdj[ord.id] || {
                       discount: 0,
@@ -12344,6 +12371,35 @@ liveGeoLocation.longitude !== null ? (
               {translate(language, 'close')} <X size={13} />
             </button>
           </div>
+
+          {(() => {
+            const categoryAd = adFor('category_page');
+            if (!categoryAd) return null;
+            return (
+              <div
+                className="tavila-category-ad"
+                style={{
+                  margin: '0 0 10px',
+                  border: '1px solid #f1e5dc',
+                  borderRadius: 12,
+                  overflow: 'hidden',
+                  background: '#fff'
+                }}
+              >
+                <img
+                  src={categoryAd.image_url}
+                  alt={categoryAd.title || getDisplayCategoryName(selectedCategory)}
+                  loading="lazy"
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    height: 76,
+                    objectFit: 'cover'
+                  }}
+                />
+              </div>
+            );
+          })()}
 
           {availableSubcategories.length > 0 && (
   <div style={{ marginBottom: 12 }}>

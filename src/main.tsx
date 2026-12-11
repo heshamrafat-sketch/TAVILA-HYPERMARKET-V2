@@ -16,6 +16,7 @@ window.addEventListener('vite:preloadError', (event) => {
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import PricingPreview from './pricing/PricingPreview';
 import { installConnectionNotice } from './lib/connectionNotice';
 import AppErrorBoundary from './AppErrorBoundary';
 import { purgeLegacyPersonalStorage } from './lib/sessionOnlyStorage';
@@ -58,7 +59,11 @@ installConnectionNotice();
 createRoot(rootElement).render(
   <React.StrictMode>
     <AppErrorBoundary>
-      <App />
+      {import.meta.env.DEV && window.location.pathname === '/__pricing' ? (
+        <PricingPreview />
+      ) : (
+        <App />
+      )}
     </AppErrorBoundary>
   </React.StrictMode>
 );

@@ -7,7 +7,7 @@ import type { AccountingScreen } from "../accounting/types";
 import { DEMO_TODAY } from "../accounting/demoData";
 import { buildCourierDay, buildMerchantPeriod, count, egp } from "../accounting/settlement";
 
-export type PageSurface = "storefront" | "panel" | "portal";
+export type PageSurface = "storefront" | "panel" | "portal" | "pricing";
 export type PanelTab =
   | "operations"
   | "catalog"
@@ -40,6 +40,17 @@ export interface PageDef {
 const ALL_STAFF: DoorRole[] = ["GM", "ADMIN", "MERCHANT", "PARTNER", "COURIER", "SERVICE"];
 
 export const PAGES: PageDef[] = [
+  // ===== الإدارة: التسعير =====
+  {
+    id: "admin-pricing",
+    title: "التسعير",
+    description:
+      "سعر سوق العبور وجملة بورسعيد والقطاعي لكل منتج، مع تكلفة الشراء والنقل والتكلفة الفعلية وسعر البيع والهامش.",
+    roles: ["GM", "ADMIN"],
+    surface: "pricing",
+    state: "ready",
+  },
+
   // ===== العملاء =====
   {
     id: "store-home",

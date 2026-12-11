@@ -27,6 +27,7 @@ import GmSetup from "./GmSetup";
 import AccountsPage from "./AccountsPage";
 import DevicesPage from "./DevicesPage";
 import AccountingCenter from "../accounting/AccountingCenter";
+import PricingCenter from "../pricing/PricingCenter";
 import type { AccountingViewer } from "../accounting/types";
 
 interface RolePortalProps {
@@ -449,6 +450,27 @@ export function PortalHome({
               </div>
             </div>
           )}
+        </div>
+      </div>
+    );
+  }
+
+  if (openPage && openPage.surface === "pricing") {
+    return (
+      <div dir="rtl" lang="ar" className="portal-shell">
+        <div className="portal-wrap">
+          <div className="back-bar">
+            <span className="back-bar-title">{openPage.title}</span>
+            <span style={{ display: "flex", gap: 6 }}>
+              <button type="button" className="back-bar-btn" onClick={goHome}>
+                رجوع للبوابة
+              </button>
+              <button type="button" className="back-bar-btn" onClick={onLogout}>
+                خروج
+              </button>
+            </span>
+          </div>
+          <PricingCenter userName={session.name} />
         </div>
       </div>
     );

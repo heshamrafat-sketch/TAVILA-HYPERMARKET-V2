@@ -26,6 +26,11 @@ import StaffSignIn from "./StaffSignIn";
 import GmSetup from "./GmSetup";
 import AccountsPage from "./AccountsPage";
 import DevicesPage from "./DevicesPage";
+import {
+  ServiceRequestsPage,
+  ServiceProvidersPage,
+  ServiceOffersPage
+} from "./ServicePages";
 import AccountingCenter from "../accounting/AccountingCenter";
 import PricingCenter from "../pricing/PricingCenter";
 import type { AccountingViewer } from "../accounting/types";
@@ -604,6 +609,15 @@ function PageView({
   }
   if (page.id === "admin-users") {
     return <AccountsPage session={session} onBack={onBack} />;
+  }
+  if (page.id === "service-requests") {
+    return <ServiceRequestsPage session={session} onBack={onBack} />;
+  }
+  if (page.id === "service-providers") {
+    return <ServiceProvidersPage session={session} onBack={onBack} />;
+  }
+  if (page.id === "service-pricing") {
+    return <ServiceOffersPage session={session} onBack={onBack} />;
   }
   return (
     <>

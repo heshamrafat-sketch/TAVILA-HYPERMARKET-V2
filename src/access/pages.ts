@@ -257,17 +257,9 @@ export const PAGES: PageDef[] = [
     id: "service-requests",
     title: "طلبات الخدمات",
     description: "طلبات الخدمة الواردة: سباكة، كهرباء، تنظيف.",
-    roles: ["SERVICE", "GM"],
+    roles: ["SERVICE", "ADMIN", "GM"],
     surface: "portal",
     state: "ready",
-    table: {
-      columns: ["الطلب", "الخدمة", "المنطقة", "الحالة"],
-      rows: [
-        ["SRV-221", "سباكة", "الضواحي", "جديد"],
-        ["SRV-220", "كهرباء", "المناخ", "قيد التنفيذ"],
-        ["SRV-218", "تنظيف", "العرب", "تم"],
-      ],
-    },
   },
   {
     id: "service-providers",
@@ -276,14 +268,6 @@ export const PAGES: PageDef[] = [
     roles: ["SERVICE", "ADMIN", "GM"],
     surface: "portal",
     state: "ready",
-    table: {
-      columns: ["المزود", "التخصص", "المنطقة", "الحالة"],
-      rows: [
-        ["مركز طفيلة للخدمات", "سباكة وكهرباء", "بورسعيد", "معتمد"],
-        ["ورشة النور", "تكييف", "الضواحي", "معتمد"],
-        ["فريق نظافة الشرق", "تنظيف", "الشرق", "قيد المراجعة"],
-      ],
-    },
   },
   {
     id: "service-pricing",
@@ -292,14 +276,6 @@ export const PAGES: PageDef[] = [
     roles: ["SERVICE", "ADMIN", "GM"],
     surface: "portal",
     state: "ready",
-    table: {
-      columns: ["الخدمة", "سعر الزيارة", "الوقت المتوقع"],
-      rows: [
-        ["سباكة", "١٥٠ ج", "٤٥ دقيقة"],
-        ["كهرباء", "١٧٥ ج", "ساعة"],
-        ["تنظيف", "٣٥٠ ج", "ساعتان"],
-      ],
-    },
   },
 
   // ===== الإدارة =====

@@ -223,6 +223,18 @@ import {
   recordProductView
 } from './marketing/marketingState';
 import {
+  buildCategoryOrder,
+  ROTATION_WINDOW_HOURS
+} from './sections/categoryOrder';
+import {
+  INTEREST_RETENTION_DAYS,
+  categoryInterestScores,
+  clearCategoryInterest,
+  readInterestEvents,
+  recordInterest,
+  topInterestCategories
+} from './personalization/categoryInterest';
+import {
   AD_DESTINATIONS_STORAGE_KEY,
   AD_EVERY_N_PRODUCTS,
   MAX_ADS_PER_PAGE,
@@ -3068,9 +3080,17 @@ export default function App() {
       return [];
     }
   });
+  // طريقة ترتيب الأقسام: «ذكي» هي الافتراضي — الاحتياجات اليومية في الأول،
+  // وبعدهم الأقسام باهتمام العميل ودوران كل كام ساعة. التلاتة التانية اختيار
+  // يدوي من المدير العام لما يحب يثبّت ترتيب معيّن.
   const [displayLayoutMode, setDisplayLayoutMode] = useState<
-    'priority' | 'best_selling' | 'alphabetical'
-  >('priority');
+    'smart' | 'priority' | 'best_selling' | 'alphabetical'
+  >('smart');
+  // سجل اهتمام العميل: بيتقرا من متصفحه مرة واحدة، وكل فتح أو بحث أو شراء
+  // بيضيف عليه.
+  const [interestEvents, setInterestEvents] = useState(() =>
+    readInterestEvents()
+  );
   const [extraSubcategoriesByCat, setExtraSubcategoriesByCat] = useState<
     Record<string, string[]>
   >(() => {
@@ -4655,6 +4675,103 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     customCategoryImages
   ]);
 
+  // ── ترتيب الأقسام: الاحتياجات اليومية، وبعدهم اهتمام العميل والدوران ──
+  // كل إشارة اهتمام بتتسجل هنا، والترتيب بيعيد حساب نفسه على طول من غير ما
+  // الصفحة تتحمل تاني.
+  const rememberInterest = (event: Parameters<typeof recordInterest>[0]) => {
+    setInterestEvents(recordInterest(event));
+  };
+
+  const categoryInterest = useMemo(
+    () => categoryInterestScores(interestEvents, nowTickMs),
+    [interestEvents, nowTickMs]
+  );
+
+  // نسبة توفر كل قسم في منطقة العميل: قسم فيه منتجات فعلية من تجار بيوصلوا
+  // منطقته بيطلع قبل قسم مش متوفر فيها. من غير منطقة مختارة مفيش دفعة خالص.
+  const areaStockRatio = useMemo(() => {
+    if (!customerArea) return {};
+    const coverage = readCoverageMap();
+    const byCategory = new Map<string, { total: number; inArea: number }>();
+    products.forEach((item) => {
+      const name = normalizeMergedCategory(item.category || '');
+      if (!name) return;
+      const row = byCategory.get(name) || { total: 0, inArea: 0 };
+      row.total += 1;
+      if (merchantServesArea(item.merchantId, customerArea, coverage)) {
+        row.inArea += 1;
+      }
+      byCategory.set(name, row);
+    });
+    const ratios: Record<string, number> = {};
+    byCategory.forEach((row, name) => {
+      if (row.total > 0) ratios[name] = row.inArea / row.total;
+    });
+    return ratios;
+  }, [products, customerArea]);
+
+  const smartOrderedCategories = useMemo<CatalogCategoryDef[]>(() => {
+    const byName = new Map(activeCategories.map((cat) => [cat.name, cat]));
+    // مؤشر السوق بيتحسب على اسم القسم النهائي: القسم بياخد أعلى مؤشر في
+    // أعضائه (يعني «الصحة والعناية الشخصية والتجميل» بتاخد مؤشر «العناية
+    // الشخصية» اللي هو ٩٤٥)، وبعدها تعديلات اللوحة.
+    const baseScores: Record<string, number> = {};
+    activeCategories.forEach((cat) => {
+      baseScores[cat.name] = 0;
+    });
+    Object.entries(MARKET_BEST_SELLER_SCORE).forEach(([rawName, score]) => {
+      const topName = normalizeMergedCategory(rawName);
+      if (baseScores[topName] === undefined) return;
+      baseScores[topName] = Math.max(baseScores[topName], score);
+    });
+    Object.entries(categorySalesBoost).forEach(([rawName, boost]) => {
+      const topName = normalizeMergedCategory(rawName);
+      if (baseScores[topName] === undefined) return;
+      baseScores[topName] += boost;
+    });
+    // القسم اللي مالوش مؤشر سوق مسجل بياخد ٥٠٠: مش الأول ومش الأخير.
+    Object.keys(baseScores).forEach((name) => {
+      if (baseScores[name] === 0) baseScores[name] = 500;
+    });
+    return buildCategoryOrder({
+      categories: activeCategories.map((cat) => cat.name),
+      baseScores,
+      interestScores: categoryInterest,
+      areaStockRatio,
+      nowMs: nowTickMs
+    })
+      .map((entry) => byName.get(entry.name))
+      .filter((cat): cat is CatalogCategoryDef => Boolean(cat));
+  }, [activeCategories, categoryInterest, areaStockRatio, nowTickMs, categorySalesBoost]);
+
+  // الترتيب اللي بيتعرض فعلاً: «ذكي» افتراضيًا، وأي وضع يدوي من اللوحة بياخد
+  // مكانه زي ما هو.
+  const displayCategories =
+    displayLayoutMode === 'smart' ? smartOrderedCategories : activeCategories;
+  // بصمة الترتيب: بتتغير بس لما الترتيب نفسه يتغير، مش كل ثانية.
+  const categoryOrderKey = displayCategories.map((cat) => cat.name).join('|');
+
+  // سجل البحث: الكلمة بتتحسب بعد ما العميل يبطّل كتابة، وعلى الأقسام اللي
+  // نتايجها طلعت فعلًا، مش على تخمين من اسم الكلمة.
+  useEffect(() => {
+    const query = search.trim();
+    if (query.length < 2) return;
+    const timer = window.setTimeout(() => {
+      const categories = Array.from(
+        new Set(
+          searchProducts(products, query)
+            .slice(0, 8)
+            .map((item) => normalizeMergedCategory(item.category || ''))
+            .filter(Boolean)
+        )
+      ).slice(0, 3);
+      categories.forEach((category) => {
+        setInterestEvents(recordInterest({ kind: 'search', category, query }));
+      });
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [search, products]);
+
   // هوية المالك بتتأكد من جلسة الحساب نفسه: الإيميل المعتمد على السيرفر.
   // ده أهم من حقول بروفايل المتجر، لأن البروفايل ممكن يكون فاضي (اسم وتليفون).
   const [ownerSessionEmail, setOwnerSessionEmail] = useState('');
@@ -4957,12 +5074,12 @@ const availableSubcategories = useMemo(() => {
   }, [newProdCategory, activeCategories]);
 
   const filteredCategories = useMemo(() => {
-    return activeCategories.filter((category) =>
+    return displayCategories.filter((category) =>
       normalizeText(getDisplayCategoryName(category.name)).includes(
         normalizeText(search)
       )
     );
-  }, [search, activeCategories, renamedCategories, language]);
+  }, [search, displayCategories, renamedCategories, language]);
 
   // عدد الأقسام الفرعية الجاهزة لكل قسم رئيسي: صف له سعر وصورة بس.
   // القاعدة: اللي مالهوش سعر أو مالهوش صورة مايتعدّش ومايتعرضش.
@@ -5052,8 +5169,22 @@ const availableSubcategories = useMemo(() => {
     products.forEach((item) => {
       if (item.category) names.add(item.category);
     });
-    return Array.from(names).sort((a, b) => a.localeCompare(b, 'ar'));
-  }, [products]);
+    // نفس ترتيب الأقسام في الواجهة: اليوميات الأول وبعدهم الترتيب الذكي،
+    // وأي اسم مش في الترتيب بيكمل أبجديًا في الآخر.
+    const rank = new Map<string, number>(
+      categoryOrderKey
+        ? (categoryOrderKey
+            .split('|')
+            .map((name, index) => [name, index]) as Array<[string, number]>)
+        : []
+    );
+    return Array.from(names).sort((a, b) => {
+      const rankA = rank.has(a) ? rank.get(a)! : Number.MAX_SAFE_INTEGER;
+      const rankB = rank.has(b) ? rank.get(b)! : Number.MAX_SAFE_INTEGER;
+      if (rankA !== rankB) return rankA - rankB;
+      return a.localeCompare(b, 'ar');
+    });
+  }, [products, categoryOrderKey]);
 
   const shopMerchants = useMemo(() => {
     const byId = new Map<string, string>();
@@ -5500,6 +5631,12 @@ const availableSubcategories = useMemo(() => {
   const openProductDetails = (item: StoreProduct) => {
     // سجل التصفح: أساس قسم «شوفته قبل كده».
     recordProductView(item.id);
+    // وسجل الاهتمام: فتح المنتج بيتحسب على قسمه.
+    rememberInterest({
+      kind: 'product_view',
+      category: normalizeMergedCategory(item.category || ''),
+      productId: item.id
+    });
     productScrollPosition.current = window.scrollY;
     setSheetQuantity(1);
     setSelectedProduct({
@@ -5527,6 +5664,12 @@ const availableSubcategories = useMemo(() => {
   const addToCart = (id: string, quantity = 1) => {
     const item = products.find((product) => product.id === id);
     if (!item || !canAddToCart(item)) return;
+
+    rememberInterest({
+      kind: 'cart_add',
+      category: normalizeMergedCategory(item.category || ''),
+      productId: item.id
+    });
 
     const safeQuantity = Math.max(1, Math.floor(Number(quantity) || 1));
 
@@ -5636,6 +5779,12 @@ const availableSubcategories = useMemo(() => {
     const item = products.find((product) => product.id === id);
     if (!item || !canAddToCart(item)) return;
 
+    rememberInterest({
+      kind: 'cart_add',
+      category: normalizeMergedCategory(item.category || ''),
+      productId: item.id
+    });
+
     const safeQuantity = Math.max(1, Math.floor(Number(quantity) || 1));
 
     setCartWarning('');
@@ -5671,6 +5820,14 @@ const availableSubcategories = useMemo(() => {
   const openProductPage = (id: string) => {
     // سجل التصفح: صفحة المنتج هي الطريق الأساسي لفتح منتج.
     recordProductView(id);
+    const viewedProduct = products.find((product) => product.id === id);
+    if (viewedProduct) {
+      rememberInterest({
+        kind: 'product_view',
+        category: normalizeMergedCategory(viewedProduct.category || ''),
+        productId: viewedProduct.id
+      });
+    }
     if (!currentPath.startsWith('/product/')) {
       productReturnPath.current = currentPath || '/products';
       // نحفظ مكان الليستة عشان الرجوع يرجّعه، وصفحة المنتج نفسها تبدأ من فوق.
@@ -5764,6 +5921,8 @@ const availableSubcategories = useMemo(() => {
 
   const openCategory = (name: string) => {
     const targetName = normalizeMergedCategory(name);
+    // فتح القسم نفسه إشارة اهتمام قوية.
+    rememberInterest({ kind: 'category_view', category: targetName });
     if (currentPath !== '/') {
       navigateToPath('/');
     }
@@ -5992,6 +6151,9 @@ const availableSubcategories = useMemo(() => {
 
     sessionOnlyRemove('tavila-customer-sub');
     sessionOnlyRemove('tavila-temp-subscription');
+    // الخروج بيمسح سجل الاهتمام كمان: الجلسة الجديدة بتبدأ من غير أي سجل قديم.
+    clearCategoryInterest();
+    setInterestEvents([]);
     navigateToPath('/');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -7614,6 +7776,22 @@ const availableSubcategories = useMemo(() => {
 
     setCustomerOrders((prev) => [finalOrder, ...prev]);
 
+    // شراء فعلي: أقوى إشارة اهتمام، بتتحسب لكل قسم في الطلب.
+    const orderedCategories = new Set(
+      (finalOrder.items || [])
+        .map((item) =>
+          normalizeMergedCategory(
+            item.category ||
+              products.find((product) => product.id === item.id)?.category ||
+              ''
+          )
+        )
+        .filter(Boolean)
+    );
+    orderedCategories.forEach((category) => {
+      setInterestEvents(recordInterest({ kind: 'order', category }));
+    });
+
     if (!isFailed) {
       const deliveryRecord: DeliveryOrderRecord = {
         id: orderId,
@@ -8314,8 +8492,8 @@ const availableSubcategories = useMemo(() => {
               <h2>{translate(language, 'mainCategories')}</h2>
               <p>
                 {isArabic
-                  ? 'الماركت في الصدارة ويجمع الألبان والجبن والحلويات، يليه الأغذية وباقي الأقسام'
-                  : 'Market leads with Dairy, Cheese & Sweets, followed by Food and all categories'}
+                  ? 'الاحتياجات اليومية في المقدمة دايمًا (الماركت، الوجبات الجاهزة، المنزل)، وبعدها الأقسام حسب اهتمامك وترتيبها بيتغيّر كل فترة'
+                  : 'Daily needs always lead (Market, prepared meals, household), then the rest by your interest, rotating over time'}
               </p>
             </div>
             <button
@@ -9611,7 +9789,7 @@ liveGeoLocation.longitude !== null ? (
         </button>
 
         <div className="tavila-mini-cats-scroll" ref={miniCatsScrollRef}>
-          {activeCategories.map((cat) => (
+          {displayCategories.map((cat) => (
             <button
               type="button"
               key={cat.name}
@@ -10993,6 +11171,17 @@ liveGeoLocation.longitude !== null ? (
                       <button
                         type="button"
                         className={`tavila-role-chip ${
+                          displayLayoutMode === 'smart' ? 'active' : ''
+                        }`}
+                        onClick={() => setDisplayLayoutMode('smart')}
+                      >
+                        {isArabic
+                          ? 'ذكي: اليوميات الأول + اهتمام العميل + دوران'
+                          : 'Smart: daily needs, interest, rotation'}
+                      </button>
+                      <button
+                        type="button"
+                        className={`tavila-role-chip ${
                           displayLayoutMode === 'priority' ? 'active' : ''
                         }`}
                         onClick={() => setDisplayLayoutMode('priority')}
@@ -11022,6 +11211,28 @@ liveGeoLocation.longitude !== null ? (
                         {isArabic ? 'ترتيب أبجدي' : 'Alphabetical'}
                       </button>
                     </div>
+
+                    <p style={{ fontSize: 11, color: '#555', margin: '6px 0 0' }}>
+                      {isArabic
+                        ? `القاعدة الشغالة: الاحتياجات اليومية بترتيبها الثابت في الأول، وبعدهم الأقسام بنقاط اهتمام العميل (بحثه، اللي فتحه، اللي ضافه للسلة، اللي اشتراه) وتوفرها في منطقته، والدوران بيغيّر ترتيب الباقي كل ${ROTATION_WINDOW_HOURS} ساعات. سجل الاهتمام بيتحفظ على متصفح الزائر ${INTEREST_RETENTION_DAYS} يوم بس، ومفيش فيه اسم ولا رقم ولا عنوان.`
+                        : `Rule in effect: daily-needs categories always lead in a fixed order, then categories by the customer's own interest (searches, opens, cart adds, purchases) and local availability, with the rest rotating every ${ROTATION_WINDOW_HOURS} hours. The interest log lives on the visitor's browser for ${INTEREST_RETENTION_DAYS} days only, with no name, phone or address in it.`}
+                    </p>
+                    <p style={{ fontSize: 11, color: '#555', margin: '4px 0 0' }}>
+                      {isArabic
+                        ? `اهتمامات المتصفح ده: ${
+                            topInterestCategories(interestEvents, nowTickMs)
+                              .map(
+                                (row) =>
+                                  `${getDisplayCategoryName(row.category)} (${row.score})`
+                              )
+                              .join('، ') || 'مفيش سجل لسه'
+                          }`
+                        : `Interest on this browser: ${
+                            topInterestCategories(interestEvents, nowTickMs)
+                              .map((row) => `${row.category} (${row.score})`)
+                              .join(', ') || 'no history yet'
+                          }`}
+                    </p>
 
                     <form
                       onSubmit={handleCreateCategoryByGM}

@@ -61,7 +61,7 @@ async function verifyHash(secret: string, stored: string) {
   return diff === 0;
 }
 
-async function signToken(secret: string) {
+async function signToken(secret: string, version: number) {
   const exp = Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS;
   const key = await crypto.subtle.importKey(
     'raw',
@@ -70,8 +70,15 @@ async function signToken(secret: string) {
     false,
     ['sign']
   );
-  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(`gm:${exp}`));
-  return { token: `${exp}.${toHex(new Uint8Array(sig))}`, expiresAt: exp };
+  const sig = await crypto.subtle.sign(
+    'HMAC',
+    key,
+    enc.encode(`gm:${exp}:${version}`)
+  );
+  return {
+    token: `${exp}.${version}.${toHex(new Uint8Array(sig))}`,
+    expiresAt: exp,
+  };
 }
 
 // الصفحة بتنده الدالة من المتصفح، فلازم ترويسات CORS على كل رد (ومن غيرها
@@ -189,7 +196,9 @@ Deno.serve(async (req) => {
       ? 'set'
       : payload.action === 'set_with_token'
         ? 'set_with_token'
-        : 'unlock';
+        : payload.action === 'change'
+          ? 'change'
+          : 'unlock';
   const pin = (payload.pin || '').trim();
   const googleCode = (payload.googleCode || '').trim();
 
@@ -228,7 +237,7 @@ Deno.serve(async (req) => {
         return json({ error: 'forbidden' }, 403);
       }
       ownerId = user.id;
-    } else if (action === 'unlock') {
+    } else if (action === 'unlock' || action === 'change') {
       // الكود نفسه هو المفتاح: لو مفيش جلسة، بندور على حساب المالك المعتمد
       // الوحيد على السيرفر ونقارن الكود بتاعه. مفيش أي كود بيتقارن في المتصفح.
       const listRes = await fetch(
@@ -282,13 +291,60 @@ Deno.serve(async (req) => {
   }
 
   const readRes = await fetch(
-    `${url}/rest/v1/owner_access_credentials?owner_user_id=eq.${ownerId}&select=pin_hash,google_code_hash`,
+    `${url}/rest/v1/owner_access_credentials?owner_user_id=eq.${ownerId}&select=pin_hash,google_code_hash,token_version`,
     { headers: restHeaders }
   );
   if (!readRes.ok) return json({ error: 'read_failed' }, 500);
   const rows = await readRes.json();
   const record = Array.isArray(rows) ? rows[0] : null;
   if (!record) return json({ error: 'not_configured' }, 409);
+
+  if (action === 'change') {
+    const currentPin = (payload.currentPin || '').trim();
+    const newPin = (payload.newPin || '').trim();
+    if (newPin.length < 6) return json({ error: 'pin_too_short' }, 400);
+    const lockKeyChange = lockKeyFor(req, ownerId);
+    const lockChange = await isLocked(url, lockKeyChange, serviceKey);
+    if (lockChange.locked) {
+      return json(
+        { ok: false, error: 'locked', retryAfter: lockChange.retryAfter },
+        423
+      );
+    }
+    if (record.google_code_hash && googleCode.length === 0) {
+      return json({ ok: false, error: 'google_required' }, 401);
+    }
+    const currentOk =
+      currentPin.length > 0 && (await verifyHash(currentPin, record.pin_hash));
+    const codeOkChange =
+      !record.google_code_hash ||
+      (googleCode.length > 0 &&
+        (await verifyHash(googleCode, record.google_code_hash)));
+    if (!currentOk || !codeOkChange) {
+      await recordFailure(url, lockKeyChange, serviceKey);
+      return json({ ok: false, error: 'invalid' }, 401);
+    }
+    const nextVersion = (record.token_version || 0) + 1;
+    const patchRes = await fetch(
+      `${url}/rest/v1/owner_access_credentials?owner_user_id=eq.${ownerId}`,
+      {
+        method: 'PATCH',
+        headers: { ...restHeaders, Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          pin_hash: await makeHash(newPin),
+          google_code_hash: googleCode
+            ? await makeHash(googleCode)
+            : record.google_code_hash,
+          token_version: nextVersion,
+          updated_at: new Date().toISOString(),
+        }),
+      }
+    );
+    if (!patchRes.ok) return json({ error: 'store_failed' }, 500);
+    await clearFailures(url, lockKeyChange, serviceKey);
+    const changed = await signToken(serviceKey, nextVersion);
+    return json({ ok: true, token: changed.token, expiresAt: changed.expiresAt });
+  }
 
   const lockKey = lockKeyFor(req, ownerId);
   const lock = await isLocked(url, lockKey, serviceKey);
@@ -297,6 +353,12 @@ Deno.serve(async (req) => {
       { ok: false, error: 'locked', retryAfter: lock.retryAfter },
       423
     );
+  }
+
+  // كود جوجل اختياري: لو مفيش كود محفوظ، الكود السري لوحده كفاية.
+  // ولو محفوظ، لازم يتكتب صح — مش بيعدّي فاضي.
+  if (record.google_code_hash && googleCode.length === 0) {
+    return json({ ok: false, error: 'google_required' }, 401);
   }
 
   const pinOk = pin.length > 0 && (await verifyHash(pin, record.pin_hash));
@@ -311,6 +373,9 @@ Deno.serve(async (req) => {
   }
 
   await clearFailures(url, lockKey, serviceKey);
-  const { token, expiresAt } = await signToken(serviceKey);
+  const { token, expiresAt } = await signToken(
+    serviceKey,
+    record.token_version || 0
+  );
   return json({ ok: true, token, expiresAt });
 });

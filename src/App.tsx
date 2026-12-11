@@ -118,6 +118,7 @@ const readOwnerTabSession = (): OwnerTabSession | null => {
 
 const RolePortal = React.lazy(() => import('./access/RolePortal'));
 const GmSetup = React.lazy(() => import('./access/GmSetup'));
+const ManagerChangeCode = React.lazy(() => import('./access/ManagerChangeCode'));
 import { supabase } from './lib/supabase';
 const CityRouter = React.lazy(() => import('./city/CityRouter'));
 import { translate, translateCategory, formatMoney } from './translations';
@@ -6382,6 +6383,14 @@ const availableSubcategories = useMemo(() => {
         );
         return;
       }
+      if (body?.error === 'google_required') {
+        setPanelFeedback(
+          isArabic
+            ? 'الكود ده متسجل معاه كود جوجل، اكتبه كمان.'
+            : 'This code needs the Google code too.'
+        );
+        return;
+      }
       if (body?.error === 'not_configured') {
         setPanelFeedback(
           isArabic
@@ -9708,7 +9717,6 @@ liveGeoLocation.longitude !== null ? (
               />
               <input
                 type="text"
-                required
                 className="tavila-input"
                 value={adminGoogleCodeInput}
                 onChange={(e) => setAdminGoogleCodeInput(e.target.value)}
@@ -9726,6 +9734,7 @@ liveGeoLocation.longitude !== null ? (
             </form>
           ) : (
             <>
+              {isManagerRoute && <ManagerChangeCode />}
               <div className="tavila-role-row">
                 <button
                   type="button"

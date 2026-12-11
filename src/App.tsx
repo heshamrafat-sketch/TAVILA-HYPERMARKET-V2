@@ -2877,7 +2877,7 @@ export default function App() {
 
   const [livePreviewEnabled, setLivePreviewEnabled] = useState<boolean>(false);
   // إعلانات الواجهة من الداتابيز: اللي شغال دلوقتي وبس (التاريخ بيتفلتر في السياسة).
-  // صورة الدكان في بوابة السوق: بتظهر لما تتحمّل، والرسمة تحتها طول الوقت.
+  // صورة بوابة السوق: بتبان لما تتحمّل، والرسمة تحتها طول الوقت.
   const [gateShopLoaded, setGateShopLoaded] = useState(false);
 
   const [liveAds, setLiveAds] = useState<
@@ -8968,102 +8968,65 @@ const availableSubcategories = useMemo(() => {
             type="button"
             onClick={() => navigateToPath('/souq')}
             style={{
-              position: 'relative',
-              display: 'block',
+              display: 'grid',
+              gap: 10,
               width: '100%',
-              minHeight: 108,
-              padding: '14px 16px',
+              padding: '10px 10px 12px',
               marginBottom: 12,
               border: '1px solid #fdba74',
               borderRadius: 18,
               background: 'linear-gradient(135deg,#fff7ed,#f0fdf4)',
               cursor: 'pointer',
-              textAlign: 'start',
-              overflow: 'hidden'
+              textAlign: 'start'
             }}
           >
+            {/* صورة بوابة السوق: مدخل السوق بعرض الكارت، جوه إطار ثابت ونسبة
+                2:1، والرسمة المرسومة بتحت طول الوقت لحد ما الصورة تتحمّل. */}
             <span
               aria-hidden="true"
-              style={{
-                position: 'absolute',
-                top: 0,
-                bottom: 0,
-                insetInlineStart: 0,
-                width: 118,
-                display: 'grid',
-                placeItems: 'center',
-                pointerEvents: 'none',
-                padding: 6
-              }}
-            >
-              {/* بوابة السوق: صورة دكان حقيقية جوه إطار مربع ثابت. الرسمة
-                  المرسومة بتفضل تحتها لحد ما الصورة تتحمّل، فمفيش خانة فاضية. */}
-              <span
-                style={{
-                  position: 'relative',
-                  width: '100%',
-                  aspectRatio: '1 / 1',
-                  borderRadius: 12,
-                  overflow: 'hidden',
-                  background: '#fffaf1',
-                  display: 'grid',
-                  placeItems: 'center'
-                }}
-              >
-                <span
-                  aria-hidden="true"
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    display: 'grid',
-                    placeItems: 'center',
-                    padding: 4
-                  }}
-                >
-                  <StallFacade icon="grocery" photo={null} />
-                </span>
-                <img
-                  src="/banners/shop-render.webp"
-                  alt=""
-                  width={560}
-                  height={541}
-                  loading="eager"
-                  decoding="async"
-                  onLoad={() => setGateShopLoaded(true)}
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'contain',
-                    opacity: gateShopLoaded ? 1 : 0,
-                    transition: 'opacity 0.35s ease'
-                  }}
-                />
-              </span>
-            </span>
-            <span
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                inset: 0,
-                // الرسمة على جنب البداية (يمين في العربي)، فالتلاشي بيتحرك معاه
-                // عشان الكلام يفضل مقروء والرسمة تفضل باينة.
-                background: isArabic
-                  ? 'linear-gradient(270deg, rgba(255,247,237,0) 0%, rgba(255,247,237,0.1) 34%, rgba(255,247,237,0.9) 46%, rgba(255,247,237,1) 56%)'
-                  : 'linear-gradient(90deg, rgba(255,247,237,0) 0%, rgba(255,247,237,0.1) 34%, rgba(255,247,237,0.9) 46%, rgba(255,247,237,1) 56%)',
-                pointerEvents: 'none'
-              }}
-            />
-            <span
               style={{
                 position: 'relative',
                 display: 'grid',
-                gap: 4,
-                maxWidth: '66%',
-                marginInlineStart: 'auto'
+                placeItems: 'center',
+                width: '100%',
+                aspectRatio: '2 / 1',
+                borderRadius: 14,
+                overflow: 'hidden',
+                background: '#fffaf1',
+                border: '1px solid #f3e6d6'
               }}
             >
+              <span
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  display: 'grid',
+                  placeItems: 'center',
+                  padding: 6
+                }}
+              >
+                <StallFacade icon="grocery" photo={null} />
+              </span>
+              <img
+                src="/banners/shops/gate-1200x600.webp"
+                alt=""
+                width={1200}
+                height={600}
+                loading="eager"
+                decoding="async"
+                onLoad={() => setGateShopLoaded(true)}
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'contain',
+                  opacity: gateShopLoaded ? 1 : 0,
+                  transition: 'opacity 0.3s ease'
+                }}
+              />
+            </span>
+            <span style={{ display: 'grid', gap: 3, paddingInline: 6 }}>
               <strong style={{ fontSize: 22, fontWeight: 900, color: '#14532d', lineHeight: 1.2 }}>
                 تعالي السوق
               </strong>

@@ -1,6 +1,26 @@
 import { useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ArrowRight, ShoppingCart } from 'lucide-react';
+import {
+  ArrowRight,
+  ShoppingCart,
+  Baby,
+  Beef,
+  Candy,
+  Carrot,
+  Coffee,
+  Croissant,
+  CupSoda,
+  Fish,
+  Milk,
+  Pizza,
+  ShoppingBasket,
+  Snowflake,
+  Sparkles,
+  SprayCan,
+  Store,
+  UtensilsCrossed,
+  type LucideIcon
+} from 'lucide-react';
 import {
   SOUQ_GROUPS,
   type SouqProductLike,
@@ -15,7 +35,43 @@ import './souq.css';
 
 // رندرات الدكاكين الحقيقية: مفتاحها نوع الدكان. اللي مش موجود بيفضل بالرسمة.
 const SHOP_RENDERS: Partial<Record<SouqStallIcon, string>> = {
-  grocery: '/banners/shop-render.webp'
+  fish: '/banners/shops/fish.webp',
+  meat: '/banners/shops/meat.webp',
+  produce: '/banners/shops/produce.webp',
+  dairy: '/banners/shops/dairy.webp',
+  grocery: '/banners/shops/grocery.webp',
+  drinks: '/banners/shops/drinks.webp',
+  coffee: '/banners/shops/coffee.webp',
+  frozen: '/banners/shops/frozen.webp',
+  bakery: '/banners/shops/bakery.webp',
+  pizza: '/banners/shops/pizza.webp',
+  sweets: '/banners/shops/sweets.webp',
+  cleaning: '/banners/shops/cleaning.webp',
+  care: '/banners/shops/care.webp',
+  baby: '/banners/shops/baby.webp',
+  meal: '/banners/shops/meal.webp',
+  // «دكان حاجات تانية» بياخد رندر البقالة زي ما اتقرر.
+  other: '/banners/shops/grocery.webp'
+};
+
+// أيقونة كل دكان: بتتحط كبيرة في البلاطة لحد ما رندره ينزل.
+const TRADE_ICONS: Record<SouqStallIcon, LucideIcon> = {
+  fish: Fish,
+  meat: Beef,
+  dairy: Milk,
+  sweets: Candy,
+  bakery: Croissant,
+  drinks: CupSoda,
+  produce: Carrot,
+  cleaning: SprayCan,
+  care: Sparkles,
+  coffee: Coffee,
+  frozen: Snowflake,
+  pizza: Pizza,
+  baby: Baby,
+  grocery: ShoppingBasket,
+  meal: UtensilsCrossed,
+  other: Store
 };
 
 
@@ -291,10 +347,12 @@ export default function SouqPage<T extends SouqProductLike>({
                         fromPrice={stall.fromPrice}
                         image={SHOP_RENDERS[stall.icon]}
                         icon={
-                          <StallFacade
-                            icon={stall.icon}
-                            photo={pickStallPhoto(stall.items, stall.icon)}
-                          />
+                          <span className="shop-tile-placeholder" aria-hidden="true">
+                            {(() => {
+                              const Icon = TRADE_ICONS[stall.icon] || Store;
+                              return <Icon size={56} strokeWidth={1.4} />;
+                            })()}
+                          </span>
                         }
                         onClick={() => onOpenStall(stall.id)}
                       />

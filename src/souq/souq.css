@@ -194,7 +194,8 @@
 
 .souq-grid .shop-tile-media {
   position: relative;
-  aspect-ratio: 5 / 4;
+  width: 100%;
+  aspect-ratio: 1 / 1;
   border-radius: 12px;
   overflow: hidden;
   background: linear-gradient(160deg, #fffaf1, #f3e9db);
@@ -224,14 +225,39 @@
   position: absolute;
   inset: 0;
   width: 100%;
-  height: 100%;
+  height: auto;
+  max-height: 100%;
+  margin: auto;
   object-fit: contain;
   border-radius: 12px;
+}
+
+
+/* دكان لسه رندره ما نزلش: إطار كريمي هادي وأيقونة النوع كبيرة في النص */
+.shop-tile-placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: #14532d;
+  opacity: 0.55;
+}
+
+.souq-grid .shop-tile-media .shop-tile-placeholder svg {
+  width: 56px;
+  height: 56px;
 }
 
 /* الأقسام (الشبكة التانية) تفضل صغيرة زي ما هي */
 .souq-grid.souq-cats .shop-tile-media {
   aspect-ratio: 4 / 3;
+}
+
+.souq-grid.souq-cats .shop-tile-media img {
+  height: 62px;
+  width: 100%;
+  position: static;
+  object-fit: cover;
 }
 
 .souq-grid.souq-cats .shop-tile-name {

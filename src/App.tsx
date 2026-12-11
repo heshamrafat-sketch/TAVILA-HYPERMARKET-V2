@@ -4515,8 +4515,9 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     };
   }, []);
 
-  // Offer the install card once only, and only after the shopper has put
-  // something in the cart, so it never covers the first screen or repeats.
+  // بطاقة التثبيت: بتظهر بعد ١٥ ثانية من التصفح، مرة واحدة، ولو العميل قفلها
+  // مش بترجع تاني. المتصفح نفسه بيتمنع إنه يعرض شرطه (preventDefault في
+  // main.tsx)، فالبطاقة دي هي اللي بتظهر.
   useEffect(() => {
     if (showInstallCard) return;
 
@@ -4534,27 +4535,12 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
       return;
     }
 
-    // بنقرا السلة المحفوظة، مش الحالة اللحظية: الكارت ميفتحش أبداً في نفس
-    // اللحظة اللي العميل بيدوس فيها «أضف»، عشان ما يغطّيش المنتج اللي تحته.
-    let persisted: Record<string, number> = {};
-    try {
-      const raw = safeStorageGet('tavila-cart');
-      const parsed = raw ? JSON.parse(raw) : null;
-      if (parsed && typeof parsed === 'object') {
-        persisted = parsed as Record<string, number>;
-      }
-    } catch {
-      persisted = {};
-    }
+    const timer = window.setTimeout(() => {
+      safeStorageSet('tavila-install-card-offered', 'true');
+      setShowInstallCard(true);
+    }, 15000);
 
-    const hasItemsInCart = Object.values(persisted).some(
-      (quantity) => Number(quantity) > 0
-    );
-
-    if (!hasItemsInCart) return;
-
-    safeStorageSet('tavila-install-card-offered', 'true');
-    setShowInstallCard(true);
+    return () => window.clearTimeout(timer);
   }, [showInstallCard]);
 
     
@@ -14447,122 +14433,225 @@ width: 124,
       {showInstallCard && (
         <div
           dir={isArabic ? 'rtl' : 'ltr'}
+          role="dialog"
+          aria-label={isArabic ? 'تثبيت تافيلا' : 'Install TAVILA'}
           style={{
             position: 'fixed',
-            bottom: 76,
+            bottom: 78,
             left: 12,
             right: 12,
             zIndex: 10030,
-            maxWidth: 430,
+            maxWidth: 420,
             margin: '0 auto',
-            padding: 16,
-            borderRadius: 18,
-            background: '#ffffff',
-            border: '1px solid #e5e7eb',
-            boxShadow: '0 8px 30px rgba(0,0,0,0.20)'
+            borderRadius: 22,
+            overflow: 'hidden',
+            background: '#fffaf6',
+            border: '1px solid #f1e5dc',
+            boxShadow: '0 18px 44px rgba(20,83,45,0.22)'
           }}
         >
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12
-          }}>
-            <img
-              src={LOGO_IMAGE}
-              alt="TAVILA"
-              style={{
-                width: 58,
-                height: 58,
-                objectFit: 'contain',
-                borderRadius: 12
+          <div
+            style={{
+              position: 'relative',
+              background:
+                'linear-gradient(135deg, #14532d 0%, #1c6b3c 55%, #f97316 190%)',
+              padding: '16px 16px 14px',
+              color: '#ffffff'
+            }}
+          >
+            <button
+              type="button"
+              aria-label={isArabic ? 'إغلاق' : 'Close'}
+              onClick={() => {
+                safeStorageSet('tavila-install-card-dismissed', 'true');
+                setShowInstallCard(false);
               }}
-            />
-            <div style={{ flex: 1 }}>
-              <strong style={{ color: '#14532d', fontSize: 16 }}>
-                {isArabic ? 'خلي TAVILA على شاشتك!' : 'Keep TAVILA on your screen!'}
-              </strong>
-              <p style={{
-                margin: '5px 0 0',
-                color: '#555',
-                fontSize: 12,
-                lineHeight: 1.6
-              }}>
-                {isArabic
-                  ? 'ارجع للتسوق بضغطة واحدة من أيقونة TAVILA.'
-                  : 'Return to shopping with one tap from your TAVILA icon.'}
-              </p>
+              style={{
+                position: 'absolute',
+                top: 10,
+                insetInlineEnd: 10,
+                width: 28,
+                height: 28,
+                borderRadius: 999,
+                border: '1px solid rgba(255,255,255,0.45)',
+                background: 'rgba(255,255,255,0.12)',
+                color: '#ffffff',
+                fontSize: 15,
+                lineHeight: 1,
+                cursor: 'pointer'
+              }}
+            >
+              ×
+            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <img
+                src={LOGO_IMAGE}
+                alt="TAVILA"
+                style={{
+                  width: 54,
+                  height: 54,
+                  objectFit: 'contain',
+                  borderRadius: 14,
+                  background: '#ffffff',
+                  padding: 4
+                }}
+              />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 800,
+                    color: '#ffedd5',
+                    letterSpacing: 0.4
+                  }}
+                >
+                  {isArabic ? 'تطبيق تافيلا' : 'TAVILA app'}
+                </div>
+                <strong
+                  style={{
+                    display: 'block',
+                    fontSize: 17,
+                    lineHeight: 1.35,
+                    marginTop: 2,
+                    whiteSpace: 'normal'
+                  }}
+                >
+                  {isArabic
+                    ? 'ثبّت تافيلا على شاشتك'
+                    : 'Add TAVILA to your screen'}
+                </strong>
+              </div>
             </div>
+            <p
+              style={{
+                margin: '10px 0 0',
+                fontSize: 12.5,
+                lineHeight: 1.7,
+                color: '#e7f5ec'
+              }}
+            >
+              {isArabic
+                ? 'تسوّق أسرع، طلبك في مكانه، وبدون ما تدوّر على الموقع كل مرة.'
+                : 'Shop faster, keep your order in place, no need to look for the site again.'}
+            </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleTavilaInstall}
-            style={{
-              width: '100%',
-              marginTop: 13,
-              padding: 12,
-              border: 0,
-              borderRadius: 11,
-              background: '#14532d',
-              color: '#fff',
-              fontWeight: 700,
-              cursor: 'pointer'
-            }}
-          >
-            {isArabic ? 'تثبيت / إضافة TAVILA' : 'Install / Add TAVILA'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowInstallHelp((value) => !value)}
-            style={{
-              width: '100%',
-              marginTop: 8,
-              padding: 10,
-              border: '1px solid #e5e7eb',
-              borderRadius: 10,
-              background: '#fff',
-              color: '#14532d',
-              fontWeight: 600
-            }}
-          >
-            {isArabic ? 'إنشاء اختصار يدويًا' : 'Create shortcut manually'}
-          </button>
-
-          {showInstallHelp && (
-            <div style={{
-              marginTop: 10,
-              padding: 10,
-              borderRadius: 10,
-              background: '#f0f7f2',
-              color: '#14532d',
-              fontSize: 12,
-              lineHeight: 1.8
-            }}>
-              {isArabic
-                ? 'Android: افتح قائمة المتصفح ⋮ واختر إضافة إلى الشاشة الرئيسية أو تثبيت. iPhone: اضغط مشاركة ثم إضافة إلى الشاشة الرئيسية. الكمبيوتر: افتح قائمة المتصفح واختر إنشاء اختصار أو تثبيت الصفحة.'
-                : 'Android: Open the browser menu and choose Add to Home screen or Install. iPhone: Tap Share, then Add to Home Screen. Desktop: Open the browser menu and choose Create shortcut or Install page.'}
+          <div style={{ padding: '13px 14px 14px', background: '#fffaf6' }}>
+            <div
+              style={{
+                display: 'flex',
+                gap: 8,
+                marginBottom: 12,
+                flexWrap: 'wrap'
+              }}
+            >
+              {(isArabic
+                ? ['أيقونة على الشاشة', 'يفتح أسرع', 'بدون تحميل']
+                : ['Home icon', 'Opens faster', 'No download']
+              ).map((chip) => (
+                <span
+                  key={chip}
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 800,
+                    color: '#14532d',
+                    background: '#dcfce7',
+                    border: '1px solid #bbf7d0',
+                    borderRadius: 999,
+                    padding: '5px 10px',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  {chip}
+                </span>
+              ))}
             </div>
-          )}
 
-          <button
-            type="button"
-            onClick={() => {
-              safeStorageSet('tavila-install-card-dismissed', 'true');
-              setShowInstallCard(false);
-            }}
-            style={{
-              width: '100%',
-              marginTop: 7,
-              padding: 7,
-              border: 0,
-              background: 'transparent',
-              color: '#777',
-              fontSize: 12
-            }}
-          >
-            {isArabic ? 'ربما لاحقًا' : 'Maybe later'}
-          </button>
+            <button
+              type="button"
+              onClick={handleTavilaInstall}
+              style={{
+                width: '100%',
+                padding: '13px 16px',
+                border: 0,
+                borderRadius: 14,
+                background: '#f97316',
+                color: '#ffffff',
+                fontSize: 14,
+                fontWeight: 900,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              {isArabic ? 'ثبّت الآن' : 'Install now'}
+            </button>
+
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+                marginTop: 8
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setShowInstallHelp((value) => !value)}
+                style={{
+                  flex: 1,
+                  padding: '9px 10px',
+                  border: '1px solid #f1e5dc',
+                  borderRadius: 12,
+                  background: '#ffffff',
+                  color: '#14532d',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                {isArabic ? 'إزاي أضيفها؟' : 'How do I add it?'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  safeStorageSet('tavila-install-card-dismissed', 'true');
+                  setShowInstallCard(false);
+                }}
+                style={{
+                  padding: '9px 12px',
+                  border: 0,
+                  background: 'transparent',
+                  color: '#777777',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                {isArabic ? 'مش دلوقتي' : 'Not now'}
+              </button>
+            </div>
+
+            {showInstallHelp && (
+              <div
+                style={{
+                  marginTop: 10,
+                  padding: 10,
+                  borderRadius: 12,
+                  background: '#f0f7f2',
+                  color: '#14532d',
+                  fontSize: 12,
+                  lineHeight: 1.8
+                }}
+              >
+                {isArabic
+                  ? 'Android: من قائمة المتصفح ⋮ اختر «إضافة إلى الشاشة الرئيسية». iPhone: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية». الكمبيوتر: من قائمة المتصفح اختر «تثبيت» أو «إنشاء اختصار».'
+                  : 'Android: browser menu, Add to Home screen. iPhone: Share, then Add to Home Screen. Desktop: browser menu, Install or Create shortcut.'}
+              </div>
+            )}
+          </div>
         </div>
       )}
       <footer className="tavila-footer">

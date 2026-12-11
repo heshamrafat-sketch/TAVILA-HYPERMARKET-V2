@@ -6131,6 +6131,18 @@ const availableSubcategories = useMemo(() => {
     }
     setOwnerSessionPresent(false);
     setOwnerSessionEmail('');
+    // المتجر يرجع لزائر عادي: مفيش اسم ومفيش «خروج» في الهيدر.
+    setCustomerSub({
+      name: '',
+      email: '',
+      password: '',
+      address: '',
+      phone: '',
+      activationCode: generateActivationCode(),
+      isVerified: false,
+      isPaid: false,
+      lastVisitedSection: 'الصفحة الرئيسية'
+    });
     handleLogoutRole();
     navigateToPath('/');
   };
@@ -9786,6 +9798,7 @@ liveGeoLocation.longitude !== null ? (
             />
           ) : null}
 
+          {customerSub.isVerified ? (
           <button
             type="button"
             className="tavila-exit-btn"
@@ -9802,6 +9815,7 @@ liveGeoLocation.longitude !== null ? (
             <LogOut size={11} />
             <span>{isArabic ? 'خروج' : 'Exit'}</span>
           </button>
+          ) : null}
         </div>
       </div>
 

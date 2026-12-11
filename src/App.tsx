@@ -5795,21 +5795,7 @@ const availableSubcategories = useMemo(() => {
   const handleCustomerSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const enteredCode = customerCodeInput.trim();
-    const codeMatches =
-      !enteredCode ||
-      enteredCode === customerSub.activationCode ||
-      enteredCode === freeActivationCode;
-
-    if (!codeMatches) {
-      setPanelFeedback(
-        isArabic
-          ? `كود التفعيل غير مطابق (${customerSub.activationCode})`
-          : `Activation code mismatch (${customerSub.activationCode})`
-      );
-      return;
-    }
-
+    // حساب العميل مش محتاج كود تفعيل: التسجيل بالاسم والتليفون والعنوان.
     const cleanName = sanitizeInput(customerSub.name.trim());
     const cleanEmail = sanitizeInput(customerSub.email.trim());
     const cleanPhone = sanitizeInput(customerSub.phone.trim());
@@ -13470,123 +13456,166 @@ width: 124,
                 ) : (
                   <form
                     onSubmit={handleCustomerSubscribe}
-                    style={{ display: 'grid', gap: 6 }}
+                    className="tavila-account-sheet"
+                    style={{ display: 'grid', gap: 10 }}
                   >
-                    <div className="tavila-code-banner">
-                      <span>
-                        {isArabic
-                          ? 'كود التفعيل المجاني:'
-                          : 'Free Activation Code:'}{' '}
-                        <strong>{customerSub.activationCode}</strong>
-                      </span>
-                      <button
-                        type="button"
-                        className="tavila-role-chip"
-                        onClick={() => {
-                          const next = generateActivationCode();
-                          setCustomerSub((prev) => ({
-                            ...prev,
-                            activationCode: next
-                          }));
-                          setCustomerCodeInput(next);
+                    <div>
+                      <div
+                        style={{
+                          fontSize: 16,
+                          fontWeight: 900,
+                          color: '#14532d'
                         }}
                       >
-                        {isArabic ? 'توليد كود جديد' : 'New Code'}
-                      </button>
+                        {isArabic ? 'حسابك في تافيلا' : 'Your TAVILA account'}
+                      </div>
+                      <p
+                        style={{
+                          margin: '4px 0 0',
+                          fontSize: 12,
+                          lineHeight: 1.7,
+                          color: '#777777'
+                        }}
+                      >
+                        {isArabic
+                          ? 'اكتب بياناتك مرة واحدة، وطلبك يوصل لعنوانك على طول.'
+                          : 'Enter your details once and your order goes straight to your address.'}
+                      </p>
                     </div>
-                    <input
-                      type="text"
-                      required
-                      className="tavila-input"
-                      value={customerSub.name}
-                      onChange={(e) =>
-                        setCustomerSub((prev) => ({
-                          ...prev,
-                          name: e.target.value
-                        }))
+
+                    {[
+                      {
+                        key: 'name',
+                        label: isArabic ? 'الاسم بالكامل' : 'Full name',
+                        required: true,
+                        type: 'text',
+                        placeholder: isArabic ? 'مثال: أحمد محمود' : 'e.g. Ahmed Mahmoud',
+                        value: customerSub.name,
+                        onChange: (v: string) =>
+                          setCustomerSub((prev) => ({ ...prev, name: v }))
+                      },
+                      {
+                        key: 'phone',
+                        label: isArabic ? 'رقم الموبايل' : 'Mobile number',
+                        required: true,
+                        type: 'tel',
+                        placeholder: '01xxxxxxxxx',
+                        value: customerSub.phone,
+                        onChange: (v: string) =>
+                          setCustomerSub((prev) => ({ ...prev, phone: v }))
+                      },
+                      {
+                        key: 'address',
+                        label: isArabic ? 'العنوان بالتفصيل' : 'Full address',
+                        required: true,
+                        type: 'text',
+                        placeholder: isArabic
+                          ? 'المحافظة، المدينة، الشارع، رقم العمارة'
+                          : 'Governorate, city, street, building',
+                        value: customerSub.address,
+                        onChange: (v: string) =>
+                          setCustomerSub((prev) => ({ ...prev, address: v }))
+                      },
+                      {
+                        key: 'email',
+                        label: isArabic ? 'البريد الإلكتروني (اختياري)' : 'Email (optional)',
+                        required: false,
+                        type: 'email',
+                        placeholder: 'name@example.com',
+                        value: customerSub.email,
+                        onChange: (v: string) =>
+                          setCustomerSub((prev) => ({ ...prev, email: v }))
                       }
-                      placeholder={isArabic ? 'الاسم الكامل' : 'Full Name'}
-                    />
-                    <input
-                      type="email"
-                      required
-                      className="tavila-input"
-                      value={customerSub.email}
-                      onChange={(e) =>
-                        setCustomerSub((prev) => ({
-                          ...prev,
-                          email: e.target.value
-                        }))
-                      }
-                      placeholder={isArabic ? 'البريد الإلكتروني' : 'Email'}
-                    />
-                    <input
-                      type="text"
-                      required
-                      className="tavila-input"
-                      value={customerSub.address}
-                      onChange={(e) =>
-                        setCustomerSub((prev) => ({
-                          ...prev,
-                          address: e.target.value
-                        }))
-                      }
-                      placeholder={isArabic ? 'العنوان بالتفصيل' : 'Address'}
-                    />
-                    <input
-                      type="tel"
-                      required
-                      className="tavila-input"
-                      value={customerSub.phone}
-                      onChange={(e) =>
-                        setCustomerSub((prev) => ({
-                          ...prev,
-                          phone: e.target.value
-                        }))
-                      }
-                      placeholder={isArabic ? 'رقم الهاتف' : 'Phone Number'}
-                    />
-                    <input
-                      type="text"
-                      className="tavila-input"
-                      value={customerCodeInput}
-                      onChange={(e) => setCustomerCodeInput(e.target.value)}
-                      placeholder={
-                        isArabic
-                          ? `أدخل كود التفعيل (${customerSub.activationCode})`
-                          : `Enter activation code (${customerSub.activationCode})`
-                      }
-                    />
-                    <button type="submit" className="tavila-primary">
-                      {isArabic
-                        ? 'تأكيد الاشتراك والدخول'
-                        : 'Confirm & Enter'}
+                    ].map((field) => (
+                      <label key={field.key} style={{ display: 'grid', gap: 5 }}>
+                        <span
+                          style={{
+                            fontSize: 12,
+                            fontWeight: 800,
+                            color: '#252525'
+                          }}
+                        >
+                          {field.label}
+                          {field.required && (
+                            <span style={{ color: '#f97316' }}> *</span>
+                          )}
+                        </span>
+                        <input
+                          type={field.type}
+                          required={field.required}
+                          className="tavila-input"
+                          value={field.value}
+                          onChange={(e) => field.onChange(e.target.value)}
+                          placeholder={field.placeholder}
+                        />
+                      </label>
+                    ))}
+
+                    {panelFeedback && (
+                      <div
+                        role="alert"
+                        style={{
+                          fontSize: 12,
+                          fontWeight: 700,
+                          color: '#b91c1c',
+                          background: '#fef2f2',
+                          border: '1px solid #fecaca',
+                          borderRadius: 10,
+                          padding: '8px 10px'
+                        }}
+                      >
+                        {panelFeedback}
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      className="tavila-primary"
+                      style={{ whiteSpace: 'nowrap' }}
+                    >
+                      {isArabic ? 'حفظ البيانات والمتابعة' : 'Save and continue'}
                     </button>
+
+                    <p
+                      style={{
+                        margin: 0,
+                        fontSize: 11.5,
+                        lineHeight: 1.7,
+                        color: '#777777',
+                        textAlign: 'center'
+                      }}
+                    >
+                      {isArabic
+                        ? 'بياناتك بتتحفظ على جهازك للطلب بس، ومش بتظهر لحد.'
+                        : 'Your details stay on your device for ordering only.'}
+                    </p>
                   </form>
                 )}
 
-                <div className="tavila-panel-row" style={{ marginTop: 8 }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBottomPanel(null);
-                      openPartnerSubscription();
-                    }}
-                  >
-                    {isArabic
-                      ? 'اشتراك شريك (تاجر • مندوب • شركة توصيل • كول سنتر)'
-                      : 'Partner Subscription'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPanelFeedback('');
-                      setBottomPanel('payment');
-                    }}
-                  >
-                    {translate(language, 'paymentMethods')}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBottomPanel(null);
+                    openPartnerSubscription();
+                  }}
+                  style={{
+                    marginTop: 12,
+                    width: '100%',
+                    padding: '11px 12px',
+                    border: '1px solid #f1e5dc',
+                    borderRadius: 12,
+                    background: '#ffffff',
+                    color: '#14532d',
+                    fontSize: 12.5,
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  {isArabic
+                    ? 'عندك نشاط تجاري؟ سجّل كشريك مع تافيلا'
+                    : 'Have a business? Join TAVILA as a partner'}
+                </button>
               </>
             )}
             

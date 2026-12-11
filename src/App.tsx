@@ -7904,98 +7904,6 @@ const availableSubcategories = useMemo(() => {
     return { ok: true as const, orderId: serverOrderId || orderId };
   };
 
-  const productPageMatch = currentPath.match(/^\/product\/(.+)$/);
-  if (productPageMatch) {
-    const requestedProductId = decodeURIComponent(productPageMatch[1]);
-    const pageProduct =
-      products.find((item) => item.id === requestedProductId) || null;
-    // The product page must show the same price the card and the cart use.
-    const pageProductDeal = pageProduct
-      ? offerForProduct(
-          {
-            id: pageProduct.id,
-            category: pageProduct.category,
-            merchantId: pageProduct.merchantId ?? null,
-            price: pageProduct.price,
-            sectionId: pageProduct.sectionId ?? null
-          },
-          offerRecords
-        )
-      : null;
-
-    return (
-      <div className="app tavila-app" dir={direction} lang={language}>
-        {pageProduct ? (
-          <React.Suspense fallback={null}>
-          <LazyProductPage
-            product={pageProduct}
-            similar={buildSimilarProducts(products, pageProduct)}
-            pairings={buildPairingProducts(products, pageProduct)}
-            language={language}
-            placeholderImage={PRODUCT_IMAGE_PLACEHOLDER}
-            quantityInCart={cart[pageProduct.id] || 0}
-            deal={
-              pageProductDeal
-                ? {
-                    label: pageProductDeal.offer.label,
-                    finalPrice: pageProductDeal.finalPrice
-                  }
-                : null
-            }
-            cartCount={cartCount}
-            onOpenCart={() => {
-              navigateToPath('/');
-              setShowCart(true);
-            }}
-            onChangeQuantity={changeQuantity}
-            onBack={() => {
-              navigateToPath(productReturnPath.current);
-              const restoreTo = productListScroll.current;
-              productListScroll.current = null;
-              if (restoreTo !== null) {
-                window.setTimeout(() => window.scrollTo(0, restoreTo), 0);
-              }
-            }}
-            onAdd={addToCartQuick}
-            onOpen={openProductPage}
-          />
-          </React.Suspense>
-        ) : (
-          <div style={{ padding: '48px 18px', textAlign: 'center' }}>
-            <h2 style={{ color: '#14532d', fontSize: 18, margin: '0 0 6px' }}>
-              {isArabic ? 'المنتج غير موجود' : 'Product not found'}
-            </h2>
-            <p style={{ color: '#78716c', fontSize: 13, margin: 0 }}>
-              {isArabic
-                ? 'الرابط قد يكون قديم أو المنتج اتشال من الكتالوج.'
-                : 'The link may be old or the product was removed from the catalog.'}
-            </p>
-            <button
-              type="button"
-              className="tavila-primary"
-              style={{ marginTop: 16 }}
-              onClick={() => navigateToPath('/products')}
-            >
-              {isArabic ? 'رجوع للمنتجات' : 'Back to products'}
-            </button>
-          </div>
-        )}
-        {renderCartBar()}
-        {cartToast && (
-          <CartToast
-            key={cartToast.seq}
-            toast={cartToast}
-            onDismiss={dismissCartToast}
-            onAction={() => {
-              dismissCartToast();
-              navigateToPath('/');
-              setShowCart(true);
-            }}
-          />
-        )}
-      </div>
-    );
-  }
 
   if (currentPath === '/city' || currentPath.startsWith('/city/')) {
     return (
@@ -8162,6 +8070,99 @@ const availableSubcategories = useMemo(() => {
     // مرة واحدة عند فتح مسار المدير
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isManagerRoute]);
+
+  const productPageMatch = currentPath.match(/^\/product\/(.+)$/);
+  if (productPageMatch) {
+    const requestedProductId = decodeURIComponent(productPageMatch[1]);
+    const pageProduct =
+      products.find((item) => item.id === requestedProductId) || null;
+    // The product page must show the same price the card and the cart use.
+    const pageProductDeal = pageProduct
+      ? offerForProduct(
+          {
+            id: pageProduct.id,
+            category: pageProduct.category,
+            merchantId: pageProduct.merchantId ?? null,
+            price: pageProduct.price,
+            sectionId: pageProduct.sectionId ?? null
+          },
+          offerRecords
+        )
+      : null;
+
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        {pageProduct ? (
+          <React.Suspense fallback={null}>
+          <LazyProductPage
+            product={pageProduct}
+            similar={buildSimilarProducts(products, pageProduct)}
+            pairings={buildPairingProducts(products, pageProduct)}
+            language={language}
+            placeholderImage={PRODUCT_IMAGE_PLACEHOLDER}
+            quantityInCart={cart[pageProduct.id] || 0}
+            deal={
+              pageProductDeal
+                ? {
+                    label: pageProductDeal.offer.label,
+                    finalPrice: pageProductDeal.finalPrice
+                  }
+                : null
+            }
+            cartCount={cartCount}
+            onOpenCart={() => {
+              navigateToPath('/');
+              setShowCart(true);
+            }}
+            onChangeQuantity={changeQuantity}
+            onBack={() => {
+              navigateToPath(productReturnPath.current);
+              const restoreTo = productListScroll.current;
+              productListScroll.current = null;
+              if (restoreTo !== null) {
+                window.setTimeout(() => window.scrollTo(0, restoreTo), 0);
+              }
+            }}
+            onAdd={addToCartQuick}
+            onOpen={openProductPage}
+          />
+          </React.Suspense>
+        ) : (
+          <div style={{ padding: '48px 18px', textAlign: 'center' }}>
+            <h2 style={{ color: '#14532d', fontSize: 18, margin: '0 0 6px' }}>
+              {isArabic ? 'المنتج غير موجود' : 'Product not found'}
+            </h2>
+            <p style={{ color: '#78716c', fontSize: 13, margin: 0 }}>
+              {isArabic
+                ? 'الرابط قد يكون قديم أو المنتج اتشال من الكتالوج.'
+                : 'The link may be old or the product was removed from the catalog.'}
+            </p>
+            <button
+              type="button"
+              className="tavila-primary"
+              style={{ marginTop: 16 }}
+              onClick={() => navigateToPath('/products')}
+            >
+              {isArabic ? 'رجوع للمنتجات' : 'Back to products'}
+            </button>
+          </div>
+        )}
+        {renderCartBar()}
+        {cartToast && (
+          <CartToast
+            key={cartToast.seq}
+            toast={cartToast}
+            onDismiss={dismissCartToast}
+            onAction={() => {
+              dismissCartToast();
+              navigateToPath('/');
+              setShowCart(true);
+            }}
+          />
+        )}
+      </div>
+    );
+  }
 
   if (currentPath === '/enter/link') {
     const linkToken =

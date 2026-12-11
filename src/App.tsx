@@ -120,6 +120,7 @@ const RolePortal = React.lazy(() => import('./access/RolePortal'));
 const GmSetup = React.lazy(() => import('./access/GmSetup'));
 const ManagerChangeCode = React.lazy(() => import('./access/ManagerChangeCode'));
 const ManagerCommission = React.lazy(() => import('./access/ManagerCommission'));
+const ManagerAds = React.lazy(() => import('./access/ManagerAds'));
 import { supabase } from './lib/supabase';
 const CityRouter = React.lazy(() => import('./city/CityRouter'));
 import { translate, translateCategory, formatMoney } from './translations';
@@ -2873,6 +2874,30 @@ export default function App() {
   );
 
   const [livePreviewEnabled, setLivePreviewEnabled] = useState<boolean>(false);
+  // إعلانات الواجهة من الداتابيز: اللي شغال دلوقتي وبس (التاريخ بيتفلتر في السياسة).
+  const [liveAds, setLiveAds] = useState<
+    { id: string; slot: string; title: string | null; subtitle: string | null; image_url: string }[]
+  >([]);
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      const { data } = await supabase
+        .from('storefront_ads')
+        .select('id, slot, title, subtitle, image_url')
+        .order('created_at', { ascending: false });
+      if (!alive) return;
+      setLiveAds(
+        (data as { id: string; slot: string; title: string | null; subtitle: string | null; image_url: string }[]) || []
+      );
+    };
+    load();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const adFor = (slot: string) => liveAds.find((ad) => ad.slot === slot) || null;
 
   const [customCategories, setCustomCategories] = useState<CatalogCategoryDef[]>(
     () => {
@@ -7952,9 +7977,12 @@ const availableSubcategories = useMemo(() => {
   );
 
   const renderShowcaseSectionByKey = (
-    key?: ShowcaseValueItem['sectionKey']
+    key?: ShowcaseValueItem['sectionKey'],
+    forceVisible = false
   ): React.ReactNode => {
-    if (!key || !isShowcaseSectionVisible(key)) return null;
+    // في المعاينة بنعرض كل الأقسام حتى المخفي منها، عشان يشوف اللي هيظهر
+    // واللي مش هيظهر في نفس الشاشة.
+    if (!key || (!forceVisible && !isShowcaseSectionVisible(key))) return null;
 
     // مميزات الشراء: كل خانة حقيقة في المتجر، والرابعة بتظهر بس لو فيه رقم متظبط.
     if (key === 'trust_bar') {
@@ -8018,10 +8046,10 @@ const availableSubcategories = useMemo(() => {
           <picture>
             <source
               media="(max-width: 640px)"
-              srcSet="/banners/brand-band-phone.png"
+              srcSet={adFor('banner')?.image_url || '/banners/brand-band-phone.png'}
             />
             <img
-              src="/banners/brand-band-desktop.png"
+              src={adFor('banner')?.image_url || '/banners/brand-band-desktop.png'}
               alt={
                 isArabic
                   ? 'تافيلا TAVILA - عبر TAVILA إليك'
@@ -8055,10 +8083,10 @@ const availableSubcategories = useMemo(() => {
           <picture>
             <source
               media="(max-width: 640px)"
-              srcSet="/banners/partners-phone.png"
+              srcSet={adFor('partner_cta')?.image_url || '/banners/partners-phone.png'}
             />
             <img
-              src="/banners/partners-desktop.png"
+              src={adFor('partner_cta')?.image_url || '/banners/partners-desktop.png'}
               alt={
                 isArabic
                   ? 'انضمام الشركاء والتجار - سجّل كشريك الآن'
@@ -9798,6 +9826,7 @@ liveGeoLocation.longitude !== null ? (
             <>
               {isManagerRoute && <ManagerChangeCode />}
               {isManagerRoute && <ManagerCommission />}
+              {isManagerRoute && <ManagerAds />}
               <div className="tavila-role-row">
                 <button
                   type="button"
@@ -9988,7 +10017,7 @@ liveGeoLocation.longitude !== null ? (
                     </button>
                   </div>
                     {showcaseValues.map((sv) =>
-                      renderShowcaseSectionByKey(sv.sectionKey)
+                      renderShowcaseSectionByKey(sv.sectionKey, true)
                     )}
                   </div>
                 </div>

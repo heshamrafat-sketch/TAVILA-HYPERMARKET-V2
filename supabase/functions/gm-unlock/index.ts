@@ -271,6 +271,17 @@ Deno.serve(async (req) => {
     googleCode?: string;
     token?: string;
     commissionPercent?: number;
+    adId?: string;
+    ad?: {
+      slots?: string[];
+      imageUrl?: string;
+      title?: string;
+      subtitle?: string;
+      badgeText?: string;
+      discountLabel?: string;
+      startsAt?: string;
+      endsAt?: string;
+    };
   } = {};
   try {
     payload = await req.json();
@@ -289,9 +300,69 @@ Deno.serve(async (req) => {
             ? 'request_reset'
             : payload.action === 'set_commission'
               ? 'set_commission'
-              : 'unlock';
+              : payload.action === 'save_ad' || payload.action === 'delete_ad'
+                ? payload.action
+                : 'unlock';
   const pin = (payload.pin || '').trim();
   const googleCode = (payload.googleCode || '').trim();
+
+  // إعلانات الواجهة: الحفظ والمسح محتاجين توكن مدير ساري.
+  if (action === 'save_ad' || action === 'delete_ad') {
+    const token = (payload.token || '').trim();
+    const check = await verifyToken(serviceKey, token);
+    if (!check.ok) return json({ error: 'unauthorized' }, 401);
+    const credRes = await fetch(
+      `${url}/rest/v1/owner_access_credentials?select=token_version,owner_user_id`,
+      { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+    );
+    const credRows = credRes.ok ? await credRes.json() : [];
+    const cred = Array.isArray(credRows) ? credRows[0] : null;
+    if (!cred || check.version !== (cred.token_version || 0)) {
+      return json({ error: 'unauthorized' }, 401);
+    }
+    if (action === 'delete_ad') {
+      const adId = (payload.adId || '').trim();
+      if (!adId) return json({ error: 'bad_ad' }, 400);
+      const del = await fetch(
+        `${url}/rest/v1/storefront_ads?id=eq.${adId}`,
+        {
+          method: 'DELETE',
+          headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+        }
+      );
+      if (!del.ok) return json({ error: 'store_failed' }, 500);
+      return json({ ok: true });
+    }
+    const ad = payload.ad || {};
+    const slots = Array.isArray(ad.slots) ? ad.slots : [];
+    if (slots.length === 0 || !ad.imageUrl) {
+      return json({ error: 'bad_ad' }, 400);
+    }
+    const rows = slots.map((slot: string) => ({
+      slot,
+      title: ad.title || null,
+      subtitle: ad.subtitle || null,
+      badge_text: ad.badgeText || null,
+      discount_label: ad.discountLabel || null,
+      image_url: ad.imageUrl,
+      starts_at: ad.startsAt || new Date().toISOString(),
+      ends_at: ad.endsAt || null,
+      active: true,
+      created_by: cred.owner_user_id,
+    }));
+    const write = await fetch(`${url}/rest/v1/storefront_ads`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'content-type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify(rows),
+    });
+    if (!write.ok) return json({ error: 'store_failed' }, 500);
+    return json({ ok: true, created: rows.length });
+  }
 
   // تعديل نسبة العمولة: محتاج توكن مدير ساري (اللي بيطلع بعد فتح الصفحة بالكود).
   if (action === 'set_commission') {

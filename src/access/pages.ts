@@ -280,6 +280,14 @@ export const PAGES: PageDef[] = [
 
   // ===== الإدارة =====
   {
+    id: "commission-settings",
+    title: "العمولات",
+    description: "عمولة التاجر والعميل والمندوب والشريك الفني والسائق، ومثال محسوب لكل واحد.",
+    roles: ["ADMIN", "GM"],
+    surface: "portal",
+    state: "ready",
+  },
+  {
     id: "admin-ops",
     title: "التشغيل والطلبات",
     description: "الطلبات والمرتجعات والتواصل مع العميل.",

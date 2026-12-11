@@ -31,6 +31,7 @@ import {
   ServiceProvidersPage,
   ServiceOffersPage
 } from "./ServicePages";
+import CommissionsPage from "./CommissionsPage";
 import AccountingCenter from "../accounting/AccountingCenter";
 import PricingCenter from "../pricing/PricingCenter";
 import type { AccountingViewer } from "../accounting/types";
@@ -618,6 +619,9 @@ function PageView({
   }
   if (page.id === "service-pricing") {
     return <ServiceOffersPage session={session} onBack={onBack} />;
+  }
+  if (page.id === "commission-settings") {
+    return <CommissionsPage session={session} onBack={onBack} />;
   }
   return (
     <>

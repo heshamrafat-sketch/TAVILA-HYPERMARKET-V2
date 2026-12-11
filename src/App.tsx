@@ -1854,16 +1854,6 @@ function ProductCardDetails({
     availableOffers.length > 0
       ? Math.min(...availableOffers.map((offer) => offer.price as number))
       : null;
-  const displayedStockCount =
-    offers.length > 0
-      ? offers.reduce(
-          (total, offer) =>
-            total + Math.max(0, Number(offer.stockCount) || 0),
-          0
-        )
-      : typeof item.stockCount === 'number'
-        ? Math.max(0, item.stockCount)
-        : null;
   return (
     <div className="tavila-product-square">
       <div className="tavila-product-square-column">
@@ -1943,19 +1933,6 @@ function ProductCardDetails({
                     deal ? deal.finalPrice : item.price
                   )}
                 </strong>
-                <span
-                  className="tavila-product-price-trial"
-                  style={{
-                    display: 'block',
-                    fontSize: 9.5,
-                    lineHeight: 1.2,
-                    fontWeight: 700,
-                    color: '#a39a93',
-                    marginTop: 1
-                  }}
-                >
-                  {isAr ? 'تجريبي' : 'Trial'}
-                </span>
                 {(() => {
                   const unitLabel = unitPriceLabel(
                     deal ? deal.finalPrice : item.price,
@@ -2043,19 +2020,9 @@ function ProductCardDetails({
               </div>
             )}
           </div>
-          {displayedStockCount !== null && (
-            <div
-              style={{
-                fontSize: 10,
-                fontWeight: 700,
-                color: '#15803d'
-              }}
-            >
-              {isAr
-                ? `${offers.length > 0 ? 'مخزون الشركاء' : 'متوفر'}: ${formatDigits(displayedStockCount, language)}`
-                : `${offers.length > 0 ? 'Partners stock' : 'In stock'}: ${formatDigits(displayedStockCount, language)}`}
-            </div>
-          )}
+          {/* رقم المخزون اتشال من الكارت: الأرقام اللي كانت بتظهر كانت رقم
+              واحد متكرر على كل منتج، فمش معلومة حقيقية للعميل. اللي بيفضل
+              ظاهر هو حالة «غير متوفر» بس لما المنتج فعلاً مقفول. */}
           {offers.length > 0 && (
             <div
               style={{

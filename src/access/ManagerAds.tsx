@@ -208,25 +208,85 @@ export default function ManagerAds() {
         )}
         {imageUrl && (
           <div>
-            {/* المعاينة بنسبة الصورة الحقيقية وبعرض الموبايل، زي ما هتطلع في
-                المتجر بالظبط. */}
-            <img
-              src={imageUrl}
-              alt="معاينة الإعلان"
-              onLoad={(e) => {
-                const img = e.currentTarget;
-                setImageRatio(
-                  img.naturalWidth > 0 ? img.naturalHeight / img.naturalWidth : 0
-                );
-              }}
+            <div
               style={{
-                display: 'block',
-                width: '100%',
-                height: 'auto',
-                borderRadius: 12,
-                border: '1px solid #f1e5dc'
+                border: '1px solid #f1e5dc',
+                borderRadius: 14,
+                padding: 10,
+                background: '#fffdfb',
+                marginBottom: 8
               }}
-            />
+            >
+              <div className="mgr-label" style={{ marginBottom: 6 }}>
+                معاينة على الموبايل — زي ما هتظهر في المتجر بالظبط
+              </div>
+              {slots.length === 0 ? (
+                <p className="mgr-screens-hint">
+                  اختار مكان واحد على الأقل عشان تشوف المعاينة في مكانها.
+                </p>
+              ) : (
+                slots.map((slotId) => {
+                  const slot = SLOTS.find((x) => x.id === slotId);
+                  return (
+                    <div key={slotId} style={{ marginBottom: 10 }}>
+                      <p
+                        style={{
+                          margin: '0 0 4px',
+                          fontSize: 11,
+                          color: '#777',
+                          fontWeight: 700
+                        }}
+                      >
+                        {slot ? slot.label : slotId}
+                      </p>
+                      <div
+                        style={{
+                          border: '1px solid #f1e5dc',
+                          borderRadius: slotId === 'partner_cta' ? 14 : 12,
+                          overflow: 'hidden',
+                          background: '#fffaf6'
+                        }}
+                      >
+                        <img
+                          src={imageUrl}
+                          alt="معاينة الإعلان"
+                          onLoad={(e) => {
+                            const img = e.currentTarget;
+                            setImageRatio(
+                              img.naturalWidth > 0
+                                ? img.naturalHeight / img.naturalWidth
+                                : 0
+                            );
+                          }}
+                          style={{
+                            display: 'block',
+                            width: '100%',
+                            height: 'auto',
+                            maxHeight: slotId === 'partner_cta' ? 260 : 458,
+                            objectFit: 'contain'
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+              <p className="mgr-screens-hint" style={{ margin: '2px 0 0' }}>
+                الضغط عليه يفتح:{' '}
+                {linkKind === 'offers'
+                  ? 'صفحة العروض'
+                  : linkKind === 'category'
+                    ? `قسم: ${linkCategory || '— لسه مكتوبش'}`
+                    : linkKind === 'subcategory'
+                      ? `قسم فرعي: ${linkSub || '—'} داخل ${linkCategory || '—'}`
+                      : linkKind === 'url'
+                        ? linkUrl || '— لسه مكتوبش'
+                        : 'مفيش ربط (مش هيتضغط)'}
+              </p>
+              <p className="mgr-screens-hint" style={{ margin: '2px 0 0' }}>
+                بيظهر من {startsAt || '—'} {endsAt ? `لحد ${endsAt}` : '— من غير تاريخ نهاية'}
+              </p>
+            </div>
             {imageRatio > 1.25 && (
               <p style={{ margin: '6px 0 0', fontSize: 11, color: '#b45309' }}>
                 الصورة أطول من المسموح (طولها {imageRatio.toFixed(2)} ضعف عرضها).

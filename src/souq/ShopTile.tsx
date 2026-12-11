@@ -48,7 +48,7 @@ export default function ShopTile({
       <span className={`shop-tile-media${artLoaded ? ' is-loaded' : ''}`}>
         {/* الرسمة بتحت طول الوقت، والصورة الحقيقية بتظهر فوقها لما تتحمّل —
             فمافيش خانة فاضية ولا صورة مكسورة. */}
-        {icon ? <span className="shop-tile-fallback">{icon}</span> : null}
+        {icon && !artLoaded ? <span className="shop-tile-fallback">{icon}</span> : null}
         {image ? (
           <img
             src={image}

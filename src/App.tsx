@@ -1821,7 +1821,8 @@ function ProductCardDetails({
   onOpenPage,
   quantityInCart = 0,
   onDecrease,
-  deal = null
+  deal = null,
+  onGoToCategory
 }: {
   item: StoreProduct;
   language: Language;
@@ -1831,6 +1832,7 @@ function ProductCardDetails({
   onOpenPage?: (id: string) => void;
   quantityInCart?: number;
   deal?: { label: string; finalPrice: number } | null;
+  onGoToCategory?: (item: StoreProduct) => void;
 }) {
   const isAr = language === 'ar';
   const [justAdded, setJustAdded] = useState(false);
@@ -1887,6 +1889,18 @@ function ProductCardDetails({
             }}
           />
         </button>
+
+        {/* كل صورة منتج تحتها طريق مباشر لقسمها */}
+        {onGoToCategory ? (
+          <button
+            type="button"
+            className="tavila-product-go-cat"
+            onClick={() => onGoToCategory(item)}
+          >
+            {isAr ? 'اذهب للقسم' : 'Go to category'}
+            <ChevronLeft size={11} />
+          </button>
+        ) : null}
 
         <div className="tavila-product-horizontal-meta">
           <h3
@@ -5993,6 +6007,23 @@ const availableSubcategories = useMemo(() => {
       lastVisitedSection: `قسم: ${getDisplayCategoryName(targetName)}`
     }));
   };
+
+  // «اذهب للقسم» من كارت المنتج: بيفتح القسم، وبينزل للقسم الفرعي نفسه
+  // لو المنتج قاعد جواه، مش للقسم الرئيسي.
+  const goToProductCategory = (item: StoreProduct) => {
+    const targetCategory = normalizeMergedCategory(item.category || '');
+    if (!targetCategory) return;
+    openCategory(targetCategory);
+    if (item.subcategory) {
+      setSelectedSubcategory(item.subcategory);
+    }
+    window.setTimeout(() => {
+      document.querySelector('.tavila-category-panel')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }, 100);
+  };
   // فهرس وجهات الشرايط: كل قسم، وحداته المباعة، وآخر طلب عليه.
   useEffect(() => {
     try {
@@ -6067,6 +6098,36 @@ const availableSubcategories = useMemo(() => {
   };
 
   // شبكة المنتجات بشرايط إعلانية بعد كل ٣ صفوف (٦ منتجات على شاشة ٣٩٠).
+  // شريط المنتجات في الرئيسية: صنف واحد من كل قسم بالتناوب، وبس اللي ليه سعر
+  // حقيقي. الترتيب ثابت على ترتيب الكتالوج، فالشريط ما بيتغيّرش بين التحميلات.
+  const featuredStripProducts = useMemo<StoreProduct[]>(() => {
+    const buckets = new Map<string, StoreProduct[]>();
+    products.forEach((item) => {
+      if (typeof item.price !== 'number' || item.price <= 0) return;
+      const key = normalizeMergedCategory(item.category || '') || 'غير مصنّف';
+      const bucket = buckets.get(key);
+      if (bucket) bucket.push(item);
+      else buckets.set(key, [item]);
+    });
+    const queues = [...buckets.values()];
+    const out: StoreProduct[] = [];
+    let round = 0;
+    while (out.length < 14 && round < 50) {
+      let added = false;
+      for (const queue of queues) {
+        if (out.length >= 14) break;
+        const next = queue.shift();
+        if (next) {
+          out.push(next);
+          added = true;
+        }
+      }
+      if (!added) break;
+      round += 1;
+    }
+    return out;
+  }, [products]);
+
   const renderProductGridItems = (items: StoreProduct[]) => {
     const ads = renderableAds(inlineAds);
     const nodes: React.ReactNode[] = [];
@@ -6079,6 +6140,7 @@ const availableSubcategories = useMemo(() => {
           language={language}
           onAdd={addToCart}
           onDetails={openProductDetails}
+          onGoToCategory={goToProductCategory}
         />
       );
       const position = index + 1;
@@ -8534,6 +8596,7 @@ const availableSubcategories = useMemo(() => {
               language={language}
               onAdd={addToCartQuick}
               onDetails={openProductDetails}
+          onGoToCategory={goToProductCategory}
               onOpenPage={openProductPage}
               quantityInCart={cart[item.id] || 0}
               onDecrease={decreaseCartQuantity}
@@ -8823,6 +8886,38 @@ const availableSubcategories = useMemo(() => {
       // موجودة ومخفية فالصفحة مش بتتنطط) وبنحط إعلان المكان فوقها.
       const trustAd = adFor('campaigns');
       return (
+        <>
+          {/* اطلب فني: باب الخدمة فوق أول الطية، بصورة الفني واسم واضح */}
+          <button
+            type="button"
+            className="tavila-service-entry"
+            onClick={() => {
+              setServiceFeedback('');
+              setServiceFeedbackTone('error');
+              setBottomPanel('service');
+            }}
+            aria-label={isArabic ? 'اطلب فني' : 'Request a technician'}
+          >
+            <img
+              src="/banners/shops/tech-200.webp"
+              alt=""
+              width={200}
+              height={200}
+              loading="lazy"
+              decoding="async"
+            />
+            <span className="tavila-service-entry-text">
+              <strong>{isArabic ? 'اطلب فني' : 'Request a technician'}</strong>
+              <span>
+                {isArabic
+                  ? 'سباك، كهربائي، نجار، تكييف… ابعت الطلب وحد يكلمك'
+                  : 'Plumber, electrician, carpenter, AC… send it and we call you'}
+              </span>
+            </span>
+            <span className="tavila-service-entry-go" aria-hidden="true">
+              <ChevronLeft size={16} />
+            </span>
+          </button>
         <div key="sec-trust-bar" className="tavila-trust-ad-slot has-ad">
           {/* شريط إعلانات الأقسام المتحرك: بياخد نفس المساحة المحجوزة (167px)
               فالصفحة ما بتتنططش، وبيتحرك بس وهو ظاهر على الشاشة. */}
@@ -8853,6 +8948,7 @@ const availableSubcategories = useMemo(() => {
             ]}
           />
         </div>
+        </>
       );
     }
 
@@ -8996,17 +9092,19 @@ const availableSubcategories = useMemo(() => {
                 border: '1px solid #f3e6d6'
               }}
             >
-              <span
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  display: 'grid',
-                  placeItems: 'center',
-                  padding: 6
-                }}
-              >
-                <StallFacade icon="grocery" photo={null} />
-              </span>
+              {!gateShopLoaded && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    display: 'grid',
+                    placeItems: 'center',
+                    padding: 6
+                  }}
+                >
+                  <StallFacade icon="grocery" photo={null} />
+                </span>
+              )}
               <img
                 src="/banners/shops/gate-1200x600.webp"
                 alt=""
@@ -9040,56 +9138,7 @@ const availableSubcategories = useMemo(() => {
               </span>
             </span>
           </button>
-          {/* اطلب فني: باب تاني جانب بوابة السوق، لنفس الناس اللي بتدور على صنايعي */}
-          <button
-            type="button"
-            onClick={() => {
-              setServiceFeedback('');
-              setServiceFeedbackTone('error');
-              setBottomPanel('service');
-            }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              width: '100%',
-              minHeight: 72,
-              padding: '10px 12px',
-              marginBottom: 10,
-              border: '1px solid #fdba74',
-              borderRadius: 16,
-              background: 'linear-gradient(135deg,#f0fdf4,#fff7ed)',
-              cursor: 'pointer',
-              textAlign: 'start'
-            }}
-          >
-            <span
-              style={{
-                display: 'grid',
-                placeItems: 'center',
-                width: 46,
-                height: 46,
-                borderRadius: 12,
-                background: '#ea580c',
-                color: '#fff',
-                flexShrink: 0
-              }}
-            >
-              <Wrench size={22} />
-            </span>
-            <span style={{ display: 'grid', gap: 2, minWidth: 0 }}>
-              <strong style={{ fontSize: 14, fontWeight: 900, color: '#14532d' }}>
-                اطلب فني
-              </strong>
-              <span style={{ fontSize: 11, color: '#9a3412' }}>
-                {isArabic
-                  ? 'سباك، كهربائي، نجار، تكييف… ابعت الطلب وحد يكلمك'
-                  : 'Plumber, electrician, carpenter, AC… send the request and we call you'}
-              </span>
-            </span>
-            <span style={{ marginInlineStart: 'auto', color: '#ea580c', fontWeight: 900 }}>‹</span>
-          </button>
-          <div className="tavila-section-head">
+                    <div className="tavila-section-head">
             <div>
               <h2>{translate(language, 'mainCategories')}</h2>
               <p>
@@ -9189,13 +9238,14 @@ const availableSubcategories = useMemo(() => {
             </button>
           </div>
           <div className="tavila-featured-strip">
-            {products.slice(0, 14).map((item) => (
+            {featuredStripProducts.map((item) => (
               <ProductCardDetails
                 key={item.id}
                 item={item}
                 language={language}
                 onAdd={addToCartQuick}
                 onDetails={openProductDetails}
+          onGoToCategory={goToProductCategory}
                 onOpenPage={openProductPage}
                 quantityInCart={cart[item.id] || 0}
                       onDecrease={decreaseCartQuantity}
@@ -9539,6 +9589,14 @@ const availableSubcategories = useMemo(() => {
         .tavila-mini-cats-bar { padding:5px 3%; background:#fff; border-bottom:1px solid #fed7aa; display:flex; align-items:center; justify-content:center; gap:4px; }
         .tavila-mini-cats-scroll { display:flex; justify-content:flex-start; gap:5px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; flex:1; padding:1px 0; scrollbar-width:none; }
         .tavila-mini-cats-scroll::-webkit-scrollbar { display:none; }
+        .tavila-service-entry { display:flex; align-items:center; gap:10px; margin:0 12px 10px; padding:8px 10px; border:1px solid #fdba74; border-radius:16px; background:linear-gradient(135deg,#fff7ed,#f0fdf4); cursor:pointer; text-align:start; }
+        .tavila-service-entry img { width:64px; height:64px; flex:0 0 64px; object-fit:contain; display:block; }
+        .tavila-service-entry-text { display:grid; gap:2px; min-width:0; }
+        .tavila-service-entry-text strong { font-size:16px; font-weight:900; color:#14532d; line-height:1.2; }
+        .tavila-service-entry-text span { font-size:11.5px; font-weight:700; color:#9a3412; line-height:1.35; }
+        .tavila-service-entry-go { margin-inline-start:auto; color:#ea580c; display:inline-flex; align-items:center; }
+        .tavila-product-go-cat { display:inline-flex; align-items:center; justify-content:center; gap:3px; width:100%; margin:4px 0 2px; padding:4px 6px; border:1px solid #f1e5dc; border-radius:999px; background:#fffaf6; color:#14532d; font-size:10.5px; font-weight:800; cursor:pointer; }
+        .tavila-product-go-cat:hover { border-color:#f97316; color:#ea580c; }
         .tavila-mini-cat-btn { scroll-snap-align:start; border:1px solid var(--tavila-border); background:#fffaf5; color:var(--tavila-green); border-radius:999px; padding:3px 9px; font-size:10px; font-weight:800; cursor:pointer; white-space:nowrap; flex-shrink:0; }
         .tavila-mini-cat-btn.market-priority { background:linear-gradient(135deg,#14532d,#ea580c); color:#fff; border-color:#14532d; box-shadow:0 2px 6px #ea580c33; }
         .tavila-mini-cat-btn:hover { border-color:var(--tavila-orange); color:var(--tavila-orange); }
@@ -13399,6 +13457,7 @@ liveGeoLocation.longitude !== null ? (
                         language={language}
                         onAdd={addToCartQuick}
                         onDetails={openProductDetails}
+          onGoToCategory={goToProductCategory}
                         onOpenPage={openProductPage}
                         quantityInCart={cart[item.id] || 0}
                       onDecrease={decreaseCartQuantity}
@@ -13611,6 +13670,7 @@ liveGeoLocation.longitude !== null ? (
                       language={language}
                       onAdd={addToCartQuick}
                       onDetails={openProductDetails}
+          onGoToCategory={goToProductCategory}
                       onOpenPage={openProductPage}
                       quantityInCart={cart[item.id] || 0}
                       onDecrease={decreaseCartQuantity}

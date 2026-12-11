@@ -213,7 +213,8 @@ export default function ManagerLinks() {
             <div
               style={{
                 display: 'grid',
-                gap: 4,
+                gridTemplateColumns: 'repeat(auto-fill, minmax(min(148px, 100%), 1fr))',
+                gap: 6,
                 maxHeight: 240,
                 overflowY: 'auto',
                 border: '1px solid #f1e5dc',
@@ -226,7 +227,21 @@ export default function ManagerLinks() {
                 .map((g) => (
                   <label
                     key={g.id}
-                    style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12 }}
+                    style={{
+                      display: 'flex',
+                      gap: 6,
+                      alignItems: 'center',
+                      minHeight: 38,
+                      padding: '4px 6px',
+                      borderRadius: 8,
+                      fontSize: 12,
+                      lineHeight: 1.35,
+                      cursor: 'pointer',
+                      background: govs.includes(g.id) ? '#dcfce7' : 'transparent',
+                      border: govs.includes(g.id)
+                        ? '1px solid #14532d'
+                        : '1px solid transparent',
+                    }}
                   >
                     <input
                       type="checkbox"
@@ -238,11 +253,16 @@ export default function ManagerLinks() {
                             : prev.filter((x) => x !== g.id)
                         )
                       }
+                      style={{ flex: '0 0 auto', width: 18, height: 18, margin: 0 }}
                     />
-                    <span>
+                    <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                       {g.name}
                       {g.active ? (
-                        <span style={{ color: '#14532d', fontSize: 10 }}> — توصيل متاح</span>
+                        <span
+                          style={{ display: 'block', color: '#14532d', fontSize: 10 }}
+                        >
+                          توصيل متاح
+                        </span>
                       ) : null}
                     </span>
                   </label>

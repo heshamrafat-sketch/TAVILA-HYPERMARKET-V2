@@ -7387,51 +7387,27 @@ const availableSubcategories = useMemo(() => {
                   : 'Phone preview — as it appears in the store'}
               </div>
               <div
-                style={{
-                  width: 172,
-                  border: '1px solid #f1e5dc',
-                  borderRadius: 12,
-                  overflow: 'hidden',
-                  background: '#fff'
-                }}
+                className="tavila-product-square"
+                style={{ flex: '0 0 204px', width: 204, cursor: 'default' }}
               >
-                <img
-                  src={newProdImage || LOGO_IMAGE}
-                  alt=""
-                  style={{
-                    display: 'block',
-                    width: '100%',
-                    height: 120,
-                    objectFit: 'cover'
-                  }}
-                />
-                <div style={{ padding: '6px 8px' }}>
-                  <strong
-                    style={{
-                      display: 'block',
-                      fontSize: 12,
-                      color: '#252525',
-                      lineHeight: 1.35
-                    }}
-                  >
+                <div className="tavila-product-square-column">
+                  <img
+                    className="tavila-product-top-img"
+                    src={newProdImage || PRODUCT_IMAGE_PLACEHOLDER}
+                    alt=""
+                  />
+                  <h3 className="tavila-product-item-title">
                     {newProdName.trim() ||
                       (isArabic ? 'اسم المنتج' : 'Product name')}
-                  </strong>
+                  </h3>
                   {newProdWeightOrVolume && (
-                    <span style={{ fontSize: 10.5, color: '#777' }}>
+                    <p className="tavila-product-bold-details">
                       {newProdWeightOrVolume}
-                    </span>
+                    </p>
                   )}
-                  <div
-                    style={{
-                      fontSize: 13,
-                      fontWeight: 800,
-                      color: '#14532d',
-                      marginTop: 2
-                    }}
-                  >
+                  <strong className="tavila-product-price">
                     {newProdPrice ? `${newProdPrice} ج.م` : '—'}
-                  </div>
+                  </strong>
                   {newProdStock && (
                     <span style={{ fontSize: 10, color: '#777' }}>
                       {isArabic ? 'متوفر' : 'In stock'}: {newProdStock}
@@ -11473,40 +11449,17 @@ liveGeoLocation.longitude !== null ? (
                               : 'Phone preview — as it appears in the store'}
                           </div>
                           <div
-                            style={{
-                              width: 150,
-                              border: '1px solid #f1e5dc',
-                              borderRadius: 12,
-                              overflow: 'hidden',
-                              background: '#fff'
-                            }}
+                            className="tavila-category-tile"
+                            style={{ width: 150, cursor: 'default' }}
                           >
-                            <img
-                              src={gmNewCatImage || LOGO_IMAGE}
-                              alt=""
-                              style={{
-                                display: 'block',
-                                width: '100%',
-                                height: 92,
-                                objectFit: 'cover'
-                              }}
-                            />
-                            <div style={{ padding: '6px 8px' }}>
-                              <strong
-                                style={{
-                                  display: 'block',
-                                  fontSize: 11.5,
-                                  color: '#14532d',
-                                  lineHeight: 1.35
-                                }}
-                              >
-                                {gmNewCatName.trim() ||
-                                  (isArabic ? 'اسم القسم' : 'Category name')}
-                              </strong>
-                              <span style={{ fontSize: 10, color: '#777' }}>
-                                {isArabic ? 'قسم فرعي' : 'subcategory'}: 0
-                              </span>
-                            </div>
+                            <img src={gmNewCatImage || LOGO_IMAGE} alt="" />
+                            <strong>
+                              {gmNewCatName.trim() ||
+                                (isArabic ? 'اسم القسم' : 'Category name')}
+                            </strong>
+                            <small>
+                              {isArabic ? 'قسم فرعي: 0' : 'subcategories: 0'}
+                            </small>
                           </div>
                         </div>
                       )}

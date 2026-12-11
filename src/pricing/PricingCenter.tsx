@@ -2,6 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import "./pricing.css";
 import { supabase } from "../supabaseClient";
 import catalogRows from "../data/catalogExport.json";
+import {
+  DEFAULT_SECTION_FACTORS,
+  FACTORS_SETTING_KEY,
+  factorFor
+} from "./sectionFactors";
 
 /**
  * شاشة التسعير: صف واحد لكل منتج، فيه سعر العبور وسعر جملة بورسعيد والقطاعي،
@@ -121,6 +126,9 @@ export default function PricingCenter({ userName }: { userName?: string }) {
   const [limit, setLimit] = useState(40);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [copiedId, setCopiedId] = useState("");
+  const [factors, setFactors] = useState<Record<string, number>>(DEFAULT_SECTION_FACTORS);
+  const [factorsOpen, setFactorsOpen] = useState(false);
+  const [factorsSaved, setFactorsSaved] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -152,6 +160,38 @@ export default function PricingCenter({ userName }: { userName?: string }) {
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      const { data } = await supabase
+        .from("pricing_settings")
+        .select("value")
+        .eq("key", FACTORS_SETTING_KEY)
+        .maybeSingle();
+      if (!alive || !data || !data.value) return;
+      setFactors({ ...DEFAULT_SECTION_FACTORS, ...(data.value as Record<string, number>) });
+    };
+    load();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const saveFactors = async () => {
+    const { error: saveError } = await supabase
+      .from("pricing_settings")
+      .upsert(
+        { key: FACTORS_SETTING_KEY, value: factors, updated_at: new Date().toISOString(), updated_by: userName ?? null },
+        { onConflict: "key" }
+      );
+    if (saveError) {
+      setError(saveError.message);
+      return;
+    }
+    setFactorsSaved(new Date().toLocaleTimeString("ar-EG"));
+    setError("");
+  };
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -271,12 +311,58 @@ export default function PricingCenter({ userName }: { userName?: string }) {
             سعر العبور، جملة بورسعيد، القطاعي، والتكلفة الفعلية — والتعديل بيتحفظ في الداتابيز
           </p>
         </div>
-        <button type="button" className="pc-primary" onClick={() => setBulkOpen((open) => !open)}>
-          {bulkOpen ? "إغلاق الإدخال السريع" : "إدخال أسعار السوق"}
-        </button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button type="button" className="pc-primary" onClick={() => setBulkOpen((open) => !open)}>
+            {bulkOpen ? "إغلاق الإدخال السريع" : "إدخال أسعار السوق"}
+          </button>
+          <button
+            type="button"
+            className="pc-secondary"
+            onClick={() => setFactorsOpen((open) => !open)}
+          >
+            {factorsOpen ? "إغلاق معاملات الأقسام" : "معاملات الأقسام"}
+          </button>
+        </div>
       </header>
 
       {error ? <div className="pc-error">{error}</div> : null}
+
+      {factorsOpen ? (
+        <section className="pc-bulk">
+          <h2>معاملات الأقسام</h2>
+          <p>
+            سعر البيع = سعر السوق × المعامل. الأساسيات جوه البقالة والحبوب على{" "}
+            {factorFor("البقالة والحبوب", "الأرز", "أرز").toFixed(2)}.
+          </p>
+          <div className="pc-bulk-list">
+            {Object.keys(DEFAULT_SECTION_FACTORS).map((name) => (
+              <div className="pc-bulk-row" key={name} style={{ gridTemplateColumns: "1fr auto" }}>
+                <strong>{name}</strong>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={String(factors[name] ?? DEFAULT_SECTION_FACTORS[name])}
+                  onChange={(event) =>
+                    setFactors((prev) => ({ ...prev, [name]: Number(event.target.value) || 1 }))
+                  }
+                  style={{
+                    width: 76,
+                    padding: "7px 8px",
+                    border: "1px solid #f1e5dc",
+                    borderRadius: 9,
+                    textAlign: "center",
+                    fontWeight: 800
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+          <button type="button" className="pc-save" onClick={saveFactors}>
+            حفظ المعاملات
+          </button>
+          {factorsSaved ? <span className="pc-updated">اتحفظت {factorsSaved}</span> : null}
+        </section>
+      ) : null}
 
       <div className="pc-controls">
         <input

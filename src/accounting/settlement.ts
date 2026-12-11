@@ -36,13 +36,13 @@ import type {
 
 // مسافة غير قابلة للكسر حتى لا ينقسم المبلغ بين رقمه و«ج» في الجداول الضيقة
 export const egp = (value: number): string =>
-  `${Math.round(Math.abs(value)).toLocaleString("ar-EG")}\u00A0ج`;
+  `${Math.round(Math.abs(value)).toLocaleString("en-US")}\u00A0ج`;
 
 // المبالغ السالبة تُكتب بإشارة ناقص واضحة في خانة تُقرأ من الشمال لليمين
 export const egpSigned = (value: number): string =>
-  `${value < 0 ? "\u2212" : ""}${Math.round(Math.abs(value)).toLocaleString("ar-EG")}\u00A0ج`;
+  `${value < 0 ? "\u2212" : ""}${Math.round(Math.abs(value)).toLocaleString("en-US")}\u00A0ج`;
 
-export const count = (value: number): string => Math.round(value).toLocaleString("ar-EG");
+export const count = (value: number): string => Math.round(value).toLocaleString("en-US");
 
 export const dayLabel = (date: string): string => {
   const parsed = new Date(`${date}T12:00:00`);

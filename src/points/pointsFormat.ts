@@ -17,7 +17,7 @@ export const roundMoney = (value: number): number => {
 /** عدد النقاط: أرقام عربية في الواجهة العربية، ولاتينية في الإنجليزية. */
 export const formatPoints = (value: number, language: 'ar' | 'en' = 'ar'): string => {
   const safe = Number.isFinite(value) ? value : 0;
-  return safe.toLocaleString(language === 'ar' ? 'ar-EG' : 'en-US');
+  return safe.toLocaleString('en-US');
 };
 
 /**
@@ -27,7 +27,7 @@ export const formatPoints = (value: number, language: 'ar' | 'en' = 'ar'): strin
 export const formatMoney = (value: number, language: 'ar' | 'en' = 'ar'): string => {
   const rounded = roundMoney(value);
   // السعر دايمًا منزلتين: 99.9 بتتعرض 99.90، ومش بنشيل الصفر.
-  return rounded.toLocaleString(language === 'ar' ? 'ar-EG' : 'en-US', {
+  return rounded.toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });

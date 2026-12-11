@@ -615,7 +615,7 @@ export default function ProductPage({
                       fontSize: 15
                     }}
                   >
-                    {isAr ? quantity.toLocaleString('ar-EG') : quantity}
+                    {quantity}
                   </strong>
                   <button
                     type="button"

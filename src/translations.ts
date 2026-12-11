@@ -416,14 +416,8 @@ export function formatMoney(language: Language, value: number | null): string {
     return language === 'ar' ? 'السعر غير محدد' : 'Price not specified';
   }
 
-  // الأرقام في الواجهة العربية هندية بالكامل (٥٫٩٩)، ولاتينية في الإنجليزية.
-  // التحويل نفسه في lib/digits عشان كل الشاشات تقرا من دالة واحدة.
-  // السعر دايمًا منزلتين: ١٢٫٥ بتتعرض ١٢٫٥٠، والصفر مش بيتشال.
+  // الأرقام في الواجهة لاتينية في العربي والإنجليزي، بفاصلة عشرية نقطة،
+  // والسعر دايمًا منزلتين (12.5 بتتعرض 12.50) عشان ما يبقاش فيه شكلين لسعر واحد.
   const fixed = Number(value).toFixed(2);
-  const formatted =
-    language === 'ar'
-      ? fixed.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]).replace('.', '\u066B')
-      : fixed;
-
-  return language === 'ar' ? `${formatted} جنيه` : `EGP ${formatted}`;
+  return language === 'ar' ? `${fixed} جنيه` : `EGP ${fixed}`;
 }

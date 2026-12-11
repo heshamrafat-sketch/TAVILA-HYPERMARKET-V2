@@ -31,7 +31,7 @@ const formatWhen = (iso: string | null): string => {
 };
 
 const egp = (value: number): string =>
-  `${value.toLocaleString("ar-EG", { maximumFractionDigits: 2 })} ج`;
+  `${value.toFixed(2)} ج`;
 
 const statusBadgeClass = (label: string): string => {
   switch (label) {

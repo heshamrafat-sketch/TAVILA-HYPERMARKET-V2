@@ -882,9 +882,9 @@ export default function Checkout({
                 <div style={{ minWidth: 0 }}>
                   <strong style={{ display: 'block', fontSize: 15, lineHeight: 1.6 }}>{item.name}</strong>
                   <span style={{ color: '#777', fontSize: 12 }}>
-                    الكمية: {item.quantity.toLocaleString('ar-EG')}
+                    الكمية: {item.quantity}
                     {exceedsStock && typeof item.maxQuantity === 'number'
-                      ? ` (المتاح: ${item.maxQuantity.toLocaleString('ar-EG')})`
+                      ? ` (المتاح: ${item.maxQuantity})`
                       : ''}
                   </span>
                 </div>

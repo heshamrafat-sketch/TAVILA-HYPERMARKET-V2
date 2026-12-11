@@ -34,6 +34,7 @@ import {
   Check,
   ArrowRight,
   Star,
+  Store
 } from 'lucide-react';
 import GlobalProductSearch from './GlobalProductSearch';
 import { searchProducts } from './lib/productSearch';
@@ -213,6 +214,8 @@ import {
   CustomerOrderNotificationItem
 } from './components/CustomerNotificationsPage';
 import RewardsHomeSection from './points/RewardsHomeSection';
+import SouqPage from './souq/SouqPage';
+import { buildSouqStalls } from './souq/stalls';
 import InlineAdStripView from './ads/InlineAdStripView';
 import AnnouncementBar from './marketing/AnnouncementBar';
 import TrustBar from './marketing/TrustBar';
@@ -1609,10 +1612,8 @@ const baseProducts: StoreProduct[] = [
 ];
 
 /** أرقام الواجهة: عربي-هندي في العربي، لاتيني في الإنجليزي، زي باقي الشاشة. */
-const formatCount = (value: number, language: Language): string =>
-  language === 'ar'
-    ? Math.max(0, Math.round(value)).toLocaleString('ar-EG')
-    : String(Math.max(0, Math.round(value)));
+const formatCount = (value: number, _language?: Language): string =>
+  String(Math.max(0, Math.round(value)));
 
 const canAddToCart = (item: StoreProduct): boolean => {
   return (
@@ -5352,6 +5353,9 @@ const availableSubcategories = useMemo(() => {
     return sum + (price ?? 0) * cart[item.id];
   }, 0);
 
+  // السوق الكبير: الدكاكين بتتبني من الكتالوج نفسه
+  const souqStalls = useMemo(() => buildSouqStalls(products), [products]);
+
   const pendingPriceCount = cartItems
     .filter((item) => item.price === null)
     .reduce((sum, item) => sum + cart[item.id], 0);
@@ -8164,6 +8168,42 @@ const availableSubcategories = useMemo(() => {
     );
   }
 
+  if (currentPath === '/souq' || currentPath.startsWith('/souq/')) {
+    const stallParam = currentPath.startsWith('/souq/')
+      ? decodeURIComponent(currentPath.slice('/souq/'.length))
+      : null;
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        <SouqPage
+          stalls={souqStalls}
+          activeStallId={stallParam}
+          cartCount={cartCount}
+          renderProduct={(item) => (
+            <ProductCardDetails
+              item={item}
+              language={language}
+              onAdd={addToCartQuick}
+              onDetails={openProductDetails}
+              onOpenPage={openProductPage}
+              quantityInCart={cart[item.id] || 0}
+              onDecrease={decreaseCartQuantity}
+              deal={null}
+            />
+          )}
+          onOpenStall={(stallId) => navigateToPath(`/souq/${encodeURIComponent(stallId)}`)}
+          onBack={() => {
+            if (stallParam) navigateToPath('/souq');
+            else navigateToPath('/');
+          }}
+          onOpenCart={() => {
+            navigateToPath('/');
+            setShowCart(true);
+          }}
+        />
+      </div>
+    );
+  }
+
   if (currentPath === '/enter/link') {
     const linkToken =
       typeof window === 'undefined'
@@ -8680,6 +8720,36 @@ const availableSubcategories = useMemo(() => {
                       onDecrease={decreaseCartQuantity}
               />
             ))}
+            <button
+              type="button"
+              onClick={() => navigateToPath('/souq')}
+              style={{
+                flex: '0 0 148px',
+                minHeight: 180,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                padding: '10px 8px',
+                border: '1px dashed #fdba74',
+                borderRadius: 14,
+                background: '#fff7ed',
+                color: '#14532d',
+                cursor: 'pointer',
+                textAlign: 'center'
+              }}
+            >
+              <Store size={26} />
+              <strong style={{ fontSize: 12.5, fontWeight: 900, lineHeight: 1.35 }}>
+                {isArabic ? 'شوف كل المنتجات' : 'See all products'}
+              </strong>
+              <span style={{ fontSize: 10.5, color: '#9a3412', lineHeight: 1.4 }}>
+                {isArabic
+                  ? `في السوق الكبير — ${souqStalls.length} دكان`
+                  : `In the big souq — ${souqStalls.length} stalls`}
+              </span>
+            </button>
           </div>
         </section>
       );
@@ -13577,24 +13647,9 @@ width: 124,
                 </p>
               )}
               <button
-  type="button"
-  className="tavila-primary"
-  style={{
-    width: '100%',
-    minHeight: 44,
-    marginTop: 8,
-    color: '#fff',
-    visibility: 'visible'
-  }}
-  onClick={goToCheckout}
->
-  {translate(language, 'proceedToCheckout') ||
-    (language === 'ar' ? 'استكمال بيانات الطلب' : 'Continue to Checkout')}
-</button>
-              <button
                 type="button"
                 className="tavila-view-all"
-                style={{ marginTop: 6 }}
+                style={{ marginTop: 10 }}
                 onClick={() => {
                   setShowCart(false);
                   setPanelFeedback('');

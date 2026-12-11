@@ -1,0 +1,221 @@
+import { useMemo } from 'react';
+import type { ReactNode } from 'react';
+import { ArrowRight, ShoppingCart } from 'lucide-react';
+import {
+  SOUQ_GROUPS,
+  type SouqProductLike,
+  type SouqStall,
+  type SouqStallIcon
+} from './stalls';
+import './souq.css';
+
+type SouqPageProps<T extends SouqProductLike> = {
+  stalls: SouqStall<T>[];
+  activeStallId: string | null;
+  cartCount: number;
+  renderProduct: (item: T) => ReactNode;
+  onOpenStall: (stallId: string) => void;
+  onBack: () => void;
+  onOpenCart: () => void;
+};
+
+const money = (value: number): string => `${value.toFixed(2)} جنيه`;
+
+/** عدّاد الأصناف بالعربي الصح: صنف واحد / صنفين / ٥ أصناف / ١٥ صنف */
+const itemsLabel = (count: number): string => {
+  if (count === 1) return 'صنف واحد';
+  if (count === 2) return 'صنفين';
+  if (count >= 3 && count <= 10) return `${count} أصناف`;
+  return `${count} صنف`;
+};
+
+/** واجهة دكان مرسومة: مظلة مخططة + لافتة + رمز الحاجة اللي الدكان بيبيعها. */
+function StallIcon({ icon }: { icon: SouqStallIcon }) {
+  return (
+    <svg viewBox="0 0 64 56" role="img" aria-hidden="true" className="souq-icon">
+      <rect x="7" y="22" width="50" height="30" rx="5" fill="#fff8f1" stroke="#f1e5dc" />
+      <rect x="7" y="14" width="50" height="10" rx="3" fill="#14532d" />
+      <path d="M11 14h6v10h-6zM23 14h6v10h-6zM35 14h6v10h-6zM47 14h6v10h-6z" fill="#f97316" />
+      <rect x="14" y="30" width="36" height="18" rx="3" fill="#dcfce7" />
+      {icon === 'fish' && (
+        <path d="M22 39c5-5 12-5 17 0-5 5-12 5-17 0z" fill="#14532d" />
+      )}
+      {icon === 'fish' && <circle cx="36" cy="38" r="1.2" fill="#fff8f1" />}
+      {icon === 'meat' && (
+        <>
+          <circle cx="32" cy="39" r="7" fill="#ea580c" />
+          <circle cx="32" cy="39" r="3" fill="#fff8f1" />
+        </>
+      )}
+      {icon === 'produce' && (
+        <>
+          <path d="M32 45l-6-9h12z" fill="#ea580c" />
+          <path d="M32 33c-4-2-5-6-3-8 3 1 4 5 3 8z" fill="#14532d" />
+        </>
+      )}
+      {icon === 'dairy' && (
+        <>
+          <rect x="26" y="33" width="12" height="14" rx="2" fill="#fff" stroke="#14532d" strokeWidth="1.6" />
+          <rect x="29" y="30" width="6" height="4" rx="1" fill="#14532d" />
+        </>
+      )}
+      {icon === 'grocery' && (
+        <>
+          <path d="M24 44h16l-2-10H26z" fill="#14532d" />
+          <path d="M28 34c0-3 8-3 8 0" stroke="#ea580c" strokeWidth="1.6" fill="none" />
+        </>
+      )}
+      {icon === 'drinks' && (
+        <>
+          <rect x="27" y="33" width="10" height="13" rx="2" fill="#fff" stroke="#14532d" strokeWidth="1.6" />
+          <path d="M30 36h4v7h-4z" fill="#f97316" />
+        </>
+      )}
+      {icon === 'coffee' && (
+        <>
+          <rect x="25" y="35" width="11" height="10" rx="2" fill="#14532d" />
+          <path d="M36 37h3a2 2 0 010 4h-3" stroke="#14532d" strokeWidth="1.6" fill="none" />
+        </>
+      )}
+      {icon === 'frozen' && (
+        <>
+          <path d="M32 32v14M26 35l12 8M38 35l-12 8" stroke="#14532d" strokeWidth="1.8" />
+        </>
+      )}
+      {icon === 'bakery' && (
+        <>
+          <rect x="24" y="36" width="16" height="9" rx="4" fill="#ea580c" />
+          <path d="M28 38v5M32 38v5M36 38v5" stroke="#fff8f1" strokeWidth="1.4" />
+        </>
+      )}
+      {icon === 'pizza' && (
+        <>
+          <path d="M32 46l-9-13h18z" fill="#f97316" />
+          <circle cx="32" cy="39" r="1.4" fill="#fff8f1" />
+          <circle cx="29" cy="42" r="1.2" fill="#fff8f1" />
+        </>
+      )}
+      {icon === 'sweets' && (
+        <>
+          <path d="M24 44c0-6 16-6 16 0z" fill="#ea580c" />
+          <circle cx="32" cy="35" r="3" fill="#14532d" />
+        </>
+      )}
+      {icon === 'cleaning' && (
+        <>
+          <rect x="30" y="30" width="4" height="8" rx="1" fill="#14532d" />
+          <path d="M24 38h16l-2 8H26z" fill="#f97316" />
+        </>
+      )}
+      {icon === 'care' && (
+        <>
+          <rect x="26" y="34" width="12" height="12" rx="3" fill="#fff" stroke="#14532d" strokeWidth="1.6" />
+          <path d="M32 37v6M29 40h6" stroke="#14532d" strokeWidth="1.6" />
+        </>
+      )}
+      {icon === 'baby' && (
+        <>
+          <rect x="27" y="33" width="10" height="13" rx="3" fill="#fff" stroke="#14532d" strokeWidth="1.6" />
+          <rect x="30" y="30" width="4" height="3" rx="1" fill="#ea580c" />
+        </>
+      )}
+      {icon === 'meal' && (
+        <>
+          <circle cx="32" cy="40" r="7" fill="#fff" stroke="#14532d" strokeWidth="1.6" />
+          <circle cx="32" cy="40" r="3" fill="#f97316" />
+        </>
+      )}
+      {icon === 'other' && (
+        <>
+          <rect x="26" y="35" width="12" height="10" rx="2" fill="#14532d" opacity="0.85" />
+          <rect x="29" y="32" width="6" height="3" rx="1" fill="#f97316" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+export default function SouqPage<T extends SouqProductLike>({
+  stalls,
+  activeStallId,
+  cartCount,
+  renderProduct,
+  onOpenStall,
+  onBack,
+  onOpenCart
+}: SouqPageProps<T>) {
+  const activeStall = useMemo(
+    () => (activeStallId ? stalls.find((stall) => stall.id === activeStallId) || null : null),
+    [activeStallId, stalls]
+  );
+
+  const grouped = useMemo(
+    () =>
+      SOUQ_GROUPS.map((group) => ({
+        ...group,
+        stalls: stalls.filter((stall) => stall.group === group.id)
+      })).filter((group) => group.stalls.length > 0),
+    [stalls]
+  );
+
+  return (
+    <div className="souq-page" dir="rtl">
+      <header className="souq-head">
+        <button type="button" className="souq-head-back" onClick={onBack}>
+          <ArrowRight size={16} />
+          {activeStall ? 'السوق' : 'رجوع'}
+        </button>
+        <div className="souq-head-title">
+          <strong>{activeStall ? activeStall.name : 'السوق الكبير'}</strong>
+          <span>
+            {activeStall
+              ? `${itemsLabel(activeStall.items.length)} • ${activeStall.note}`
+              : `${stalls.length} دكان • بضاعة بأسعارها`}
+          </span>
+        </div>
+        <button type="button" className="souq-head-cart" onClick={onOpenCart} aria-label="السلة">
+          <ShoppingCart size={16} />
+          <span>{cartCount}</span>
+        </button>
+      </header>
+
+      {activeStall ? (
+        <main className="souq-body">
+          <div className="tavila-product-grid souq-products">
+            {activeStall.items.map((item) => (
+              <div key={item.id}>{renderProduct(item)}</div>
+            ))}
+          </div>
+        </main>
+      ) : (
+        <main className="souq-body">
+          {grouped.map((group) => (
+            <section key={group.id} className="souq-group">
+              <h2 className="souq-group-title">{group.name}</h2>
+              <div className="souq-grid">
+                {group.stalls.map((stall) => (
+                  <button
+                    type="button"
+                    key={stall.id}
+                    className="souq-stall"
+                    onClick={() => onOpenStall(stall.id)}
+                  >
+                    <StallIcon icon={stall.icon} />
+                    <strong>{stall.name}</strong>
+                    <span className="souq-stall-note">{stall.note}</span>
+                    <span className="souq-stall-meta">
+                      {itemsLabel(stall.items.length)}
+                      {stall.fromPrice !== null && (
+                        <> • يبدأ من {money(stall.fromPrice)}</>
+                      )}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
+        </main>
+      )}
+    </div>
+  );
+}

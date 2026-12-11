@@ -191,9 +191,28 @@ const STALL_RULES: StallRule[] = [
   }
 ];
 
+// تطبيع عربي بسيط قبل المطابقة
+const normText = (value: string): string =>
+  (value || '')
+    .replace(/[\u064B-\u0652]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .toLowerCase();
+
+/**
+ * المطابقة بكلمة كاملة، مش بأي جزء من الحروف.
+ * قبل كده «كادبوري» كانت بتتطابق مع دكان السمك لأن فيها «بوري»،
+ * و«سجق» كانت بتلقط «سجقان»… إلخ.
+ */
 const matches = (product: SouqProductLike, keys: string[]): boolean => {
-  const haystack = `${product.category} ${product.subcategory || ''} ${product.name}`;
-  return keys.some((key) => haystack.includes(key));
+  const haystack = normText(`${product.category} ${product.subcategory || ''} ${product.name}`);
+  return keys.some((key) => {
+    const needle = normText(key).trim();
+    if (!needle) return false;
+    const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}([^\\p{L}\\p{N}]|$)`, 'u').test(haystack);
+  });
 };
 
 /**

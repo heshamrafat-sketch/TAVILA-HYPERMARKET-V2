@@ -127,7 +127,7 @@ def main():
     if not args.dry_run and uploaded:
         pairs = [(pid, img) for pid, img, _ in uploaded]
         values = ','.join("('%s','%s')" % (p.replace("'", "''"), i.replace("'", "''")) for p, i in pairs)
-        res = sql(token, f"update catalog_products c set image = v.img from (values {values}) as v(id,img) where c.id = v.id returning c.id")
+        res = sql(token, f"update catalog_products c set image = v.img, image_neutral = true from (values {values}) as v(id,img) where c.id = v.id returning c.id")
         updated = len(res or [])
 
     after = {}

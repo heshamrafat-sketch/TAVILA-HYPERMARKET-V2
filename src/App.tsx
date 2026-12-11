@@ -304,6 +304,8 @@ type StoreProduct = {
   category: string;
   subcategory: string;
   image: string | null;
+  /** صورة محايدة من دفعات الكتالوج (من غير ماركة) — بتترتب الأول. */
+  imageNeutral?: boolean;
   brand: string;
   variant: string;
   packSize: string;
@@ -5613,7 +5615,12 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
           image: ov?.image ?? (raw ? raw.image : item.image),
           availability: item.availability
         });
-      });
+      })
+      // الصور المحايدة الأول في كل مكان (الرئيسية، الأقسام، صفحة التصفح، السوق)،
+      // من غير ما نشيل أي منتج. الترتيب مستقر فباقي الترتيب زي ما هو.
+      .sort(
+        (a, b) => Number(Boolean(b.imageNeutral)) - Number(Boolean(a.imageNeutral))
+      );
   }, [
     // الكتالوج نفسه لازم يكون في التبعيات، وإلا المصفوفة بتفضل على نسخة
     // أول تحميل (الأسعار القديمة) حتى بعد ما الداتابيز ترجع.
@@ -7111,7 +7118,11 @@ const availableSubcategories = useMemo(() => {
       const j = Math.floor(rand() * (i + 1));
       [out[i], out[j]] = [out[j], out[i]];
     }
-    return out;
+    // الصور المحايدة الأول: الزائر يشوف منتجات نضيفة من غير ماركة قبل الباقي.
+    // الترتيب مستقر، فالخلط بيفضل شغال جوه كل مجموعة.
+    return out.sort(
+      (a, b) => Number(Boolean(b.imageNeutral)) - Number(Boolean(a.imageNeutral))
+    );
   }, [products, stripSeed]);
 
   const featuredStripProducts = useMemo<StoreProduct[]>(() => {

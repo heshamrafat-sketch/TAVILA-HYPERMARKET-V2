@@ -24,6 +24,7 @@ export type CatalogDbRow = {
   referenceSourceUrl: string | null;
   referenceDate: string | null;
   image_note: string | null;
+  image_neutral?: boolean | null;
   position: number | null;
   updated_at?: string | null;
 };
@@ -62,6 +63,7 @@ export const dbRowToRecord = (row: CatalogDbRow): CatalogRecord => {
     priceNote: row.price_note || '',
     priceSourceUrl: row.price_source_url || '',
     imageSourceUrl: row.image_source_url || '',
+    imageNeutral: row.image_neutral === true,
     referencePrice: num(row.referencePrice),
     referenceSourceUrl: row.referenceSourceUrl || '',
     referenceDate: row.referenceDate || '',
@@ -107,7 +109,7 @@ export const fetchCatalogFromDb = async (): Promise<CatalogRecord[] | null> => {
     const { data, error } = await supabase
       .from('catalog_products')
       .select(
-        'id,name,section,subdivision,brand,size,price,price_source_url,price_confidence,price_note,image,image_source_url,stock,status,"referencePrice","referenceSourceUrl","referenceDate",image_note,position,updated_at'
+        'id,name,section,subdivision,brand,size,price,price_source_url,price_confidence,price_note,image,image_source_url,stock,status,"referencePrice","referenceSourceUrl","referenceDate",image_note,image_neutral,position,updated_at'
       )
       .eq('status', 'active')
       .order('position', { ascending: true })

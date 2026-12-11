@@ -41,6 +41,8 @@ export type CatalogRecord = {
    */
   pricePinned?: boolean;
   imageSourceUrl?: string;
+  /** الصورة من دفعة الصور المحايدة (من غير ماركة) — بتترتب الأول في العرض. */
+  imageNeutral?: boolean;
   merchantId?: string;
   isDemo?: boolean;
   createdAt?: string;

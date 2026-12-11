@@ -117,6 +117,7 @@ const readOwnerTabSession = (): OwnerTabSession | null => {
 };
 
 const RolePortal = React.lazy(() => import('./access/RolePortal'));
+const GmSetup = React.lazy(() => import('./access/GmSetup'));
 const CityRouter = React.lazy(() => import('./city/CityRouter'));
 import { translate, translateCategory, formatMoney } from './translations';
 import { formatDigits, formatTextDigits } from './lib/digits';
@@ -7600,7 +7601,73 @@ const availableSubcategories = useMemo(() => {
     );
   }
 
-  if (currentPath === '/enter' || currentPath.startsWith('/enter/')) {
+  // شاشة كود المدير العام انتقلت لمكان المدير. اللينك القديم بيتحوّل عليها
+  // عشان أي حد عنده اللينك القديم ما يتلخبطش.
+  // مسار المدير العام منفصل عن بوابة الإدارة: صفحته وصفحة كوده في مكانه.
+  const isManagerRoute =
+    currentPath === '/enter/manager' || currentPath.startsWith('/enter/manager/');
+
+  // صفحة المدير معزولة: مانيفست لوحدها عشان تتحط أيقونة على الهاتف وتفتح
+  // standalone، ومنع الفهرسة، ومفيش أي لينك ليها من المتجر.
+  useEffect(() => {
+    const head = document.head;
+    const manifestLink = head.querySelector('link[rel="manifest"]');
+    const previousManifest = manifestLink?.getAttribute('href') || '/manifest.webmanifest';
+    const previousTitle = document.title;
+    let robots = head.querySelector('meta[name="robots"]');
+    const hadRobots = Boolean(robots);
+    const previousRobots = robots?.getAttribute('content') || '';
+
+    if (isManagerRoute) {
+      if (manifestLink) manifestLink.setAttribute('href', '/manifest-manager.webmanifest');
+      if (!robots) {
+        robots = document.createElement('meta');
+        robots.setAttribute('name', 'robots');
+        head.appendChild(robots);
+      }
+      robots.setAttribute('content', 'noindex, nofollow, noarchive');
+      document.title = 'تافيلا — المدير العام';
+    } else {
+      if (manifestLink) manifestLink.setAttribute('href', previousManifest);
+      if (robots && hadRobots) robots.setAttribute('content', previousRobots);
+      else if (robots && !hadRobots) robots.remove();
+      document.title = previousTitle;
+    }
+  }, [isManagerRoute]);
+
+  useEffect(() => {
+    if (!isManagerRoute) return;
+    dismissSessionSplash();
+    setAuthenticatedMemberRole('super_admin');
+    setActiveRoleWorkspace('super_admin');
+    // مرة واحدة عند فتح مسار المدير
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isManagerRoute]);
+
+  if (currentPath === '/enter/manager/code') {
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        <React.Suspense fallback={null}>
+          <GmSetup onBack={() => navigateToPath('/enter/manager')} />
+        </React.Suspense>
+      </div>
+    );
+  }
+
+  if (currentPath === '/enter/admin/gm-setup') {
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        <React.Suspense fallback={null}>
+          <GmSetup onBack={() => navigateToPath('/enter/manager')} />
+        </React.Suspense>
+      </div>
+    );
+  }
+
+  if (
+    (currentPath === '/enter' || currentPath.startsWith('/enter/')) &&
+    !isManagerRoute
+  ) {
     return (
       <div className="app tavila-app" dir={direction} lang={language}>
         <React.Suspense fallback={null}>
@@ -8180,7 +8247,9 @@ const availableSubcategories = useMemo(() => {
 
   return (
     <div
-      className={`app tavila-app ${selectedCategory ? 'category-open' : ''}`}
+      className={`app tavila-app ${selectedCategory ? 'category-open' : ''} ${
+        isManagerRoute ? 'mgr-route' : ''
+      }`}
       dir={direction}
       lang={language}
     >

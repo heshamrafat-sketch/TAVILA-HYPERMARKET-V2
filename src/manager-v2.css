@@ -232,3 +232,19 @@
 .tavila-workspace-box .mgr-cms-row.is-hidden {
   background: #f7f7f7;
 }
+
+/* مسار المدير العام: صفحة لوحدها — كل حاجة في المتجر بتختفي ما عدا صندوق
+   صفحة المدير، عشان المدير والإدارة ما يبقوش في نفس المكان. */
+.app.mgr-route > *:not(.tavila-workspace-box) {
+  display: none !important;
+}
+
+.app.mgr-route {
+  padding-top: 0;
+  background: #fffaf6;
+}
+
+.app.mgr-route .tavila-workspace-box {
+  margin: 10px auto 24px;
+  max-width: 1040px;
+}

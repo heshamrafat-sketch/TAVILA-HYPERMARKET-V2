@@ -133,6 +133,7 @@ import { translate, translateCategory, formatMoney } from './translations';
 import { formatDigits, formatTextDigits } from './lib/digits';
 import { HOME_SERVICE_TRADES, tradeLabel } from './lib/homeServiceTrades';
 import { StallFacade } from './souq/StallArt';
+import { SHOP_RENDERS } from './souq/shopRenders';
 import LegalPage, { LEGAL_LINKS, type LegalSlug } from './legal/LegalPages';
 import { pickStallPhoto } from './souq/StallArt';
 import CategoryBand from './souq/CategoryBand';
@@ -1700,78 +1701,134 @@ const buildSimilarProducts = (
 // Pairings: honest "goes with it" suggestions from complementary sections.
 // There is no order history on the site yet, so this never claims that people
 // buy these together; it is a rule over the product data we do have.
-const PAIRING_RULES: Array<{ pattern: RegExp; suggest: string[] }> = [
+// خريطة «بيكمل إيه»: بتتكتب بالإيد لكل نوع أكل، ومصدرها الكتالوج الحقيقي.
+// الهدف إن اللي بيشتري لحمة يشوف بطاطس وأرز وكاتشب، مش مسحوق غسيل.
+const PAIRING_MAP: Array<{ match: RegExp; targets: string[] }> = [
   {
-    pattern: /لحم|لحوم|بقري|ضاني|جاموس|دواجن|فراخ|دجاج|بانيه|سمك|أسماك|جمبري|كبد/,
-    suggest: ['الخضروات', 'الفاكهة', 'الأرز', 'المكرونة', 'التوابل', 'البهارات', 'الزيوت', 'المشروبات']
+    match: /لحم|لحوم|بقري|ضاني|جاموس|دواجن|فراخ|دجاج|بانيه|كفتة|سجق|برجر|كبد|نعام/,
+    targets: ['بطاطس', 'أرز', 'كاتشب', 'مايونيز', 'خضار مشكل', 'توابل', 'زيت', 'عيش', 'خبز', 'مكرونة']
   },
   {
-    pattern: /لبن|ألبان|جبن|زبادي|قشطة|بيض|لبنة/,
-    suggest: ['المخبوزات', 'العصائر', 'الحلويات', 'الشاي', 'القهوة', 'المربى', 'العسل']
+    match: /سمك|أسماك|جمبري|بوري|بلطي|رنجة|سردين|ماكريل|حبار|كاليماري|سي فود|فيليه/,
+    targets: ['أرز', 'ليمون', 'زيت', 'خضار مشكل', 'طحينة', 'مكرونة', 'توابل']
   },
   {
-    pattern: /خبز|مخبوز|عيش|توست|فينو|كرواسون/,
-    suggest: ['الألبان', 'الجبن', 'البيض', 'المربى', 'العسل', 'المشروبات']
+    match: /لبن|ألبان|جبن|زبادي|قشطة|بيض|لبنة|زبدة/,
+    targets: ['عيش', 'خبز', 'مربى', 'شاي', 'بيض', 'عسل', 'حلاوة', 'بسكويت']
   },
   {
-    pattern: /حفاض|رضع|أطفال|مناديل مبللة|ببرونة/,
-    suggest: ['مناديل', 'العناية', 'الصابون', 'المحارم', 'المنظفات']
+    match: /مكرونة|اسباجيتي|فيوزيلي|شعرية|لازانيا|مرمرية|قواقع|صدف|لسان عصفور/,
+    targets: ['صلصة', 'جبنة', 'مفروم', 'كاتشب', 'توابل']
   },
   {
-    pattern: /منظف|مسحوق|صابون|كلور|معطر|مطهر|مناديل/,
-    suggest: ['الأدوات المنزلية', 'المناديل', 'أكياس', 'الإسفنج', 'المطبخ']
+    match: /أرز|بقوليات|عدس|فول|حمص|دقيق|برغل/,
+    targets: ['زيت', 'صلصة', 'توابل', 'فراخ', 'لحمة', 'سمن']
   },
   {
-    pattern: /شاي|قهوة|نسكافيه|سكر|بسكويت|شيبس|تسالي|شوكولاتة|مكسرات/,
-    suggest: ['المشروبات', 'العصائر', 'الحلويات', 'المخبوزات']
+    match: /طماطم|خيار|بطاطس|بصل|جزر|ليمون|تفاح|موز|فراولة|رمان|أفوكادو|خضار|فاكهة/,
+    targets: ['أرز', 'زيت', 'توابل', 'فراخ', 'لحمة', 'ليمون']
   },
   {
-    pattern: /شامبو|معجون|كريم|عطر|مكياج|عناية|غسول|مزيل/,
-    suggest: ['العناية', 'المناديل', 'مستحضرات', 'الصابون']
+    match: /عيش|خبز|توست|فينو|كرواسون|باتيه|معجن|مخبوز/,
+    targets: ['جبنة', 'لبن', 'بيض', 'مربى', 'عسل', 'شاي']
   },
   {
-    pattern: /أرز|مكرونة|شعرية|عدس|فول|بقوليات|دقيق/,
-    suggest: ['الزيوت', 'الصلصة', 'المعلبات', 'التوابل', 'البهارات', 'المشروبات']
+    match: /شاي|قهوة|نسكافيه|سكر|بن |كابتشينو|لاتيه|امريكانو|موكا/,
+    targets: ['عيش', 'بسكويت', 'حلاوة', 'مربى', 'لبن', 'شوكولاتة']
+  },
+  {
+    match: /عصير|مياه|كولا|بيبسي|فانتا|سفن أب|شويبس|ريد بول|مشروب/,
+    targets: ['شيبس', 'بسكويت', 'شوكولاتة', 'عيش', 'كيك']
+  },
+  {
+    match: /مجمد|فريز|ناجتس|ويدجز|بطاطس نصف/,
+    targets: ['كاتشب', 'مايونيز', 'برجر', 'دجاج', 'عيش', 'خبز']
+  },
+  {
+    match: /بيتزا|وجبة|كشري|شاورما|ساندوتش/,
+    targets: ['بيبسي', 'كولا', 'عصير', 'كاتشب', 'مايونيز']
+  },
+  {
+    match: /شوكولاتة|كيك|بسكويت|حلويات|بسكويت|براونيز/,
+    targets: ['عصير', 'شاي', 'قهوة', 'لبن']
+  },
+  {
+    match: /منظف|مسحوق|صابون|كلور|معطر|مطهر|شايني|برسيل|أريال|تايد|باهي|أوكسي/,
+    targets: ['مناديل', 'أكياس', 'إسفنج', 'صابون', 'معطر', 'مقشة', 'فرشاة']
+  },
+  {
+    match: /شامبو|معجون|كريم|عطر|غسول|مزيل|فرشاة أسنان|صابون/,
+    targets: ['صابون', 'مناديل', 'معجون', 'شامبو', 'بلسم']
+  },
+  {
+    match: /حفاض|بامبرز|فاين|رضع|أطفال/,
+    targets: ['مناديل', 'صابون', 'شامبو', 'غسول']
   }
 ];
 
+/**
+ * المقترحات: الأول من خريطة «بيكمل إيه» (حاجة بتتاكل أو بتستخدم معاها)، وبعدين
+ * نفس القسم الفرعي، وبعده نفس القسم الأب. ممنوع أكتر من صنفين من نفس القسم
+ * الفرعي في الصف، وممنوع أي حاجة من قسم تاني غير اللي في الخريطة.
+ */
 const buildPairingProducts = (
   all: StoreProduct[],
   product: StoreProduct,
   limit = 6
 ): StoreProduct[] => {
-  const haystack = `${product.name} ${product.subcategory || ''} ${product.category}`;
-  const rule = PAIRING_RULES.find((entry) => entry.pattern.test(haystack));
-  const tokens = rule
-    ? rule.suggest
-    : ['المشروبات', 'العصائر', 'الحلويات', 'المخبوزات', 'المناديل', 'الأدوات المنزلية'];
+  const hay = `${product.name} ${product.subcategory || ''} ${product.category}`;
+  const rule = PAIRING_MAP.find((entry) => entry.match.test(hay));
+  const targets = rule ? rule.targets : [];
 
-  const scored = all
-    .filter(
-      (candidate) =>
-        candidate.id !== product.id &&
-        candidate.category !== product.category &&
-        normalizeSubcategoryKey(candidate.subcategory || '') !==
-          normalizeSubcategoryKey(product.subcategory || '')
-    )
-    .map((candidate) => {
-      const hay = `${candidate.subcategory || ''} ${candidate.name} ${candidate.category}`;
-      const hits = tokens.reduce(
-        (total, token) => (hay.includes(token) ? total + 1 : total),
-        0
-      );
-      return { candidate, hits, buyable: canAddToCart(candidate) ? 1 : 0 };
-    })
-    .filter((entry) => entry.hits > 0)
-    .sort((a, b) => b.hits - a.hits || b.buyable - a.buyable)
-    .slice(0, limit)
-    .map((entry) => entry.candidate);
+  const subKey = (item: StoreProduct) =>
+    normalizeSubcategoryKey(item.subcategory || '') ||
+    normalizeMergedCategory(item.category || '');
+  const productSub = normalizeSubcategoryKey(product.subcategory || '');
 
-  if (scored.length > 0) return scored;
+  const picked: StoreProduct[] = [];
+  const perSub = new Map<string, number>();
 
-  return all
-    .filter((candidate) => candidate.id !== product.id && canAddToCart(candidate))
-    .slice(0, limit);
+  const take = (candidate: StoreProduct): boolean => {
+    if (picked.length >= limit) return false;
+    if (candidate.id === product.id) return false;
+    if (picked.some((entry) => entry.id === candidate.id)) return false;
+    if (typeof candidate.price !== 'number' || candidate.price <= 0) return false;
+    const key = subKey(candidate);
+    if ((perSub.get(key) || 0) >= 2) return false;
+    perSub.set(key, (perSub.get(key) || 0) + 1);
+    picked.push(candidate);
+    return true;
+  };
+
+  // ١) خريطة «بيكمل إيه»
+  for (const token of targets) {
+    if (picked.length >= limit) break;
+    for (const candidate of all) {
+      if (picked.length >= limit) break;
+      const candidateHay = `${candidate.name} ${candidate.subcategory || ''}`;
+      if (candidateHay.includes(token)) take(candidate);
+    }
+  }
+
+  // ٢) نفس القسم الفرعي
+  if (picked.length < limit && productSub) {
+    for (const candidate of all) {
+      if (picked.length >= limit) break;
+      if (normalizeSubcategoryKey(candidate.subcategory || '') === productSub) {
+        take(candidate);
+      }
+    }
+  }
+
+  // ٣) نفس القسم الأب
+  if (picked.length < limit) {
+    for (const candidate of all) {
+      if (picked.length >= limit) break;
+      if (candidate.category === product.category) take(candidate);
+    }
+  }
+
+  return picked;
 };
 
 const getCategoryImage = (name: string): string =>
@@ -8457,6 +8514,9 @@ const availableSubcategories = useMemo(() => {
 
   const productPageMatch = currentPath.match(/^\/product\/(.+)$/);
   if (productPageMatch) {
+    // إعلان التسويق اللي بيتحط مكان قسم فاضي في صفحة المنتج
+    const pagePromoAd =
+      liveAds.find((ad) => ad.image_url && ad.slot !== 'partner_cta') || null;
     const requestedProductId = decodeURIComponent(productPageMatch[1]);
     const pageProduct =
       products.find((item) => item.id === requestedProductId) || null;
@@ -8482,6 +8542,19 @@ const availableSubcategories = useMemo(() => {
             product={pageProduct}
             similar={buildSimilarProducts(products, pageProduct)}
             pairings={buildPairingProducts(products, pageProduct)}
+            promo={
+              pagePromoAd
+                ? {
+                    title:
+                      pagePromoAd.title ||
+                      (isArabic ? 'عرض من تافيلا' : 'TAVILA offer'),
+                    subtitle: pagePromoAd.subtitle,
+                    imageUrl: pagePromoAd.image_url,
+                    ctaLabel: isArabic ? 'شوف العرض' : 'See the offer',
+                    onOpen: () => openAdTarget(pagePromoAd)
+                  }
+                : null
+            }
             language={language}
             placeholderImage={PRODUCT_IMAGE_PLACEHOLDER}
             quantityInCart={cart[pageProduct.id] || 0}
@@ -8910,8 +8983,8 @@ const availableSubcategories = useMemo(() => {
               <strong>{isArabic ? 'اطلب فني' : 'Request a technician'}</strong>
               <span>
                 {isArabic
-                  ? 'سباك، كهربائي، نجار، تكييف… ابعت الطلب وحد يكلمك'
-                  : 'Plumber, electrician, carpenter, AC… send it and we call you'}
+                  ? 'سباك، كهربائي، نجار، تكييف… وحد يكلمك'
+                  : 'Plumber, electrician, carpenter, AC…'}
               </span>
             </span>
             <span className="tavila-service-entry-go" aria-hidden="true">
@@ -8927,7 +9000,19 @@ const availableSubcategories = useMemo(() => {
                 id: stall.id,
                 name: stall.name,
                 from: stall.fromPrice,
-                art: (
+                art: SHOP_RENDERS[stall.icon] ? (
+                  <img
+                    src={SHOP_RENDERS[stall.icon]}
+                    alt=""
+                    loading="lazy"
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'contain',
+                      display: 'block'
+                    }}
+                  />
+                ) : (
                   <StallFacade
                     icon={stall.icon}
                     photo={pickStallPhoto(stall.items, stall.icon)}
@@ -9589,11 +9674,11 @@ const availableSubcategories = useMemo(() => {
         .tavila-mini-cats-bar { padding:5px 3%; background:#fff; border-bottom:1px solid #fed7aa; display:flex; align-items:center; justify-content:center; gap:4px; }
         .tavila-mini-cats-scroll { display:flex; justify-content:flex-start; gap:5px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; flex:1; padding:1px 0; scrollbar-width:none; }
         .tavila-mini-cats-scroll::-webkit-scrollbar { display:none; }
-        .tavila-service-entry { display:flex; align-items:center; gap:10px; margin:0 12px 10px; padding:8px 10px; border:1px solid #fdba74; border-radius:16px; background:linear-gradient(135deg,#fff7ed,#f0fdf4); cursor:pointer; text-align:start; }
+        .tavila-service-entry { display:flex; align-items:center; gap:10px; width:calc(100% - 24px); box-sizing:border-box; height:82px; margin:0 12px 10px; padding:8px 10px; border:1px solid #fdba74; border-radius:16px; background:linear-gradient(135deg,#fff7ed,#f0fdf4); cursor:pointer; text-align:start; }
         .tavila-service-entry img { width:64px; height:64px; flex:0 0 64px; object-fit:contain; display:block; }
         .tavila-service-entry-text { display:grid; gap:2px; min-width:0; }
         .tavila-service-entry-text strong { font-size:16px; font-weight:900; color:#14532d; line-height:1.2; }
-        .tavila-service-entry-text span { font-size:11.5px; font-weight:700; color:#9a3412; line-height:1.35; }
+        .tavila-service-entry-text span { font-size:11.5px; font-weight:700; color:#9a3412; line-height:1.35; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .tavila-service-entry-go { margin-inline-start:auto; color:#ea580c; display:inline-flex; align-items:center; }
         .tavila-product-go-cat { display:inline-flex; align-items:center; justify-content:center; gap:3px; width:100%; margin:4px 0 2px; padding:4px 6px; border:1px solid #f1e5dc; border-radius:999px; background:#fffaf6; color:#14532d; font-size:10.5px; font-weight:800; cursor:pointer; }
         .tavila-product-go-cat:hover { border-color:#f97316; color:#ea580c; }

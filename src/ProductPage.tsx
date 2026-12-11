@@ -161,6 +161,13 @@ function MiniTile({
   placeholderImage: string;
   onAdd: (id: string, quantity?: number) => void;
   onOpen: (id: string) => void;
+  promo?: {
+    title: string;
+    subtitle?: string | null;
+    imageUrl: string;
+    ctaLabel: string;
+    onOpen: () => void;
+  } | null;
 }) {
   const isAr = language === 'ar';
   const [added, setAdded] = useState(false);
@@ -227,7 +234,13 @@ function MiniTile({
       </button>
 
       <div style={{ fontSize: 10.5, color: MUTED, minHeight: 14 }}>
-        {[item.brand, item.packSize].filter(Boolean).join(' • ')}
+        {[
+          item.brand,
+          // المقاس من غير رقم («لتر» لوحدها) ما بيتطبعش خالص
+          item.packSize && /\d/.test(item.packSize) ? item.packSize : ''
+        ]
+          .filter(Boolean)
+          .join(' • ')}
       </div>
 
       <div
@@ -283,7 +296,8 @@ export default function ProductPage({
   onChangeQuantity,
   onBack,
   onAdd,
-  onOpen
+  onOpen,
+  promo = null
 }: {
   product: ProductPageItem;
   similar: ProductPageItem[];
@@ -345,7 +359,11 @@ export default function ProductPage({
       {items.map((item) => (
         <div
           key={item.id}
-          style={{ flex: '0 0 170px', maxWidth: 170, scrollSnapAlign: 'start' }}
+          style={{
+            flex: '0 0 calc((100% - 10px) / 2)',
+            maxWidth: 'calc((100% - 10px) / 2)',
+            scrollSnapAlign: 'start'
+          }}
         >
           <MiniTile
             item={item}
@@ -359,20 +377,63 @@ export default function ProductPage({
     </div>
   );
 
-  const emptyLine = (text: string) => (
-    <p
+  // إعلان من طبقة التسويق بيتحط مكان القسم الفاضي، ولو مفيش إعلان شغال
+  // القسم بيتقفل خالص بدل إطار فاضي.
+  const promoCard = (ad: {
+    title: string;
+    subtitle?: string | null;
+    imageUrl: string;
+    ctaLabel: string;
+    onOpen: () => void;
+  }) => (
+    <button
+      type="button"
+      onClick={ad.onOpen}
       style={{
-        margin: 0,
-        padding: '12px 14px',
-        borderRadius: 12,
-        background: CREAM,
+        display: 'grid',
+        gap: 6,
+        width: '100%',
+        padding: 10,
         border: `1px solid ${BORDER}`,
-        color: MUTED,
-        fontSize: 12.5
+        borderRadius: 14,
+        background: '#ffffff',
+        textAlign: 'start',
+        cursor: 'pointer'
       }}
     >
-      {text}
-    </p>
+      <img
+        src={ad.imageUrl}
+        alt=""
+        loading="lazy"
+        style={{
+          width: '100%',
+          height: 128,
+          objectFit: 'cover',
+          borderRadius: 10,
+          display: 'block'
+        }}
+      />
+      <strong style={{ color: GREEN, fontSize: 13.5, fontWeight: 900 }}>
+        {ad.title}
+      </strong>
+      {ad.subtitle ? (
+        <span style={{ color: MUTED, fontSize: 11.5 }}>{ad.subtitle}</span>
+      ) : null}
+      <span
+        style={{
+          justifySelf: 'start',
+          marginTop: 2,
+          padding: '5px 12px',
+          borderRadius: 999,
+          background: ORANGE,
+          color: '#fff',
+          fontSize: 11.5,
+          fontWeight: 800
+        }}
+      >
+        {ad.ctaLabel}
+      </span>
+    </button>
   );
 
   return (
@@ -719,25 +780,25 @@ export default function ProductPage({
         </div>
       </section>
 
-      <section style={{ marginTop: 20 }}>
-        {sectionTitle(
-          isAr ? 'منتجات متشابهة' : 'Similar products',
-          isAr ? 'من نفس القسم وبسعر قريب' : 'Same section, close price'
-        )}
-        {similar.length > 0
-          ? grid(similar)
-          : emptyLine(isAr ? 'لا توجد منتجات مشابهة حالياً.' : 'No similar products yet.')}
-      </section>
+      {similar.length > 0 || promo ? (
+        <section style={{ marginTop: 20 }}>
+          {sectionTitle(
+            isAr ? 'منتجات متشابهة' : 'Similar products',
+            isAr ? 'من نفس القسم وبسعر قريب' : 'Same section, close price'
+          )}
+          {similar.length > 0 ? grid(similar) : promo ? promoCard(promo) : null}
+        </section>
+      ) : null}
 
-      <section style={{ marginTop: 20 }}>
-        {sectionTitle(
-          isAr ? 'مقترحات مع المنتج' : 'Suggestions with this product',
-          isAr ? 'اختيارات تكمل منتجك' : 'Items that go with it'
-        )}
-        {pairings.length > 0
-          ? grid(pairings)
-          : emptyLine(isAr ? 'لا توجد اقتراحات حالياً.' : 'No suggestions yet.')}
-      </section>
+      {pairings.length > 0 ? (
+        <section style={{ marginTop: 20 }}>
+          {sectionTitle(
+            isAr ? 'مقترحات مع المنتج' : 'Suggestions with this product',
+            isAr ? 'اختيارات تكمل منتجك' : 'Items that go with it'
+          )}
+          {grid(pairings)}
+        </section>
+      ) : null}
     </div>
   );
 }

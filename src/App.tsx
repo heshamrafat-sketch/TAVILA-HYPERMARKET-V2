@@ -3466,6 +3466,11 @@ export default function App() {
   const [adminGoogleCodeInput, setAdminGoogleCodeInput] = useState('');
   const [superAdminUnlocked, setSuperAdminUnlocked] = useState(false);
   const [superAdminTab, setSuperAdminTab] = useState<
+    | 'home'
+    | 'change_code'
+    | 'commission'
+    | 'ads'
+    | 'links'
     | 'storefront_studio'
     | 'call_center_admin'
     | 'subscribers'
@@ -7680,6 +7685,10 @@ const availableSubcategories = useMemo(() => {
     ? currentPath.split('/')[3] || ''
     : '';
   const MANAGER_SCREENS = [
+    'change_code',
+    'commission',
+    'ads',
+    'links',
     'storefront_studio',
     'call_center_admin',
     'products_manager',
@@ -7692,11 +7701,36 @@ const availableSubcategories = useMemo(() => {
     'pnl'
   ] as const;
 
+  // قايمة الشاشات: الاسم اللي بيتعرض لكل شاشة، والترتيب اللي بيتفتح بيه
+  const MANAGER_SCREEN_LIST: {
+    key: (typeof MANAGER_SCREENS)[number];
+    ar: string;
+    en: string;
+  }[] = [
+    { key: 'storefront_studio', ar: 'إدارة الواجهة الرئيسية', en: 'Homepage Management' },
+    { key: 'products_manager', ar: 'إضافة/تعديل منتج', en: 'Add/Edit Product' },
+    { key: 'orders', ar: 'الطلبات', en: 'Orders' },
+    { key: 'delivered', ar: 'تم التسليم', en: 'Delivered' },
+    { key: 'returned', ar: 'المرتجع', en: 'Returned' },
+    { key: 'call_center_admin', ar: 'كول سنتر', en: 'Call Center' },
+    { key: 'subscribers', ar: 'المشتركين', en: 'Subscribers' },
+    { key: 'accounts', ar: 'الحسابات والأمان', en: 'Accounts & Security' },
+    { key: 'ledger', ar: 'كشف حساب', en: 'Ledger' },
+    { key: 'pnl', ar: 'الأرباح والخسائر', en: 'P&L' },
+    { key: 'links', ar: 'روابط الإسناد', en: 'Access Links' },
+    { key: 'ads', ar: 'إعلانات الواجهة', en: 'Storefront Ads' },
+    { key: 'commission', ar: 'نسبة عمولة المنصة', en: 'Platform Commission' },
+    { key: 'change_code', ar: 'تغيير كود المدير', en: 'Change GM Code' }
+  ];
+
   useEffect(() => {
     if (!isManagerRoute) return;
     const screen = MANAGER_SCREENS.find((x) => x === managerScreenFromPath);
-    if (screen && screen !== superAdminTab) {
-      setSuperAdminTab(screen);
+    if (screen) {
+      if (screen !== superAdminTab) setSuperAdminTab(screen);
+    } else if (superAdminTab !== 'home') {
+      // صفحة المدير من غير شاشة في المسار = قايمة الشاشات بس
+      setSuperAdminTab('home');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isManagerRoute, managerScreenFromPath]);
@@ -9773,25 +9807,19 @@ liveGeoLocation.longitude !== null ? (
               <p className="mgr-screens-hint">
                 اختار شاشة. كل شاشة ليها مسارها وممكن تتحفظ في المفضلة.
               </p>
-              {[
-                ['storefront_studio', 'إدارة الواجهة الرئيسية'],
-                ['call_center_admin', 'الكول سنتر'],
-                ['products_manager', 'إضافة/تعديل منتج'],
-                ['subscribers', 'المشتركين'],
-                ['orders', 'الطلبات'],
-                ['delivered', 'تم التسليم'],
-                ['returned', 'المرتجع'],
-                ['accounts', 'الحسابات والأمان'],
-                ['ledger', 'كشف حساب'],
-                ['pnl', 'الأرباح والخسائر']
-              ].map(([id, label]) => (
+              {MANAGER_SCREEN_LIST.map((sc) => (
                 <button
-                  key={id}
+                  key={sc.key}
                   type="button"
-                  className="mgr-screen-row"
-                  onClick={() => navigateToPath(`/enter/manager/${id}`)}
+                  className={`mgr-screen-row${
+                    superAdminTab === sc.key ? ' active' : ''
+                  }`}
+                  onClick={() => {
+                    navigateToPath(`/enter/manager/${sc.key}`);
+                    setSuperAdminTab(sc.key);
+                  }}
                 >
-                  <span>{label}</span>
+                  <span>{isArabic ? sc.ar : sc.en}</span>
                   <span aria-hidden="true">‹</span>
                 </button>
               ))}
@@ -9840,10 +9868,19 @@ liveGeoLocation.longitude !== null ? (
             </form>
           ) : (
             <>
-              {isManagerRoute && <ManagerChangeCode />}
-              {isManagerRoute && <ManagerCommission />}
-              {isManagerRoute && <ManagerAds />}
-              {isManagerRoute && <ManagerLinks />}
+              {isManagerRoute && superAdminTab !== 'home' && (
+                <button
+                  type="button"
+                  className="tavila-role-chip mgr-back-chip"
+                  onClick={() => {
+                    navigateToPath('/enter/manager');
+                    setSuperAdminTab('home');
+                  }}
+                >
+                  {isArabic ? '→ رجوع لقايمة الشاشات' : 'Back to screens'}
+                </button>
+              )}
+              {!isManagerRoute && (
               <div className="tavila-role-row">
                 <button
                   type="button"
@@ -9991,7 +10028,68 @@ liveGeoLocation.longitude !== null ? (
                 >
                   {isArabic ? 'الأرباح والخسائر' : 'P&L'}
                 </button>
+
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    superAdminTab === 'links' ? 'active' : ''
+                  }`}
+                  onClick={() => {
+                    if (isManagerRoute) {
+                      navigateToPath(`/enter/manager/links`);
+                    }
+                    setSuperAdminTab('links');
+                  }}
+                >
+                  {isArabic ? 'روابط الإسناد' : 'Access Links'}
+                </button>
+
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    superAdminTab === 'ads' ? 'active' : ''
+                  }`}
+                  onClick={() => {
+                    if (isManagerRoute) {
+                      navigateToPath(`/enter/manager/ads`);
+                    }
+                    setSuperAdminTab('ads');
+                  }}
+                >
+                  {isArabic ? 'إعلانات الواجهة' : 'Storefront Ads'}
+                </button>
+
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    superAdminTab === 'commission' ? 'active' : ''
+                  }`}
+                  onClick={() => {
+                    if (isManagerRoute) {
+                      navigateToPath(`/enter/manager/commission`);
+                    }
+                    setSuperAdminTab('commission');
+                  }}
+                >
+                  {isArabic ? 'نسبة عمولة المنصة' : 'Platform Commission'}
+                </button>
+
+                <button
+                  type="button"
+                  className={`tavila-role-chip ${
+                    superAdminTab === 'change_code' ? 'active' : ''
+                  }`}
+                  onClick={() => {
+                    if (isManagerRoute) {
+                      navigateToPath(`/enter/manager/change_code`);
+                    }
+                    setSuperAdminTab('change_code');
+                  }}
+                >
+                  {isArabic ? 'تغيير كود المدير' : 'Change GM Code'}
+                </button>
               </div>
+              )}
 
               {livePreviewEnabled && (
                 <div className="mgr-preview-overlay">
@@ -10038,6 +10136,15 @@ liveGeoLocation.longitude !== null ? (
                     )}
                   </div>
                 </div>
+              )}
+
+              {isManagerRoute && superAdminTab === 'links' && <ManagerLinks />}
+              {isManagerRoute && superAdminTab === 'ads' && <ManagerAds />}
+              {isManagerRoute && superAdminTab === 'commission' && (
+                <ManagerCommission />
+              )}
+              {isManagerRoute && superAdminTab === 'change_code' && (
+                <ManagerChangeCode />
               )}
 
               {superAdminTab === 'call_center_admin' &&

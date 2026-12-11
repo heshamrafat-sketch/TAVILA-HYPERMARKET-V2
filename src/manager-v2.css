@@ -319,3 +319,20 @@
 .mgr-list-mode .mgr-panel-card {
   display: none !important;
 }
+
+.mgr-screen-row.active {
+  border-color: #14532d;
+  background: #dcfce7;
+}
+
+.mgr-screen-row:active {
+  transform: translateY(1px);
+}
+
+.mgr-back-chip {
+  margin-bottom: 8px;
+  background: #fff;
+  border: 1px solid #f1e5dc;
+  color: #14532d;
+  font-weight: 800;
+}

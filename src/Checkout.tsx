@@ -20,6 +20,7 @@ import {
 import {
   feeForAreaName,
   isAreaExcluded,
+  normalizeAreaName,
   readDeliveryAreaRules,
   type DeliveryAreaRule
 } from './lib/deliveryFeeRules';
@@ -279,15 +280,15 @@ export default function Checkout({
   // مرة واحدة بعد ما القايمة تتحمّل، وبعدها المعرّف هو اللي بيمشي.
   useEffect(() => {
     if (!areaId.startsWith('name:')) return;
-    const norm = (value: string) =>
-      value.replace(/\s+/g, ' ').replace(/^حي\s+/, '').trim();
-    const wanted = norm(areaId.slice(5));
+    // نفس التنضيف اللي في القواعد: «حي الضواحي» و«مدينة بورفؤاد» بيوصلوا
+    // لـ«الضواحي» و«بورفؤاد». المطابقة بعد كده بالاسم الكامل بالظبط.
+    const wanted = normalizeAreaName(areaId.slice(5));
     const pool = feeRules
       .filter((rule) => rule.areaName !== null)
       .map((rule) => ({ id: `rule:${rule.areaName}`, name: rule.areaName as string }));
     // مطابقة بالاسم بالظبط بس. مفيش «يحتوي على» هنا: «شرق بورسعيد» ممنوعة من
     // التوصيل و«الشرق» بـ35، فأي تسامح بينهم بياخد فلوس من العميل غلط.
-    const match = pool.find((area) => norm(area.name) === wanted);
+    const match = pool.find((area) => normalizeAreaName(area.name) === wanted);
     // مفيش قاعدة للمنطقة: بنسيب الاختيار فاضي بدل ما نفترض منطقة أو سعر.
     setAreaId(match ? match.id : '');
     // eslint-disable-next-line react-hooks/exhaustive-deps

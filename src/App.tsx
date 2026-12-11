@@ -10921,10 +10921,20 @@ liveGeoLocation.longitude !== null ? (
                   : `Date: ${todayDateString} • Orders: ${deliveryOrders.length} • Sales: ${totalSalesAmount} • Fees: ${totalDeliveryFees}`}
               </p>
             </div>
-            <div style={{ display: 'flex', gap: 5 }}>
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 6,
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                minWidth: 0
+              }}
+            >
               <button
                 type="button"
                 className="tavila-role-chip"
+                style={{ whiteSpace: 'nowrap', flex: '0 0 auto' }}
                 onClick={() => setActiveRoleWorkspace('call_center')}
               >
                 {isArabic ? 'لوحة الكول سنتر' : 'Call Center'}
@@ -10932,6 +10942,7 @@ liveGeoLocation.longitude !== null ? (
               <button
                 type="button"
                 className="tavila-view-all"
+                style={{ whiteSpace: 'nowrap', flex: '0 0 auto' }}
                 onClick={handleLogoutRole}
               >
                 {isArabic ? 'تسجيل خروج' : 'Logout'}
@@ -10939,6 +10950,7 @@ liveGeoLocation.longitude !== null ? (
               <button
                 type="button"
                 className="tavila-view-all"
+                style={{ whiteSpace: 'nowrap', flex: '0 0 auto' }}
                 onClick={() => setActiveRoleWorkspace(null)}
               >
                 {translate(language, 'close')} <X size={13} />

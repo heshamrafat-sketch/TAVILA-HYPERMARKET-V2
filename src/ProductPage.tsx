@@ -158,13 +158,9 @@ function AvailabilityChip({
     ? isAr
       ? 'غير متوفر حالياً'
       : 'Out of stock'
-    : pending
-      ? isAr
-        ? 'حسب سعر اليوم'
-        : 'Price of the day'
-      : isAr
-        ? 'متوفر'
-        : 'Available';
+    : isAr
+      ? 'متوفر'
+      : 'Available';
   const bg = outOfStock ? '#fef2f2' : pending ? '#fff7ed' : '#f0fdf4';
   const color = outOfStock ? '#b91c1c' : pending ? '#b45309' : GREEN_SOFT;
 

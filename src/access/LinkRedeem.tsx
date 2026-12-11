@@ -4,10 +4,25 @@ import React, { useState } from 'react';
 import { supabaseUrl, supabaseAnonKey } from '../lib/supabaseEnv';
 import './access.css';
 
+const ROLE_LABELS: Record<string, string> = {
+  ADMIN: 'إدارة',
+  CALL_CENTER: 'كول سنتر',
+  SERVICE: 'خدمة (صنايعة)',
+  COURIER: 'مندوب',
+  MERCHANT: 'تاجر',
+  PARTNER: 'شريك'
+};
+
+const roleLabel = (role: string) => ROLE_LABELS[role] || role;
+
 export default function LinkRedeem({ token }: { token: string }) {
   const [code, setCode] = useState('');
   const [state, setState] = useState<'idle' | 'checking' | 'done' | 'error'>('idle');
-  const [result, setResult] = useState<{ role: string; sessionExpiresAt: string } | null>(null);
+  const [result, setResult] = useState<{
+    role: string;
+    sessionExpiresAt: string;
+    code: string;
+  } | null>(null);
   const [message, setMessage] = useState('');
 
   const submit = async (event: React.FormEvent) => {
@@ -21,6 +36,13 @@ export default function LinkRedeem({ token }: { token: string }) {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${supabaseAnonKey}`,
           apikey: supabaseAnonKey,
+          // الاختبارات الآلية بتحط العلامة في sessionStorage قبل ما تفتح
+          // الصفحة، والسيرفر هو اللي بيتحقق منها. زائر عادي مش عارفها،
+          // فمحاولته بتتسجل حركة حقيقية زي ما المفروض.
+          ...(typeof sessionStorage !== 'undefined' &&
+          sessionStorage.getItem('tavila-test-marker')
+            ? { 'x-tavila-test': sessionStorage.getItem('tavila-test-marker') || '' }
+            : {}),
         },
         body: JSON.stringify({
           action: 'redeem_code',
@@ -31,7 +53,11 @@ export default function LinkRedeem({ token }: { token: string }) {
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok && body?.ok) {
-        setResult({ role: body.role, sessionExpiresAt: body.sessionExpiresAt });
+        setResult({
+          role: body.role,
+          sessionExpiresAt: body.sessionExpiresAt,
+          code: code.trim()
+        });
         setState('done');
         return;
       }
@@ -70,13 +96,46 @@ export default function LinkRedeem({ token }: { token: string }) {
           </div>
           <div style={{ padding: 16 }}>
             {state === 'done' && result ? (
-              <div style={{ display: 'grid', gap: 6 }}>
+              <div style={{ display: 'grid', gap: 10 }}>
+                <div>
+                  <p style={{ margin: 0, fontSize: 12, color: '#777' }}>كودك</p>
+                  <p
+                    style={{
+                      margin: '2px 0 0',
+                      fontSize: 22,
+                      fontWeight: 900,
+                      letterSpacing: 3,
+                      color: '#14532d',
+                      direction: 'ltr',
+                      textAlign: 'center'
+                    }}
+                  >
+                    {result.code}
+                  </p>
+                </div>
                 <p style={{ margin: 0, color: '#14532d', fontWeight: 800 }}>
-                  اتفتح. دورك: {result.role}
+                  دورك: {roleLabel(result.role)}
                 </p>
                 <p style={{ margin: 0, fontSize: 12, color: '#777' }}>
-                  الجلسة سارية لحد {new Date(result.sessionExpiresAt).toLocaleString('ar-EG')}
+                  الجلسة سارية لحد{' '}
+                  {new Date(result.sessionExpiresAt).toLocaleString('ar-EG')}
                 </p>
+                <div>
+                  <p style={{ margin: 0, fontSize: 12, color: '#777' }}>
+                    لينك صلاحياتك (احتفظ بيه لنفسك)
+                  </p>
+                  <p
+                    style={{
+                      margin: '2px 0 0',
+                      fontSize: 11,
+                      color: '#14532d',
+                      direction: 'ltr',
+                      wordBreak: 'break-all'
+                    }}
+                  >
+                    {typeof window !== 'undefined' ? window.location.href : ''}
+                  </p>
+                </div>
               </div>
             ) : (
               <form onSubmit={submit} style={{ display: 'grid', gap: 10 }}>

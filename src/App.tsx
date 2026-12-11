@@ -6120,6 +6120,21 @@ const availableSubcategories = useMemo(() => {
     setPanelFeedback('');
   };
 
+  // «إغلاق» في صفحة المدير بينهي جلسة الإدارة: توكن المدير وجلسة الصاحب
+  // بيتشالوا من التاب، والدور المرتفع بيتقفل، والمتجر يرجع لشكل العميل العادي.
+  const handleCloseManagerPage = () => {
+    try {
+      window.sessionStorage.removeItem('tavila-manager-token');
+      window.sessionStorage.removeItem('tavila-owner-session');
+    } catch {
+      /* التخزين مقفول */
+    }
+    setOwnerSessionPresent(false);
+    setOwnerSessionEmail('');
+    handleLogoutRole();
+    navigateToPath('/');
+  };
+
   const handleExitButtonClick = () => {
     handleLogoutRole();
     clearCartCompletely();
@@ -6418,7 +6433,6 @@ const availableSubcategories = useMemo(() => {
         phone: cleanPartnerPhone,
         whatsapp: cleanPartnerWhatsapp,
         email: cleanPartnerEmail,
-        password: partnerPassword,
         address: cleanPartnerAddress,
         idCardImage,
         documentsImages: callCenterExtraDocImage
@@ -6479,20 +6493,13 @@ const availableSubcategories = useMemo(() => {
       return;
     }
 
-    if (registryCode) {
-      consumeActivationCode(registryCode, {
-        name: cleanPartnerName,
-        phone: cleanPartnerPhone
-      });
-      setPartnerCodeInput('');
-    }
-
+    // الطلب ما بيدّيش أي صلاحية: مفيش كود بيتستهلك هنا ومفيش تفعيل. الكود
+    // واللينك بيجوا من الإدارة بعد المراجعة.
     const newRecord: PartnerSubscriptionRecord = {
       id: `PRT-${Date.now().toString().slice(-5)}`,
       role: partnerRole,
       name: cleanPartnerName,
       email: cleanPartnerEmail,
-      password: partnerPassword,
       phone: cleanPartnerPhone,
       whatsapp: cleanPartnerWhatsapp,
       storeName: sanitizeInput(partnerStoreName.trim()),
@@ -6502,8 +6509,9 @@ const availableSubcategories = useMemo(() => {
       vehicleType: sanitizeInput(vehicleType.trim()),
       driverLicenseImage,
       vehicleLicenseImage,
-      activationCode: registryCode || partnerActivationCode,
-      isVerified: true,
+      activationCode: '',
+      status: 'pending_approval',
+      isVerified: false,
       isPaid: false
     };
 
@@ -8166,12 +8174,31 @@ const availableSubcategories = useMemo(() => {
     );
   }
 
+  // مفيش دخول للشركاء من الموقع. طلب الشراكة بيتعرض على الإدارة، والدخول
+  // بعد كده بكود ولينك على واتساب بس.
   if (currentPath === '/partner/login') {
     return (
-      <div className="app tavila-app" dir={direction} lang={language}>
-        <React.Suspense fallback={null}>
-          <LazyPartnerLogin />
-        </React.Suspense>
+      <div
+        className="app tavila-app"
+        dir={direction}
+        lang={language}
+        style={{ padding: '28px 18px', display: 'grid', gap: 12, justifyItems: 'center' }}
+      >
+        <strong style={{ color: '#14532d', fontSize: 16 }}>
+          {isArabic ? 'دخول الشركاء بقى بكود ولينك' : 'Partner access is by code and link'}
+        </strong>
+        <p style={{ margin: 0, fontSize: 13, color: '#777', textAlign: 'center', lineHeight: 1.8 }}>
+          {isArabic
+            ? 'مفيش تسجيل دخول للشركاء من هنا. ابعت طلب اشتراك، ولما يتقبل بيوصلك كود ولينك خاصين بك على واتساب.'
+            : 'There is no partner login here. Send a subscription request; once accepted, your own code and link arrive on WhatsApp.'}
+        </p>
+        <button
+          type="button"
+          className="tavila-primary"
+          onClick={() => navigateToPath('/')}
+        >
+          {isArabic ? 'ارجع للمتجر' : 'Back to the store'}
+        </button>
       </div>
     );
   }
@@ -10128,7 +10155,7 @@ liveGeoLocation.longitude !== null ? (
               <button
                 type="button"
                 className="tavila-view-all"
-                onClick={() => setActiveRoleWorkspace(null)}
+                onClick={handleCloseManagerPage}
               >
                 {translate(language, 'close')} <X size={13} />
               </button>
@@ -14872,8 +14899,11 @@ width: 124,
                   onSubmit={handlePartnerSubmit}
                   onClose={() => setBottomPanel(null)}
                   onOpenLogin={() => {
-                    setPanelFeedback('');
-                    setBottomPanel('merchant_login');
+                    setPanelFeedback(
+                      isArabic
+                        ? 'مفيش دخول للشركاء من هنا. لو طلبك اتقبل بيوصلك كود ولينك على واتساب.'
+                        : 'No partner login here. If your request is accepted, your code and link arrive on WhatsApp.'
+                    );
                   }}
                 />
               </React.Suspense>

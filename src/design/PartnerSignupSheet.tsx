@@ -41,6 +41,7 @@ type Copy = {
   step5: string;
   step5Sub: string;
   haveAccount: string;
+  noLoginNote: string;
   types: Record<PartnerSignupRole, { label: string; hint: string }>;
   name: string;
   phone: string;
@@ -101,6 +102,8 @@ const COPY: Record<'ar' | 'en', Copy> = {
     step5: 'كود التفعيل',
     step5Sub: 'الكود بييجي من الإدارة على واتساب بعد الموافقة.',
     haveAccount: 'عندك حساب شريك بالفعل؟ تسجيل الدخول',
+    noLoginNote:
+      'مفيش دخول للشركاء من هنا. لو طلبك اتقبل، بيوصلك كود ولينك خاصين بك على واتساب، وهما اللي بيفتحوا صفحتك.',
     types: {
       merchant: { label: 'تاجر / بيّاع', hint: 'تبيع منتجاتك على تافيلا' },
       courier: { label: 'مندوب', hint: 'توصّل طلبات وتكسب على كل طلب' },
@@ -167,6 +170,8 @@ const COPY: Record<'ar' | 'en', Copy> = {
     step5: 'Activation code',
     step5Sub: 'The code comes from the admin team on WhatsApp after approval.',
     haveAccount: 'Already a partner? Sign in',
+    noLoginNote:
+      'No partner login here. If your request is accepted, your own code and link arrive on WhatsApp, and those open your page.',
     types: {
       merchant: { label: 'Merchant', hint: 'Sell your products on TAVILA' },
       courier: { label: 'Courier', hint: 'Deliver orders and earn per order' },
@@ -363,9 +368,9 @@ export function PartnerSignupSheet(props: PartnerSignupSheetProps) {
               })}
             </div>
 
-            <button type="button" className="tv-link" onClick={props.onOpenLogin}>
-              {copy.haveAccount}
-            </button>
+            <p className="tv-hint" style={{ marginTop: 10 }}>
+              {copy.noLoginNote}
+            </p>
           </section>
 
           <section className="tv-card">
@@ -425,19 +430,7 @@ export function PartnerSignupSheet(props: PartnerSignupSheetProps) {
                 />
               </label>
 
-              <label className="tv-field tv-field--wide">
-                <span className="tv-label">
-                  {copy.password} <Req />
-                </span>
-                <input
-                  className="tv-input"
-                  type="password"
-                  required
-                  value={props.password}
-                  onChange={(event) => props.onPasswordChange(event.target.value)}
-                  autoComplete="new-password"
-                />
-              </label>
+
             </div>
           </section>
 

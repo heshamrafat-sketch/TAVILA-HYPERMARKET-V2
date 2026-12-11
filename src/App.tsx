@@ -8624,6 +8624,8 @@ const availableSubcategories = useMemo(() => {
         .tavila-campaign-discount { display:inline-block; margin-inline-start:5px; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:900; background:#14532d; color:#fff; }
         .tavila-partner-ad-banner { margin:4px 3%; padding:0; border-radius:14px; background:#fffaf5; color:#fff; border:1px solid #fed7aa; box-shadow:0 4px 14px #ea580c29; cursor:pointer; display:block; text-align:start; width:calc(100% - 6%); overflow:hidden; }
         .tavila-partner-ad-banner img { display:block; width:100%; height:auto; max-height:300px; object-fit:contain; }
+        .tavila-top-ad-strip { margin:4px 3%; border:1px solid #f1e5dc; border-radius:12px; overflow:hidden; background:#fffaf6; display:flex; align-items:center; justify-content:center; }
+        .tavila-top-ad-strip img { display:block; width:100%; height:auto; max-height:150px; object-fit:contain; }
         .tavila-category-ad { margin:0 0 10px; border:1px solid #f1e5dc; border-radius:12px; overflow:hidden; background:#fffaf6; display:flex; align-items:center; justify-content:center; }
         .tavila-category-ad img { display:block; width:100%; height:auto; max-height:190px; object-fit:contain; }
         .tavila-partner-ad-banner:hover { filter:brightness(1.03); }
@@ -9017,7 +9019,7 @@ const availableSubcategories = useMemo(() => {
         .tavila-whatsapp-tile { background:linear-gradient(180deg,#f0fdf4,#dcfce7) !important; border-color:#86efac !important; color:#14532d !important; font-weight:800; }
         .tavila-footer { text-align:center; padding:10px 8px; color:#888; font-size:10.5px; background:linear-gradient(90deg,#fff7ed 0%,#fffaf5 100%); border-top:1px solid #fed7aa; }
         @media(max-width:650px) { .tavila-live-clock { display:none; } .tavila-opening-soon-card { flex-direction:column; align-items:flex-start; } }
-        @media(min-width:700px) { .tavila-category-ad img { max-height:240px; } .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-home-ad-slot,.tavila-attached-banner-card,.tavila-brand-band,.tavila-workspace-box,.tavila-partner-ad-banner,.tavila-opening-soon-card,.tavila-campaigns-strip { max-width:1040px; margin:5px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:7px auto; } }
+        @media(min-width:700px) { .tavila-top-ad-strip img { max-height:190px; } .tavila-top-ad-strip { max-width:1040px; margin:5px auto; } .tavila-category-ad img { max-height:240px; } .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-home-ad-slot,.tavila-attached-banner-card,.tavila-brand-band,.tavila-workspace-box,.tavila-partner-ad-banner,.tavila-opening-soon-card,.tavila-campaigns-strip { max-width:1040px; margin:5px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:7px auto; } }
       `}</style>
 
       {showSessionSplash && (
@@ -9446,6 +9448,22 @@ liveGeoLocation.longitude !== null ? (
           </button>
         </div>
       </div>
+
+      {/* شريط إعلان تحت الهيدر: بيظهر بس لما يبقى فيه إعلان شغال للمكان ده.
+          من غير إعلان مفيش أي مساحة محجوزة ومفيش أي حاجة بتتحرك. */}
+      {(() => {
+        const topAd = adFor('campaigns');
+        if (!showStorefrontHomeBlocks || !topAd) return null;
+        return (
+          <div className="tavila-top-ad-strip">
+            <img
+              src={topAd.image_url}
+              alt={topAd.title || (isArabic ? 'إعلان' : 'Advertisement')}
+              loading="lazy"
+            />
+          </div>
+        );
+      })()}
 
       <div className="tavila-mini-cats-bar" aria-label="All Categories Bar">
         <button

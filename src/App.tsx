@@ -1010,14 +1010,19 @@ const APP_STYLESHEET = `
         .tavila-bare-add { position:relative; width:32px; height:32px; border-radius:999px; border:none; background:#ea580c; color:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
         .tavila-bare-add:active { transform:scale(.94); }
         .tavila-bare-add-badge { position:absolute; top:-5px; inset-inline-start:-5px; min-width:16px; height:16px; border-radius:999px; background:#14532d; color:#fff; font-size:9.5px; font-weight:900; display:inline-flex; align-items:center; justify-content:center; padding:0 3px; }
-        .tavila-home-feed .tavila-product-square { padding:6px; gap:3px; border-radius:12px; }
+        .tavila-home-feed .tavila-product-square { padding:6px; gap:3px; border-radius:12px; width:auto !important; min-width:0 !important; max-width:100%; }
         .tavila-home-feed .tavila-product-square-actions { justify-content:flex-end; gap:0; }
         .tavila-home-feed .tavila-product-item-title { font-size:12px; line-height:1.35; }
         .tavila-home-feed .tavila-product-price { font-size:15px !important; }
         .tavila-home-feed .tavila-product-under-actions { display:none; }
-        .tavila-home-feed { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:2px 12px 6px; }
-        @media (min-width:640px) { .tavila-home-feed { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-        .tavila-home-feed-more { width:100%; margin:6px 0 10px; padding:11px; border:1px solid #fdba74; border-radius:12px; background:#fff7ed; color:#9a3412; font-size:12.5px; font-weight:900; cursor:pointer; }
+        .tavila-home-feed-wrap { margin:2px 0 6px; }
+        .tavila-home-feed { display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; scrollbar-width:none; }
+        .tavila-home-feed::-webkit-scrollbar { display:none; }
+        .tavila-home-feed-page > * { min-width:0; width:100%; }
+        .tavila-home-feed-page { flex:0 0 100%; scroll-snap-align:start; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:auto; gap:6px; padding:0 10px; box-sizing:border-box; }
+        .tavila-home-feed-dots { display:flex; justify-content:center; align-items:center; gap:5px; margin-top:7px; }
+        .tavila-home-feed-dot { width:6px; height:6px; border-radius:999px; background:#e7d8cc; display:block; }
+        .tavila-home-feed-dot.is-active { background:#ea580c; width:16px; }
         .tavila-featured-strip { display:flex; gap:7px; overflow-x:auto; padding:2px 12px 6px; scroll-padding-inline-start:12px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
         
         .tavila-product-square {
@@ -7087,8 +7092,11 @@ const availableSubcategories = useMemo(() => {
     return () => window.clearInterval(timer);
   }, []);
 
-  // شبكة الرئيسية: كل المنتجات الظاهرة مخلوطة، وبتتحمّل ٢٤ في الأول و٢٤ كل مرة
-  const [homeFeedCount, setHomeFeedCount] = useState(24);
+  // شبكة الرئيسية: ٣×٣ = ٩ منتجات في الصفحة، والصفحة بتتقلّب بالسحب الأفقي.
+  // بتتحمّل ٩ في الأول و٩ كل ما توصل آخر صفحة.
+  const HOME_FEED_PAGE_SIZE = 9;
+  const [homeFeedCount, setHomeFeedCount] = useState(18);
+  const [homeFeedPage, setHomeFeedPage] = useState(0);
   const homeFeedProducts = useMemo<StoreProduct[]>(() => {
     let seed = (stripSeed || 1) + 7;
     const rand = () => {
@@ -10300,33 +10308,75 @@ const availableSubcategories = useMemo(() => {
               {translate(language, 'browseProducts')}
             </button>
           </div>
-          {/* شبكة منتجات حقيقية بدل الشريط الأفقي: عمودين على ٣٩٠ وتلاتة من ٦٤٠ */}
-          <div className="tavila-home-feed">
-            {homeFeedProducts.slice(0, homeFeedCount).map((item) => (
-              <ProductCardDetails
-                key={item.id}
-                item={item}
-                language={language}
-                onAdd={addToCartQuick}
-                onDetails={openProductDetails}
-                onOpenPage={openProductPage}
-                quantityInCart={cart[item.id] || 0}
-                onDecrease={decreaseCartQuantity}
-                bare
-              />
-            ))}
-          </div>
-          {homeFeedCount < homeFeedProducts.length && (
-            <button
-              type="button"
-              className="tavila-home-feed-more"
-              onClick={() => setHomeFeedCount((n) => n + 24)}
+          {/* شبكة المنتجات: ٣ أعمدة × ٣ صفوف في كل صفحة، بتتقلّب بالسحب الأفقي
+              (snap page by page)، وكل صفحة بتتحمّل لما توصلها. */}
+          <div className="tavila-home-feed-wrap">
+            <div
+              className="tavila-home-feed"
+              onScroll={(event) => {
+                const el = event.currentTarget;
+                // الصفحة عربية (RTL)، فـscrollLeft بيبقى سالب — بنقيس بالقيمة المطلقة.
+                const page = Math.round(Math.abs(el.scrollLeft) / Math.max(1, el.clientWidth));
+                setHomeFeedPage((prev) => (prev === page ? prev : page));
+                const pages = Math.ceil(
+                  Math.min(homeFeedCount, homeFeedProducts.length) /
+                    HOME_FEED_PAGE_SIZE
+                );
+                if (page >= pages - 1 && homeFeedCount < homeFeedProducts.length) {
+                  setHomeFeedCount((n) => n + HOME_FEED_PAGE_SIZE);
+                }
+              }}
             >
-              {isArabic
-                ? `حمّل ${Math.min(24, homeFeedProducts.length - homeFeedCount)} منتج كمان`
-                : 'Load 24 more'}
-            </button>
-          )}
+              {Array.from({
+                length: Math.ceil(
+                  Math.min(homeFeedCount, homeFeedProducts.length) /
+                    HOME_FEED_PAGE_SIZE
+                )
+              }).map((_, pageIndex) => (
+                <div className="tavila-home-feed-page" key={`feed-page-${pageIndex}`}>
+                  {homeFeedProducts
+                    .slice(
+                      pageIndex * HOME_FEED_PAGE_SIZE,
+                      pageIndex * HOME_FEED_PAGE_SIZE + HOME_FEED_PAGE_SIZE
+                    )
+                    .map((item) => (
+                      <ProductCardDetails
+                        key={item.id}
+                        item={item}
+                        language={language}
+                        onAdd={addToCartQuick}
+                        onDetails={openProductDetails}
+                        onOpenPage={openProductPage}
+                        quantityInCart={cart[item.id] || 0}
+                        onDecrease={decreaseCartQuantity}
+                        bare
+                      />
+                    ))}
+                </div>
+              ))}
+            </div>
+            {Math.ceil(
+              Math.min(homeFeedCount, homeFeedProducts.length) / HOME_FEED_PAGE_SIZE
+            ) > 1 && (
+              <div className="tavila-home-feed-dots" aria-hidden="true">
+                {Array.from({
+                  length: Math.ceil(
+                    Math.min(homeFeedCount, homeFeedProducts.length) /
+                      HOME_FEED_PAGE_SIZE
+                  )
+                }).map((_, dotIndex) => (
+                  <span
+                    key={`feed-dot-${dotIndex}`}
+                    className={
+                      dotIndex === homeFeedPage
+                        ? 'tavila-home-feed-dot is-active'
+                        : 'tavila-home-feed-dot'
+                    }
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </section>
       );
     }

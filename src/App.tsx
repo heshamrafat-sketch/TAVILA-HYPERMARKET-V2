@@ -80,6 +80,27 @@ const CallCenterDashboard = (
     <LazyCallCenterDashboard {...props} />
   </React.Suspense>
 );
+
+// جلسة صاحب الصلاحيات في التاب: بتُكتب لما يختار لوحته، وبتُقرا وقت تحميل
+// الصفحة عشان الريفريش يرجّعه لنفس اللوحة. sessionStorage بتاعة التاب بس.
+type OwnerTabSession = {
+  name?: string;
+  email?: string;
+  phone?: string;
+  workspace?: string;
+};
+
+const readOwnerTabSession = (): OwnerTabSession | null => {
+  try {
+    const raw = window.sessionStorage.getItem('tavila-owner-session');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as OwnerTabSession;
+    return isOwnerIdentityMatch(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
 const RolePortal = React.lazy(() => import('./access/RolePortal'));
 const CityRouter = React.lazy(() => import('./city/CityRouter'));
 import { translate, translateCategory, formatMoney } from './translations';
@@ -2923,28 +2944,38 @@ export default function App() {
     );
   });
 
-  // رجوع اللوحة بعد الريفريش: اللوحة اللي بتتفتح من المتجر حالة في الصفحة مش
-  // عنوان، فالريفريش كان بيرجّع الزائر للصفحة الرئيسية. بنحفظ آخر باب دخله
-  // الموظف، ولو فيه جلسة سارية بنرجّعه لنفس الباب بدل ما نسيبه في المتجر.
+  // رجوع اللوحة بعد الريفريش: اللوحة اللي بتتفتح من «حسابي» في المتجر حالة
+  // في الصفحة مش عنوان، فالريفريش كان بيرجّع الزائر للصفحة الرئيسية. الحل
+  // بيعتمد على الجلسة نفسها: لو فيه جلسة موظف سارية، بنقرا دوره من
+  // staff_profiles وبنفتح بابه، فالريفريش بيرجّعه للوحة اللي هو فيها.
   useEffect(() => {
     if (!hasConfiguredSupabase) return;
     let cancelled = false;
     void (async () => {
-      let slug = '';
-      try {
-        slug = window.sessionStorage.getItem('tavila-last-staff-door') || '';
-      } catch {
-        slug = '';
-      }
-      if (!slug) return;
+      const here = normalizeRoutePath(window.location.pathname);
+      if (here !== '/' && here !== '/staff') return;
       const client = await getSupabaseClient();
       if (!client) return;
-      const { data } = await client.auth.getSession();
-      if (cancelled || !data?.session) return;
-      const here = normalizeRoutePath(window.location.pathname);
-      if (here === '/' || here === '/staff') {
-        navigateToPath(`/enter/${slug}`);
-      }
+      const { data: sessionData } = await client.auth.getSession();
+      if (cancelled || !sessionData?.session) return;
+      const { data } = await client
+        .from('staff_profiles')
+        .select('role,active')
+        .eq('user_id', sessionData.session.user.id)
+        .maybeSingle();
+      if (cancelled || !data || !data.active) return;
+      const slugByRole: Record<string, string> = {
+        GM: 'manager',
+        ADMIN: 'admin',
+        CALL_CENTER: 'admin',
+        MERCHANT: 'merchants',
+        PARTNER: 'partners',
+        COURIER: 'couriers',
+        SERVICE: 'services'
+      };
+      const slug = slugByRole[String(data.role)] || '';
+      if (!slug) return;
+      navigateToPath(`/enter/${slug}`);
     })();
     return () => {
       cancelled = true;
@@ -3233,6 +3264,9 @@ export default function App() {
   }, [campaigns]);
 
   const [showSessionSplash, setShowSessionSplash] = useState<boolean>(() => {
+    // صاحب الصلاحيات الراجع بعد ريفريش بيدخل على لوحته على طول، من غير شاشة
+    // البداية.
+    if (readOwnerTabSession()?.workspace) return false;
     try {
       return sessionStorage.getItem('tavila-session-splash-shown') !== 'true';
     } catch {
@@ -3350,8 +3384,9 @@ export default function App() {
     | 'products_manager'
   >('storefront_studio');
 
-  const [activeRoleWorkspace, setActiveRoleWorkspace] =
-    useState<ActiveWorkspaceRole>(null);
+  const [activeRoleWorkspace, setActiveRoleWorkspace] = useState<string | null>(
+    () => readOwnerTabSession()?.workspace || null
+  );
 
   const [showOwnerRoleConfirmation, setShowOwnerRoleConfirmation] =
     useState(false);
@@ -3361,21 +3396,25 @@ export default function App() {
   // حساب العميل فيه باسورد وعنوان وتليفون، فمش بيتخزن على الجهاز: بيتفضل
   // في الذاكرة للجلسة دي بس، وأي حساب حقيقي مكانه السيرفر.
   const [customerSub, setCustomerSub] = useState<CustomerSubscriptionData>(() => {
-
+    const ownerSession = readOwnerTabSession();
     return {
-      name: '',
-      email: '',
+      name: ownerSession?.name || '',
+      email: ownerSession?.email || '',
       password: '',
       address: '',
-      phone: '',
+      phone: ownerSession?.phone || '',
       activationCode: generateActivationCode(),
-      isVerified: false,
+      isVerified: Boolean(ownerSession),
       isPaid: false,
       lastVisitedSection: 'الصفحة الرئيسية'
     };
   });
   const [customerCodeInput, setCustomerCodeInput] = useState('');
-  const [customerConfirmedWelcome, setCustomerConfirmedWelcome] = useState(false);
+  // صاحب الصلاحيات اللي رجع بعد ريفريش بيفتح على لوحته مباشرة، مش على شاشة
+  // الترحيب.
+  const [customerConfirmedWelcome, setCustomerConfirmedWelcome] = useState(
+    () => Boolean(readOwnerTabSession()?.workspace)
+  );
   const [welcomeSearchQuery, setWelcomeSearchQuery] = useState('');
 
     // مكان العميل المختار: محافظة ← مدينة ← منطقة، ومحفوظ في التخزين الجلسي بس.
@@ -6171,6 +6210,22 @@ const availableSubcategories = useMemo(() => {
       setSuperAdminUnlocked(true);
     }
     setActiveRoleWorkspace(pendingOwnerRoleChoice);
+    // جلسة صاحب الصلاحيات: في sessionStorage بتاعة التاب بس، عشان الريفريش
+    // يرجّعه لنفس اللوحة، وتخلص لوحدها أول ما يقفل التاب (مفيش اسم وتليفون
+    // بيفضلوا على الجهاز).
+    try {
+      window.sessionStorage.setItem(
+        'tavila-owner-session',
+        JSON.stringify({
+          name: customerSub.name,
+          email: customerSub.email,
+          phone: customerSub.phone,
+          workspace: String(pendingOwnerRoleChoice)
+        })
+      );
+    } catch {
+      /* التخزين مقفول */
+    }
     setPanelFeedback('');
     recordAuditEntry(
       `تأكيد دخول صاحب الصلاحيات بصفة: ${pendingOwnerRoleChoice}`
@@ -14538,7 +14593,7 @@ width: 124,
           }`}
           onClick={goToHome}
         >
-          <Home size={18} />
+          <Home size={18} strokeWidth={2} />
           <span>{translate(language, 'home')}</span>
         </button>
 
@@ -14553,7 +14608,7 @@ width: 124,
             setBottomPanel('sections');
           }}
         >
-          <Layers size={18} />
+          <Layers size={18} strokeWidth={2} />
           <span>{translate(language, 'sections')}</span>
         </button>
 
@@ -14565,7 +14620,7 @@ width: 124,
             setShowCart((open) => !open);
           }}
         >
-          <ShoppingCart size={18} />
+          <ShoppingCart size={18} strokeWidth={2} />
           <span>
             {translate(language, 'cart')} ({formatCount(cartCount, language)})
           </span>
@@ -14582,7 +14637,7 @@ width: 124,
             setBottomPanel('account');
           }}
         >
-          <User size={18} />
+          <User size={18} strokeWidth={2} />
           <span>{translate(language, 'myAccount')}</span>
         </button>
       </nav>

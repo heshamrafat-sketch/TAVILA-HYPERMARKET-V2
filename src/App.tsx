@@ -878,6 +878,35 @@ const APP_STYLESHEET = `
         }
         .tavila-interesting-two-row-card { background:#fffaf5; border:1.5px solid var(--tavila-border); border-radius:13px; padding:8px; box-shadow:0 3px 10px #f9731610; }
         .tavila-interesting-two-row-wrap { display:flex; align-items:center; gap:4px; }
+        .tavila-interesting-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; padding:1px 1px 3px; }
+        @media(min-width:640px) { .tavila-interesting-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; } }
+        .tavila-interesting-grid .tavila-category-tile { padding:6px; justify-content:flex-start; border-radius:12px; }
+        .tavila-interesting-grid .tavila-category-tile img {
+          width:100%;
+          height:auto;
+          aspect-ratio:1 / 1;
+          object-fit:contain;
+          background:#fff;
+          border-radius:10px;
+        }
+        .tavila-interesting-grid .tavila-category-tile strong {
+          display:block;
+          width:100%;
+          font-size:11px;
+          line-height:1.3;
+          min-height:0;
+          max-height:none;
+          white-space:normal;
+          overflow:visible;
+          overflow-wrap:anywhere;
+          word-break:normal;
+          -webkit-line-clamp:unset;
+        }
+        .tavila-interesting-grid .tavila-category-tile small {
+          font-size:9.5px;
+          color:var(--tavila-orange);
+          font-weight:800;
+        }
         .tavila-interesting-grid-2x { display:grid; grid-template-rows:repeat(2,minmax(0,1fr)); grid-auto-flow:column; grid-auto-columns:calc((100% - 10px) / 3); gap:6px; overflow-x:auto; flex:1; padding:1px 1px 5px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
         .tavila-interesting-grid-2x::-webkit-scrollbar { display:none; }
         
@@ -978,7 +1007,10 @@ const APP_STYLESHEET = `
           text-align:center;
         }
 
-        .tavila-featured-strip { display:flex; gap:7px; overflow-x:auto; padding:2px 1px 6px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
+        .tavila-home-feed { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:2px 12px 6px; }
+        @media (min-width:640px) { .tavila-home-feed { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+        .tavila-home-feed-more { width:100%; margin:6px 0 10px; padding:11px; border:1px solid #fdba74; border-radius:12px; background:#fff7ed; color:#9a3412; font-size:12.5px; font-weight:900; cursor:pointer; }
+        .tavila-featured-strip { display:flex; gap:7px; overflow-x:auto; padding:2px 12px 6px; scroll-padding-inline-start:12px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
         
         .tavila-product-square {
           position:relative;
@@ -2598,7 +2630,8 @@ function ProductCardDetails({
   onDecrease,
   deal = null,
   onGoToCategory,
-  compactShare = false
+  compactShare = false,
+  bare = false
 }: {
   item: StoreProduct;
   language: Language;
@@ -2611,6 +2644,8 @@ function ProductCardDetails({
   onGoToCategory?: (item: StoreProduct) => void;
   /** جوه صفحة الدكان: «شارك» أيقونة صغيرة على ركن الصورة بدل زرار بعرض الكارت */
   compactShare?: boolean;
+  /** كارت الشبكة: من غير أي أزرار زيادة — صورة واسم ومقاس وسعر وزرار + */
+  bare?: boolean;
 }) {
   const isAr = language === 'ar';
   const [justAdded, setJustAdded] = useState(false);
@@ -2673,18 +2708,9 @@ function ProductCardDetails({
 
         {/* كل صورة منتج تحتها طريق مباشر لقسمها، وزرار شير للينك المنتج */}
         <div className="tavila-product-under-actions">
-          {onGoToCategory ? (
-            <button
-              type="button"
-              className="tavila-product-go-cat"
-              onClick={() => onGoToCategory(item)}
-            >
-              {isAr ? 'اذهب للقسم' : 'Go to category'}
-              <ChevronLeft size={11} />
-            </button>
-          ) : null}
           <button
             type="button"
+            style={bare ? { display: 'none' } : undefined}
             className={`tavila-product-share${shareState === 'copied' ? ' is-copied' : ''}${
               compactShare ? ' is-compact' : ''
             }`}
@@ -5301,18 +5327,6 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     categorySalesBoost
   ]);
 
-  const interestingMarketBestSellerCategories = useMemo<
-    CatalogCategoryDef[]
-  >(() => {
-    const nonFoodCategories = activeCategories.filter(
-      (cat) => !isFoodOrBeverageCategory(cat.name)
-    );
-
-    return [...nonFoodCategories].sort(
-      (a, b) => getCategoryMarketScore(b.name) - getCategoryMarketScore(a.name)
-    );
-  }, [activeCategories, categorySalesBoost]);
-
   const getDisplayCategoryName = (rawName: string): string => {
     const normalized = normalizeMergedCategory(rawName);
     if (renamedCategories[normalized]) return renamedCategories[normalized];
@@ -6274,6 +6288,40 @@ const availableSubcategories = useMemo(() => {
     return counts;
   }, [products]);
 
+  // أول صورة منتج حقيقية في كل قسم: هي صورة القسم في «تصنيفات تهمك».
+  // مفيش صور ستوك ولا أيقونات — دي صورة منتج من الكتالوج نفسه.
+  const firstProductImageByCategory = useMemo(() => {
+    const map = new Map<string, string>();
+    products.forEach((item) => {
+      const key = normalizeMergedCategory(item.category);
+      if (map.has(key)) return;
+      const image = (item.image || '').trim();
+      if (!image) return;
+      map.set(key, image);
+    });
+    return map;
+  }, [products]);
+
+  // «تصنيفات تهمك»: كل قسم فيه منتجات ظاهرة فعلاً، بالعدد الحقيقي، والأكثر أولاً.
+  const interestingCategories = useMemo(() => {
+    return activeCategories
+      .map((cat) => ({
+        name: cat.name,
+        count:
+          visibleCountByCategory.get(normalizeMergedCategory(cat.name)) || 0
+      }))
+      .filter((row) => row.count > 0)
+      .sort((a, b) => b.count - a.count);
+  }, [activeCategories, visibleCountByCategory]);
+
+  // عدد المنتجات في نص عربي سليم: ١ «منتج واحد»، ٢ «منتجان»، ٣–١٠ «منتجات»، ١١+ «منتجًا».
+  const productCountLabel = (count: number, arabic: boolean): string => {
+    if (!arabic) return count === 1 ? '1 product' : `${count} products`;
+    if (count === 1) return 'منتج واحد';
+    if (count === 2) return 'منتجان';
+    if (count <= 10) return `${count} منتجات`;
+    return `${count} منتجًا`;
+  };
 
   const knownTotal = purchasableCartItems.reduce((sum, item) => {
     const price = offerPriceFor(item);
@@ -6999,9 +7047,49 @@ const availableSubcategories = useMemo(() => {
   // شبكة المنتجات بشرايط إعلانية بعد كل ٣ صفوف (٦ منتجات على شاشة ٣٩٠).
   // شريط المنتجات في الرئيسية: صنف واحد من كل قسم بالتناوب، وبس اللي ليه سعر
   // حقيقي. الترتيب ثابت على ترتيب الكتالوج، فالشريط ما بيتغيّرش بين التحميلات.
+  // بذرة الترتيب بتتغير كل ساعة: الشريط بيتنوّع ومش نفس ١٤ صنف كل مرة
+  const [stripSeed, setStripSeed] = useState(() => Math.floor(Date.now() / 3600000));
+  useEffect(() => {
+    const timer = window.setInterval(
+      () => setStripSeed(Math.floor(Date.now() / 3600000)),
+      5 * 60 * 1000
+    );
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // شبكة الرئيسية: كل المنتجات الظاهرة مخلوطة، وبتتحمّل ٢٤ في الأول و٢٤ كل مرة
+  const [homeFeedCount, setHomeFeedCount] = useState(24);
+  const homeFeedProducts = useMemo<StoreProduct[]>(() => {
+    let seed = (stripSeed || 1) + 7;
+    const rand = () => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    };
+    const priced = products.filter(
+      (item) => typeof item.price === 'number' && item.price > 0
+    );
+    const out = [...priced];
+    for (let i = out.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rand() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }, [products, stripSeed]);
+
   const featuredStripProducts = useMemo<StoreProduct[]>(() => {
+    // خلط شبه عشوائي ببذرة ثابتة في الساعة: نفس النتيجة في كل ريفريش، مختلفة كل ساعة
+    let seed = stripSeed || 1;
+    const rand = () => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    };
+    const shuffled = [...products];
+    for (let i = shuffled.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rand() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
     const buckets = new Map<string, StoreProduct[]>();
-    products.forEach((item) => {
+    shuffled.forEach((item) => {
       if (typeof item.price !== 'number' || item.price <= 0) return;
       const key = normalizeMergedCategory(item.category || '') || 'غير مصنّف';
       const bucket = buckets.get(key);
@@ -7025,7 +7113,7 @@ const availableSubcategories = useMemo(() => {
       round += 1;
     }
     return out;
-  }, [products]);
+  }, [products, stripSeed]);
 
   const renderProductGridItems = (items: StoreProduct[]) => {
     const ads = renderableAds(inlineAds);
@@ -10182,51 +10270,33 @@ const availableSubcategories = useMemo(() => {
               {translate(language, 'browseProducts')}
             </button>
           </div>
-          <div className="tavila-featured-strip">
-            {featuredStripProducts.map((item) => (
+          {/* شبكة منتجات حقيقية بدل الشريط الأفقي: عمودين على ٣٩٠ وتلاتة من ٦٤٠ */}
+          <div className="tavila-home-feed">
+            {homeFeedProducts.slice(0, homeFeedCount).map((item) => (
               <ProductCardDetails
                 key={item.id}
                 item={item}
                 language={language}
                 onAdd={addToCartQuick}
                 onDetails={openProductDetails}
-          onGoToCategory={goToProductCategory}
                 onOpenPage={openProductPage}
                 quantityInCart={cart[item.id] || 0}
-                      onDecrease={decreaseCartQuantity}
+                onDecrease={decreaseCartQuantity}
+                bare
               />
             ))}
+          </div>
+          {homeFeedCount < homeFeedProducts.length && (
             <button
               type="button"
-              onClick={() => navigateToPath('/souq')}
-              style={{
-                flex: '0 0 148px',
-                minHeight: 180,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                padding: '10px 8px',
-                border: '1px dashed #fdba74',
-                borderRadius: 14,
-                background: '#fff7ed',
-                color: '#14532d',
-                cursor: 'pointer',
-                textAlign: 'center'
-              }}
+              className="tavila-home-feed-more"
+              onClick={() => setHomeFeedCount((n) => n + 24)}
             >
-              <Store size={26} />
-              <strong style={{ fontSize: 12.5, fontWeight: 900, lineHeight: 1.35 }}>
-                {isArabic ? 'شوف كل المنتجات' : 'See all products'}
-              </strong>
-              <span style={{ fontSize: 10.5, color: '#9a3412', lineHeight: 1.4 }}>
-                {isArabic
-                  ? `في السوق الكبير — ${souqStalls.length} دكان`
-                  : `In the big souq — ${souqStalls.length} stalls`}
-              </span>
+              {isArabic
+                ? `حمّل ${Math.min(24, homeFeedProducts.length - homeFeedCount)} منتج كمان`
+                : 'Load 24 more'}
             </button>
-          </div>
+          )}
         </section>
       );
     }
@@ -10242,8 +10312,8 @@ const availableSubcategories = useMemo(() => {
                 </h2>
                 <p>
                   {isArabic
-                    ? 'الأقسام غير الغذائية مرتبة حسب الأعلى مبيعاً في السوق'
-                    : 'Non-food categories ranked by market best-sellers'}
+                    ? 'كل قسم فيه منتجات جاهزة للطلب دلوقتي'
+                    : 'Every category with products ready to order'}
                 </p>
               </div>
               <button
@@ -10254,60 +10324,30 @@ const availableSubcategories = useMemo(() => {
                 {translate(language, 'allCategories')}
               </button>
             </div>
-            <div className="tavila-interesting-two-row-wrap">
-              <button
-                type="button"
-                className="tavila-mini-nav-arrow"
-                onClick={() =>
-                  scrollInterestingTwoRow(isArabic ? 240 : -240)
-                }
-                aria-label={isArabic ? 'تمرير يمين' : 'Scroll previous'}
-              >
-                {isArabic ? (
-                  <ChevronRight size={14} />
-                ) : (
-                  <ChevronLeft size={14} />
-                )}
-              </button>
-              <div
-                className="tavila-interesting-grid-2x"
-                ref={interestingTwoRowRef}
-              >
-                {interestingMarketBestSellerCategories.map((cat) => (
-                  <button
-                    type="button"
-                    className="tavila-category-tile"
-                    key={`interest-2row-${cat.name}`}
-                    onClick={() => openCategory(cat.name)}
-                  >
-                    <img
-                      src={getDisplayCategoryPhoto(cat.name)}
-                      alt={getDisplayCategoryName(cat.name)}
-                      loading="lazy"
-                      onError={handleTileImageError}
-                    />
-                    <strong>{getDisplayCategoryName(cat.name)}</strong>
-                    <small>
-                      {isArabic ? 'الأعلى مبيعاً • ' : 'Best Seller • '}
-                      {cat.subcategories.length}
-                    </small>
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                className="tavila-mini-nav-arrow"
-                onClick={() =>
-                  scrollInterestingTwoRow(isArabic ? -240 : 240)
-                }
-                aria-label={isArabic ? 'تمرير يسار' : 'Scroll next'}
-              >
-                {isArabic ? (
-                  <ChevronLeft size={14} />
-                ) : (
-                  <ChevronRight size={14} />
-                )}
-              </button>
+            {/* شبكة كاملة لكل الأقسام اللي فيها منتجات ظاهرة: صورة منتج ١:١ على
+                أبيض، الاسم كامل من غير قطع، والعدد الحقيقي بدل «الأعلى مبيعاً». */}
+            <div className="tavila-interesting-grid" ref={interestingTwoRowRef}>
+              {interestingCategories.map((cat) => (
+                <button
+                  type="button"
+                  className="tavila-category-tile"
+                  key={`interest-${cat.name}`}
+                  onClick={() => openCategory(cat.name)}
+                >
+                  <img
+                    src={
+                      firstProductImageByCategory.get(
+                        normalizeMergedCategory(cat.name)
+                      ) || getDisplayCategoryPhoto(cat.name)
+                    }
+                    alt={getDisplayCategoryName(cat.name)}
+                    loading="eager"
+                    onError={handleTileImageError}
+                  />
+                  <strong>{getDisplayCategoryName(cat.name)}</strong>
+                  <small>{productCountLabel(cat.count, isArabic)}</small>
+                </button>
+              ))}
             </div>
           </div>
         </section>

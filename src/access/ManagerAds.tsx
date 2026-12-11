@@ -15,12 +15,19 @@ type AdRow = {
   active: boolean;
 };
 
+// الأماكن اللي بتترسم فعلاً في المتجر دلوقتي. أي مكان تاني مش في القائمة
+// لأنه مش معروض على الواجهة (شريط الهوية مثلًا بيتعرض في المعاينة بس).
 const SLOTS: { id: string; label: string; where: string }[] = [
-  { id: 'banner', label: 'شريط الهوية أعلى الرئيسية', where: 'أول حاجة تحت الهيدر' },
-  { id: 'partner_cta', label: 'بانر انضمام الشركاء', where: 'وسط أقسام الرئيسية' },
-  { id: 'campaigns', label: 'شريط العروض', where: 'كروت العروض في الرئيسية' },
-  { id: 'couriers', label: 'شريط المندوبين', where: 'بان على الشاشات الكبيرة بس' },
-  { id: 'special_offer', label: 'كارت العرض الخاص', where: 'كارت عرض داخل الرئيسية' },
+  {
+    id: 'campaigns',
+    label: 'شريط العروض (أعلى الرئيسية)',
+    where: 'أول شريط تحت الهيدر — بياخد عنوان وشارة ولافتة خصم',
+  },
+  {
+    id: 'partner_cta',
+    label: 'بانر انضمام الشركاء',
+    where: 'بعد شبكة الأقسام في نص الرئيسية',
+  },
 ];
 
 const todayInput = () => new Date().toISOString().slice(0, 10);

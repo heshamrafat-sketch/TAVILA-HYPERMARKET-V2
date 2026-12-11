@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   ArrowRight,
@@ -211,6 +211,15 @@ export default function SouqPage<T extends SouqProductLike>({
       .trim()
       .toLowerCase();
   const q = searchKey(query);
+  const resultsRef = useRef<HTMLElement | null>(null);
+  // أول ما تكتب: النتايج بتتزحلق تحت الخانة الثابتة على طول، فأول كارت يبان كامل
+  useEffect(() => {
+    if (!q) return;
+    const node = resultsRef.current;
+    if (!node) return;
+    const top = node.getBoundingClientRect().top + window.scrollY - 112;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+  }, [q]);
   const matches = (value: string): boolean => !q || searchKey(value).includes(q);
   const groupRefs = useRef<Record<string, HTMLElement | null>>({});
 
@@ -282,7 +291,7 @@ export default function SouqPage<T extends SouqProductLike>({
       </div>
 
       {activeStall ? (
-        <main className="souq-body">
+        <main className="souq-body" ref={resultsRef}>
           <div className="souq-stall-inside">
             <StallInterior
               icon={activeStall.icon}
@@ -299,7 +308,7 @@ export default function SouqPage<T extends SouqProductLike>({
           </div>
         </main>
       ) : (
-        <main className="souq-body">
+        <main className="souq-body" ref={resultsRef}>
           {/* صف ثابت تحت الهيدر: السوق والدكاكين الأول، وبعده أقسام Tavila */}
           <div className="souq-switch" role="tablist" aria-label="طريقة العرض">
             <button

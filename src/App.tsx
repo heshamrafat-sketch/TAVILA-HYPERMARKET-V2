@@ -42,6 +42,7 @@ import GlobalProductSearch from './GlobalProductSearch';
 import { searchProducts } from './lib/productSearch';
 import { logSearchMiss } from './lib/searchMissLog';
 import { catalog, categoryMergeMap } from './catalog';
+const WhatsAppSheet = React.lazy(() => import('./whatsapp/WhatsAppSheet'));
 import { products as catalogProducts } from './products';
 import {
   getPlatformCommissionRate
@@ -9301,6 +9302,15 @@ const availableSubcategories = useMemo(() => {
     return { ok: true as const, orderId: serverOrderId || orderId };
   };
 
+
+  // ورقة نقل يدوي لكتالوج واتساب: مسار مستقل، من غير هيدر المتجر ولا سلة.
+  if (currentPath === '/whatsapp-sheet') {
+    return (
+      <React.Suspense fallback={null}>
+        <WhatsAppSheet />
+      </React.Suspense>
+    );
+  }
 
   if (currentPath === '/city' || currentPath.startsWith('/city/')) {
     return (

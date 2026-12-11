@@ -41,7 +41,9 @@ body {
   min-width: 320px;
   background: var(--background);
   color: var(--text);
-  padding-bottom: 84px;
+  /* 66px شريط التنقل + 36px زرار البحث الطاير + مسافة، عشان مفيش محتوى
+     يستخبى تحت الزرار في آخر الصفحة. */
+  padding-bottom: 118px;
 }
 
 button,

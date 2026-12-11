@@ -7776,7 +7776,15 @@ const availableSubcategories = useMemo(() => {
             <div className="tavila-category-grid-3x3">
               {/* نفس عدّاد شيت الأقسام: عدد الأقسام الفرعية الجاهزة من الكتالوج،
                   والقسم اللي مالوش ولا قسم جاهز بيتكتب «قريباً» ومش بيفتح صفحة فاضية. */}
-              {filteredCategories.map((category, categoryIndex) => {
+              {/* صفحات: كل صفحة ٩ مربعات (٣×٣). آخر صفحة بتخلص عند آخر قسم،
+                  من غير تكرار ومن غير مربعات فاضية. */}
+              {Array.from(
+                { length: Math.max(1, Math.ceil(filteredCategories.length / 9)) },
+                (_, pageIndex) =>
+                  filteredCategories.slice(pageIndex * 9, pageIndex * 9 + 9)
+              ).map((page, pageIndex) => (
+                <div className="tavila-category-page" key={`cat-page-${pageIndex}`}>
+                  {page.map((category) => {
                 const readySubs =
                   sectionReadyCounts.get(normalizeMergedCategory(category.name))?.size || 0;
                 const hasReady = readySubs > 0;
@@ -7785,9 +7793,7 @@ const availableSubcategories = useMemo(() => {
                     type="button"
                     className={`tavila-category-tile ${
                       category.name === 'الماركت' ? 'market-center-tile' : ''
-                    }${hasReady ? '' : ' section-not-ready'}${
-                      categoryIndex % 9 === 0 ? ' page-start' : ''
-                    }`}
+                    }${hasReady ? '' : ' section-not-ready'}`}
                     key={category.name}
                     aria-disabled={!hasReady}
                     onClick={() => {
@@ -7811,7 +7817,9 @@ const availableSubcategories = useMemo(() => {
                     </small>
                   </button>
                 );
-              })}
+                  })}
+                </div>
+              ))}
             </div>
           )}
         </section>
@@ -8228,12 +8236,10 @@ const availableSubcategories = useMemo(() => {
         }
         .tavila-home-category-grid .tavila-category-tile { scroll-snap-align:none; }
         .tavila-home-category-grid .tavila-category-tile.section-not-ready { opacity:.72; cursor:default; }
+        /* قلب أفقي بين الصفحات: كل صفحة ٣ أعمدة، والصفحة الأولى ٣ صفوف (٩ مربعات).
+           آخر صفحة بتاخد اللي فاضل بس، فمفيش تكرار ومفيش مربعات فاضية. */
         .tavila-category-grid-3x3 {
-          display:grid;
-          /* تسعة مربعات في الشاشة: ٣ صفوف × ٣ أعمدة، وقلب أفقي لبقية الأقسام. */
-          grid-template-rows:repeat(3,minmax(118px,auto));
-          grid-auto-flow:column;
-          grid-auto-columns:calc((100% - 16px) / 3);
+          display:flex;
           gap:8px;
           overflow-x:auto;
           padding:4px 2px 9px;
@@ -8242,9 +8248,16 @@ const availableSubcategories = useMemo(() => {
           scrollbar-width:none;
         }
         .tavila-category-grid-3x3::-webkit-scrollbar { display:none; }
-        /* القلب بيقف على صفحة كاملة: ٩ مربعات، مش عمود واحد */
+        .tavila-category-page {
+          flex:0 0 100%;
+          display:grid;
+          grid-template-columns:repeat(3,minmax(0,1fr));
+          grid-auto-rows:minmax(118px,auto);
+          gap:8px;
+          align-content:start;
+          scroll-snap-align:start;
+        }
         .tavila-category-grid-3x3 .tavila-category-tile { scroll-snap-align:none; }
-        .tavila-category-grid-3x3 .tavila-category-tile.page-start { scroll-snap-align:start; }
         /* شيت الأقسام: شبكة رأسية بعمودين، من غير قلب أفقي */
         .tavila-sections-sheet-grid {
           display:grid;

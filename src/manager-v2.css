@@ -248,3 +248,34 @@
   margin: 10px auto 24px;
   max-width: 1040px;
 }
+
+/* المعاينة: شاشة كاملة فوق بدل ما تفتح تحت في آخر الصفحة */
+.mgr-preview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  background: #fffaf6;
+  display: flex;
+  flex-direction: column;
+}
+
+.mgr-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #fff;
+  border-bottom: 1px solid #f1e5dc;
+}
+
+.mgr-preview-stage {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0 24px;
+  background: #fffaf6;
+}
+
+.mgr-preview-stage .tavila-workspace-box {
+  display: none;
+}

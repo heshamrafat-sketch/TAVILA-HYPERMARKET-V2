@@ -154,6 +154,34 @@ const json = (body: unknown, status = 200) =>
     headers: { ...CORS_HEADERS, 'content-type': 'application/json' },
   });
 
+// التحقق من توكن المدير الموقّع (بيطلع بعد فتح الصفحة بالكود).
+async function verifyToken(
+  secret: string,
+  token: string
+): Promise<{ ok: boolean; version: number }> {
+  const parts = token.split('.');
+  if (parts.length !== 3) return { ok: false, version: 0 };
+  const [expStr, verStr, sigHex] = parts;
+  const exp = Number(expStr);
+  const version = Number(verStr);
+  if (!Number.isFinite(exp) || exp * 1000 < Date.now()) {
+    return { ok: false, version };
+  }
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign(
+    'HMAC',
+    key,
+    enc.encode(`gm:${exp}:${version}`)
+  );
+  return { ok: toHex(new Uint8Array(sig)) === sigHex, version };
+}
+
 const clientIp = (req: Request): string => {
   const forwarded = req.headers.get('x-forwarded-for') || '';
   const first = forwarded.split(',')[0].trim();
@@ -242,6 +270,7 @@ Deno.serve(async (req) => {
     pin?: string;
     googleCode?: string;
     token?: string;
+    commissionPercent?: number;
   } = {};
   try {
     payload = await req.json();
@@ -258,9 +287,60 @@ Deno.serve(async (req) => {
           ? 'change'
           : payload.action === 'request_reset'
             ? 'request_reset'
-            : 'unlock';
+            : payload.action === 'set_commission'
+              ? 'set_commission'
+              : 'unlock';
   const pin = (payload.pin || '').trim();
   const googleCode = (payload.googleCode || '').trim();
+
+  // تعديل نسبة العمولة: محتاج توكن مدير ساري (اللي بيطلع بعد فتح الصفحة بالكود).
+  if (action === 'set_commission') {
+    const token = (payload.token || '').trim();
+    const check = await verifyToken(serviceKey, token);
+    if (!check.ok) return json({ error: 'unauthorized' }, 401);
+    const listRes = await fetch(`${url}/auth/v1/admin/users?per_page=200`, {
+      headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+    });
+    const list = listRes.ok ? await listRes.json() : { users: [] };
+    const owner = (list?.users || []).find((u: { email?: string }) =>
+      OWNER_EMAILS.includes((u?.email || '').toLowerCase())
+    );
+    if (!owner) return json({ error: 'forbidden' }, 403);
+    const credRes = await fetch(
+      `${url}/rest/v1/owner_access_credentials?owner_user_id=eq.${owner.id}&select=token_version`,
+      { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+    );
+    const credRows = credRes.ok ? await credRes.json() : [];
+    const currentVersion = Array.isArray(credRows)
+      ? (credRows[0]?.token_version ?? 0)
+      : 0;
+    if (check.version !== currentVersion) {
+      return json({ error: 'unauthorized' }, 401);
+    }
+    const percent = Number(payload.commissionPercent);
+    if (!Number.isFinite(percent) || percent < 0 || percent > 100) {
+      return json({ error: 'bad_percent' }, 400);
+    }
+    const write = await fetch(
+      `${url}/rest/v1/platform_settings?on_conflict=key`,
+      {
+        method: 'POST',
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          'content-type': 'application/json',
+          Prefer: 'resolution=merge-duplicates',
+        },
+        body: JSON.stringify({
+          key: 'commission',
+          commission_percent: percent,
+          updated_at: new Date().toISOString(),
+        }),
+      }
+    );
+    if (!write.ok) return json({ error: 'store_failed' }, 500);
+    return json({ ok: true, commissionPercent: percent });
+  }
 
   // «نسيت الكود»: اللينك بيروح لإيميل المالك المعتمد بس، والرد واحد دايمًا
   // سواء الإيميل موجود أو لأ، عشان الشاشة ما تتستخدمش لمعرفة مين المالك.

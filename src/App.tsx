@@ -119,6 +119,7 @@ const readOwnerTabSession = (): OwnerTabSession | null => {
 const RolePortal = React.lazy(() => import('./access/RolePortal'));
 const GmSetup = React.lazy(() => import('./access/GmSetup'));
 const ManagerChangeCode = React.lazy(() => import('./access/ManagerChangeCode'));
+const ManagerCommission = React.lazy(() => import('./access/ManagerCommission'));
 import { supabase } from './lib/supabase';
 const CityRouter = React.lazy(() => import('./city/CityRouter'));
 import { translate, translateCategory, formatMoney } from './translations';
@@ -9735,6 +9736,7 @@ liveGeoLocation.longitude !== null ? (
           ) : (
             <>
               {isManagerRoute && <ManagerChangeCode />}
+              {isManagerRoute && <ManagerCommission />}
               <div className="tavila-role-row">
                 <button
                   type="button"
@@ -9835,15 +9837,23 @@ liveGeoLocation.longitude !== null ? (
               </div>
 
               {livePreviewEnabled && (
-                <div
-                  style={{
-                    marginTop: 8,
-                    padding: 8,
-                    borderRadius: 12,
-                    border: '2px dashed #ea580c',
-                    background: '#fffaf5'
-                  }}
-                >
+                <div className="mgr-preview-overlay">
+                  <div className="mgr-preview-bar">
+                    <strong style={{ color: '#ea580c', fontSize: 12 }}>
+                      <Eye size={13} style={{ verticalAlign: 'middle' }} />{' '}
+                      {isArabic
+                        ? 'معاينة الواجهة الحقيقية'
+                        : 'Real storefront preview'}
+                    </strong>
+                    <button
+                      type="button"
+                      className="tavila-view-all"
+                      onClick={() => setLivePreviewEnabled(false)}
+                    >
+                      {isArabic ? 'إغلاق المعاينة' : 'Close preview'}
+                    </button>
+                  </div>
+                  <div className="mgr-preview-stage">
                   <div
                     style={{
                       display: 'flex',
@@ -9866,9 +9876,10 @@ liveGeoLocation.longitude !== null ? (
                       {isArabic ? 'إخفاء المعاينة' : 'Hide Preview'}
                     </button>
                   </div>
-                  {showcaseValues.map((sv) =>
-                    renderShowcaseSectionByKey(sv.sectionKey)
-                  )}
+                    {showcaseValues.map((sv) =>
+                      renderShowcaseSectionByKey(sv.sectionKey)
+                    )}
+                  </div>
                 </div>
               )}
 

@@ -12,6 +12,7 @@ type State =
   | { kind: 'checking' }
   | { kind: 'no-session' }
   | { kind: 'ready'; email: string }
+  | { kind: 'ready-token' }
   | { kind: 'saving' }
   | { kind: 'saved' }
   | { kind: 'error'; message: string };
@@ -24,6 +25,8 @@ const messageFor = (code: string): string => {
       return 'الحساب اللي داخل مش حساب المالك المعتمد، فمش مسموح له يعيّن الكود.';
     case 'unauthorized':
       return 'الجلسة خلصت. سجّل دخول تاني بحساب المالك.';
+    case 'invalid_token':
+      return 'اللينك ده اتستخدم قبل كده أو انتهت مدته. محتاج لينك جديد من المسؤول.';
     case 'bad_body':
       return 'البيانات مش مكتملة، جرّب تاني.';
     case 'store_failed':
@@ -42,8 +45,17 @@ export default function GmSetup({
   const [state, setState] = useState<State>({ kind: 'checking' });
   const [pin, setPin] = useState('');
   const [googleCode, setGoogleCode] = useState('');
+  const setupToken =
+    typeof window === 'undefined'
+      ? ''
+      : new URLSearchParams(window.location.search).get('t') || '';
 
   useEffect(() => {
+    // لينك التعيين الأول (توكن لمرة واحدة): مش محتاج جلسة، وبس بيعيّن الكود.
+    if (setupToken) {
+      setState({ kind: 'ready-token' });
+      return;
+    }
     let alive = true;
     (async () => {
       const { data } = await supabase.auth.getSession();
@@ -58,7 +70,7 @@ export default function GmSetup({
     return () => {
       alive = false;
     };
-  }, []);
+  }, [setupToken]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -68,24 +80,37 @@ export default function GmSetup({
     }
     setState({ kind: 'saving' });
     try {
-      const { data } = await supabase.auth.getSession();
-      const token = data?.session?.access_token;
-      if (!token) {
-        setState({ kind: 'no-session' });
-        return;
+      let bearer = supabaseAnonKey;
+      if (!setupToken) {
+        const { data } = await supabase.auth.getSession();
+        const sessionToken = data?.session?.access_token;
+        if (!sessionToken) {
+          setState({ kind: 'no-session' });
+          return;
+        }
+        bearer = sessionToken;
       }
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${bearer}`,
           apikey: supabaseAnonKey,
         },
-        body: JSON.stringify({
-          action: 'set',
-          pin: pin.trim(),
-          googleCode: googleCode.trim(),
-        }),
+        body: JSON.stringify(
+          setupToken
+            ? {
+                action: 'set_with_token',
+                token: setupToken,
+                pin: pin.trim(),
+                googleCode: googleCode.trim(),
+              }
+            : {
+                action: 'set',
+                pin: pin.trim(),
+                googleCode: googleCode.trim(),
+              }
+        ),
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok && body?.ok) {
@@ -132,11 +157,19 @@ export default function GmSetup({
               </p>
             )}
 
-            {(state.kind === 'ready' || state.kind === 'saving') && (
+            {(state.kind === 'ready' ||
+              state.kind === 'ready-token' ||
+              state.kind === 'saving') && (
               <form onSubmit={submit} style={{ display: 'grid', gap: 10 }}>
-                <p style={{ margin: 0, color: '#777', fontSize: 12 }}>
-                  الحساب: {state.kind === 'ready' ? state.email : ''}
-                </p>
+                {state.kind === 'ready-token' ? (
+                  <p style={{ margin: 0, color: '#777', fontSize: 12 }}>
+                    لينك تعيين لمرة واحدة. بعد الحفظ اللينك ده بيبطل.
+                  </p>
+                ) : (
+                  <p style={{ margin: 0, color: '#777', fontSize: 12 }}>
+                    الحساب: {state.kind === 'ready' ? state.email : ''}
+                  </p>
+                )}
                 <label style={{ display: 'grid', gap: 4 }}>
                   <span style={{ fontSize: 12, fontWeight: 700 }}>
                     الكود السري

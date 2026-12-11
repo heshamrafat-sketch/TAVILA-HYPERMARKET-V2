@@ -96,27 +96,63 @@ Deno.serve(async (req) => {
   const jwt = auth.replace(/^Bearer\s+/i, '');
   if (!jwt) return json({ error: 'unauthorized' }, 401);
 
-  const userRes = await fetch(`${url}/auth/v1/user`, {
-    headers: { Authorization: `Bearer ${jwt}`, apikey: serviceKey },
-  });
-  if (!userRes.ok) return json({ error: 'unauthorized' }, 401);
-  const user = await userRes.json();
-  const email = (user?.email || '').toLowerCase();
-  if (!email || !OWNER_EMAILS.includes(email)) {
-    return json({ error: 'forbidden' }, 403);
-  }
-  const ownerId = user.id;
-
-  let payload: { action?: string; pin?: string; googleCode?: string } = {};
+  let payload: {
+    action?: string;
+    pin?: string;
+    googleCode?: string;
+    token?: string;
+  } = {};
   try {
     payload = await req.json();
   } catch {
     return json({ error: 'bad_body' }, 400);
   }
 
-  const action = payload.action === 'set' ? 'set' : 'unlock';
+  const action =
+    payload.action === 'set'
+      ? 'set'
+      : payload.action === 'set_with_token'
+        ? 'set_with_token'
+        : 'unlock';
   const pin = (payload.pin || '').trim();
   const googleCode = (payload.googleCode || '').trim();
+
+  // مسار التعيين الأول: توكن لمرة واحدة وبينتهي، بيشتغل من غير جلسة،
+  // وبس بيعيّن الكود ومش بيفتح أي حاجة تانية.
+  let ownerId = '';
+  if (action === 'set_with_token') {
+    const token = (payload.token || '').trim();
+    if (!token) return json({ error: 'invalid_token' }, 401);
+    const digest = await crypto.subtle.digest('SHA-256', enc.encode(token));
+    const tokenHash = toHex(new Uint8Array(digest));
+    const tokenRes = await fetch(
+      `${url}/rest/v1/owner_setup_tokens?token_hash=eq.${tokenHash}&used_at=is.null&expires_at=gt.${new Date().toISOString()}&select=id,owner_user_id`,
+      {
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+        },
+      }
+    );
+    if (!tokenRes.ok) return json({ error: 'read_failed' }, 500);
+    const tokenRows = await tokenRes.json();
+    const tokenRow = Array.isArray(tokenRows) ? tokenRows[0] : null;
+    if (!tokenRow) return json({ error: 'invalid_token' }, 401);
+    ownerId = tokenRow.owner_user_id;
+    payload.action = 'set';
+    (payload as { setupTokenId?: string }).setupTokenId = tokenRow.id;
+  } else {
+    const userRes = await fetch(`${url}/auth/v1/user`, {
+      headers: { Authorization: `Bearer ${jwt}`, apikey: serviceKey },
+    });
+    if (!userRes.ok) return json({ error: 'unauthorized' }, 401);
+    const user = await userRes.json();
+    const email = (user?.email || '').toLowerCase();
+    if (!email || !OWNER_EMAILS.includes(email)) {
+      return json({ error: 'forbidden' }, 403);
+    }
+    ownerId = user.id;
+  }
 
   const restHeaders = {
     apikey: serviceKey,
@@ -124,7 +160,7 @@ Deno.serve(async (req) => {
     'content-type': 'application/json',
   };
 
-  if (action === 'set') {
+  if (action === 'set' || action === 'set_with_token') {
     if (pin.length < 6) return json({ error: 'pin_too_short' }, 400);
     const row = {
       owner_user_id: ownerId,
@@ -141,6 +177,14 @@ Deno.serve(async (req) => {
       }
     );
     if (!writeRes.ok) return json({ error: 'store_failed' }, 500);
+    const setupTokenId = (payload as { setupTokenId?: string }).setupTokenId;
+    if (setupTokenId) {
+      await fetch(`${url}/rest/v1/owner_setup_tokens?id=eq.${setupTokenId}`, {
+        method: 'PATCH',
+        headers: { ...restHeaders, Prefer: 'return=minimal' },
+        body: JSON.stringify({ used_at: new Date().toISOString() }),
+      });
+    }
     return json({ ok: true, configured: true });
   }
 

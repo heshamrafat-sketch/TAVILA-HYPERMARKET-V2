@@ -220,6 +220,12 @@ export default function SouqPage<T extends SouqProductLike>({
     const top = node.getBoundingClientRect().top + window.scrollY - 112;
     window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
   }, [q]);
+  // أي انتقال بين السوق ودكان (أو بين دكانين) بيبدأ من أول الصفحة،
+  // عشان أول صف كروت مايتحطش تحت الهيدر والخانة الثابتين
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [activeStallId, mode]);
+
   const matches = (value: string): boolean => !q || searchKey(value).includes(q);
   const groupRefs = useRef<Record<string, HTMLElement | null>>({});
 

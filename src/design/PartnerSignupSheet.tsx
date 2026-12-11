@@ -96,7 +96,7 @@ const COPY: Record<'ar' | 'en', Copy> = {
     intro:
       'اختار نوع الشراكة وابعت بياناتك مرة واحدة. بعد المراجعة بيوصلك كود التفعيل على واتساب.',
     step1: 'نوع الشريك',
-    step1Sub: 'اختار اللي يناسبك من {n}.',
+    step1Sub: 'اختار واحد من {n}.',
     step2: 'بياناتك',
     step2Sub: 'الاسم ورقم التواصل اللي هنكلمك عليه.',
     step3: 'بيانات النشاط',
@@ -229,6 +229,37 @@ const COPY: Record<'ar' | 'en', Copy> = {
   },
 };
 
+// العدد جوه جملة عربية بيتكتب بالكلام («الخمسة») مش رقم؛ الأرقام اللاتينية
+// تفضل للأعداد والأسعار بس. فوق العشرة بنرجع لصيغة «أنواع».
+const AR_COUNT_WORD: Record<number, string> = {
+  1: 'واحد',
+  2: 'الاتنين',
+  3: 'التلاتة',
+  4: 'الأربعة',
+  5: 'الخمسة',
+  6: 'الستة',
+  7: 'السبعة',
+  8: 'التمانية',
+  9: 'التسعة',
+  10: 'العشرة'
+};
+const EN_COUNT_WORD: Record<number, string> = {
+  1: 'one',
+  2: 'two',
+  3: 'three',
+  4: 'four',
+  5: 'five',
+  6: 'six',
+  7: 'seven',
+  8: 'eight',
+  9: 'nine',
+  10: 'ten'
+};
+const countWord = (count: number, language: Language): string => {
+  const table = language === 'ar' ? AR_COUNT_WORD : EN_COUNT_WORD;
+  return table[count] || String(count);
+};
+
 const TYPE_ORDER: PartnerSignupRole[] = [
   'merchant',
   'courier',
@@ -358,7 +389,10 @@ export function PartnerSignupSheet(props: PartnerSignupSheetProps) {
               <div className="tv-card-heading">
                 <span className="tv-card-title">{copy.step1}</span>
                 <span className="tv-card-sub">
-                  {copy.step1Sub.replace('{n}', String(TYPE_ORDER.length))}
+                  {copy.step1Sub.replace(
+                    '{n}',
+                    countWord(TYPE_ORDER.length, props.language)
+                  )}
                 </span>
               </div>
             </div>

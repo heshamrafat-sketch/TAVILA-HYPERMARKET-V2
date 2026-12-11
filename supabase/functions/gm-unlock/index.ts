@@ -6,6 +6,11 @@
 const OWNER_EMAILS = ['hesham.rafat@gmail.com'];
 const PBKDF2_ITERATIONS = 210000;
 const TOKEN_TTL_SECONDS = 30 * 60;
+// حد المحاولات: ٥ محاولات غلط في ١٥ دقيقة → قفل ١٠ دقايق لنفس المصدر.
+// القفل بالـIP وبالحساب لو موجود، عشان سكربت ما يفضلش يخمّن.
+const MAX_FAILURES = 5;
+const FAILURE_WINDOW_MS = 15 * 60 * 1000;
+const LOCK_MS = 10 * 60 * 1000;
 
 const enc = new TextEncoder();
 
@@ -83,6 +88,77 @@ const json = (body: unknown, status = 200) =>
     status,
     headers: { ...CORS_HEADERS, 'content-type': 'application/json' },
   });
+
+const clientIp = (req: Request): string => {
+  const forwarded = req.headers.get('x-forwarded-for') || '';
+  const first = forwarded.split(',')[0].trim();
+  return first || req.headers.get('x-real-ip') || 'unknown';
+};
+
+const lockKeyFor = (req: Request, subject: string): string => {
+  const ip = clientIp(req);
+  return subject ? `${ip}|${subject}` : `${ip}|anon`;
+};
+
+const isLocked = async (url: string, key: string, serviceKey: string) => {
+  const res = await fetch(
+    `${url}/rest/v1/gm_unlock_attempts?key=eq.${encodeURIComponent(key)}&select=locked_until`,
+    { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+  );
+  if (!res.ok) return { locked: false, retryAfter: 0 };
+  const rows = await res.json();
+  const row = Array.isArray(rows) ? rows[0] : null;
+  if (!row?.locked_until) return { locked: false, retryAfter: 0 };
+  const until = new Date(row.locked_until).getTime();
+  const now = Date.now();
+  return until > now
+    ? { locked: true, retryAfter: Math.ceil((until - now) / 1000) }
+    : { locked: false, retryAfter: 0 };
+};
+
+const recordFailure = async (
+  url: string,
+  key: string,
+  serviceKey: string
+) => {
+  const readRes = await fetch(
+    `${url}/rest/v1/gm_unlock_attempts?key=eq.${encodeURIComponent(key)}&select=attempts,last_attempt_at,locked_until`,
+    { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+  );
+  const rows = readRes.ok ? await readRes.json() : [];
+  const row = Array.isArray(rows) ? rows[0] : null;
+  const now = Date.now();
+  const last = row?.last_attempt_at ? new Date(row.last_attempt_at).getTime() : 0;
+  const withinWindow = last && now - last < FAILURE_WINDOW_MS;
+  const attempts = withinWindow ? (row?.attempts || 0) + 1 : 1;
+  const lockedUntil =
+    attempts >= MAX_FAILURES ? new Date(now + LOCK_MS).toISOString() : null;
+  await fetch(`${url}/rest/v1/gm_unlock_attempts?on_conflict=key`, {
+    method: 'POST',
+    headers: {
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
+      'content-type': 'application/json',
+      Prefer: 'resolution=merge-duplicates',
+    },
+    body: JSON.stringify({
+      key,
+      attempts: lockedUntil ? 0 : attempts,
+      last_attempt_at: new Date(now).toISOString(),
+      locked_until: lockedUntil,
+    }),
+  });
+};
+
+const clearFailures = async (url: string, key: string, serviceKey: string) => {
+  await fetch(
+    `${url}/rest/v1/gm_unlock_attempts?key=eq.${encodeURIComponent(key)}`,
+    {
+      method: 'DELETE',
+      headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+    }
+  );
+};
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -197,14 +273,27 @@ Deno.serve(async (req) => {
   const record = Array.isArray(rows) ? rows[0] : null;
   if (!record) return json({ error: 'not_configured' }, 409);
 
+  const lockKey = lockKeyFor(req, ownerId);
+  const lock = await isLocked(url, lockKey, serviceKey);
+  if (lock.locked) {
+    return json(
+      { ok: false, error: 'locked', retryAfter: lock.retryAfter },
+      423
+    );
+  }
+
   const pinOk = pin.length > 0 && (await verifyHash(pin, record.pin_hash));
   const codeOk =
     !record.google_code_hash ||
     (googleCode.length > 0 &&
       (await verifyHash(googleCode, record.google_code_hash)));
 
-  if (!pinOk || !codeOk) return json({ ok: false, error: 'invalid' }, 401);
+  if (!pinOk || !codeOk) {
+    await recordFailure(url, lockKey, serviceKey);
+    return json({ ok: false, error: 'invalid' }, 401);
+  }
 
+  await clearFailures(url, lockKey, serviceKey);
   const { token, expiresAt } = await signToken(serviceKey);
   return json({ ok: true, token, expiresAt });
 });

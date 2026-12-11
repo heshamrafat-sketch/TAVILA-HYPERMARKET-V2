@@ -66,5 +66,21 @@ export const writePlatformSettings = (patch: Partial<PlatformSettings>): Platfor
 
 // النسبة الافتراضية صفر: لا عمولة على التاجر، والتحصيل عبر الاشتراكات.
 // تُقرأ من إعدادات اللوحة في كل مرة، فلو غيّرها المدير العام تسري على الطلبات التالية.
-export const getPlatformCommissionRate = (_category?: string): number =>
-  readPlatformSettings().platformCommissionRate;
+export const getPlatformCommissionRate = (_category?: string): number => {
+  // نسبة العمولة قرار سيرفر، مش قرار متصفح: أي قيمة محفوظة على الجهاز بتتشال
+  // وبتتجاهل، عشان مايحصلش إن عميل بيدفع حاجة والتسوية بتحسب حاجة تانية.
+  try {
+    const raw = localStorage.getItem(ADMIN_SETTINGS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if ('platformCommissionRate' in parsed) {
+        delete parsed.platformCommissionRate;
+        delete parsed.platformCommissionUpdatedAt;
+        localStorage.setItem(ADMIN_SETTINGS_STORAGE_KEY, JSON.stringify(parsed));
+      }
+    }
+  } catch {
+    /* التخزين مش متاح */
+  }
+  return PLATFORM_COMMISSION_DEFAULT;
+};

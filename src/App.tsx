@@ -496,7 +496,7 @@ const PARTNER_SLOGAN_EN = 'Direct from Partners via TAVILA';
 
 const SUPER_ADMIN_FULL_NAME = 'هشام أحمد رأفت محمد حلمي عبد العزيز الفيومي';
 const SUPER_ADMIN_OWNER_FIRST_NAME = 'هشام';
-const SUPER_ADMIN_OWNER_EMAILS = ['hesham.rafat@gmail.com', 'hesham.rafat@gmil.com'];
+const SUPER_ADMIN_OWNER_EMAILS = ['hesham.rafat@gmail.com'];
 const SUPER_ADMIN_OWNER_PHONES = ['01272007394', '01224966506', '01096549960'];
 
 // مفيش كود مدير عام مكتوب في الكود: أي حد يقرا ملف الجافاسكربت كان بياخده.

@@ -3,7 +3,7 @@
 // والجدول مقفول بالكامل (RLS مفعّل ومفيش أي policy) فالوصول بمفتاح الخدمة فقط.
 // من غير أي مكتبات خارجية: fetch مباشر على Auth و REST عشان الدالة تقوم من غير مشاكل.
 
-const OWNER_EMAILS = ['hesham.rafat@gmail.com', 'hesham.rafat@gmil.com'];
+const OWNER_EMAILS = ['hesham.rafat@gmail.com'];
 const PBKDF2_ITERATIONS = 210000;
 const TOKEN_TTL_SECONDS = 30 * 60;
 

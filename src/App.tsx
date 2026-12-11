@@ -118,6 +118,7 @@ const readOwnerTabSession = (): OwnerTabSession | null => {
 
 const RolePortal = React.lazy(() => import('./access/RolePortal'));
 const GmSetup = React.lazy(() => import('./access/GmSetup'));
+import { supabase } from './lib/supabase';
 const CityRouter = React.lazy(() => import('./city/CityRouter'));
 import { translate, translateCategory, formatMoney } from './translations';
 import { formatDigits, formatTextDigits } from './lib/digits';
@@ -649,6 +650,16 @@ const sanitizeInput = (val: string): string =>
 
 const normalizeDigits = (val: string): string => val.replace(/\D/g, '').trim();
 
+// أرقام المالك بتتكتب بصيغ مختلفة: 01272007394 أو +201272007394 أو 0020...
+// فالمقارنة بتتم على آخر 10 أرقام بعد شيل كود الدولة والأصفار.
+const canonicalPhone = (val: string): string => {
+  const digits = normalizeDigits(val);
+  if (!digits) return '';
+  const withoutCountry = digits.replace(/^00/, '').replace(/^20/, '');
+  const trimmed = withoutCountry.replace(/^0+/, '');
+  return trimmed.slice(-10);
+};
+
 const normalizeArabicName = (val: string): string =>
   val
     .replace(/[أإآا]/g, 'ا')
@@ -668,7 +679,8 @@ const isOwnerIdentityMatch = (params: {
 
   const emailMatch = Boolean(cleanEmail && SUPER_ADMIN_OWNER_EMAILS.includes(cleanEmail));
   const phoneMatch = Boolean(
-    cleanPhone && SUPER_ADMIN_OWNER_PHONES.some((p) => normalizeDigits(p) === cleanPhone)
+    cleanPhone &&
+      SUPER_ADMIN_OWNER_PHONES.some((p) => canonicalPhone(p) === canonicalPhone(cleanPhone))
   );
   const nameMatch = Boolean(
     cleanName &&
@@ -4524,7 +4536,32 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     customCategoryImages
   ]);
 
+  // هوية المالك بتتأكد من جلسة الحساب نفسه: الإيميل المعتمد على السيرفر.
+  // ده أهم من حقول بروفايل المتجر، لأن البروفايل ممكن يكون فاضي (اسم وتليفون).
+  const [ownerSessionEmail, setOwnerSessionEmail] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    const read = async () => {
+      const { data } = await supabase.auth.getSession();
+      if (!alive) return;
+      setOwnerSessionEmail((data?.session?.user?.email || '').trim().toLowerCase());
+    };
+    read();
+    const { data: sub } = supabase.auth.onAuthStateChange(() => {
+      read();
+    });
+    return () => {
+      alive = false;
+      sub?.subscription?.unsubscribe?.();
+    };
+  }, []);
+
   const isAuthorizedOwner = useMemo(() => {
+    const sessionEmailMatch =
+      ownerSessionEmail !== '' &&
+      SUPER_ADMIN_OWNER_EMAILS.includes(ownerSessionEmail);
+    if (sessionEmailMatch) return true;
     const subMatch = isOwnerIdentityMatch({
       name: customerSub.name,
       email: customerSub.email,
@@ -4542,7 +4579,8 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     customerSub.name,
     customerSub.email,
     customerSub.phone,
-    partnerRecords
+    partnerRecords,
+    ownerSessionEmail
   ]);
 
   const headerFirstNameOnly = useMemo(() => {

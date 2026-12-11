@@ -5152,7 +5152,7 @@ const availableSubcategories = useMemo(() => {
   const [savingsOnly, setSavingsOnly] = useState(false);
   const shownAllProducts = useMemo(
     () =>
-      savingsOnly && anyRealSaving
+      savingsOnly
         ? allProductsFiltered.filter(
             (item) =>
               savingsBadge({
@@ -5168,7 +5168,7 @@ const availableSubcategories = useMemo(() => {
 
   const shownProducts = useMemo(
     () =>
-      savingsOnly && anyRealSaving
+      savingsOnly
         ? categoryProductsFiltered.filter(
             (item) =>
               savingsBadge({
@@ -8059,20 +8059,10 @@ const availableSubcategories = useMemo(() => {
       type="button"
       className="tavila-inline-ad"
       onClick={() => {
-        // الكارت بيعلن عن العروض: فيه خصم حقيقي؟ نروح للمنتجات ونضيّق على «وفّر».
-        // مفيش؟ ننزل لصف العروض في الرئيسية. مفيش وجهة تانية مخترعة.
-        if (anyRealSaving) {
-          setSavingsOnly(true);
-          navigateToPath('/products');
-          return;
-        }
-        navigateToPath('/');
-        window.setTimeout(() => {
-          const row = document.querySelector('.tavila-campaigns-strip');
-          if (row) {
-            row.scrollIntoView({ block: 'center', behavior: 'smooth' });
-          }
-        }, 500);
+        // الكارت ده بيفتح صفحة العروض على طول: المنتجات اللي عليها خصم حقيقي.
+        // مفيش أي رجوع لصف حملات ممكن ما يكونش موجود.
+        setSavingsOnly(true);
+        navigateToPath('/products');
       }}
       aria-label={
         isArabic
@@ -12238,12 +12228,20 @@ liveGeoLocation.longitude !== null ? (
             <div className="tavila-section-head">
               <div>
                 <h2>
-                  {isArabic
-                    ? 'كل المنتجات'
-                    : 'All Products'}
+                  {savingsOnly
+                    ? isArabic
+                      ? 'العروض'
+                      : 'Offers'
+                    : isArabic
+                      ? 'كل المنتجات'
+                      : 'All Products'}
                 </h2>
                 <p>
-                  {formatDigits(products.length, language)}{' '}{isArabic ? 'منتج متاح' : 'products'}
+                  {formatDigits(
+                    savingsOnly ? shownAllProducts.length : products.length,
+                    language
+                  )}{' '}
+                  {isArabic ? 'منتج متاح' : 'products'}
                 </p>
               </div>
               <button
@@ -12440,7 +12438,9 @@ liveGeoLocation.longitude !== null ? (
               onChange={setShopFilters}
               categories={shopCategories}
               merchants={shopMerchants}
-              resultCount={allProductsFiltered.length}
+              resultCount={
+                (savingsOnly ? shownAllProducts : allProductsFiltered).length
+              }
               activeSort={effectiveSort}
               bands={shopBands}
               showPrice={shopPageSettings.showPriceFilter}
@@ -12448,7 +12448,7 @@ liveGeoLocation.longitude !== null ? (
               showMerchant={shopPageSettings.showMerchantFilter}
               showSort={shopPageSettings.showSortOptions}
             />
-            {allProductsFiltered.length === 0 ? (
+            {(savingsOnly ? shownAllProducts : allProductsFiltered).length === 0 ? (
               <div
                 style={{
                   border: '1px dashed #f1e5dc',
@@ -12467,7 +12467,10 @@ liveGeoLocation.longitude !== null ? (
                 </p>
                 <button
                   type="button"
-                  onClick={() => setShopFilters({ ...EMPTY_SHOP_FILTERS })}
+                  onClick={() => {
+                    setShopFilters({ ...EMPTY_SHOP_FILTERS });
+                    if (savingsOnly) setSavingsOnly(false);
+                  }}
                   style={{
                     marginTop: 8,
                     padding: '8px 14px',

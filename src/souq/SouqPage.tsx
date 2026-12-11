@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowRight, ShoppingCart } from 'lucide-react';
 import {
@@ -10,8 +10,17 @@ import {
 import ShopTile, { itemsLabel } from './ShopTile';
 import './souq.css';
 
+export type SouqCategoryTile = {
+  name: string;
+  count: number;
+  fromPrice: number | null;
+  image?: string | null;
+};
+
 type SouqPageProps<T extends SouqProductLike> = {
   stalls: SouqStall<T>[];
+  categories?: SouqCategoryTile[];
+  onOpenCategory?: (name: string) => void;
   activeStallId: string | null;
   cartCount: number;
   renderProduct: (item: T) => ReactNode;
@@ -130,6 +139,8 @@ function StallIcon({ icon }: { icon: SouqStallIcon }) {
 
 export default function SouqPage<T extends SouqProductLike>({
   stalls,
+  categories = [],
+  onOpenCategory,
   activeStallId,
   cartCount,
   renderProduct,
@@ -137,6 +148,9 @@ export default function SouqPage<T extends SouqProductLike>({
   onBack,
   onOpenCart
 }: SouqPageProps<T>) {
+  const [mode, setMode] = useState<'categories' | 'stalls'>('categories');
+  const groupRefs = useRef<Record<string, HTMLElement | null>>({});
+
   const activeStall = useMemo(
     () => (activeStallId ? stalls.find((stall) => stall.id === activeStallId) || null : null),
     [activeStallId, stalls]
@@ -182,23 +196,92 @@ export default function SouqPage<T extends SouqProductLike>({
         </main>
       ) : (
         <main className="souq-body">
-          {grouped.map((group) => (
-            <section key={group.id} className="souq-group">
-              <h2 className="souq-group-title">{group.name}</h2>
-              <div className="souq-grid">
-                {group.stalls.map((stall) => (
-                  <ShopTile
-                    key={stall.id}
-                    name={stall.name}
-                    count={stall.items.length}
-                    fromPrice={stall.fromPrice}
-                    icon={<StallIcon icon={stall.icon} />}
-                    onClick={() => onOpenStall(stall.id)}
-                  />
+          {/* مفتاح واضح بين طريقتين للمشي في السوق: الأقسام أو الدكاكين */}
+          <div className="souq-switch" role="tablist" aria-label="طريقة العرض">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'categories'}
+              className={`souq-switch-btn${mode === 'categories' ? ' is-on' : ''}`}
+              onClick={() => setMode('categories')}
+            >
+              الأقسام
+              <span>{categories.length} قسم</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'stalls'}
+              className={`souq-switch-btn${mode === 'stalls' ? ' is-on' : ''}`}
+              onClick={() => setMode('stalls')}
+            >
+              الدكاكين
+              <span>{stalls.length} دكان</span>
+            </button>
+          </div>
+
+          {mode === 'categories' ? (
+            categories.length > 0 ? (
+              <section className="souq-group">
+                <h2 className="souq-group-title">أقسام المتجر زي ما هي</h2>
+                <div className="souq-grid souq-cats">
+                  {categories.map((category) => (
+                    <ShopTile
+                      key={category.name}
+                      name={category.name}
+                      count={category.count}
+                      fromPrice={category.fromPrice}
+                      image={category.image || null}
+                      onClick={() => onOpenCategory?.(category.name)}
+                    />
+                  ))}
+                </div>
+              </section>
+            ) : (
+              <p className="souq-empty">مفيش أقسام معروضة دلوقتي.</p>
+            )
+          ) : (
+            <>
+              <div className="souq-chips" aria-label="انتقال سريع بين مجموعات الدكاكين">
+                {grouped.map((group) => (
+                  <button
+                    type="button"
+                    key={group.id}
+                    className="souq-chip"
+                    onClick={() => {
+                      const target = groupRefs.current[group.id];
+                      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                  >
+                    {group.name}
+                  </button>
                 ))}
               </div>
-            </section>
-          ))}
+              {grouped.map((group) => (
+                <section
+                  key={group.id}
+                  className="souq-group"
+                  ref={(node) => {
+                    groupRefs.current[group.id] = node;
+                  }}
+                >
+                  <h2 className="souq-group-title">{group.name}</h2>
+                  <div className="souq-grid">
+                    {group.stalls.map((stall) => (
+                      <ShopTile
+                        key={stall.id}
+                        name={stall.name}
+                        count={stall.items.length}
+                        fromPrice={stall.fromPrice}
+                        icon={<StallIcon icon={stall.icon} />}
+                        onClick={() => onOpenStall(stall.id)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </>
+          )}
         </main>
       )}
     </div>

@@ -104,6 +104,7 @@ type OwnerTabSession = {
   email?: string;
   phone?: string;
   workspace?: string;
+  ownerVerified?: boolean;
 };
 
 const readOwnerTabSession = (): OwnerTabSession | null => {
@@ -111,7 +112,8 @@ const readOwnerTabSession = (): OwnerTabSession | null => {
     const raw = window.sessionStorage.getItem('tavila-owner-session');
     if (!raw) return null;
     const parsed = JSON.parse(raw) as OwnerTabSession;
-    return isOwnerIdentityMatch(parsed) ? parsed : null;
+    // الجلسة المحفوظة بتتعتمد على علامة تحقق كتبها السيرفر، مش على بيانات مكتوبة هنا.
+    return parsed && parsed.ownerVerified ? parsed : null;
   } catch {
     return null;
   }
@@ -341,7 +343,11 @@ type BottomPanel =
   | 'merchant_login'
   | 'sections'
   | null;
-type PartnerRole = 'merchant' | 'courier' | 'delivery_company' | 'call_center_partner';
+type PartnerRole = 'merchant' | 'courier' | 'delivery_company' | 'call_center_partner' | 'home_services';
+
+// الخدمات المنزلية بتتسجل كنوع تاجر في السجلات القديمة، لحد ما يبقى ليها مسارها.
+const partnerKindOf = (role: PartnerRole): PartnerKind =>
+  (role === 'home_services' ? 'merchant' : role) as PartnerKind;
 type PaymentMethodOption =
   // الدفع عند الاستلام هو الوحيد الشغال دلوقتي. الباقي معروض «قريباً» لحد ما
   // تبقى فيه بوابة دفع حقيقية، عشان العميل ما يختارش حاجة تتسجل غيرها.
@@ -512,10 +518,10 @@ type CatalogSubcategoryDef = { name: string; products: string[] };
 type CatalogCategoryDef = { name: string; subcategories: CatalogSubcategoryDef[] };
 
 
-const SUPER_ADMIN_FULL_NAME = 'هشام أحمد رأفت محمد حلمي عبد العزيز الفيومي';
+
 const SUPER_ADMIN_OWNER_FIRST_NAME = 'هشام';
-const SUPER_ADMIN_OWNER_EMAILS = ['hesham.rafat@gmail.com'];
-const SUPER_ADMIN_OWNER_PHONES = ['01272007394', '01224966506', '01096549960'];
+// بيانات صاحب المتجر مابقيتش في الكود: المقارنة بتتم على السيرفر في دالة
+// gm-unlock (action: owner_check) واللي بيرجع أيوة/لأ بس.
 
 // مفيش كود مدير عام مكتوب في الكود: أي حد يقرا ملف الجافاسكربت كان بياخده.
 // الكود بيتقرا من إعداد محفوظ على الجهاز، ولو مفيش كود متعين البوابة بترفض.
@@ -655,8 +661,8 @@ const resolveSafeImage = (src: string | null | undefined, fallback = LOGO_IMAGE)
   return fallback;
 };
 
-const INITIAL_HIDDEN_INSTAPAY = '01224966506';
-const INITIAL_HIDDEN_WALLET = '01096549960';
+// أرقام الدفع والخط الساخن بقت من قاعدة البيانات (tavila_public_settings)،
+// مش مكتوبة في الكود: نفس الرقم بيتعدل من مكان واحد ومش بيتوزّع مع الباندل.
 
 const sanitizeInput = (val: string): string =>
   val
@@ -684,15 +690,26 @@ const normalizeArabicName = (val: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
-// قاعدة المالك واحدة في كل مكان: إيميل الجلسة لازم يكون في قايمة المالك.
-// الاسم والتليفون مابقوش شرط — كانوا بيقفلوا عليه صفحته لأن بروفايله فاضي.
-const isOwnerIdentityMatch = (params: {
+// المالك بيتأكد من السيرفر. أي حد يقرا الباندل مايقدرش يعرف إيميله ولا أرقامه.
+const checkOwnerIdentityOnServer = async (params: {
   name?: string;
   email?: string;
   phone?: string;
-}): boolean => {
-  const cleanEmail = (params.email || '').trim().toLowerCase();
-  return Boolean(cleanEmail && SUPER_ADMIN_OWNER_EMAILS.includes(cleanEmail));
+}): Promise<boolean> => {
+  try {
+    const client = await getSupabaseClient();
+    const { data } = await client.functions.invoke('gm-unlock', {
+      body: {
+        action: 'owner_check',
+        name: params.name || '',
+        email: params.email || '',
+        phone: params.phone || ''
+      }
+    });
+    return Boolean(data && data.match);
+  } catch {
+    return false;
+  }
 };
 
 const getFirstNameOnly = (fullName: string): string => {
@@ -3491,18 +3508,44 @@ export default function App() {
     }
   };
 
-  const [hiddenInstaPayNumber, setHiddenInstaPayNumber] = useState<string>(
-    INITIAL_HIDDEN_INSTAPAY
-  );
-  const [hiddenWalletNumber, setHiddenWalletNumber] = useState<string>(
-    INITIAL_HIDDEN_WALLET
-  );
-  const [newInstaPayDraft, setNewInstaPayDraft] = useState<string>(
-    INITIAL_HIDDEN_INSTAPAY
-  );
-  const [newWalletDraft, setNewWalletDraft] = useState<string>(
-    INITIAL_HIDDEN_WALLET
-  );
+  // أرقام الدفع والخط الساخن: من قاعدة البيانات، مش من الباندل.
+  const [publicSettings, setPublicSettings] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const client = await getSupabaseClient();
+        const { data } = await client
+          .from('tavila_public_settings')
+          .select('key,value');
+        if (!alive || !Array.isArray(data)) return;
+        const next: Record<string, string> = {};
+        data.forEach((row: { key?: string; value?: string }) => {
+          if (row && row.key) next[row.key] = String(row.value ?? '');
+        });
+        setPublicSettings(next);
+        if (next.instapay_number) {
+          setHiddenInstaPayNumber(next.instapay_number);
+          setNewInstaPayDraft(next.instapay_number);
+        }
+        if (next.wallet_number) {
+          setHiddenWalletNumber(next.wallet_number);
+          setNewWalletDraft(next.wallet_number);
+        }
+      } catch {
+        /* لو القراءة فشلت، الحقول تفضل فاضية بدل ما نعرض رقم غلط */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const [hiddenInstaPayNumber, setHiddenInstaPayNumber] = useState<string>('');
+  const [hiddenWalletNumber, setHiddenWalletNumber] = useState<string>('');
+  const [newInstaPayDraft, setNewInstaPayDraft] = useState<string>('');
+  const [newWalletDraft, setNewWalletDraft] = useState<string>('');
   const [showHiddenChannelsForGM, setShowHiddenChannelsForGM] =
     useState<boolean>(false);
 
@@ -3536,7 +3579,7 @@ export default function App() {
   >({});
 
   const [securityAlertsLog, setSecurityAlertsLog] = useState<string[]>([
-    `المدير العام المعتمد: ${SUPER_ADMIN_FULL_NAME}`
+    `المدير العام المعتمد: ${ownerDisplayName}`
   ]);
 
   const recordAuditEntry = (entry: string) => {
@@ -3579,6 +3622,12 @@ export default function App() {
   const [adminPinInput, setAdminPinInput] = useState('');
   const [adminGoogleCodeInput, setAdminGoogleCodeInput] = useState('');
   const [superAdminUnlocked, setSuperAdminUnlocked] = useState(false);
+  // علامة إن السيرفر أكّد إن اللي داخل هو صاحب المتجر (مش تخمين من بيانات محلية).
+  // اسم صاحب المتجر بييجي من السيرفر بعد التحقق من جلسة المدير.
+  const [ownerDisplayName, setOwnerDisplayName] = useState('');
+  const [ownerVerified, setOwnerVerified] = useState<boolean>(() =>
+    Boolean(readOwnerTabSession()?.ownerVerified)
+  );
   const [superAdminTab, setSuperAdminTab] = useState<
     | 'home'
     | 'change_code'
@@ -4326,13 +4375,13 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     setEditingItemTitle('');
   };
 
-  const DEFAULT_SUPPORT_HOTLINE = '01272007394';
+
 
   const handleCustomerCallButtonClick = () => {
     setPanelFeedback('');
     const effectivePhone = parsedCustomerServicePhone.isValid
       ? customerServicePhone
-      : DEFAULT_SUPPORT_HOTLINE;
+      : publicSettings.support_hotline || customerServicePhone;
     const telTarget = parsedCustomerServicePhone.isValid
       ? parsedCustomerServicePhone.telHref
       : `tel:${
@@ -4793,23 +4842,8 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   }, []);
 
   const isAuthorizedOwner = useMemo(() => {
-    const sessionEmailMatch =
-      ownerSessionEmail !== '' &&
-      SUPER_ADMIN_OWNER_EMAILS.includes(ownerSessionEmail);
-    if (sessionEmailMatch) return true;
-    const subMatch = isOwnerIdentityMatch({
-      name: customerSub.name,
-      email: customerSub.email,
-      phone: customerSub.phone
-    });
-    const partnerMatch = partnerRecords.some((rec) =>
-      isOwnerIdentityMatch({
-        name: rec.name,
-        email: rec.email,
-        phone: rec.phone
-      })
-    );
-    return subMatch || partnerMatch;
+    // علامة تحقق بيكتبها السيرفر بعد ما يتأكد من هوية المالك.
+    return ownerVerified;
   }, [
     customerSub.name,
     customerSub.email,
@@ -5357,6 +5391,29 @@ const availableSubcategories = useMemo(() => {
   // السوق الكبير: الدكاكين بتتبني من الكتالوج نفسه
   const souqStalls = useMemo(() => buildSouqStalls(products), [products]);
 
+  // أقسام المتجر زي ما هي، للأبواب اللي بتفتح من «السوق الكبير».
+  const souqCategories = useMemo(
+    () =>
+      activeCategories
+        .map((category) => {
+          const items = products.filter(
+            (item) => normalizeMergedCategory(item.category) === normalizeMergedCategory(category.name)
+          );
+          const prices = items
+            .map((item) => item.price)
+            .filter((price): price is number => typeof price === 'number' && price > 0);
+          return {
+            name: getDisplayCategoryName(category.name),
+            rawName: category.name,
+            count: items.length,
+            fromPrice: prices.length ? Math.min(...prices) : null,
+            image: categoryImages[normalizeMergedCategory(category.name)] || null
+          };
+        })
+        .filter((category) => category.count > 0),
+    [activeCategories, products]
+  );
+
   const pendingPriceCount = cartItems
     .filter((item) => item.price === null)
     .reduce((sum, item) => sum + cart[item.id], 0);
@@ -5427,7 +5484,7 @@ const availableSubcategories = useMemo(() => {
         whatsapp_number: cleanWa,
         whatsapp_welcome_message: cleanMsg,
         nearby_stores_visible: showNearbyStoresSection,
-        updated_by: SUPER_ADMIN_FULL_NAME,
+        updated_by: ownerDisplayName,
         updated_at: new Date().toISOString()
       });
     }
@@ -6242,7 +6299,7 @@ const availableSubcategories = useMemo(() => {
     interestingTwoRowRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
   };
 
-  const handleCustomerSubscribe = (e: React.FormEvent) => {
+  const handleCustomerSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
 
     // حساب العميل مش محتاج كود تفعيل: التسجيل بالاسم والتليفون والعنوان.
@@ -6261,11 +6318,12 @@ const availableSubcategories = useMemo(() => {
       isPaid: false
     }));
 
-    const matchedOwner = isOwnerIdentityMatch({
+    const matchedOwner = await checkOwnerIdentityOnServer({
       name: cleanName,
       email: cleanEmail,
       phone: cleanPhone
     });
+    if (matchedOwner) setOwnerVerified(true);
 
     if (matchedOwner) {
       setAuthenticatedMemberRole('super_admin');
@@ -6315,7 +6373,7 @@ const availableSubcategories = useMemo(() => {
     }
 
     const application = createApplication({
-      kind: partnerRole,
+      kind: partnerKindOf(partnerRole),
       name: applicantName,
       storeName: partnerStoreName,
       phone: applicantPhone,
@@ -6487,7 +6545,7 @@ const availableSubcategories = useMemo(() => {
     e.preventDefault();
     const entered = partnerCodeInput.trim();
     const partnerKind: PartnerKind | null =
-      partnerRole === 'call_center_partner' ? null : partnerRole;
+      partnerRole === 'call_center_partner' ? null : partnerKindOf(partnerRole);
 
     // كود التفعيل بقى مطلوب للتاجر والمندوب وشركة التوصيل: مفيش دخول من غيره.
     // الكود لازم يكون من الأكواد المولّدة من لوحة الإدارة: موجود، من نفس النوع،
@@ -6611,25 +6669,28 @@ const availableSubcategories = useMemo(() => {
       isPaid: false
     };
 
-    const matchedOwner = isOwnerIdentityMatch({
+    const matchedOwner = await checkOwnerIdentityOnServer({
       name: cleanPartnerName,
       email: cleanPartnerEmail,
       phone: cleanPartnerPhone
     });
+    if (matchedOwner) setOwnerVerified(true);
 
     setPartnerRecords((prev) => [newRecord, ...prev]);
 
     if (matchedOwner) {
       setAuthenticatedMemberRole('super_admin');
-      setPendingOwnerRoleChoice(partnerRole);
+      setPendingOwnerRoleChoice(partnerRole === 'home_services' ? 'merchant' : partnerRole);
       setShowOwnerRoleConfirmation(true);
       setBottomPanel(null);
       recordAuditEntry(
         `دخول صاحب الهوية المعتمدة كشريك (${partnerRole}): ${newRecord.name}`
       );
     } else {
+      // مساحة العمل للخدمات المنزلية هي مساحة التاجر: نفس لوحة المنتجات/الطلبات.
+      const workspaceRole: ActiveWorkspaceRole = (partnerRole === 'home_services' ? 'merchant' : partnerRole) as ActiveWorkspaceRole;
       setAuthenticatedMemberRole(partnerRole);
-      setActiveRoleWorkspace(partnerRole);
+      setActiveRoleWorkspace(workspaceRole);
       setShowOwnerRoleConfirmation(false);
       setBottomPanel(null);
       recordAuditEntry(`اشتراك شريك (${partnerRole}): ${newRecord.name}`);
@@ -6767,7 +6828,7 @@ const availableSubcategories = useMemo(() => {
         setAdminPinInput('');
         setAdminGoogleCodeInput('');
         setPanelFeedback('');
-        recordAuditEntry(`دخول المدير العام: ${SUPER_ADMIN_FULL_NAME}`);
+        recordAuditEntry(`دخول المدير العام: ${ownerDisplayName}`);
         return;
       }
       if (res.status === 423) {
@@ -8162,6 +8223,7 @@ const availableSubcategories = useMemo(() => {
           });
           if (data && data.ok) {
             setSuperAdminUnlocked(true);
+            if (data.fullName) setOwnerDisplayName(String(data.fullName));
           } else {
             try {
               sessionStorage.removeItem('tavila-manager-token');
@@ -8283,6 +8345,14 @@ const availableSubcategories = useMemo(() => {
       <div className="app tavila-app" dir={direction} lang={language}>
         <SouqPage
           stalls={souqStalls}
+          categories={souqCategories.map(({ name, count, fromPrice, image }) => ({ name, count, fromPrice, image }))}
+          onOpenCategory={(name) => {
+            const match = souqCategories.find((category) => category.name === name);
+            navigateToPath('/');
+            if (match) {
+              openCategory(match.rawName);
+            }
+          }}
           activeStallId={stallParam}
           cartCount={cartCount}
           renderProduct={(item) => (
@@ -8715,6 +8785,51 @@ const availableSubcategories = useMemo(() => {
     if (key === 'main_cats') {
       return (
         <section key="sec-main-cats" className="tavila-section">
+          {/* بوابة دخول السوق الكبير: باب واضح فوق شبكة الأقسام */}
+          <button
+            type="button"
+            onClick={() => navigateToPath('/souq')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              width: '100%',
+              minHeight: 72,
+              padding: '10px 12px',
+              marginBottom: 10,
+              border: '1px solid #fdba74',
+              borderRadius: 16,
+              background: 'linear-gradient(135deg,#fff7ed,#f0fdf4)',
+              cursor: 'pointer',
+              textAlign: 'start'
+            }}
+          >
+            <span
+              style={{
+                display: 'grid',
+                placeItems: 'center',
+                width: 46,
+                height: 46,
+                borderRadius: 12,
+                background: '#14532d',
+                color: '#fff',
+                flexShrink: 0
+              }}
+            >
+              <Store size={22} />
+            </span>
+            <span style={{ display: 'grid', gap: 2, minWidth: 0 }}>
+              <strong style={{ fontSize: 14, fontWeight: 900, color: '#14532d' }}>
+                بوابة دخول السوق الكبير
+              </strong>
+              <span style={{ fontSize: 11, color: '#9a3412' }}>
+                {isArabic
+                  ? `${souqStalls.length} دكان بأسمائهم وأسعارهم، وأقسام المتجر زي ما هي`
+                  : `${souqStalls.length} stalls with prices, plus the store categories`}
+              </span>
+            </span>
+            <span style={{ marginInlineStart: 'auto', color: '#ea580c', fontWeight: 900 }}>‹</span>
+          </button>
           <div className="tavila-section-head">
             <div>
               <h2>{translate(language, 'mainCategories')}</h2>
@@ -11886,7 +12001,7 @@ liveGeoLocation.longitude !== null ? (
                         ? 'المدير العام المعتمد:'
                         : 'Authorized General Manager:'}
                     </strong>{' '}
-                    {SUPER_ADMIN_FULL_NAME}
+                    {ownerDisplayName}
                   </div>
                   <div style={{ marginTop: 4 }}>
                     <strong>
@@ -15131,7 +15246,7 @@ liveGeoLocation.longitude !== null ? (
                   demoCode={
                     partnerRole === 'call_center_partner'
                       ? undefined
-                      : findDemoCode(partnerRole)?.code || undefined
+                      : undefined
                   }
                   idCardImage={idCardImage}
                   onIdCardChange={setIdCardImage}

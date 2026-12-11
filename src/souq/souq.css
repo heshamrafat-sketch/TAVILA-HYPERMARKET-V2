@@ -178,3 +178,64 @@
 .souq-grid .shop-tile-name {
   font-size: 10.5px;
 }
+
+/* مفتاح الأقسام/الدكاكين: زرارين كبار بالإبهام */
+.souq-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.souq-switch-btn {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 10px 8px;
+  min-height: 54px;
+  border: 2px solid #f1e5dc;
+  border-radius: 14px;
+  background: #fff;
+  color: #14532d;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.souq-switch-btn span {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #9a8f88;
+}
+
+.souq-switch-btn.is-on {
+  border-color: #f97316;
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+.souq-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.souq-chip {
+  flex: 0 0 auto;
+  border: 1px solid #fdba74;
+  background: #fff7ed;
+  color: #9a3412;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.souq-empty {
+  font-size: 12.5px;
+  color: #777;
+  text-align: center;
+  padding: 18px 0;
+}

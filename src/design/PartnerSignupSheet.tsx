@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 import MobileCameraUploader from '../MobileCameraUploader';
 import type { Language } from '../translations';
-import { useState } from 'react';
 import { HOME_SERVICE_TRADES } from '../lib/homeServiceTrades';
 import './partnerUi.css';
 
@@ -273,6 +272,8 @@ export interface PartnerSignupSheetProps {
   onVehicleTypeChange: (value: string) => void;
   code: string;
   onCodeChange: (value: string) => void;
+  serviceTrade?: string;
+  onServiceTradeChange?: (value: string) => void;
   feedback: string;
   demoCode?: string;
   idCardImage: string;
@@ -297,7 +298,6 @@ export interface PartnerSignupSheetProps {
 }
 
 export function PartnerSignupSheet(props: PartnerSignupSheetProps) {
-  const [tradeId, setTradeId] = useState('');
   const isArabic = props.language === 'ar';
   const copy = COPY[isArabic ? 'ar' : 'en'];
   const { role } = props;
@@ -384,12 +384,12 @@ export function PartnerSignupSheet(props: PartnerSignupSheetProps) {
                 </p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {HOME_SERVICE_TRADES.map((trade) => {
-                    const active = tradeId === trade.id;
+                    const active = (props.serviceTrade || '') === trade.id;
                     return (
                       <button
                         key={trade.id}
                         type="button"
-                        onClick={() => setTradeId(trade.id)}
+                        onClick={() => props.onServiceTradeChange?.(trade.id)}
                         aria-pressed={active}
                         style={{
                           border: active ? '2px solid #f97316' : '1px solid #e5e7eb',

@@ -9,18 +9,12 @@ import type {
   CallCenterPartnerRecord
 } from '../CallCenterDashboard';
 
-export const SUPER_ADMIN_FULL_NAME =
-  'هشام أحمد رأفت محمد حلمي عبد العزيز الفيومي';
-export const SUPER_ADMIN_OWNER_FIRST_NAME = 'هشام';
-export const SUPER_ADMIN_OWNER_EMAILS = [
-  'hesham.rafat@gmail.com',
-  'hesham.rafat@gmil.com'
-];
-export const SUPER_ADMIN_OWNER_PHONES = [
-  '01272007394',
-  '01224966506',
-  '01096549960'
-];
+// بيانات صاحب المتجر مابقيتش في الكود: بتتقارن على السيرفر في gm-unlock
+// (action: owner_check) وبتتقرا من قاعدة البيانات لو الإدارة محتاجة تعرضها.
+export const SUPER_ADMIN_FULL_NAME = '';
+export const SUPER_ADMIN_OWNER_FIRST_NAME = '';
+export const SUPER_ADMIN_OWNER_EMAILS: string[] = [];
+export const SUPER_ADMIN_OWNER_PHONES: string[] = [];
 
 
 export type HomepageContactSettings = {

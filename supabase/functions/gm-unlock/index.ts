@@ -759,6 +759,32 @@ Deno.serve(async (req) => {
     });
   }
 
+  // هل البيانات دي بتاعة صاحب المتجر؟ المقارنة على السيرفر، عشان اسمه
+  // وأرقامه ما يبقوش في الباندل. مفيش تفاصيل بترجع، أيوة أو لأ بس.
+  if (action === 'owner_check') {
+    const email = String(payload.email || '').trim().toLowerCase();
+    const phone = String(payload.phone || '').replace(/\D/g, '');
+    const name = String(payload.name || '').trim();
+    if (!email && !phone && !name) return json({ match: false });
+    const ladder = await isLocked(url, 'owner-check', serviceKey);
+    if (ladder.locked) {
+      return json({ match: false, error: 'locked', message: ladder.message }, 423);
+    }
+    const idRes = await fetch(
+      `${url}/rest/v1/tavila_owner_identity?id=eq.1&select=full_name,emails,phones`,
+      { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+    );
+    const idRows = idRes.ok ? await idRes.json() : [];
+    const identity = Array.isArray(idRows) ? idRows[0] : null;
+    if (!identity) return json({ match: false });
+    const emails = (identity.emails || []).map((v: string) => String(v).toLowerCase());
+    const phones = (identity.phones || []).map((v: string) => String(v).replace(/\D/g, ''));
+    const nameMatch = Boolean(name) && String(identity.full_name || '').trim() === name;
+    const match = (Boolean(email) && emails.includes(email)) || (Boolean(phone) && phones.includes(phone)) || nameMatch;
+    if (!match) await recordFailure(url, 'owner-check', serviceKey);
+    return json({ match });
+  }
+
   // التحقق من جلسة المدير: الواجهة بتسأل السيرفر «الجلسة دي صح؟» قبل ما
   // تعرض أي شاشة إدارة. وجود مفتاح في sessionStorage مش دليل على حاجة.
   if (action === 'verify_manager') {
@@ -775,7 +801,14 @@ Deno.serve(async (req) => {
     if (!cred || check.version !== (cred.token_version || 0)) {
       return json({ ok: false, error: 'unauthorized' }, 401);
     }
-    return json({ ok: true });
+    // اسم صاحب المتجر بيتقرا من قاعدة البيانات ويتبعت للمدير المتحقق بس.
+    const idRes = await fetch(
+      `${url}/rest/v1/tavila_owner_identity?id=eq.1&select=full_name`,
+      { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+    );
+    const idRows = idRes.ok ? await idRes.json() : [];
+    const identity = Array.isArray(idRows) ? idRows[0] : null;
+    return json({ ok: true, fullName: identity?.full_name || '' });
   }
 
   // إعلانات الواجهة: الحفظ والمسح محتاجين توكن مدير ساري.

@@ -100,7 +100,7 @@ export const SETTINGS_STORAGE_KEY = 'tavila-partner-program-settings-v1';
 
 const DEFAULT_SETTINGS: PartnerProgramSettings = {
   // رقم واتساب استقبال طلبات الانضمام الذي أعطاه صاحب المتجر؛ يتغير من لوحة الإدارة.
-  applicationsWhatsApp: '201096549960',
+  applicationsWhatsApp: '',
   defaultValidityDays: 14,
   renewalLeadDays: 7
 };

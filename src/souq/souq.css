@@ -405,11 +405,16 @@
   gap: 6px;
   overflow-x: auto;
   padding-bottom: 4px;
+  scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
+  /* الشريحة اللي على الحرف بتتلاشى بدل ما تتقطع في نص الكلمة */
+  mask-image: linear-gradient(to left, #000 calc(100% - 30px), transparent);
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 30px), transparent);
 }
 
 .souq-chip {
   flex: 0 0 auto;
+  scroll-snap-align: start;
   border: 1px solid #fdba74;
   background: #fff7ed;
   color: #9a3412;

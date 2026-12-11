@@ -99,7 +99,21 @@
   bottom: 6px;
   display: flex;
   justify-content: center;
-  gap: 5px;
+  align-items: center;
+  gap: 6px;
+}
+
+.cat-band-dots > button {
+  flex: 0 0 6px;
+  width: 6px;
+  min-width: 6px;
+  max-width: 6px;
+  height: 6px;
+  min-height: 6px;
+  max-height: 6px;
+  padding: 0;
+  box-sizing: border-box;
+  border-radius: 999px;
 }
 
 .cat-band-dot {
@@ -114,7 +128,6 @@
 
 .cat-band-dot.is-on {
   background: #14532d;
-  transform: scale(1.35);
 }
 
 /* الجهاز بيطلب حركة أقل: مفيش انزلاق ولا نَبض، تبديل مباشر */

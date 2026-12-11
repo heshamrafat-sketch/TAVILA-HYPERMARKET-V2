@@ -3764,6 +3764,8 @@ export default function App() {
   };
 
   const miniCatsScrollRef = useRef<HTMLDivElement | null>(null);
+  // شريط الأقسام في الرئيسية: سطرين ملفوفين، والباقي ورا «المزيد» عشان مايتقطعش نص كلمة
+  const [showAllMiniCats, setShowAllMiniCats] = useState(false);
   const interestingTwoRowRef = useRef<HTMLDivElement | null>(null);
 
   const [authenticatedMemberRole, setAuthenticatedMemberRole] =
@@ -4675,6 +4677,17 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
         : 'Market (Dairy, Cheese & Sweets)';
     }
     return translateCategory(language, normalized);
+  };
+
+  // اسم مختصر للشريحة: أول كلمة من اسم القسم، عشان الشريحة تبان كاملة على ٣٩٠
+  const getMiniCatLabel = (rawName: string): string => {
+    const full = getDisplayCategoryName(rawName);
+    if (normalizeMergedCategory(rawName) === 'الماركت') {
+      return isArabic ? 'الماركت' : 'Market';
+    }
+    if (full.length <= 14) return full;
+    const firstPart = full.split(' و')[0].trim();
+    return firstPart.length > 2 ? firstPart : full;
   };
 
   const getDisplayCategoryPhoto = (rawName: string): string =>
@@ -9822,7 +9835,7 @@ const availableSubcategories = useMemo(() => {
   }
       }
         .tavila-mini-cats-bar { padding:5px 3%; background:#fff; border-bottom:1px solid #fed7aa; display:flex; align-items:center; justify-content:center; gap:4px; }
-        .tavila-mini-cats-scroll { display:flex; justify-content:flex-start; gap:5px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; flex:1; padding:1px 0; scrollbar-width:none; }
+        .tavila-mini-cats-scroll { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; flex:1; padding:1px 0; }
         .tavila-mini-cats-scroll::-webkit-scrollbar { display:none; }
         .tavila-service-entry { display:flex; align-items:center; gap:10px; width:calc(100% - 24px); box-sizing:border-box; height:82px; margin:0 12px 10px; padding:8px 10px; border:1px solid #fdba74; border-radius:16px; background:linear-gradient(135deg,#fff7ed,#f0fdf4); cursor:pointer; text-align:start; }
         .tavila-service-entry img { width:64px; height:64px; flex:0 0 64px; object-fit:contain; display:block; }
@@ -9836,10 +9849,12 @@ const availableSubcategories = useMemo(() => {
         .tavila-product-share.is-copied { border-color:#14532d; background:#14532d; color:#fff; }
         .tavila-product-go-cat { display:inline-flex; align-items:center; justify-content:center; gap:3px; width:100%; margin:4px 0 2px; padding:4px 6px; border:1px solid #f1e5dc; border-radius:999px; background:#fffaf6; color:#14532d; font-size:10.5px; font-weight:800; cursor:pointer; }
         .tavila-product-go-cat:hover { border-color:#f97316; color:#ea580c; }
-        .tavila-mini-cat-btn { scroll-snap-align:start; border:1px solid var(--tavila-border); background:#fffaf5; color:var(--tavila-green); border-radius:999px; padding:3px 9px; font-size:10px; font-weight:800; cursor:pointer; white-space:nowrap; flex-shrink:0; max-width:150px; overflow:hidden; text-overflow:ellipsis; }
+        .tavila-mini-cat-btn { border:1px solid var(--tavila-border); background:#fffaf5; color:var(--tavila-green); border-radius:999px; padding:3px 9px; font-size:10px; font-weight:800; cursor:pointer; white-space:nowrap; flex:0 0 auto; }
+        .tavila-mini-cat-more { background:#fff0e5; border-color:#fdba74; color:#ea580c; }
         .tavila-mini-cat-btn.market-priority { background:linear-gradient(135deg,#14532d,#ea580c); color:#fff; border-color:#14532d; box-shadow:0 2px 6px #ea580c33; }
         .tavila-mini-cat-btn:hover { border-color:var(--tavila-orange); color:var(--tavila-orange); }
         .tavila-mini-cat-btn.market-priority:hover { color:#fff; border-color:#14532d; }
+        .tavila-mini-cats-bar .tavila-mini-nav-arrow { display:none; }
         .tavila-mini-nav-arrow { width:24px; height:24px; border:1px solid var(--tavila-border); border-radius:7px; background:#fff; color:var(--tavila-green); display:grid; place-items:center; cursor:pointer; flex-shrink:0; }
         .tavila-attached-banner-card { margin:5px 3%; padding:7px; border-radius:12px; background:linear-gradient(125deg,#fff7ed,#fffaf5); border:1px solid var(--tavila-border); box-shadow:0 2px 8px #f9731612; display:flex; flex-direction:column; align-items:center; justify-content:center; }
         .tavila-attached-banner-card img { width:100%; max-width:calc(420px * var(--tavila-zoom)); max-height:calc(112px * var(--tavila-zoom)); object-fit:contain; border-radius:9px; background:#fff; padding:2px; }
@@ -10714,18 +10729,35 @@ liveGeoLocation.longitude !== null ? (
         </button>
 
         <div className="tavila-mini-cats-scroll" ref={miniCatsScrollRef}>
-          {displayCategories.map((cat) => (
+          {(showAllMiniCats ? displayCategories : displayCategories.slice(0, 8)).map(
+            (cat) => (
+              <button
+                type="button"
+                key={cat.name}
+                className={`tavila-mini-cat-btn ${
+                  cat.name === 'الماركت' ? 'market-priority' : ''
+                }`}
+                onClick={() => openCategory(cat.name)}
+              >
+                {getMiniCatLabel(cat.name)}
+              </button>
+            )
+          )}
+          {displayCategories.length > 8 && (
             <button
               type="button"
-              key={cat.name}
-              className={`tavila-mini-cat-btn ${
-                cat.name === 'الماركت' ? 'market-priority' : ''
-              }`}
-              onClick={() => openCategory(cat.name)}
+              className="tavila-mini-cat-btn tavila-mini-cat-more"
+              onClick={() => setShowAllMiniCats((v) => !v)}
             >
-              {getDisplayCategoryName(cat.name)}
+              {showAllMiniCats
+                ? isArabic
+                  ? 'أقل'
+                  : 'Less'
+                : isArabic
+                ? `+${displayCategories.length - 8} أقسام`
+                : `+${displayCategories.length - 8} more`}
             </button>
-          ))}
+          )}
         </div>
 
         <button

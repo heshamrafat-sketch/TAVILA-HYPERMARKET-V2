@@ -1,0 +1,154 @@
+// gm-unlock: التحقق من كود المدير العام على السيرفر.
+// مفيش أي كود بيتخزن أو بيتقارن في المتصفح. البصمة بس هي اللي بتتخزن،
+// والجدول مقفول بالكامل (RLS مفعّل ومفيش أي policy) فالوصول بمفتاح الخدمة فقط.
+// من غير أي مكتبات خارجية: fetch مباشر على Auth و REST عشان الدالة تقوم من غير مشاكل.
+
+const OWNER_EMAILS = ['hesham.rafat@gmail.com', 'hesham.rafat@gmil.com'];
+const PBKDF2_ITERATIONS = 210000;
+const TOKEN_TTL_SECONDS = 30 * 60;
+
+const enc = new TextEncoder();
+
+const toHex = (buf: Uint8Array) =>
+  [...buf].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+const fromHex = (hex: string) => {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i += 1) {
+    out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+};
+
+async function derive(secret: string, salt: Uint8Array) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+    key,
+    256
+  );
+  return toHex(new Uint8Array(bits));
+}
+
+async function makeHash(secret: string) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await derive(secret, salt);
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${toHex(salt)}$${hash}`;
+}
+
+async function verifyHash(secret: string, stored: string) {
+  const parts = stored.split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2') return false;
+  const salt = fromHex(parts[2]);
+  const expected = parts[3];
+  const actual = await derive(secret, salt);
+  if (actual.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < actual.length; i += 1) {
+    diff |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function signToken(secret: string) {
+  const exp = Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS;
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(`gm:${exp}`));
+  return { token: `${exp}.${toHex(new Uint8Array(sig))}`, expiresAt: exp };
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+
+  const url = Deno.env.get('SUPABASE_URL')!;
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const auth = req.headers.get('Authorization') || '';
+  const jwt = auth.replace(/^Bearer\s+/i, '');
+  if (!jwt) return json({ error: 'unauthorized' }, 401);
+
+  const userRes = await fetch(`${url}/auth/v1/user`, {
+    headers: { Authorization: `Bearer ${jwt}`, apikey: serviceKey },
+  });
+  if (!userRes.ok) return json({ error: 'unauthorized' }, 401);
+  const user = await userRes.json();
+  const email = (user?.email || '').toLowerCase();
+  if (!email || !OWNER_EMAILS.includes(email)) {
+    return json({ error: 'forbidden' }, 403);
+  }
+  const ownerId = user.id;
+
+  let payload: { action?: string; pin?: string; googleCode?: string } = {};
+  try {
+    payload = await req.json();
+  } catch {
+    return json({ error: 'bad_body' }, 400);
+  }
+
+  const action = payload.action === 'set' ? 'set' : 'unlock';
+  const pin = (payload.pin || '').trim();
+  const googleCode = (payload.googleCode || '').trim();
+
+  const restHeaders = {
+    apikey: serviceKey,
+    Authorization: `Bearer ${serviceKey}`,
+    'content-type': 'application/json',
+  };
+
+  if (action === 'set') {
+    if (pin.length < 6) return json({ error: 'pin_too_short' }, 400);
+    const row = {
+      owner_user_id: ownerId,
+      pin_hash: await makeHash(pin),
+      google_code_hash: googleCode ? await makeHash(googleCode) : null,
+      updated_at: new Date().toISOString(),
+    };
+    const writeRes = await fetch(
+      `${url}/rest/v1/owner_access_credentials?on_conflict=owner_user_id`,
+      {
+        method: 'POST',
+        headers: { ...restHeaders, Prefer: 'resolution=merge-duplicates' },
+        body: JSON.stringify(row),
+      }
+    );
+    if (!writeRes.ok) return json({ error: 'store_failed' }, 500);
+    return json({ ok: true, configured: true });
+  }
+
+  const readRes = await fetch(
+    `${url}/rest/v1/owner_access_credentials?owner_user_id=eq.${ownerId}&select=pin_hash,google_code_hash`,
+    { headers: restHeaders }
+  );
+  if (!readRes.ok) return json({ error: 'read_failed' }, 500);
+  const rows = await readRes.json();
+  const record = Array.isArray(rows) ? rows[0] : null;
+  if (!record) return json({ error: 'not_configured' }, 409);
+
+  const pinOk = pin.length > 0 && (await verifyHash(pin, record.pin_hash));
+  const codeOk =
+    !record.google_code_hash ||
+    (googleCode.length > 0 &&
+      (await verifyHash(googleCode, record.google_code_hash)));
+
+  if (!pinOk || !codeOk) return json({ ok: false, error: 'invalid' }, 401);
+
+  const { token, expiresAt } = await signToken(serviceKey);
+  return json({ ok: true, token, expiresAt });
+});

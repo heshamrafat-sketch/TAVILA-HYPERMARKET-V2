@@ -2877,6 +2877,9 @@ export default function App() {
 
   const [livePreviewEnabled, setLivePreviewEnabled] = useState<boolean>(false);
   // إعلانات الواجهة من الداتابيز: اللي شغال دلوقتي وبس (التاريخ بيتفلتر في السياسة).
+  // صورة الدكان في بوابة السوق: بتظهر لما تتحمّل، والرسمة تحتها طول الوقت.
+  const [gateShopLoaded, setGateShopLoaded] = useState(false);
+
   const [liveAds, setLiveAds] = useState<
     {
       id: string;
@@ -8993,8 +8996,51 @@ const availableSubcategories = useMemo(() => {
                 padding: 6
               }}
             >
-              {/* بوابة السوق: دكان مرسوم بمظلته المخططة، مش صورة. */}
-              <StallFacade icon="grocery" photo={null} />
+              {/* بوابة السوق: صورة دكان حقيقية جوه إطار مربع ثابت. الرسمة
+                  المرسومة بتفضل تحتها لحد ما الصورة تتحمّل، فمفيش خانة فاضية. */}
+              <span
+                style={{
+                  position: 'relative',
+                  width: '100%',
+                  aspectRatio: '1 / 1',
+                  borderRadius: 12,
+                  overflow: 'hidden',
+                  background: '#fffaf1',
+                  display: 'grid',
+                  placeItems: 'center'
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    display: 'grid',
+                    placeItems: 'center',
+                    padding: 4
+                  }}
+                >
+                  <StallFacade icon="grocery" photo={null} />
+                </span>
+                <img
+                  src="/banners/shop-render.webp"
+                  alt=""
+                  width={560}
+                  height={541}
+                  loading="eager"
+                  decoding="async"
+                  onLoad={() => setGateShopLoaded(true)}
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'contain',
+                    opacity: gateShopLoaded ? 1 : 0,
+                    transition: 'opacity 0.35s ease'
+                  }}
+                />
+              </span>
             </span>
             <span
               aria-hidden="true"

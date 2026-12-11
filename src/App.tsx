@@ -2282,14 +2282,12 @@ const baseProducts: StoreProduct[] = [
 const formatCount = (value: number, _language?: Language): string =>
   String(Math.max(0, Math.round(value)));
 
+// المنتج اللي سعره «حسب سعر اليوم» (لحوم وأسماك طازة) بيتضاف للسلة من غير
+// رقم، والسعر بيتأكد وقت التجهيز — مش بنعرضه بـ٠ جنيه.
 const canAddToCart = (item: StoreProduct): boolean => {
-  return (
-    item.availability === 'available' &&
-    typeof item.price === 'number' &&
-    Number.isFinite(item.price) &&
-    item.price > 0
-  );
-
+  if (item.availability !== 'available') return false;
+  if (item.price === null || item.price === undefined) return true;
+  return Number.isFinite(item.price) && item.price > 0;
 };
 
 // --- Product page helpers -------------------------------------------------
@@ -2730,7 +2728,7 @@ function ProductCardDetails({
                   fontWeight: 800
                 }}
               >
-                {isAr ? 'جاري تحديد السعر' : 'Price being set'}
+                {isAr ? 'حسب سعر اليوم' : 'Price of the day'}
               </span>
             ) : (
               <div>
@@ -14410,8 +14408,8 @@ liveGeoLocation.longitude !== null ? (
               {pendingPriceCount > 0 && (
                 <div style={{ fontSize: 11, color: '#b45309', marginTop: 3 }}>
                   {isArabic
-                    ? `يوجد ${pendingPriceCount} صنف جاري تحديد سعره، ومش محسوب في الإجمالي.`
-                    : `${pendingPriceCount} item(s) with a price being set, not counted in the total.`}
+                    ? `يوجد ${pendingPriceCount} صنف بسعر اليوم، ومش محسوب في الإجمالي.`
+                    : `${pendingPriceCount} item(s) at today's price, not counted in the total.`}
                 </div>
               )}
               <button
@@ -14660,7 +14658,7 @@ liveGeoLocation.longitude !== null ? (
                     fontWeight: 800
                   }}
                 >
-                  {isArabic ? 'جاري تحديد السعر' : 'Price being set'}
+                  {isArabic ? 'حسب سعر اليوم' : 'Price of the day'}
                 </span>
               ) : (
                 <strong>{formatMoney(language, selectedProduct.price)}</strong>

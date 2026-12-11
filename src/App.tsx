@@ -8603,7 +8603,7 @@ const availableSubcategories = useMemo(() => {
         .tavila-partner-card.active { border-color:#14532d; box-shadow:0 0 0 2px #14532d22; }
         @media (max-width:640px) {
           .tavila-brand-band picture img { aspect-ratio:780/278; }
-          .tavila-partner-ad-banner picture img { aspect-ratio:780/504; }
+          .tavila-partner-ad-banner picture img { aspect-ratio:auto; max-height:260px; }
         }
         .tavila-couriers-strip { display:none; }
         .tavila-couriers-strip img { display:block; width:100%; height:auto; aspect-ratio:1600/400; object-fit:cover; border-radius:14px; border:1px solid var(--tavila-border); }
@@ -8623,7 +8623,9 @@ const availableSubcategories = useMemo(() => {
         .tavila-campaign-badge { display:inline-flex; align-items:center; gap:3px; padding:2px 9px; border-radius:999px; font-size:10px; font-weight:900; background:#fff7ed; color:#ea580c; border:1px solid #fdba74; }
         .tavila-campaign-discount { display:inline-block; margin-inline-start:5px; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:900; background:#14532d; color:#fff; }
         .tavila-partner-ad-banner { margin:4px 3%; padding:0; border-radius:14px; background:#fffaf5; color:#fff; border:1px solid #fed7aa; box-shadow:0 4px 14px #ea580c29; cursor:pointer; display:block; text-align:start; width:calc(100% - 6%); overflow:hidden; }
-        .tavila-partner-ad-banner img { display:block; width:100%; height:auto; aspect-ratio:2400/584; object-fit:cover; }
+        .tavila-partner-ad-banner img { display:block; width:100%; height:auto; max-height:300px; object-fit:contain; }
+        .tavila-category-ad { margin:0 0 10px; border:1px solid #f1e5dc; border-radius:12px; overflow:hidden; background:#fffaf6; display:flex; align-items:center; justify-content:center; }
+        .tavila-category-ad img { display:block; width:100%; height:auto; max-height:190px; object-fit:contain; }
         .tavila-partner-ad-banner:hover { filter:brightness(1.03); }
         .tavila-partner-ad-badge { display:inline-flex; align-items:center; gap:4px; background:#fff7ed; color:#14532d; font-size:9px; font-weight:900; padding:2px 7px; border-radius:999px; flex-shrink:0; }
         .tavila-partner-ad-title { font-size:10.5px; font-weight:800; color:#fff; line-height:1.3; flex:1 1 auto; min-width:0; }
@@ -9015,7 +9017,7 @@ const availableSubcategories = useMemo(() => {
         .tavila-whatsapp-tile { background:linear-gradient(180deg,#f0fdf4,#dcfce7) !important; border-color:#86efac !important; color:#14532d !important; font-weight:800; }
         .tavila-footer { text-align:center; padding:10px 8px; color:#888; font-size:10.5px; background:linear-gradient(90deg,#fff7ed 0%,#fffaf5 100%); border-top:1px solid #fed7aa; }
         @media(max-width:650px) { .tavila-live-clock { display:none; } .tavila-opening-soon-card { flex-direction:column; align-items:flex-start; } }
-        @media(min-width:700px) { .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-home-ad-slot,.tavila-attached-banner-card,.tavila-brand-band,.tavila-workspace-box,.tavila-partner-ad-banner,.tavila-opening-soon-card,.tavila-campaigns-strip { max-width:1040px; margin:5px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:7px auto; } }
+        @media(min-width:700px) { .tavila-category-ad img { max-height:240px; } .tavila-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .tavila-home-ad-slot,.tavila-attached-banner-card,.tavila-brand-band,.tavila-workspace-box,.tavila-partner-ad-banner,.tavila-opening-soon-card,.tavila-campaigns-strip { max-width:1040px; margin:5px auto; } .tavila-section,.tavila-search-box { max-width:1140px; margin:7px auto; } }
       `}</style>
 
       {showSessionSplash && (
@@ -12376,26 +12378,11 @@ liveGeoLocation.longitude !== null ? (
             const categoryAd = adFor('category_page');
             if (!categoryAd) return null;
             return (
-              <div
-                className="tavila-category-ad"
-                style={{
-                  margin: '0 0 10px',
-                  border: '1px solid #f1e5dc',
-                  borderRadius: 12,
-                  overflow: 'hidden',
-                  background: '#fff'
-                }}
-              >
+              <div className="tavila-category-ad">
                 <img
                   src={categoryAd.image_url}
                   alt={categoryAd.title || getDisplayCategoryName(selectedCategory)}
                   loading="lazy"
-                  style={{
-                    display: 'block',
-                    width: '100%',
-                    height: 76,
-                    objectFit: 'cover'
-                  }}
                 />
               </div>
             );

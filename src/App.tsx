@@ -133,6 +133,8 @@ import { translate, translateCategory, formatMoney } from './translations';
 import { formatDigits, formatTextDigits } from './lib/digits';
 import { HOME_SERVICE_TRADES, tradeLabel } from './lib/homeServiceTrades';
 import { StallFacade } from './souq/StallArt';
+import { pickStallPhoto } from './souq/StallArt';
+import CategoryBand from './souq/CategoryBand';
 import { hasConfiguredSupabase, supabaseUrl, supabaseAnonKey } from './lib/supabaseEnv';
 import { normalizeInternationalPhone } from './lib/phone';
 import { getSupabaseClient } from './lib/supabaseClientLazy';
@@ -8815,31 +8817,35 @@ const availableSubcategories = useMemo(() => {
       // موجودة ومخفية فالصفحة مش بتتنطط) وبنحط إعلان المكان فوقها.
       const trustAd = adFor('campaigns');
       return (
-        <div
-          key="sec-trust-bar"
-          className={`tavila-trust-ad-slot${trustAd ? ' has-ad' : ''}`}
-        >
-          <div className="tavila-trust-hidden" aria-hidden="true">
-            <TrustBar
-          key="sec-trust-bar"
-          language={language}
-          whatsappHref={
-            parsedWhatsappSupport.isValid
-              ? `https://wa.me/${parsedWhatsappSupport.e164.replace('+', '')}?text=${encodeURIComponent(
-                  translate(language, 'whatsappDefaultGreeting')
-                )}`
-              : ''
-          }
-          telHref={
-            parsedCustomerServicePhone.isValid
-              ? parsedCustomerServicePhone.telHref
-              : ''
-          }
-            />
-          </div>
-          {trustAd
-            ? renderAdBanner(trustAd, 'tavila-trust-ad', 'trust-ad')
-            : null}
+        <div key="sec-trust-bar" className="tavila-trust-ad-slot has-ad">
+          {/* شريط إعلانات الأقسام المتحرك: بياخد نفس المساحة المحجوزة (167px)
+              فالصفحة ما بتتنططش، وبيتحرك بس وهو ظاهر على الشاشة. */}
+          <CategoryBand
+            slides={[
+              ...souqStalls.slice(0, 8).map((stall) => ({
+                id: stall.id,
+                name: stall.name,
+                from: stall.fromPrice,
+                art: (
+                  <StallFacade
+                    icon={stall.icon}
+                    photo={pickStallPhoto(stall.items, stall.icon)}
+                  />
+                ),
+                onOpen: () => navigateToPath(`/souq/${encodeURIComponent(stall.id)}`)
+              })),
+              ...liveAds
+                .filter((ad) => ad.slot === 'campaigns')
+                .map((ad) => ({
+                  id: ad.id,
+                  name: ad.title || (isArabic ? 'عرض من تافيلا' : 'TAVILA offer'),
+                  from: null,
+                  art: null,
+                  adImage: ad.image_url,
+                  onOpen: () => openAdTarget(ad)
+                }))
+            ]}
+          />
         </div>
       );
     }

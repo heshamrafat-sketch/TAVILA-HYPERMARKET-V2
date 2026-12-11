@@ -186,6 +186,7 @@ export function StallFacade({ icon, photo, className }: ArtProps) {
       <path d="M20 64L34 38h10L26 64z" fill="#ffffff" opacity="0.35" />
 
       {/* المظلة المخططة بحنية وظل تحت الحنية */}
+      <g className="stall-awning">
       <path d="M4 22h112v8H4z" fill="#f7ead6" />
       <path
         d="M4 22h8v8H4zM20 22h8v8h-8zM36 22h8v8h-8zM52 22h8v8h-8zM68 22h8v8h-8zM84 22h8v8h-8zM100 22h8v8h-8zM112 22h4v8h-4z"
@@ -198,6 +199,7 @@ export function StallFacade({ icon, photo, className }: ArtProps) {
       />
       <path d="M4 14h112l-6 8H10z" fill="#a63a3a" />
       <path d="M4 14h112v3H4z" fill="#c45555" />
+      </g>
       <rect x="6" y="34" width="108" height="2.5" fill="#000" opacity="0.06" />
 
       {/* السبورة الصغيرة */}

@@ -1242,3 +1242,62 @@ h1, h2, h3, h4, .display-font, .section-heading h2, .search-section h2 {
   border: 1px solid #f1e5dc;
   border-radius: 9px;
 }
+
+/* ---------- حركة خفيفة على مستوى الموقع ----------
+   كلها transform/opacity بس، على مسار الـ compositor: مفيش قياس عناصر ولا
+   تغيير في العرض/الطول، ومفيش مكتبة أنيميشن. وكلها بتتقفل لو الجهاز طالب
+   حركة أقل، وبتقف لوحدها في التاب اللي في الخلفية لأن المتصفح بيوقف الأنيميشن
+   المرئي هناك. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes tv-fade-up {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes tv-awning-sway {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    50% {
+      transform: rotate(-0.7deg);
+    }
+  }
+
+  /* دخول البلاطات: مرة واحدة عند الرسم، مش كل سكرول */
+  .shop-tile {
+    animation: tv-fade-up 280ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  /* ضغطة خفيفة على البلاطة والزرار */
+  .shop-tile:active,
+  .tavila-primary:active,
+  .tavila-role-chip:active {
+    transform: scale(0.985);
+    transition: transform 90ms ease-out;
+  }
+
+  /* مظلة الدكان بتتمايل نص درجة كل 7 ثواني */
+  .stall-awning {
+    transform-box: fill-box;
+    transform-origin: top center;
+    animation: tv-awning-sway 7s ease-in-out infinite;
+  }
+}
+
+/* الجهاز طالب حركة أقل: كل حاجة ساكنة */
+@media (prefers-reduced-motion: reduce) {
+  .shop-tile,
+  .stall-awning,
+  .cat-band-track {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

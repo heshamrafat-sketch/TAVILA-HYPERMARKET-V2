@@ -1,0 +1,126 @@
+/* شريط إعلانات الأقسام المتحرك: نفس ارتفاع المساحة المحجوزة (167px) عشان
+   الصفحة ما تتنططش، ومحتواه بيتحرك بالـ transform بس. */
+
+.cat-band {
+  position: relative;
+  height: 167px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #fff7ed, #f0fdf4);
+  border: 1px solid #f1e5dc;
+  touch-action: pan-y;
+}
+
+.cat-band-viewport {
+  height: 100%;
+  overflow: hidden;
+}
+
+.cat-band-track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  transition: transform 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+
+.cat-band-static .cat-band-track {
+  transition: none;
+}
+
+.cat-band-slide {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cat-band-slide:active .cat-band-art {
+  transform: scale(0.97);
+}
+
+.cat-band-art {
+  flex: 0 0 132px;
+  height: 132px;
+  display: grid;
+  place-items: center;
+  transition: transform 140ms ease-out;
+}
+
+.cat-band-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #fffdf6;
+}
+
+.cat-band-art svg {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.cat-band-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cat-band-text strong {
+  font-size: 15px;
+  font-weight: 900;
+  color: #14532d;
+  line-height: 1.35;
+}
+
+.cat-band-from {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ea580c;
+}
+
+.cat-band-cta {
+  font-size: 11px;
+  font-weight: 800;
+  color: #7a5b3a;
+}
+
+.cat-band-dots {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 6px;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+
+.cat-band-dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border-radius: 999px;
+  border: 0;
+  background: #d8c6b3;
+  transition: transform 160ms ease-out, background-color 160ms ease-out;
+}
+
+.cat-band-dot.is-on {
+  background: #14532d;
+  transform: scale(1.35);
+}
+
+/* الجهاز بيطلب حركة أقل: مفيش انزلاق ولا نَبض، تبديل مباشر */
+@media (prefers-reduced-motion: reduce) {
+  .cat-band-track,
+  .cat-band-dot,
+  .cat-band-art {
+    transition: none !important;
+  }
+}

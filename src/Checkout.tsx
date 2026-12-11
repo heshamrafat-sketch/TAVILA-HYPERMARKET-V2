@@ -889,7 +889,7 @@ export default function Checkout({
                   </span>
                 </div>
                 <strong style={{ color: '#14532d', fontSize: 14, whiteSpace: 'nowrap' }}>
-                  {!validPrice ? 'جاري تحديد السعر' : money((item.price as number) * item.quantity)}
+                  {!validPrice ? 'حسب سعر اليوم' : money((item.price as number) * item.quantity)}
                 </strong>
               </div>
             );

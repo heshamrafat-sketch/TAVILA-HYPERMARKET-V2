@@ -10,9 +10,13 @@ export type ShelfCandidate = {
   price?: number | null;
   /** الصورة الخام من السجل، قبل أي صورة بديلة للقسم أو البلاسهولدر. */
   image?: string | null;
+  /** «حسب سعر اليوم»: بيتعرض من غير سعر، والسعر بيتحدد من الفرع. */
+  availability?: string | null;
 };
 
 export const isShelfVisible = (item: ShelfCandidate): boolean => {
+  // «حسب سعر اليوم» بيظهر للعميل من غير رقم — السعر بيتأكد وقت التجهيز.
+  if (item.availability === 'price_pending') return true;
   const price = item.price;
   const hasPrice =
     typeof price === 'number' && Number.isFinite(price) && price > 0;

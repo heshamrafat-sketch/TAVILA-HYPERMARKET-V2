@@ -2285,6 +2285,7 @@ const formatCount = (value: number, _language?: Language): string =>
 // المنتج اللي سعره «حسب سعر اليوم» (لحوم وأسماك طازة) بيتضاف للسلة من غير
 // رقم، والسعر بيتأكد وقت التجهيز — مش بنعرضه بـ٠ جنيه.
 const canAddToCart = (item: StoreProduct): boolean => {
+  if (item.availability === 'price_pending') return true;
   if (item.availability !== 'available') return false;
   if (item.price === null || item.price === undefined) return true;
   return Number.isFinite(item.price) && item.price > 0;
@@ -5553,7 +5554,8 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
         const raw = rawShelfFields.get(item.id);
         return isShelfVisible({
           price: item.price,
-          image: ov?.image ?? (raw ? raw.image : item.image)
+          image: ov?.image ?? (raw ? raw.image : item.image),
+          availability: item.availability
         });
       });
   }, [
@@ -14287,8 +14289,8 @@ liveGeoLocation.longitude !== null ? (
                       <div style={{ fontSize: 11, color: item.price === null ? '#b45309' : '#666' }}>
                         {item.price === null
                           ? isArabic
-                            ? 'جاري تحديد السعر'
-                            : 'Price being set'
+                            ? 'حسب سعر اليوم'
+                            : 'Price of the day'
                           : offerPriceFor(item) !== null &&
                               offerPriceFor(item) !== item.price
                             ? `${formatMoney(
@@ -14795,7 +14797,7 @@ liveGeoLocation.longitude !== null ? (
                         ? isArabic ? 'نفد المخزون' : 'Out of stock'
                         : offer.availability === 'coming_soon'
                           ? isArabic ? 'قريباً' : 'Coming soon'
-                          : isArabic ? 'جاري تحديد السعر' : 'Price being set';
+                          : isArabic ? 'حسب سعر اليوم' : 'Price of the day';
 
                   const statusColor =
                     offer.availability === 'available'
@@ -14846,8 +14848,8 @@ liveGeoLocation.longitude !== null ? (
                           {offer.price !== null
                             ? formatMoney(language, offer.price)
                             : isArabic
-                              ? 'جاري تحديد السعر'
-                              : 'Price being set'}
+                              ? 'حسب سعر اليوم'
+                              : 'Price of the day'}
                         </strong>
                         <span style={{ color: '#555' }}>
                           {isArabic ? 'المخزون: ' : 'Stock: '}
@@ -14937,7 +14939,7 @@ liveGeoLocation.longitude !== null ? (
               >
                 {selectedProduct.price === null
                   ? isArabic
-                    ? 'جاري تحديد السعر، هيكون متاح للطلب قريباً'
+                    ? 'سعر اليوم — يتأكد من الفرع'
                     : 'Price being set. Available to order soon.'
                   : isArabic
                     ? 'غير متوفر حالياً'
@@ -15064,8 +15066,8 @@ liveGeoLocation.longitude !== null ? (
                         • {it.name} × {it.quantity} —{' '}
                         {it.price === null
                           ? isArabic
-                            ? 'جاري تحديد السعر'
-                            : 'Price being set'
+                            ? 'حسب سعر اليوم'
+                            : 'Price of the day'
                           : formatMoney(language, it.price * it.quantity)}
                       </div>
                     ))}

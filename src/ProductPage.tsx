@@ -54,11 +54,16 @@ const CREAM = '#f7f4ee';
 const BORDER = '#ece6da';
 const MUTED = '#78716c';
 
-const canBuy = (item: ProductPageItem): boolean =>
-  item.availability === 'available' &&
-  typeof item.price === 'number' &&
-  Number.isFinite(item.price) &&
-  item.price > 0;
+// «حسب سعر اليوم» بيتباع من غير رقم — السعر بيتأكد وقت التجهيز.
+const canBuy = (item: ProductPageItem): boolean => {
+  if (item.availability === 'price_pending') return true;
+  return (
+    item.availability === 'available' &&
+    typeof item.price === 'number' &&
+    Number.isFinite(item.price) &&
+    item.price > 0
+  );
+};
 
 function PriceText({
   item,
@@ -86,7 +91,7 @@ function PriceText({
           fontWeight: 800
         }}
       >
-        {isAr ? 'جاري تحديد السعر' : 'Price being set'}
+        {isAr ? 'حسب سعر اليوم' : 'Price of the day'}
       </span>
     );
   }
@@ -155,8 +160,8 @@ function AvailabilityChip({
       : 'Out of stock'
     : pending
       ? isAr
-        ? 'جاري تحديد السعر'
-        : 'Price being set'
+        ? 'حسب سعر اليوم'
+        : 'Price of the day'
       : isAr
         ? 'متوفر'
         : 'Available';
@@ -851,7 +856,7 @@ export default function ProductPage({
         >
           {product.price === null
             ? isAr
-              ? 'جاري تحديد السعر، هيكون متاح للطلب قريباً'
+              ? 'سعر اليوم — يتأكد من الفرع'
               : 'Price being set. Available to order soon.'
             : isAr
               ? 'غير متوفر حالياً'

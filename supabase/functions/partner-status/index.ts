@@ -37,6 +37,34 @@ Deno.serve(async (req) => {
     return json({ error: 'bad_json' }, 400);
   }
 
+  // حد أقصى 30 محاولة في الساعة لكل IP: مرجع عشوائي مش هيتجسّ بسكريبت.
+  const ip =
+    (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() ||
+    req.headers.get('x-real-ip') ||
+    'unknown';
+  const svcForLimit = createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    { auth: { persistSession: false } }
+  );
+  const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const { count: recent } = await svcForLimit
+    .from('partner_status_hits')
+    .select('id', { count: 'exact', head: true })
+    .eq('ip', ip)
+    .gte('created_at', hourAgo);
+
+  if ((recent ?? 0) >= 30) return json({ error: 'too_many_requests' }, 429);
+
+  await svcForLimit.from('partner_status_hits').insert({ ip });
+  // تنضيف قديم بسيط: مرة كل ~20 محاولة
+  if (Math.random() < 0.05) {
+    await svcForLimit
+      .from('partner_status_hits')
+      .delete()
+      .lt('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+  }
+
   const reference = typeof body.reference === 'string' ? body.reference.trim().toUpperCase() : '';
   const whatsapp = normalizeWhatsapp(body.whatsapp);
   if (!reference) return json({ error: 'missing_reference' }, 400);

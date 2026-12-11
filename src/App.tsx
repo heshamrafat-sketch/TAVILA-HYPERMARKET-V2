@@ -8778,10 +8778,10 @@ const availableSubcategories = useMemo(() => {
         .tavila-partner-ad-banner img { display:block; width:100%; height:auto; max-height:300px; object-fit:contain; }
         /* مكان الأربع خانات: المساحة محفوظة زي ما هي والخانات مخفية،
            والإعلان بيقعد فوقها. من غير إعلان المساحة تفضل زي ما هي. */
-        .tavila-trust-ad-slot { display:grid; margin:10px 3%; }
+        .tavila-trust-ad-slot { display:grid; margin:0; }
         .tavila-trust-ad-slot > * { grid-area:1 / 1; }
         .tavila-trust-hidden { visibility:hidden; }
-        .tavila-trust-ad { margin:0; border:1px solid #f1e5dc; border-radius:12px; overflow:hidden; background:#fffaf6; display:block; padding:0; width:100%; align-self:center; }
+        .tavila-trust-ad { margin:10px 3%; width:auto; border:1px solid #f1e5dc; border-radius:12px; overflow:hidden; background:#fffaf6; display:block; padding:0; width:100%; align-self:center; }
         .tavila-trust-ad img, .tavila-category-ad img { display:block; width:100%; height:auto; max-height:calc(94vw * 1.25); object-fit:contain; }
         .tavila-ad-linked { cursor:pointer; border:1px solid #f1e5dc; background:#fffaf6; padding:0; display:block; width:100%; }
         .tavila-category-ad { margin:0 0 10px; border:1px solid #f1e5dc; border-radius:12px; overflow:hidden; background:#fffaf6; display:block; width:100%; padding:0; }

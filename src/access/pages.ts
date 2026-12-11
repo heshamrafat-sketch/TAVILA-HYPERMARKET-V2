@@ -329,6 +329,14 @@ export const PAGES: PageDef[] = [
     state: "ready",
   },
   {
+    id: "admin-devices",
+    title: "الأجهزة والجلسات",
+    description: "كل جهاز مسجّل لموظف، وكل جلسة مفتوحة، مع حذف الجهاز وإنهاء الجلسة.",
+    roles: ["ADMIN", "GM"],
+    surface: "portal",
+    state: "ready",
+  },
+  {
     id: "admin-users",
     title: "المستخدمون والحسابات",
     description: "حسابات الطاقم وحالة تفعيلها.",

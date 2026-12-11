@@ -23,6 +23,7 @@ import {
 import ControlCenter, { type UserRole } from "../ControlCenter";
 import StaffSignIn from "./StaffSignIn";
 import AccountsPage from "./AccountsPage";
+import DevicesPage from "./DevicesPage";
 import AccountingCenter from "../accounting/AccountingCenter";
 import type { AccountingViewer } from "../accounting/types";
 
@@ -561,6 +562,9 @@ function PageView({
   session: DoorSession;
   onBack: () => void;
 }) {
+  if (page.id === "admin-devices") {
+    return <DevicesPage session={session} onBack={onBack} />;
+  }
   if (page.id === "admin-users") {
     return <AccountsPage session={session} onBack={onBack} />;
   }

@@ -1982,11 +1982,13 @@ function ProductCardDetails({
   );
   const offers = item.merchantOffers || [];
 
+  // عرض أغلى من سعر الكتالوج مش عرض — بيتجاهل خالص، وسعر الكتالوج هو اللي بيظهر.
   const availableOffers = offers.filter(
     (offer) =>
       offer.availability === 'available' &&
       typeof offer.price === 'number' &&
-      offer.price > 0
+      offer.price > 0 &&
+      (typeof item.price !== 'number' || offer.price < item.price)
   );
 
   const lowestOfferPrice =

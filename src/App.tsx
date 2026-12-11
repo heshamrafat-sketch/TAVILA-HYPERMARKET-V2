@@ -5659,11 +5659,17 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   );
   // الأقسام اللي فيها منتجات فعلًا في الكتالوج: اللي مالهاش ولا صف مش بيتعرض
   // للعميل، عشان مايفتحش قسم فاضي. الرئيسية والسوق بيقروا من نفس القايمة.
+  // القسم بيتعرض بس لو فيه صف بيظهر فعلًا للعميل: سعر وصورة،
+  // أو «حسب سعر اليوم» (سعر فاضي بيتحدد من الفرع). صف بدون صورة مش بيتعرض.
   const categoriesWithProducts = useMemo(() => {
     const set = new Set<string>();
     for (const row of catalogRecords) {
       const key = normalizeMergedCategory((row.category || '').trim());
-      if (key) set.add(key);
+      if (!key) continue;
+      const price = typeof row.price === 'number' ? row.price : Number(row.price);
+      const pending = row.price === null || row.price === undefined || !Number.isFinite(price);
+      const hasImage = typeof row.image === 'string' && row.image.trim() !== '';
+      if (pending || (price > 0 && hasImage)) set.add(key);
     }
     return set;
   }, [catalogRecords]);

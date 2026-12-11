@@ -37,27 +37,49 @@ Deno.serve(async (req) => {
     return json({ error: 'bad_json' }, 400);
   }
 
-  // حد أقصى 30 محاولة في الساعة لكل IP: مرجع عشوائي مش هيتجسّ بسكريبت.
+  // حدّان: 10 محاولات في الساعة لكل IP، و5 محاولات في الساعة لنفس الرقم
+  // المرجعي. التاني بيحمي المرجع الواحد من التخمين من غير ما يعاقب شبكة
+  // مشغّل واحد فيها كذا عميل حقيقي.
   const ip =
     (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() ||
     req.headers.get('x-real-ip') ||
     'unknown';
+  const rawReference =
+    typeof body.reference === 'string' ? body.reference.trim().toUpperCase() : '';
   const svcForLimit = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     { auth: { persistSession: false } }
   );
   const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const { count: recent } = await svcForLimit
+
+  const { count: ipHits } = await svcForLimit
     .from('partner_status_hits')
     .select('id', { count: 'exact', head: true })
     .eq('ip', ip)
     .gte('created_at', hourAgo);
 
-  if ((recent ?? 0) >= 30) return json({ error: 'too_many_requests' }, 429);
+  const { count: refHits } = rawReference
+    ? await svcForLimit
+        .from('partner_status_hits')
+        .select('id', { count: 'exact', head: true })
+        .eq('reference', rawReference)
+        .gte('created_at', hourAgo)
+    : { count: 0 };
 
-  await svcForLimit.from('partner_status_hits').insert({ ip });
-  // تنضيف قديم بسيط: مرة كل ~20 محاولة
+  // نفس الرد في الحالتين ونفس الرد لو المرجع مش موجود: مفيش أي تفريق.
+  if ((ipHits ?? 0) >= 10 || (refHits ?? 0) >= 5) {
+    return json(
+      {
+        error: 'too_many_requests',
+        message:
+          'محاولات كتير في وقت قصير. استنى ساعة وجرّب تاني، أو كلّمنا على واتساب وحدد معاك الطلب.'
+      },
+      429
+    );
+  }
+
+  await svcForLimit.from('partner_status_hits').insert({ ip, reference: rawReference || null });
   if (Math.random() < 0.05) {
     await svcForLimit
       .from('partner_status_hits')

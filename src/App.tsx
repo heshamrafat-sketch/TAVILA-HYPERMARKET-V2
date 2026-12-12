@@ -127,6 +127,8 @@ const GmSetup = React.lazy(() => import('./access/GmSetup'));
 const ManagerChangeCode = React.lazy(() => import('./access/ManagerChangeCode'));
 const ManagerCommission = React.lazy(() => import('./access/ManagerCommission'));
 const ManagerActivity = React.lazy(() => import('./access/ManagerActivity'));
+const ManagerEmailLogin = React.lazy(() => import('./access/ManagerEmailLogin'));
+const ManagerWhatsAppApi = React.lazy(() => import('./access/ManagerWhatsAppApi'));
 const ManagerAds = React.lazy(() => import('./access/ManagerAds'));
 const ManagerLinks = React.lazy(() => import('./access/ManagerLinks'));
 const LinkRedeem = React.lazy(() => import('./access/LinkRedeem'));
@@ -9385,7 +9387,8 @@ const availableSubcategories = useMemo(() => {
     'accounts',
     'ledger',
     'pnl',
-    'activity'
+    'activity',
+    'whatsapp_api'
   ] as const;
 
   // قايمة الشاشات: الاسم اللي بيتعرض لكل شاشة، والترتيب اللي بيتفتح بيه
@@ -9408,7 +9411,8 @@ const availableSubcategories = useMemo(() => {
     { key: 'ads', ar: 'إعلانات الواجهة', en: 'Storefront Ads' },
     { key: 'commission', ar: 'نسبة عمولة المنصة', en: 'Platform Commission' },
     { key: 'change_code', ar: 'تغيير كود المدير', en: 'Change GM Code' },
-    { key: 'activity', ar: 'آخر الحركة والإشعارات', en: 'Activity & Notifications' }
+    { key: 'activity', ar: 'آخر الحركة والإشعارات', en: 'Activity & Notifications' },
+    { key: 'whatsapp_api', ar: 'ربط واتساب API', en: 'WhatsApp API' }
   ];
 
   // الشاشة اللي بتتعرض جاية من المسار نفسه مش من حالة داخلية، عشان مستحيل
@@ -9425,7 +9429,7 @@ const availableSubcategories = useMemo(() => {
     {
       title: 'الإشعارات',
       titleEn: 'Notifications',
-      keys: ['activity']
+      keys: ['activity', 'whatsapp_api']
     },
     {
       title: 'الطلبات والتوصيل',
@@ -11713,6 +11717,11 @@ liveGeoLocation.longitude !== null ? (
                   <ManagerActivity />
                 </React.Suspense>
               )}
+              {isManagerRoute && activeTab === 'whatsapp_api' && (
+                <React.Suspense fallback={null}>
+                  <ManagerWhatsAppApi />
+                </React.Suspense>
+              )}
 
               {activeTab === 'call_center_admin' &&
                 renderCallCenterManagementPanel()}
@@ -12828,6 +12837,12 @@ liveGeoLocation.longitude !== null ? (
                     </div>
                   ))}
                 </div>
+              )}
+
+              {activeTab === 'accounts' && (
+                <React.Suspense fallback={null}>
+                  <ManagerEmailLogin />
+                </React.Suspense>
               )}
 
               {activeTab === 'accounts' && (

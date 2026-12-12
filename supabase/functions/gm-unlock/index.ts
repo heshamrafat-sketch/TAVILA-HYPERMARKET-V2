@@ -16,6 +16,10 @@ const LADDER_DECAY_MS = 24 * 60 * 60 * 1000;
 
 const enc = new TextEncoder();
 
+// عنوان الموقع العام: من متغير بيئة واحد، عشان تغيير الدومين ما يحتاجش
+// تعديل كود. الافتراضي هو دومين الإنتاج الحالي.
+const SITE_URL = (Deno.env.get('PUBLIC_SITE_URL') || 'https://tavila-hypermarket-v2.vercel.app').replace(/\/$/, '');
+
 const toHex = (buf: Uint8Array) =>
   [...buf].map((b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -94,7 +98,7 @@ const CORS_HEADERS = {
 
 
 // نفس مسار إيميلات الأكواد: SMTP مباشر على جيميل من غير مكتبات.
-async function sendMail(to: string, link: string) {
+async function sendMail(to: string, link: string, loginCode?: string) {
   const user = Deno.env.get('GMAIL_USER')!;
   const pass = Deno.env.get('GMAIL_APP_PASS')!;
   const conn = await Deno.connectTls({ hostname: 'smtp.gmail.com', port: 465 });
@@ -131,7 +135,27 @@ async function sendMail(to: string, link: string) {
   await send(`MAIL FROM:<${user}>`); await expect(['250']);
   await send(`RCPT TO:<${to}>`); await expect(['250', '251']);
   await send('DATA'); await expect(['354']);
-  const subject = `=?UTF-8?B?${btoa(unescape(encodeURIComponent('لينك تعيين كود المدير العام — تافيلا')))}?=`;
+  const subject = loginCode
+    ? `=?UTF-8?B?${btoa(unescape(encodeURIComponent('كود الدخول — تافيلا')))}?=`
+    : `=?UTF-8?B?${btoa(unescape(encodeURIComponent('لينك تعيين كود المدير العام — تافيلا')))}?=`;
+  if (loginCode) {
+    const codeHtml =
+      `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;background:#fffaf6;padding:24px;text-align:right">` +
+      `<div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #f1e5dc;border-radius:16px;overflow:hidden">` +
+      `<div style="background:#14532d;color:#fff;padding:18px 22px"><div style="font-size:20px;font-weight:800">تافيلا</div>` +
+      `<div style="font-size:12px;color:#dcfce7">كود الدخول للوحة المدير</div></div>` +
+      `<div style="padding:22px"><p style="font-size:14px;line-height:1.8;margin:0 0 14px">الكود بتاعك:</p>` +
+      `<p style="text-align:center;margin:18px 0;font-size:30px;letter-spacing:6px;font-weight:900;color:#14532d;direction:ltr">${loginCode}</p>` +
+      `<p style="font-size:13px;color:#555;margin:0">صلاحيته ١٠ دقايق، وبيتستخدم مرة واحدة. لو مش انت اللي طلبت الكود، اتجاهله.</p></div>` +
+      `<div style="background:#fffaf6;border-top:1px solid #f1e5dc;padding:12px 22px;font-size:11px;color:#777">تافيلا — رسالة آلية، مش محتاجة رد.</div>` +
+      `</div></div>`;
+    const codeMsg = `From: TAVILA <${user}>\r\nTo: <${to}>\r\nSubject: ${subject}\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n${codeHtml}\r\n.\r\n`;
+    await writer.write(enc.encode(codeMsg));
+    await expect(['250']);
+    await send('QUIT');
+    try { await writer.close(); await conn.close(); } catch { /* مقفول */ }
+    return;
+  }
   const html =
     `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;background:#fffaf6;padding:24px;text-align:right">` +
     `<div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #f1e5dc;border-radius:16px;overflow:hidden">` +
@@ -516,6 +540,9 @@ Deno.serve(async (req) => {
                       'rotate_code',
                       'revoke_link',
                       'redeem_code',
+                      'email_login_status',
+                      'request_login_code',
+                      'set_email_login',
                     ].includes(String(payload.action))
                   ? (payload.action as string)
                   : 'unlock';
@@ -556,7 +583,7 @@ Deno.serve(async (req) => {
       links: (Array.isArray(links) ? links : []).map(
         (l: { link_token: string } & Record<string, unknown>) => ({
           ...l,
-          url: `https://tavila-hypermarket-v2.vercel.app/enter/link?t=${l.link_token}`,
+          url: `${SITE_URL}/enter/link?t=${l.link_token}`,
           link_token: undefined,
         })
       ),
@@ -601,7 +628,7 @@ Deno.serve(async (req) => {
     return json({
       ok: true,
       linkId: link?.id,
-      url: `https://tavila-hypermarket-v2.vercel.app/enter/link?t=${token}`,
+      url: `${SITE_URL}/enter/link?t=${token}`,
     });
   }
 
@@ -966,7 +993,7 @@ Deno.serve(async (req) => {
               expires_at: expiresAt,
             }),
           });
-          const link = `https://tavila-hypermarket-v2.vercel.app/enter/manager/code?t=${raw}`;
+          const link = `${SITE_URL}/enter/manager/code?t=${raw}`;
           await sendMail(owner.email, link);
         }
       }
@@ -1012,7 +1039,13 @@ Deno.serve(async (req) => {
         return json({ error: 'forbidden' }, 403);
       }
       ownerId = user.id;
-    } else if (action === 'unlock' || action === 'change') {
+    } else if (
+      action === 'unlock' ||
+      action === 'change' ||
+      action === 'email_login_status' ||
+      action === 'request_login_code' ||
+      action === 'set_email_login'
+    ) {
       // الكود نفسه هو المفتاح: لو مفيش جلسة، بندور على حساب المالك المعتمد
       // الوحيد على السيرفر ونقارن الكود بتاعه. مفيش أي كود بيتقارن في المتصفح.
       const listRes = await fetch(
@@ -1067,7 +1100,7 @@ Deno.serve(async (req) => {
   }
 
   const readRes = await fetch(
-    `${url}/rest/v1/owner_access_credentials?owner_user_id=eq.${ownerId}&select=pin_hash,google_code_hash,token_version`,
+    `${url}/rest/v1/owner_access_credentials?owner_user_id=eq.${ownerId}&select=pin_hash,google_code_hash,token_version,email_login_enabled,email_login_changed_at,email_login_changed_by`,
     { headers: restHeaders }
   );
   if (!readRes.ok) return json({ error: 'read_failed' }, 500);
@@ -1125,6 +1158,96 @@ Deno.serve(async (req) => {
     return json({ ok: true, token: changed.token, expiresAt: changed.expiresAt });
   }
 
+  // ===== دخول المدير بكود على الإيميل (مقفول افتراضيًا) =====
+  // القرار بيتاخد على السيرفر من الجدول، والمتصفح بيقرا الحالة بس.
+  if (action === 'email_login_status') {
+    return json({
+      ok: true,
+      enabled: Boolean(record.email_login_enabled),
+      changedAt: record.email_login_changed_at || null,
+      changedBy: record.email_login_changed_by || null
+    });
+  }
+
+  if (action === 'set_email_login') {
+    // لازم توكن مدير ساري — يعني حد دخل بالكود فعلاً.
+    const token = (payload.token || '').trim();
+    const check = token ? await verifyToken(serviceKey, token) : { ok: false, version: 0 };
+    if (!check.ok) return json({ ok: false, error: 'unauthorized' }, 401);
+    const enable = Boolean(payload.enabled);
+    const actor = (payload.actor || 'المدير العام').slice(0, 80);
+
+    const patch = await fetch(
+      `${url}/rest/v1/owner_access_credentials?owner_user_id=eq.${ownerId}`,
+      {
+        method: 'PATCH',
+        headers: { ...restHeaders, Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          email_login_enabled: enable,
+          email_login_changed_at: new Date().toISOString(),
+          email_login_changed_by: actor
+        })
+      }
+    );
+    if (!patch.ok) return json({ ok: false, error: 'store_failed' }, 500);
+
+    // أول ما يتفعّل: بنولّد ٨ أكواد رجوع (تتعرض مرة واحدة) عشان لو الإيميل وقع.
+    let recoveryCodes: string[] = [];
+    if (enable) {
+      const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+      const codes: string[] = [];
+      for (let i = 0; i < 8; i += 1) {
+        let code = '';
+        const bytes = crypto.getRandomValues(new Uint8Array(10));
+        for (const b of bytes) code += alphabet[b % alphabet.length];
+        codes.push(code.slice(0, 5) + '-' + code.slice(5, 10));
+      }
+      await fetch(`${url}/rest/v1/owner_recovery_codes?owner_user_id=eq.${ownerId}`, {
+        method: 'DELETE',
+        headers: { ...restHeaders, Prefer: 'return=minimal' }
+      });
+      const rows = [];
+      for (const code of codes) {
+        rows.push({ owner_user_id: ownerId, code_hash: await makeHash(code) });
+      }
+      const ins = await fetch(`${url}/rest/v1/owner_recovery_codes`, {
+        method: 'POST',
+        headers: { ...restHeaders, Prefer: 'return=minimal' },
+        body: JSON.stringify(rows)
+      });
+      if (!ins.ok) return json({ ok: false, error: 'recovery_failed' }, 500);
+      recoveryCodes = codes;
+    }
+    return json({ ok: true, enabled: enable, recoveryCodes });
+  }
+
+  if (action === 'request_login_code') {
+    if (!record.email_login_enabled) return json({ ok: false, error: 'not_enabled' }, 409);
+    const lockKeyReq = lockKeyFor(req, ownerId) + ':email';
+    const locked = await isLocked(url, lockKeyReq, serviceKey);
+    if (locked.locked) {
+      return json({ ok: false, error: 'locked', retryAfter: locked.retryAfter, message: locked.message }, 423);
+    }
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+    const expires = new Date(Date.now() + CODE_TTL_MINUTES * 60 * 1000).toISOString();
+    const ins = await fetch(`${url}/rest/v1/owner_login_email_codes`, {
+      method: 'POST',
+      headers: { ...restHeaders, Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        owner_user_id: ownerId,
+        code_hash: await makeHash(code),
+        expires_at: expires
+      })
+    });
+    if (!ins.ok) return json({ ok: false, error: 'store_failed' }, 500);
+    try {
+      await sendMail(ownerEmail || OWNER_EMAILS[0], '', code);
+    } catch {
+      return json({ ok: false, error: 'mail_failed' }, 502);
+    }
+    return json({ ok: true, expiresAt: expires });
+  }
+
   const lockKey = lockKeyFor(req, ownerId);
   const lock = await isLocked(url, lockKey, serviceKey);
   if (lock.locked) {
@@ -1138,6 +1261,67 @@ Deno.serve(async (req) => {
   // ولو محفوظ، لازم يتكتب صح — مش بيعدّي فاضي.
   if (record.google_code_hash && googleCode.length === 0) {
     return json({ ok: false, error: 'google_required' }, 401);
+  }
+
+  // لو الدخول بالإيميل مفعّل، الكود الثابت ما يبقاش مقبول: لازم كود الإيميل
+  // أو كود رجوع (كل واحد استخدام واحد).
+  if (record.email_login_enabled) {
+    const emailCode = (payload.emailCode || '').trim();
+    if (!emailCode) return json({ ok: false, error: 'email_code_required' }, 401);
+
+    const nowIso = new Date().toISOString();
+    const codesRes = await fetch(
+      `${url}/rest/v1/owner_login_email_codes?owner_user_id=eq.${ownerId}&used_at=is.null&expires_at=gt.${nowIso}&order=created_at.desc&limit=5&select=id,code_hash,attempts`,
+      { headers: restHeaders }
+    );
+    const pending = codesRes.ok ? await codesRes.json() : [];
+    let matchedId: string | null = null;
+    for (const row of Array.isArray(pending) ? pending : []) {
+      if (await verifyHash(emailCode, row.code_hash)) {
+        matchedId = row.id;
+        break;
+      }
+    }
+    if (!matchedId) {
+      // كود رجوع؟
+      const recRes = await fetch(
+        `${url}/rest/v1/owner_recovery_codes?owner_user_id=eq.${ownerId}&used_at=is.null&select=id,code_hash`,
+        { headers: restHeaders }
+      );
+      const recs = recRes.ok ? await recRes.json() : [];
+      for (const row of Array.isArray(recs) ? recs : []) {
+        if (await verifyHash(emailCode, row.code_hash)) {
+          await fetch(`${url}/rest/v1/owner_recovery_codes?id=eq.${row.id}`, {
+            method: 'PATCH',
+            headers: { ...restHeaders, Prefer: 'return=minimal' },
+            body: JSON.stringify({ used_at: nowIso })
+          });
+          matchedId = 'recovery';
+          break;
+        }
+      }
+    }
+    if (!matchedId) {
+      const failure = await recordFailure(url, lockKey, serviceKey);
+      if (failure.retryAfter > 0) {
+        return json({ ok: false, error: 'locked', retryAfter: failure.retryAfter, message: failure.message }, 423);
+      }
+      return json({ ok: false, error: 'invalid' }, 401);
+    }
+    if (matchedId !== 'recovery') {
+      // استخدام واحد: الكود بيتعلّم مستخدم فورًا.
+      await fetch(`${url}/rest/v1/owner_login_email_codes?id=eq.${matchedId}`, {
+        method: 'PATCH',
+        headers: { ...restHeaders, Prefer: 'return=minimal' },
+        body: JSON.stringify({ used_at: nowIso })
+      });
+    }
+    await clearFailures(url, lockKey, serviceKey);
+    const { token: emailToken, expiresAt: emailExp } = await signToken(
+      serviceKey,
+      record.token_version || 0
+    );
+    return json({ ok: true, token: emailToken, expiresAt: emailExp, method: 'email' });
   }
 
   const pinOk = pin.length > 0 && (await verifyHash(pin, record.pin_hash));

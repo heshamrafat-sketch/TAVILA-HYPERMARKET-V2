@@ -15,6 +15,7 @@ type Settings = {
   verify_token: string | null;
   display_number: string | null;
   connected_at: string | null;
+  enabled: boolean;
 };
 
 const TEMPLATES = [
@@ -65,8 +66,8 @@ export default function WhatsAppSettingsPage({
   session,
   onBack
 }: {
-  session: DoorSession;
-  onBack: () => void;
+  session?: Pick<DoorSession, "role"> | null;
+  onBack?: () => void;
 }) {
   const [row, setRow] = useState<Settings | null>(null);
   const [form, setForm] = useState({
@@ -81,6 +82,7 @@ export default function WhatsAppSettingsPage({
   const [busy, setBusy] = useState(false);
   const [testResult, setTestResult] = useState<string>("");
   const [copied, setCopied] = useState("");
+  const [sendingEnabled, setSendingEnabled] = useState(false);
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -92,13 +94,15 @@ export default function WhatsAppSettingsPage({
     if (error) setNote("الإعدادات ماتقريتش: " + error.message);
     const settings = (data ?? null) as Settings | null;
     setRow(settings);
+    setSendingEnabled(Boolean(settings?.enabled));
     setForm({
       display_number: settings?.display_number ?? "",
       phone_number_id: settings?.phone_number_id ?? "",
       waba_id: settings?.waba_id ?? "",
       verify_token: settings?.verify_token ?? "",
-      access_token: settings?.access_token ?? "",
-      app_secret: settings?.app_secret ?? ""
+      // التوكن والسر مش بيتعرضوا تاني بعد الحفظ — بنبعتهم بس لو اتكتبوا من جديد.
+      access_token: "",
+      app_secret: ""
     });
     setBusy(false);
   }, []);
@@ -129,8 +133,8 @@ export default function WhatsAppSettingsPage({
       phone_number_id: form.phone_number_id.trim() || null,
       waba_id: form.waba_id.trim() || null,
       verify_token: form.verify_token.trim() || null,
-      access_token: form.access_token.trim() || null,
-      app_secret: form.app_secret.trim() || null,
+      access_token: form.access_token.trim() || row?.access_token || null,
+      app_secret: form.app_secret.trim() || row?.app_secret || null,
       updated_at: new Date().toISOString()
     };
     const { error } = await supabase.from("whatsapp_settings").upsert(payload, { onConflict: "id" });
@@ -181,6 +185,22 @@ export default function WhatsAppSettingsPage({
     );
   };
 
+  const toggleSending = async () => {
+    setNote("");
+    const next = !sendingEnabled;
+    const { error } = await supabase
+      .from("whatsapp_settings")
+      .update({ enabled: next, updated_at: new Date().toISOString() })
+      .eq("id", "default");
+    if (error) {
+      setNote("التغيير ماحصلش: " + error.message);
+      return;
+    }
+    setSendingEnabled(next);
+    setNote(next ? "إرسال واتساب من السيرفر اتفعّل." : "الإرسال اتقفل — مفيش رسالة هتتبعت من السيرفر.");
+    await load();
+  };
+
   const copy = async (text: string, key: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -200,9 +220,11 @@ export default function WhatsAppSettingsPage({
             Cloud API من ميتا{session?.role ? ` — ${session.role}` : ""}
           </p>
         </div>
-        <button type="button" onClick={onBack} className="tavila-view-all">
-          رجوع
-        </button>
+        {onBack && (
+          <button type="button" onClick={onBack} className="tavila-view-all">
+            رجوع
+          </button>
+        )}
       </header>
 
       <div
@@ -219,6 +241,57 @@ export default function WhatsAppSettingsPage({
         {connected
           ? "الإعدادات متملية — الوارد بيستقبل والصادر بيتبعت من الرقم ده."
           : "مش مربوط — لوحة المحادثات شغالة بوضع تجربة لحد ما الحقول تحت تتملى."}
+      </div>
+
+      <div
+        style={{
+          display: "grid",
+          gap: 6,
+          padding: "10px 12px",
+          borderRadius: 12,
+          border: "1px solid #f1e5dc",
+          background: "#fff"
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <strong style={{ fontSize: 13, color: "#14532d" }}>تشغيل إرسال واتساب من السيرفر</strong>
+          <button
+            type="button"
+            onClick={() => void toggleSending()}
+            aria-pressed={sendingEnabled}
+            style={{
+              width: 46,
+              height: 26,
+              borderRadius: 999,
+              border: "none",
+              cursor: "pointer",
+              background: sendingEnabled ? "#14532d" : "#e5e7eb",
+              position: "relative",
+              padding: 0
+            }}
+          >
+            <span
+              style={{
+                position: "absolute",
+                top: 3,
+                [sendingEnabled ? "left" : "right"]: 3,
+                width: 20,
+                height: 20,
+                borderRadius: "50%",
+                background: "#fff",
+                boxShadow: "0 1px 3px #0003"
+              }}
+            />
+          </button>
+        </div>
+        <span style={{ fontSize: 11.5, color: "#777777", lineHeight: 1.8 }}>
+          {sendingEnabled
+            ? "مفعّل: الرسايل بتتبعت من السيرفر بالبيانات اللي تحت."
+            : "مقفول: حتى لو البيانات متسجلة، مفيش أي رسالة بتتبعت من السيرفر. التفعيل قرارك لوحدك."}
+        </span>
+        <span style={{ fontSize: 11.5, color: "#9a3412", lineHeight: 1.8 }}>
+          التفعيل محتاج كارت مسجل على حساب ميتا (حتى لو الاستخدام مجاني)، وأول ١٠٠٠ محادثة خدمة في الشهر مجانية بعدها بيتحسب.
+        </span>
       </div>
 
       <div
@@ -277,7 +350,7 @@ export default function WhatsAppSettingsPage({
               type="password"
               value={form.access_token}
               onChange={(event) => setForm({ ...form, access_token: event.target.value })}
-              placeholder="مش بيتعرض بعد الحفظ"
+              placeholder={row?.access_token ? "محفوظ — اكتب واحد جديد لو عايز تغيّره" : "لسه مش متسجل"}
             />
           </label>
           <label style={label}>
@@ -287,7 +360,7 @@ export default function WhatsAppSettingsPage({
               type="password"
               value={form.app_secret}
               onChange={(event) => setForm({ ...form, app_secret: event.target.value })}
-              placeholder="للتحقق من توقيع الرسايل"
+              placeholder={row?.app_secret ? "محفوظ — اكتب واحد جديد لو عايز تغيّره" : "لسه مش متسجل"}
             />
           </label>
         </div>

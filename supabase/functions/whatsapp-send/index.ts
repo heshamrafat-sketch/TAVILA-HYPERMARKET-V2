@@ -45,9 +45,10 @@ Deno.serve(async (req) => {
 
   const { data: settings } = await svc
     .from('whatsapp_settings')
-    .select('phone_number_id, access_token')
+    .select('phone_number_id, access_token, enabled')
     .eq('id', 'default')
     .maybeSingle();
+
 
   const phoneNumberId = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID') || settings?.phone_number_id || '';
   const token = Deno.env.get('WHATSAPP_TOKEN') || settings?.access_token || '';
@@ -85,6 +86,10 @@ Deno.serve(async (req) => {
       quality_rating: data?.quality_rating || null
     });
   }
+
+  // مفتاح التفعيل: مقفول افتراضيًا. طالما مقفول، مفيش أي رسالة بتتبعت من
+  // السيرفر حتى لو البيانات كلها متسجلة. القرار من الداتابيز مش من المتصفح.
+  if (settings?.enabled !== true) return json({ error: 'sending_disabled' }, 503);
 
   const to = clean(body.to, 40).replace(/[^\d]/g, '');
   if (to.length < 8) return json({ error: 'bad_recipient' }, 400);

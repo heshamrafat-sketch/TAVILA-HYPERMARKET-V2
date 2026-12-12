@@ -47,6 +47,33 @@ const RED = '#b91c1c';
 const draftValue = (draft: string | undefined, fallback: number): string =>
   draft === undefined || draft === '' ? String(fallback) : draft;
 
+// أسماء المدن بتيجي من المصدر مختلطة (عربي + إنجليزي). بنعرض العربي بس،
+// ولو السطر كله إنجليزي بنترجمه من الجدول ده.
+const CITY_AR: Record<string, string> = {
+  'cairo': 'القاهرة', 'giza': 'الجيزة', 'alexandria': 'الإسكندرية', 'port said': 'بورسعيد',
+  'ismailia': 'الإسماعيلية', 'suez': 'السويس', 'beni suef': 'بني سويف', 'sohag': 'سوهاج',
+  'tanta': 'طنطا', 'marsa matruh': 'مرسى مطروح', 'benha': 'بنها', 'damanhour': 'دمنهور',
+  'mansoura': 'المنصورة', 'zagazig': 'الزقازيق', 'asyut': 'أسيوط', 'minya': 'المنيا',
+  'luxor': 'الأقصر', 'aswan': 'أسوان', 'hurghada': 'الغردقة', 'sharm el sheikh': 'شرم الشيخ',
+  'damietta': 'دمياط', 'kafr el sheikh': 'كفر الشيخ', 'bani mazar': 'بني مزار',
+  'sixth of october': 'السادس من أكتوبر', 'sheikh zayed': 'الشيخ زايد', 'new cairo': 'القاهرة الجديدة'
+};
+
+const arabicOnly = (text: string | null | undefined): string => {
+  if (!text) return '';
+  const parts = String(text)
+    .split(/[،,]/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const arabic = parts.filter((part) => /[\u0600-\u06FF]/.test(part));
+  if (arabic.length) return arabic.join('، ');
+  return parts
+    .map((part) => CITY_AR[part.toLowerCase()] || part)
+    .join('، ');
+};
+
+const cleanName = (name: string): string => name.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+
 const money = (value: number | null | undefined) =>
   typeof value === 'number' && Number.isFinite(value)
     ? formatDigits(Math.round(value * 100) / 100, 'ar')
@@ -74,6 +101,7 @@ export default function ManagerPricingCenter() {
   const [merchantDraft, setMerchantDraft] = useState<Record<string, string>>({});
   const [couriers, setCouriers] = useState<{ user_id: string; label: string; commission_percent: number }[]>([]);
   const [providers, setProviders] = useState<{ id: string; label: string; commission_percent: number }[]>([]);
+  const [govNames, setGovNames] = useState<Record<string, string>>({});
   const [companies, setCompanies] = useState<
     {
       id: string;
@@ -176,6 +204,15 @@ export default function ManagerPricingCenter() {
     );
   }, []);
 
+  const loadGovNames = useCallback(async () => {
+    const { data } = await supabase.from('governorates').select('id,name');
+    const map: Record<string, string> = {};
+    ((data as any[]) || []).forEach((g) => {
+      map[g.id] = g.name;
+    });
+    setGovNames(map);
+  }, []);
+
   const loadCompanies = useCallback(async () => {
     const { data } = await supabase
       .from('delivery_companies')
@@ -193,7 +230,8 @@ export default function ManagerPricingCenter() {
     void loadCouriers();
     void loadProviders();
     void loadCompanies();
-  }, [loadCategories, loadFees, loadMerchants, loadCouriers, loadProviders, loadCompanies]);
+    void loadGovNames();
+  }, [loadCategories, loadFees, loadMerchants, loadCouriers, loadProviders, loadCompanies, loadGovNames]);
 
   useEffect(() => {
     if (tab === 'products') void loadProducts(search);
@@ -598,7 +636,7 @@ export default function ManagerPricingCenter() {
           {companies.map((company) => (
             <section key={company.id} style={card}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                <strong style={{ fontSize: 12 }}>{company.name}</strong>
+                <strong style={{ fontSize: 12 }}>{cleanName(company.name)}</strong>
                 <span
                   style={{
                     fontSize: 10,
@@ -612,12 +650,22 @@ export default function ManagerPricingCenter() {
                   {company.is_active ? 'شغالة' : 'موقوفة'}
                 </span>
               </div>
-              <span style={{ fontSize: 10, color: MUTED }}>
+              <span style={{ fontSize: 10, color: MUTED, lineHeight: 1.8 }}>
                 {[
-                  company.company_type === 'local_delivery' ? 'توصيل محلي' : 'شحن',
+                  company.company_type === 'local_delivery'
+                    ? 'توصيل محلي'
+                    : company.company_type === 'national_courier'
+                      ? 'شحن وطني'
+                      : company.company_type === 'intercity_courier'
+                        ? 'بين المحافظات'
+                        : company.company_type === 'postal'
+                          ? 'بريد'
+                          : 'منصة',
                   company.verification_status === 'verified' ? 'متحقق' : 'غير متحقق',
-                  company.phone || 'من غير رقم',
-                  company.city
+                  [govNames[company.governorate_id || ''] || '', arabicOnly(company.city)]
+                    .filter(Boolean)
+                    .join(' — '),
+                  company.phone || 'من غير رقم'
                 ]
                   .filter(Boolean)
                   .join(' · ')}

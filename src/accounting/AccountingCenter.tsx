@@ -1,6 +1,13 @@
 import { useMemo, useState } from "react";
 import "./accounting.css";
-import { DEMO_BANNER, DEMO_FROM, DEMO_TODAY, MERCHANTS, COURIER_NAMES } from "./demoData";
+import {
+  DEMO_BANNER,
+  DEMO_EXPENSES,
+  DEMO_FROM,
+  DEMO_TODAY,
+  MERCHANTS,
+  COURIER_NAMES,
+} from "./demoData";
 import {
   buildCashBoxSeries,
   buildCompanyAccount,
@@ -833,7 +840,7 @@ function ProfitScreen() {
         <div className="kpi-card">
           <div className="kpi-label">رسوم خدمة</div>
           <div className="kpi-value">{egp(report.total.serviceFees)}</div>
-          <div className="kpi-hint">١٠ ج على كل صنف فوق ١٠٠ ج</div>
+          <div className="kpi-hint">عشرة جنيهات على كل صنف فوق ١٠٠ ج</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">إعلانات وعروض</div>
@@ -877,6 +884,33 @@ function ProfitScreen() {
         </div>
       </div>
 
+      {report.days
+        .filter((day) => day.net < 0)
+        .map((day) => {
+          const dayExpenses = DEMO_EXPENSES.filter((expense) => expense.date === day.date);
+          const income = day.commission + day.serviceFees + day.adRevenue;
+          const costs = day.companyCosts + day.expenses;
+          const beforeExpenses = income - day.companyCosts;
+          return (
+            <div className="acc-net acc-net-due" key={`loss-${day.date}`}>
+              <strong>
+                {shortDayLabel(day.date)}: عجز {egp(day.net)}
+              </strong>
+              <span>
+                إيراد {egp(income)} مقابل تكاليف ومصروفات {egp(costs)}.{" "}
+                {beforeExpenses > 0
+                  ? "اليوم كسبان قبل المصروفات، والنقص كله من مصروفات اتصرفت في نفس اليوم"
+                  : "التكاليف لوحدها أعلى من إيراد اليوم"}
+                {dayExpenses.length > 0
+                  ? `: ${dayExpenses
+                      .map((expense) => `${expense.title} ${egp(expense.amount)}`)
+                      .join("، ")}.`
+                  : "."}
+              </span>
+            </div>
+          );
+        })}
+
       <div className="acc-card">
         <div className="acc-card-head">
           <span>إيه اللي دخل وإيه اللي خرج</span>
@@ -890,7 +924,7 @@ function ProfitScreen() {
             </div>
           ) : null}
           <div>
-            <span>رسوم خدمة محصّلة (١٠ ج للصنف فوق ١٠٠ ج)</span>
+            <span>رسوم خدمة محصّلة (عشرة جنيهات للصنف فوق ١٠٠ ج)</span>
             <strong>{egp(report.total.serviceFees)}</strong>
           </div>
           <div>
@@ -919,11 +953,12 @@ function ProfitScreen() {
           </div>
         </div>
         <p className="acc-note">
-          رسم التوصيل بيدخل ويخرج بنفس القيمة لأنه أجر المندوب نفسه، فصافي التوصيل صفر، وربح تافيلا
+          رسم التوصيل بيدخل ويخرج بنفس القيمة لأنه أجر المندوب نفسه، فصافي التوصيل صفر، وربح تافيلا{" "}
           {report.total.commission > 0
             ? "من عمولة البيع ورسوم الخدمة والإعلانات. "
             : "من رسوم الخدمة والإعلانات. "}
-          رسوم الخدمة ١٠ ج على كل صنف سعره فوق ١٠٠ ج، ومحفوظة على الطلب وقت البيع.
+          {" "}
+          رسوم الخدمة عشرة جنيهات على كل صنف سعره فوق ١٠٠ ج، ومحفوظة على الطلب وقت البيع.
         </p>
       </div>
 

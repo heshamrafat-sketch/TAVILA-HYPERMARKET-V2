@@ -99,7 +99,9 @@ export default function ManagerPricingCenter() {
   const [newCat, setNewCat] = useState({ id: '', ar: '', en: '', percent: '10' });
   const [merchants, setMerchants] = useState<{ id: string; store_name: string; commission_percent: number }[]>([]);
   const [merchantDraft, setMerchantDraft] = useState<Record<string, string>>({});
-  const [couriers, setCouriers] = useState<{ user_id: string; label: string; commission_percent: number }[]>([]);
+  const [couriers, setCouriers] = useState<
+    { user_id: string; label: string; commission_percent: number; delivery_fee: number }[]
+  >([]);
   const [providers, setProviders] = useState<{ id: string; label: string; commission_percent: number }[]>([]);
   const [govNames, setGovNames] = useState<Record<string, string>>({});
   const [companies, setCompanies] = useState<
@@ -113,6 +115,7 @@ export default function ManagerPricingCenter() {
       company_type: string | null;
       verification_status: string | null;
       phone: string | null;
+      delivery_fee: number;
     }[]
   >([]);
 
@@ -181,12 +184,13 @@ export default function ManagerPricingCenter() {
   const loadCouriers = useCallback(async () => {
     const { data } = await supabase
       .from('courier_profiles')
-      .select('user_id,commission_percent,vehicle_type');
+      .select('user_id,commission_percent,vehicle_type,delivery_fee');
     setCouriers(
       ((data as any[]) || []).map((c) => ({
         user_id: c.user_id,
         label: c.vehicle_type ? `مندوب — ${c.vehicle_type}` : 'مندوب',
-        commission_percent: Number(c.commission_percent || 0)
+        commission_percent: Number(c.commission_percent || 0),
+        delivery_fee: Number(c.delivery_fee || 0)
       }))
     );
   }, []);
@@ -216,10 +220,14 @@ export default function ManagerPricingCenter() {
   const loadCompanies = useCallback(async () => {
     const { data } = await supabase
       .from('delivery_companies')
-      .select('id,name,governorate_id,city,is_active,commission_percent,company_type,verification_status,phone')
+      .select('id,name,governorate_id,city,is_active,commission_percent,company_type,verification_status,phone,delivery_fee')
       .order('name');
     setCompanies(
-      ((data as any[]) || []).map((c) => ({ ...c, commission_percent: Number(c.commission_percent || 0) }))
+      ((data as any[]) || []).map((c) => ({
+        ...c,
+        commission_percent: Number(c.commission_percent || 0),
+        delivery_fee: Number(c.delivery_fee || 0)
+      }))
     );
   }, []);
 
@@ -704,6 +712,48 @@ export default function ManagerPricingCenter() {
                   حفظ
                 </button>
               </div>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <span style={{ fontSize: 10, color: MUTED, minWidth: 74 }}>سعر التوصيل</span>
+                <input
+                  style={{ ...input, width: 80 }}
+                  inputMode="decimal"
+                  value={draftValue(merchantDraft['fee:' + company.id], company.delivery_fee)}
+                  onChange={(e) =>
+                    setMerchantDraft((prev) => ({ ...prev, ['fee:' + company.id]: e.target.value }))
+                  }
+                />
+                <span style={{ fontSize: 11, color: MUTED }}>ج.م</span>
+                <button
+                  type="button"
+                  style={btn('#fff', GREEN)}
+                  onClick={async () => {
+                    const value = Number(
+                      merchantDraft['fee:' + company.id] ?? company.delivery_fee
+                    );
+                    if (!Number.isFinite(value) || value < 0) {
+                      flash('سعر التوصيل لازم يكون صفر أو أكثر.', true);
+                      return;
+                    }
+                    setBusy(company.id);
+                    const result = await rpc('set_delivery_company_fee', {
+                      p_company_id: company.id,
+                      p_fee: value
+                    });
+                    setBusy('');
+                    if (result) {
+                      flash(`سعر توصيل «${company.name}» بقى ${value} ج.م`);
+                      setMerchantDraft((prev) => ({ ...prev, ['fee:' + company.id]: '' }));
+                      await loadCompanies();
+                    }
+                  }}
+                  disabled={busy === company.id}
+                >
+                  حفظ
+                </button>
+              </div>
+              <span style={{ fontSize: 10, color: MUTED }}>
+                صفر = زي رسوم التوصيل العامة.
+              </span>
             </section>
           ))}
           {!companies.length && (
@@ -735,6 +785,38 @@ export default function ManagerPricingCenter() {
                   type="button"
                   style={btn(GREEN, '#fff')}
                   onClick={() => void saveParty('courier', c.user_id, c.label, c.commission_percent, merchantDraft[c.user_id])}
+                  disabled={busy === c.user_id}
+                >
+                  حفظ
+                </button>
+              </div>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <span style={{ fontSize: 10, color: MUTED, minWidth: 74 }}>سعر التوصيل</span>
+                <input
+                  style={{ ...input, width: 80 }}
+                  inputMode="decimal"
+                  value={draftValue(merchantDraft['fee:' + c.user_id], c.delivery_fee)}
+                  onChange={(e) => setMerchantDraft((prev) => ({ ...prev, ['fee:' + c.user_id]: e.target.value }))}
+                />
+                <span style={{ fontSize: 11, color: MUTED }}>ج.م</span>
+                <button
+                  type="button"
+                  style={btn('#fff', GREEN)}
+                  onClick={async () => {
+                    const value = Number(merchantDraft['fee:' + c.user_id] ?? c.delivery_fee);
+                    if (!Number.isFinite(value) || value < 0) {
+                      flash('سعر التوصيل لازم يكون صفر أو أكثر.', true);
+                      return;
+                    }
+                    setBusy(c.user_id);
+                    const result = await rpc('set_courier_fee', { p_user_id: c.user_id, p_fee: value });
+                    setBusy('');
+                    if (result) {
+                      flash(`سعر توصيل «${c.label}» بقى ${value} ج.م`);
+                      setMerchantDraft((prev) => ({ ...prev, ['fee:' + c.user_id]: '' }));
+                      await loadCouriers();
+                    }
+                  }}
                   disabled={busy === c.user_id}
                 >
                   حفظ

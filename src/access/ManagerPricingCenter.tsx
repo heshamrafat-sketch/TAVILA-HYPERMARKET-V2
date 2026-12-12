@@ -4,7 +4,7 @@
 // بتتحقق من صلاحية المدير/الإدارة وبتسجّل كل تعديل في سجل.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { formatDigits } from '../lib/digits';
+import { formatDigits, formatMoneyDigits } from '../lib/digits';
 
 type Category = {
   id: string;
@@ -74,9 +74,10 @@ const arabicOnly = (text: string | null | undefined): string => {
 
 const cleanName = (name: string): string => name.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
 
+// كل مبلغ بيتكتب بمنزلتين عشريتين، حتى الصفر: 0.00 مش 0.
 const money = (value: number | null | undefined) =>
   typeof value === 'number' && Number.isFinite(value)
-    ? formatDigits(Math.round(value * 100) / 100, 'ar')
+    ? formatMoneyDigits(value)
     : '—';
 
 export default function ManagerPricingCenter() {
@@ -157,13 +158,25 @@ export default function ManagerPricingCenter() {
       price: number;
       source_type: string;
       source_ref: string | null;
+      unit: string | null;
       captured_at: string | null;
       effective_status: string;
       age_days: number | null;
       usable_for_order: boolean;
     }[]
   >([]);
-  const [shopFilter, setShopFilter] = useState<'all' | 'missing' | 'stale'>('all');
+  const [shopFilter, setShopFilter] = useState<'all' | 'missing' | 'pending' | 'stale'>('all');
+  const [editingOffer, setEditingOffer] = useState<string | null>(null);
+  const [offerForm, setOfferForm] = useState({
+    store_id: '',
+    name: '',
+    unit: '',
+    price: '',
+    source_type: 'shop_page',
+    source_ref: '',
+    captured_at: new Date().toISOString().slice(0, 10),
+    note: ''
+  });
   const [storeNames, setStoreNames] = useState<Record<string, string>>({});
   const [companies, setCompanies] = useState<
     {
@@ -379,7 +392,7 @@ export default function ManagerPricingCenter() {
   const loadShopOffers = useCallback(async () => {
     const { data } = await supabase
       .from('merchant_price_offers_view')
-      .select('id,store_id,name,price,source_type,source_ref,captured_at,effective_status,age_days,usable_for_order')
+      .select('id,store_id,name,price,source_type,source_ref,unit,captured_at,effective_status,age_days,usable_for_order')
       .order('updated_at', { ascending: false })
       .limit(100);
     setShopOffers(
@@ -1075,10 +1088,117 @@ export default function ManagerPricingCenter() {
             أسعار المحلات نظام منفصل عن أسعار كتالوج تافيلا. كل سعر لازم يكون له مصدر وتاريخ،
             والسعر اللي من غير مصدر أو أقدم من ٣٠ يوم ميتحسبش في طلب جديد.
           </p>
+          <section style={card}>
+            <strong style={{ fontSize: 12, color: GREEN }}>تسجيل سعر محل</strong>
+            <select
+              value={offerForm.store_id}
+              onChange={(event) => setOfferForm((prev) => ({ ...prev, store_id: event.target.value }))}
+              style={input}
+            >
+              <option value="">اختار المحل</option>
+              {merchants.map((store) => (
+                <option key={store.id} value={store.id}>
+                  {store.store_name}
+                </option>
+              ))}
+            </select>
+            <input
+              value={offerForm.name}
+              onChange={(event) => setOfferForm((prev) => ({ ...prev, name: event.target.value }))}
+              placeholder="اسم المنتج عند المحل"
+              style={input}
+            />
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input
+                value={offerForm.price}
+                onChange={(event) => setOfferForm((prev) => ({ ...prev, price: event.target.value }))}
+                placeholder="السعر"
+                inputMode="decimal"
+                dir="ltr"
+                style={{ ...input, flex: 1, minWidth: 0, textAlign: 'left' }}
+              />
+              <input
+                value={offerForm.unit}
+                onChange={(event) => setOfferForm((prev) => ({ ...prev, unit: event.target.value }))}
+                placeholder="الوحدة"
+                style={{ ...input, flex: 1, minWidth: 0 }}
+              />
+            </div>
+            <select
+              value={offerForm.source_type}
+              onChange={(event) => setOfferForm((prev) => ({ ...prev, source_type: event.target.value }))}
+              style={input}
+            >
+              <option value="shop_page">صفحة المحل</option>
+              <option value="shop_website">موقع المحل</option>
+              <option value="price_list">قايمة أسعار</option>
+              <option value="phone_call">مكالمة تليفون</option>
+              <option value="visit">زيارة</option>
+              <option value="other">تاني</option>
+            </select>
+            <input
+              value={offerForm.source_ref}
+              onChange={(event) => setOfferForm((prev) => ({ ...prev, source_ref: event.target.value }))}
+              placeholder="الرابط أو مرجع المصدر"
+              dir="ltr"
+              style={{ ...input, textAlign: 'left' }}
+            />
+            <input
+              type="date"
+              value={offerForm.captured_at}
+              onChange={(event) => setOfferForm((prev) => ({ ...prev, captured_at: event.target.value }))}
+              style={input}
+            />
+            <input
+              value={offerForm.note}
+              onChange={(event) => setOfferForm((prev) => ({ ...prev, note: event.target.value }))}
+              placeholder="ملاحظة (اختياري)"
+              style={input}
+            />
+            <button
+              type="button"
+              style={btn(GREEN, '#fff')}
+              disabled={busy === 'offer'}
+              onClick={async () => {
+                const price = Number(offerForm.price);
+                if (!offerForm.store_id || !offerForm.name.trim() || !Number.isFinite(price) || price <= 0) {
+                  flash('لازم المحل واسم المنتج وسعر أكبر من صفر.', true);
+                  return;
+                }
+                setBusy('offer');
+                const saved = await rpc('save_merchant_price_offer', {
+                  p_offer_id: editingOffer,
+                  p_store_id: offerForm.store_id,
+                  p_name: offerForm.name.trim(),
+                  p_price: price,
+                  p_source_type: offerForm.source_type,
+                  p_source_ref: offerForm.source_ref.trim() || null,
+                  p_captured_at: offerForm.captured_at ? `${offerForm.captured_at}T00:00:00` : null,
+                  p_unit: offerForm.unit.trim() || null,
+                  p_note: offerForm.note.trim() || null
+                });
+                setBusy('');
+                if (saved) {
+                  flash(
+                    editingOffer
+                      ? 'السعر اتحدّث بتاريخ النهاردة. لسه محتاج تأكيد المصدر.'
+                      : 'السعر اتسجل. لسه محتاج تأكيد المصدر عشان يبقى صالح للطلب.'
+                  );
+                  setEditingOffer(null);
+                  setOfferForm((prev) => ({ ...prev, name: '', price: '', source_ref: '', note: '' }));
+                  await loadShopOffers();
+                }
+              }}
+            >
+              سجّل السعر
+            </button>
+          </section>
+
           <div style={{ display: 'flex', gap: 6 }}>
             {[
               { key: 'all' as const, label: 'الكل' },
               { key: 'missing' as const, label: 'من غير مصدر' },
+              { key: 'pending' as const, label: 'مصدره مش متأكد' },
               { key: 'stale' as const, label: 'قديم' }
             ].map((item) => (
               <button
@@ -1096,8 +1216,10 @@ export default function ManagerPricingCenter() {
               shopFilter === 'all'
                 ? true
                 : shopFilter === 'missing'
-                  ? offer.effective_status === 'unverified'
-                  : offer.effective_status === 'stale'
+                  ? offer.effective_status === 'unverified' && !offer.source_ref
+                  : shopFilter === 'pending'
+                    ? offer.effective_status === 'unverified' && Boolean(offer.source_ref)
+                    : offer.effective_status === 'stale'
             )
             .map((offer) => {
               const statusLabel =
@@ -1105,7 +1227,9 @@ export default function ManagerPricingCenter() {
                   ? 'متحقق'
                   : offer.effective_status === 'stale'
                     ? 'قديم'
-                    : 'من غير مصدر';
+                    : offer.source_ref
+                      ? 'مصدره مش متأكد'
+                      : 'من غير مصدر';
               const statusColor =
                 offer.effective_status === 'verified' ? GREEN : RED;
               return (
@@ -1128,22 +1252,48 @@ export default function ManagerPricingCenter() {
                       السعر ده مش صالح لطلب جديد لحد ما يتحقق مصدره.
                     </span>
                   )}
-                  <button
-                    type="button"
-                    style={btn('#fff', GREEN)}
-                    onClick={async () => {
-                      setBusy(offer.id);
-                      const result = await rpc('verify_merchant_price_offer', { p_offer_id: offer.id });
-                      setBusy('');
-                      if (result) {
-                        flash('السعر اتأكد ومصدره متسجل.');
-                        await loadShopOffers();
-                      }
-                    }}
-                    disabled={busy === offer.id}
-                  >
-                    تأكيد المصدر
-                  </button>
+                  {offer.effective_status === 'stale' ? (
+                    <button
+                      type="button"
+                      style={btn('#fff', ORANGE)}
+                      onClick={() => {
+                        setEditingOffer(offer.id);
+                        setOfferForm({
+                          store_id: offer.store_id,
+                          name: offer.name,
+                          unit: offer.unit || '',
+                          price: String(offer.price),
+                          source_type: offer.source_type,
+                          source_ref: offer.source_ref || '',
+                          captured_at: new Date().toISOString().slice(0, 10),
+                          note: ''
+                        });
+                        flash('السعر اتفتح في الفورم فوق — راجع السعر والمصدر وسجّله بتاريخ النهاردة.');
+                      }}
+                    >
+                      حدّث السعر
+                    </button>
+                  ) : offer.effective_status === 'unverified' ? (
+                    <button
+                      type="button"
+                      style={btn('#fff', GREEN)}
+                      onClick={async () => {
+                        setBusy(offer.id);
+                        const result = await rpc('verify_merchant_price_offer', {
+                          p_offer_id: offer.id,
+                          p_note: 'اتأكد من المصدر'
+                        });
+                        setBusy('');
+                        if (result) {
+                          flash('السعر اتأكد ومصدره متسجل.');
+                          await loadShopOffers();
+                        }
+                      }}
+                      disabled={busy === offer.id || !offer.source_ref}
+                    >
+                      {offer.source_ref ? 'تأكيد المصدر' : 'محتاج مصدر الأول'}
+                    </button>
+                  ) : null}
                 </section>
               );
             })}
@@ -1466,7 +1616,9 @@ export default function ManagerPricingCenter() {
                 <strong style={{ fontSize: 11.5, color: row.entry_type === 'collection' ? GREEN : ORANGE }}>
                   {entryTypeLabel(row.entry_type)} · {partyLabel(row.party_type, row.party_id)}
                 </strong>
-                <strong style={{ fontSize: 11.5 }}>{money(row.amount)} ج.م</strong>
+                <strong style={{ fontSize: 11.5 }}>
+                  {money(row.entry_type === 'collection' ? Math.abs(row.amount) : row.amount)} ج.م
+                </strong>
               </div>
               <span style={{ fontSize: 10, color: MUTED }}>
                 {partyTypeLabel(row.party_type)}

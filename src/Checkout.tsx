@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   MapPin,
@@ -24,7 +24,7 @@ import {
   readDeliveryAreaRules,
   type DeliveryAreaRule
 } from './lib/deliveryFeeRules';
-import { formatDigits } from './lib/digits';
+import { formatDigits, formatMoneyDigits } from './lib/digits';
 import { hasConfiguredSupabase, supabase } from './lib/supabase';
 import type { DeliveryArea } from './lib/deliveryAreas';
 import { checkCoupon } from './lib/offers';
@@ -89,7 +89,7 @@ type CheckoutProps = {
 };
 
 // السعر دايمًا منزلتين، عشان ٩٩٫٩ ما تظهرش مكان ٩٩٫٩٠.
-const money = (value: number) => `${formatDigits(value.toFixed(2), 'ar')} جنيه`;
+const money = (value: number) => `${formatMoneyDigits(value)} جنيه`;
 
 const isValidPositivePrice = (price: number | null): price is number =>
   typeof price === 'number' && Number.isFinite(price) && price > 0;
@@ -265,13 +265,24 @@ export default function Checkout({
   const [serviceFee, setServiceFee] = useState<number | null>(null);
   const [serviceFeeUnits, setServiceFeeUnits] = useState(0);
   const [serviceFeePerUnit, setServiceFeePerUnit] = useState(10);
+  // مفتاح ثابت للسلة: لو الكميات والأسعار ما اتغيرتش، مفيش نداء جديد للسيرفر
+  // حتى لو المصفوفة نفسها اتعملت من جديد في كل رسمة.
+  const itemsKey = useMemo(
+    () =>
+      items
+        .map((item) => `${item.id}:${item.quantity}:${typeof item.price === 'number' ? item.price : 'x'}`)
+        .join('|'),
+    [items]
+  );
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
   useEffect(() => {
     if (!hasConfiguredSupabase) {
       setServiceFee(0);
       return;
     }
     let alive = true;
-    const payload = items.map((item) => ({
+    const payload = itemsRef.current.map((item) => ({
       unit_price: typeof item.price === 'number' ? item.price : 0,
       quantity: item.quantity
     }));
@@ -291,7 +302,7 @@ export default function Checkout({
     return () => {
       alive = false;
     };
-  }, [items]);
+  }, [itemsKey]);
 
   const couponDiscount = appliedCoupon ? appliedCoupon.discount : 0;
 
@@ -1124,8 +1135,8 @@ export default function Checkout({
         </div>
         <p style={{ margin: '4px 0 0', fontSize: 11, color: '#777', lineHeight: 1.7 }}>
           {serviceFeeUnits > 0
-            ? `${formatDigits(serviceFeePerUnit.toFixed(0), 'ar')} جنيه عن كل وحدة سعرها أكتر من ١٠٠ جنيه (${formatDigits(serviceFeeUnits, 'ar')} وحدة في السلة).`
-            : `مفيش رسوم خدمة على السلة دي. بقت ${formatDigits(serviceFeePerUnit.toFixed(0), 'ar')} جنيه عن كل وحدة سعرها أكتر من ١٠٠ جنيه.`}
+            ? `${formatMoneyDigits(serviceFeePerUnit)} جنيه عن كل وحدة سعرها أكتر من 100 جنيه (${formatDigits(serviceFeeUnits, 'ar')} وحدة في السلة).`
+            : `مفيش رسوم خدمة على السلة دي. بقت ${formatMoneyDigits(serviceFeePerUnit)} جنيه عن كل وحدة سعرها أكتر من 100 جنيه.`}
         </p>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 14, fontSize: 14 }}>

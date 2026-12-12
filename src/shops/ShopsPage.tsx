@@ -21,6 +21,15 @@ const ORANGE = '#ea580c';
 const MUTED = '#777';
 const BORDER = '#f1e5dc';
 
+// عدد الأسعار بالعربي الصح: سعر واحد، سعرين، ٣ أسعار، ١١ سعر
+const priceCountLabel = (count: number): string => {
+  if (!count) return 'الأسعار عند التواصل';
+  if (count === 1) return 'سعر واحد';
+  if (count === 2) return 'سعرين';
+  if (count <= 10) return `${count} أسعار`;
+  return `${count} سعر`;
+};
+
 const initials = (name: string) => name.trim().slice(0, 2);
 
 export default function ShopsPage({ onOpenShop }: { onOpenShop: (id: string) => void }) {
@@ -171,7 +180,7 @@ export default function ShopsPage({ onOpenShop }: { onOpenShop: (id: string) => 
               </span>
             </span>
             <span style={{ fontSize: 11, fontWeight: 800, color: shop.offer_count > 0 ? ORANGE : MUTED }}>
-              {shop.offer_count > 0 ? `${shop.offer_count} سعر` : 'الأسعار عند التواصل'}
+              {priceCountLabel(shop.offer_count)}
             </span>
           </button>
         ))}

@@ -19,6 +19,15 @@ const MUTED = '#777';
 const BORDER = '#f1e5dc';
 const ORANGE_FALLBACK = '#ea580c';
 
+// عدد الأسعار بالعربي الصح: سعر واحد، سعرين، ٣ أسعار، ١١ سعر
+const priceCountLabel = (count: number): string => {
+  if (!count) return 'الأسعار عند التواصل';
+  if (count === 1) return 'سعر واحد';
+  if (count === 2) return 'سعرين';
+  if (count <= 10) return `${count} أسعار`;
+  return `${count} سعر`;
+};
+
 const initials = (name: string): string =>
   name
     .split(/\s+/)

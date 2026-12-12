@@ -280,6 +280,14 @@ export const PAGES: PageDef[] = [
 
   // ===== الإدارة =====
   {
+    id: "whatsapp-settings",
+    title: "إعدادات واتساب",
+    description: "ربط رقم المتجر على Cloud API: بيانات الاتصال، اختبار الاتصال، والتمبليتس.",
+    roles: ["ADMIN", "GM"],
+    surface: "portal",
+    state: "ready",
+  },
+  {
     id: "commission-settings",
     title: "العمولات",
     description: "عمولة التاجر والعميل والمندوب والشريك الفني والسائق، ومثال محسوب لكل واحد.",

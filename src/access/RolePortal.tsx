@@ -32,6 +32,7 @@ import {
   ServiceOffersPage
 } from "./ServicePages";
 import CommissionsPage from "./CommissionsPage";
+import WhatsAppSettingsPage from "../whatsapp/WhatsAppSettingsPage";
 import AccountingCenter from "../accounting/AccountingCenter";
 import PricingCenter from "../pricing/PricingCenter";
 import type { AccountingViewer } from "../accounting/types";
@@ -622,6 +623,9 @@ function PageView({
   }
   if (page.id === "commission-settings") {
     return <CommissionsPage session={session} onBack={onBack} />;
+  }
+  if (page.id === "whatsapp-settings") {
+    return <WhatsAppSettingsPage session={session} onBack={onBack} />;
   }
   return (
     <>

@@ -300,6 +300,26 @@ export default function ManagerPricingCenter() {
     [merchants, couriers, companies, providers]
   );
 
+  // قايمة الطرف بأسمائه: اللي بيتشاف على الشاشة اسم، والمعرّف بيفضل في الكود.
+  const partyOptions = useCallback(
+    (type: string): { id: string; name: string }[] => {
+      if (type === 'merchant') {
+        return merchants.map((m) => ({ id: m.id, name: m.store_name }));
+      }
+      if (type === 'courier') {
+        return couriers.map((c) => ({ id: c.user_id, name: c.label }));
+      }
+      if (type === 'company') {
+        return companies.map((c) => ({ id: c.id, name: c.name }));
+      }
+      if (type === 'provider') {
+        return providers.map((c) => ({ id: c.id, name: c.label }));
+      }
+      return [];
+    },
+    [merchants, couriers, companies, providers]
+  );
+
   const partyTypeLabel = (type: string): string =>
     type === 'merchant'
       ? 'تاجر'
@@ -1486,15 +1506,28 @@ export default function ManagerPricingCenter() {
                 <option value="company">شركة توصيل</option>
                 <option value="provider">شريك فني</option>
               </select>
-              <input
+              <select
                 value={collectForm.party_id}
                 onChange={(event) =>
                   setCollectForm((prev) => ({ ...prev, party_id: event.target.value }))
                 }
-                placeholder="معرّف الطرف"
-                dir="ltr"
-                style={{ ...input, textAlign: 'left' }}
-              />
+                style={input}
+              >
+                <option value="">اختار الطرف</option>
+                {partyOptions(collectForm.party_type).map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.name}
+                  </option>
+                ))}
+                {collectForm.party_id &&
+                  !partyOptions(collectForm.party_type).some(
+                    (option) => option.id === collectForm.party_id
+                  ) && (
+                    <option value={collectForm.party_id}>
+                      {partyLabel(collectForm.party_type, collectForm.party_id)}
+                    </option>
+                  )}
+              </select>
               <input
                 value={collectForm.amount}
                 onChange={(event) =>

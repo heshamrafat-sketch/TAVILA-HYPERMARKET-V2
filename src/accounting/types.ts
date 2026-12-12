@@ -21,6 +21,14 @@ export interface AccountingOrder {
   deliveryFee: number;
   /** رسم خدمة تافيلا على الطلب */
   serviceFee: number;
+  /** فئة المنتج وقت الطلب — العمولة بتتحدد بيها */
+  category: string;
+  /** نسبة العمولة المحفوظة على الطلب وقت إنشائه (كسر من ١) — تُقرأ ولا تُحسب هنا */
+  commissionRate: number;
+  /** عمولة المنصة المحفوظة على الطلب */
+  platformCommission: number;
+  /** صافي التاجر المحفوظ على الطلب = قيمة البضاعة − العمولة */
+  merchantNet: number;
   payment: OrderPayment;
   state: OrderState;
 }
@@ -131,6 +139,8 @@ export interface MerchantDayRow {
   date: string;
   orders: number;
   goods: number;
+  /** عمولة المنصة على بضاعة اليوم — مجموع المحفوظ على الطلبات */
+  commission: number;
   paid: number;
 }
 
@@ -143,6 +153,9 @@ export interface MerchantPeriod {
   returnedCount: number;
   goodsSold: number;
   returnedValue: number;
+  /** مجموع عمولة المنصة المحفوظة على الطلبات المسلّمة */
+  commission: number;
+  /** صافي مستحق التاجر = البضاعة − العمولة */
   owed: number;
   paid: number;
   outstanding: number;
@@ -194,6 +207,8 @@ export interface CompanyAccount {
 export interface ProfitDay {
   date: string;
   orders: number;
+  /** عمولة المنصة المحصّلة — مجموع المحفوظ على الطلبات */
+  commission: number;
   serviceFees: number;
   adRevenue: number;
   deliveryFeesCollected: number;

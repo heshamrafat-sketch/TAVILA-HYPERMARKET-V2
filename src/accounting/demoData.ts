@@ -76,6 +76,31 @@ const AREAS: { area: string; fee: number }[] = [
 
 const BASKETS = [95, 120, 145, 168, 210, 235, 260, 310, 340, 380, 420, 465, 520, 610, 680];
 
+// فئات المنتجات ونسبها كما هي معتمدة. الفئة والنسبة والقيمة بتتحفظ على الطلب
+// وقت إنشائه (نفس أعمدة orders: category / commission_rate / platform_commission /
+// merchant_net)، وشاشات التسويات بتقراها ولا بتحسبها. في قاعدة البيانات المصدر
+// الوحيد للنسب هو الجدول المركزي، ومكانها هنا بيانات تجريبية فقط.
+const CATEGORY_RATES: { category: string; rate: number }[] = [
+  { category: "أغذية وبقالة", rate: 0.05 },
+  { category: "أجهزة وإلكترونيات", rate: 0.05 },
+  { category: "ملابس وأحذية", rate: 0.12 },
+  { category: "إكسسوارات وهدايا", rate: 0.12 },
+  { category: "منزل ومطبخ", rate: 0.1 },
+  { category: "عناية شخصية", rate: 0.1 },
+  { category: "منتجات أطفال", rate: 0.1 },
+  { category: "مستلزمات حيوانات", rate: 0.1 },
+  { category: "مكتبات وألعاب", rate: 0.1 },
+  { category: "زهور ومنتجات أخرى", rate: 0.1 },
+];
+
+const storedCommission = (
+  goodsValue: number,
+  rate: number
+): { commission: number; merchantNet: number } => {
+  const commission = Math.round(goodsValue * rate * 100) / 100;
+  return { commission, merchantNet: Math.round((goodsValue - commission) * 100) / 100 };
+};
+
 const CUSTOMERS = [
   "أحمد محمود",
   "منى السيد",
@@ -160,6 +185,9 @@ const buildOrders = (): AccountingOrder[] => {
       if (stateRoll > 0.94) state = "returned";
       if (isToday && index > perDay - 3 && stateRoll < 0.5) state = "on_the_way";
 
+      const pricing = pick(random, CATEGORY_RATES);
+      const stored = storedCommission(basket, pricing.rate);
+
       orders.push({
         id: `ORD-${sequence}`,
         date,
@@ -172,6 +200,10 @@ const buildOrders = (): AccountingOrder[] => {
         goodsValue: basket,
         deliveryFee: zone.fee,
         serviceFee: 10,
+        category: pricing.category,
+        commissionRate: pricing.rate,
+        platformCommission: stored.commission,
+        merchantNet: stored.merchantNet,
         payment,
         state,
       });

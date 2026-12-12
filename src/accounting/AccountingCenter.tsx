@@ -430,22 +430,35 @@ function MerchantScreen({ viewer }: { viewer: AccountingViewer }) {
           <div className="kpi-hint">مرتجع بقيمة {egp(period.returnedValue)}</div>
         </div>
         <div className="kpi-card">
+          <div className="kpi-label">عمولة المنصة</div>
+          <div className="kpi-value">{egp(period.commission)}</div>
+          <div className="kpi-hint">محفوظة على الطلبات وقت البيع</div>
+        </div>
+        <div className="kpi-card">
           <div className="kpi-label">مدفوع لك</div>
           <div className="kpi-value">{egp(period.paid)}</div>
           <div className="kpi-hint">تحويلات وانستاباي وكاش</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">الباقي لك</div>
+          <div className="kpi-label">
+            {period.outstanding < 0 ? "دفعنا لك زيادة" : "الباقي لك"}
+          </div>
           <div className="kpi-value">{egp(period.outstanding)}</div>
-          <div className="kpi-hint">مستحق على تافيلا</div>
+          <div className="kpi-hint">
+            {period.outstanding < 0 ? "أكتر من المستحق، بيتخصم من التسوية الجاية" : "مستحق على تافيلا"}
+          </div>
         </div>
       </div>
 
       <div className="acc-net acc-net-owed">
-        <strong>على تافيلا {egp(period.outstanding)}</strong>
+        <strong>
+          {period.outstanding < 0
+            ? `دفعنا لك زيادة ${egp(period.outstanding)}`
+            : `على تافيلا ${egp(period.outstanding)}`}
+        </strong>
         <span>
-          قيمة البضاعة المباعة {egp(period.goodsSold)} بدون أي خصم عمولة، ناقص ما تم دفعه{" "}
-          {egp(period.paid)}.
+          قيمة البضاعة المباعة {egp(period.goodsSold)} ناقص عمولة المنصة{" "}
+          {egp(period.commission)} ناقص ما تم دفعه {egp(period.paid)}.
         </span>
       </div>
 
@@ -466,6 +479,7 @@ function MerchantScreen({ viewer }: { viewer: AccountingViewer }) {
                   <th>اليوم</th>
                   <th>طلبات</th>
                   <th>بضاعة</th>
+                  <th>عمولة</th>
                   <th>مدفوع</th>
                 </tr>
               </thead>
@@ -475,6 +489,7 @@ function MerchantScreen({ viewer }: { viewer: AccountingViewer }) {
                     <td>{shortDayLabel(row.date)}</td>
                     <td>{count(row.orders)}</td>
                     <td className="acc-num">{egp(row.goods)}</td>
+                    <td className="acc-num">{row.commission > 0 ? egp(row.commission) : "—"}</td>
                     <td className="acc-num">{row.paid > 0 ? egp(row.paid) : "—"}</td>
                   </tr>
                 ))}
@@ -483,8 +498,9 @@ function MerchantScreen({ viewer }: { viewer: AccountingViewer }) {
           </div>
         )}
         <p className="acc-note">
-          مفيش سطر عمولة في التسوية لأن البيع على تافيلا بدون عمولة. اللي بيتخصم بس هو المرتجعات،
-          وبتظهر في خانتها.
+          العمولة ونسبتها محفوظة على كل طلب وقت بيعه، والشاشة بتقراها زي ما هي. النسب نفسها في
+          الجدول المركزي للفئات، وأي تعديل عليها بيسري على الطلبات الجديدة بس. المرتجعات بتظهر في
+          خانتها ومش بتتحسب.
         </p>
       </div>
     </>
@@ -802,6 +818,11 @@ function ProfitScreen() {
           <div className="kpi-hint">{count(report.days.length)} يوم عمل</div>
         </div>
         <div className="kpi-card">
+          <div className="kpi-label">عمولة المنصة</div>
+          <div className="kpi-value">{egp(report.total.commission)}</div>
+          <div className="kpi-hint">مجموع المحفوظ على الطلبات</div>
+        </div>
+        <div className="kpi-card">
           <div className="kpi-label">رسوم خدمة</div>
           <div className="kpi-value">{egp(report.total.serviceFees)}</div>
           <div className="kpi-hint">إيراد تافيلا من الطلبات</div>
@@ -855,6 +876,10 @@ function ProfitScreen() {
         </div>
         <div className="acc-lines">
           <div>
+            <span>عمولة المنصة من البيع</span>
+            <strong>{egp(report.total.commission)}</strong>
+          </div>
+          <div>
             <span>رسوم خدمة محصّلة</span>
             <strong>{egp(report.total.serviceFees)}</strong>
           </div>
@@ -884,8 +909,8 @@ function ProfitScreen() {
           </div>
         </div>
         <p className="acc-note">
-          رسم التوصيل بيدخل ويخرج بنفس القيمة لأنه أجر المندوب نفسه، فصافي التوصيل صفر. ربح تافيلا
-          من رسوم الخدمة والإعلانات.
+          رسم التوصيل بيدخل ويخرج بنفس القيمة لأنه أجر المندوب نفسه، فصافي التوصيل صفر، وربح تافيلا
+          من عمولة البيع ورسوم الخدمة والإعلانات.
         </p>
       </div>
 
@@ -910,7 +935,7 @@ function ProfitScreen() {
                 <tr key={day.date}>
                   <td>{shortDayLabel(day.date)}</td>
                   <td>{count(day.orders)}</td>
-                  <td>{egp(day.serviceFees + day.adRevenue)}</td>
+                  <td>{egp(day.commission + day.serviceFees + day.adRevenue)}</td>
                   <td>{egp(day.companyCosts + day.expenses)}</td>
                   <td className={day.net < 0 ? "acc-warn" : "acc-in"}>
                     {day.net < 0 ? `عجز ${egp(day.net)}` : egp(day.net)}
@@ -921,7 +946,7 @@ function ProfitScreen() {
                 <td className="acc-strong">الإجمالي</td>
                 <td className="acc-strong">{count(report.total.orders)}</td>
                 <td className="acc-strong">
-                  {egp(report.total.serviceFees + report.total.adRevenue)}
+                  {egp(report.total.commission + report.total.serviceFees + report.total.adRevenue)}
                 </td>
                 <td className="acc-strong">
                   {egp(report.total.companyCosts + report.total.expenses)}

@@ -163,6 +163,7 @@ export const buildMerchantPeriod = (
         date,
         orders: dayOrders.length,
         goods: sum(dayOrders.map((order) => order.goodsValue)),
+        commission: sum(dayOrders.map((order) => order.platformCommission)),
         paid: dayPaid,
       });
     }
@@ -179,10 +180,11 @@ export const buildMerchantPeriod = (
     returnedCount: returned.length,
     goodsSold,
     returnedValue: sum(returned.map((order) => order.goodsValue)),
-    // لا توجد عمولة على البيع: المستحق للتاجر = قيمة البضاعة المباعة.
-    owed: goodsSold,
+    // العمولة بتتقرا من الطلب زي ما اتحفظت وقت البيع، والشاشة ما بتحسبش نسبة.
+    commission: sum(delivered.map((order) => order.platformCommission)),
+    owed: sum(delivered.map((order) => order.merchantNet)),
     paid,
-    outstanding: goodsSold - paid,
+    outstanding: sum(delivered.map((order) => order.merchantNet)) - paid,
     days,
   };
 };
@@ -356,6 +358,7 @@ export const buildCompanyAccount = (
 const emptyProfitDay = (date: string): ProfitDay => ({
   date,
   orders: 0,
+  commission: 0,
   serviceFees: 0,
   adRevenue: 0,
   deliveryFeesCollected: 0,
@@ -372,6 +375,8 @@ export const buildProfit = (from: string, to: string): ProfitReport => {
       (order) => order.date === date && order.state === "delivered"
     );
     row.orders = delivered.length;
+    // إيراد العمولة = مجموع المحفوظ على الطلبات، مش حساب جديد
+    row.commission = sum(delivered.map((order) => order.platformCommission));
     row.serviceFees = sum(delivered.map((order) => order.serviceFee));
     row.adRevenue = sum(
       DEMO_AD_REVENUE.filter((item) => item.date === date).map((item) => item.adRevenue)
@@ -397,12 +402,14 @@ export const buildProfit = (from: string, to: string): ProfitReport => {
         (expense) => expense.amount
       )
     );
-    row.net = row.serviceFees + row.adRevenue - row.companyCosts - row.expenses;
+    row.net =
+      row.commission + row.serviceFees + row.adRevenue - row.companyCosts - row.expenses;
     return row;
   });
 
   const total = days.reduce<ProfitDay>((acc, day) => {
     acc.orders += day.orders;
+    acc.commission += day.commission;
     acc.serviceFees += day.serviceFees;
     acc.adRevenue += day.adRevenue;
     acc.deliveryFeesCollected += day.deliveryFeesCollected;

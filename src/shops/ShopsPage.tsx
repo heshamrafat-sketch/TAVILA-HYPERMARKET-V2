@@ -8,7 +8,9 @@ type Shop = {
   name: string;
   name_ar: string | null;
   category: string | null;
+  category_key: string | null;
   area: string | null;
+  area_key: string | null;
   logo_url: string | null;
   phone: string | null;
   offer_count: number;
@@ -42,20 +44,25 @@ export default function ShopsPage({ onOpenShop }: { onOpenShop: (id: string) => 
     };
   }, []);
 
-  const areas = useMemo(
-    () => [...new Set(shops.map((s) => (s.area || '').trim()).filter(Boolean))].sort(),
-    [shops]
-  );
-  const categories = useMemo(
-    () => [...new Set(shops.map((s) => (s.category || '').trim()).filter(Boolean))].sort(),
-    [shops]
-  );
+  // الفلاتر بتيجي من مفاتيح موحّدة على السيرفر (shop_area_key / shop_category_key)
+  // عشان «بورسعيد - حي الشرق» و«sharq» يبقوا اختيار واحد، مش ٣٠ اختيار مكرر.
+  const countBy = (pick: (shop: Shop) => string | null) => {
+    const tally = new Map<string, number>();
+    shops.forEach((shop) => {
+      const key = (pick(shop) || '').trim();
+      if (!key) return;
+      tally.set(key, (tally.get(key) || 0) + 1);
+    });
+    return [...tally.entries()].sort((a, b) => b[1] - a[1]);
+  };
+  const areas = useMemo(() => countBy((shop) => shop.area_key), [shops]);
+  const categories = useMemo(() => countBy((shop) => shop.category_key), [shops]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return shops.filter((shop) => {
-      if (area && (shop.area || '').trim() !== area) return false;
-      if (category && (shop.category || '').trim() !== category) return false;
+      if (area && (shop.area_key || '').trim() !== area) return false;
+      if (category && (shop.category_key || '').trim() !== category) return false;
       if (!q) return true;
       const hay = `${shop.name_ar || ''} ${shop.name || ''} ${shop.area || ''}`.toLowerCase();
       return hay.includes(q);
@@ -96,8 +103,8 @@ export default function ShopsPage({ onOpenShop }: { onOpenShop: (id: string) => 
           style={{ padding: '8px 10px', borderRadius: 10, border: `1px solid ${BORDER}`, fontSize: 12, background: '#fff' }}
         >
           <option value="">كل المناطق</option>
-          {areas.map((item) => (
-            <option key={item} value={item}>{item}</option>
+          {areas.map(([item, count]) => (
+            <option key={item} value={item}>{`${item} (${count})`}</option>
           ))}
         </select>
         <select
@@ -107,8 +114,8 @@ export default function ShopsPage({ onOpenShop }: { onOpenShop: (id: string) => 
           style={{ padding: '8px 10px', borderRadius: 10, border: `1px solid ${BORDER}`, fontSize: 12, background: '#fff' }}
         >
           <option value="">كل الفئات</option>
-          {categories.map((item) => (
-            <option key={item} value={item}>{item}</option>
+          {categories.map(([item, count]) => (
+            <option key={item} value={item}>{`${item} (${count})`}</option>
           ))}
         </select>
       </div>
@@ -160,7 +167,7 @@ export default function ShopsPage({ onOpenShop }: { onOpenShop: (id: string) => 
                 {shop.name_ar || shop.name}
               </span>
               <span style={{ display: 'block', fontSize: 11.5, color: MUTED, fontWeight: 700 }}>
-                {[shop.category, shop.area].filter(Boolean).join(' · ')}
+                {[shop.category_key || shop.category, shop.area_key || shop.area].filter(Boolean).join(' · ')}
               </span>
             </span>
             <span style={{ fontSize: 11, fontWeight: 800, color: shop.offer_count > 0 ? ORANGE : MUTED }}>

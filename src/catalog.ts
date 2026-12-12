@@ -596,7 +596,6 @@ export type ProductPricing = {
   wholesalePrice: number | null;
   taxRate: number | null;
   taxIncluded: boolean;
-  siteCommissionRate: number;
   deliveryFee: number | null;
 };
 
@@ -605,8 +604,9 @@ export const defaultPricing: ProductPricing = {
   wholesalePrice: null,
   taxRate: null,
   taxIncluded: false,
-  // تافيلا ما بتاخدش عمولة على البيع: صفر هي القيمة الصحيحة، مش مجرد قيمة مبدئية.
-  siteCommissionRate: 0,
+  // نسبة العمولة مش مخزّنة هنا خالص: مصدرها الوحيد جدول العمولات المركزي
+  // (commission_categories / commission_product_overrides) عبر commission_percent_for.
+  // أي نسبة مكتوبة في الكود تبقى نسخة قديمة تتناقض مع المصدر.
   deliveryFee: null
 };
 
@@ -626,7 +626,8 @@ export const calculateOrder = (
   productsSubtotal: number,
   taxAmount: number,
   deliveryFee: number,
-  commissionRate = defaultPricing.siteCommissionRate
+  // النسبة تُمرَّر صراحة من المصدر المركزي؛ مفيش قيمة افتراضية مخزّنة في الكود.
+  commissionRate = 0
 ) => {
   validateNonNegativeNumber(productsSubtotal, 'إجمالي المنتجات');
   validateNonNegativeNumber(taxAmount, 'قيمة الضريبة');

@@ -75,7 +75,17 @@ export default function ManagerPricingCenter() {
   const [couriers, setCouriers] = useState<{ user_id: string; label: string; commission_percent: number }[]>([]);
   const [providers, setProviders] = useState<{ id: string; label: string; commission_percent: number }[]>([]);
   const [companies, setCompanies] = useState<
-    { id: string; name: string; governorate_id: string | null; city: string | null; is_active: boolean; commission_percent: number }[]
+    {
+      id: string;
+      name: string;
+      governorate_id: string | null;
+      city: string | null;
+      is_active: boolean;
+      commission_percent: number;
+      company_type: string | null;
+      verification_status: string | null;
+      phone: string | null;
+    }[]
   >([]);
 
   const flash = (text: string, isError = false) => {
@@ -169,7 +179,7 @@ export default function ManagerPricingCenter() {
   const loadCompanies = useCallback(async () => {
     const { data } = await supabase
       .from('delivery_companies')
-      .select('id,name,governorate_id,city,is_active,commission_percent')
+      .select('id,name,governorate_id,city,is_active,commission_percent,company_type,verification_status,phone')
       .order('name');
     setCompanies(
       ((data as any[]) || []).map((c) => ({ ...c, commission_percent: Number(c.commission_percent || 0) }))
@@ -603,7 +613,14 @@ export default function ManagerPricingCenter() {
                 </span>
               </div>
               <span style={{ fontSize: 10, color: MUTED }}>
-                {[company.governorate_id, company.city].filter(Boolean).join(' · ') || 'من غير محافظة مسجّلة'}
+                {[
+                  company.company_type === 'local_delivery' ? 'توصيل محلي' : 'شحن',
+                  company.verification_status === 'verified' ? 'متحقق' : 'غير متحقق',
+                  company.phone || 'من غير رقم',
+                  company.city
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </span>
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <input

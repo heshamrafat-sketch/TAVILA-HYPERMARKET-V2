@@ -16404,7 +16404,8 @@ liveGeoLocation.longitude !== null ? (
             products={products}
             onSelectProduct={selectProductFromSearch}
             onBrowseCategory={browseSearchProductCategory}
-            onShowSimilar={showSimilarSearchProducts} 
+            onShowSimilar={showSimilarSearchProducts}
+            onOpenShop={(id) => navigateToPath(`/shop/${encodeURIComponent(id)}`)}
           />
         </div>
       )}
@@ -16427,6 +16428,7 @@ liveGeoLocation.longitude !== null ? (
           onSelectProduct={selectProductFromSearch}
           onBrowseCategory={browseSearchProductCategory}
           onShowSimilar={showSimilarSearchProducts}
+          onOpenShop={(id) => navigateToPath(`/shop/${encodeURIComponent(id)}`)}
         />
       </div>
 

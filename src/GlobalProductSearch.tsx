@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
-import { Search, X, FolderOpen, Sparkles } from 'lucide-react';
+import { Search, X, FolderOpen, Sparkles, Store } from 'lucide-react';
+import { supabase } from './lib/supabase';
 import { normalizeSearch, searchProducts } from './lib/productSearch';
 import { logSearchMiss } from './lib/searchMissLog';
 
@@ -26,6 +27,19 @@ type GlobalProductSearchProps = {
   onShowSimilar?: (product: SearchableProduct) => void;
   placeholder?: string;
   compact?: boolean;
+  /** فتح صفحة المحل من قايمة المقترحات. */
+  onOpenShop?: (shopId: string) => void;
+};
+
+/** محل جاي من list_public_shops — بيظهر في المقترحات باسمه ومنطقته. */
+type SearchableShop = {
+  id: string;
+  name: string;
+  name_ar: string | null;
+  category: string | null;
+  area: string | null;
+  logo_url: string | null;
+  featured_rank?: number | null;
 };
 
 export default function GlobalProductSearch({
@@ -37,7 +51,8 @@ export default function GlobalProductSearch({
   onBrowseCategory,
   onShowSimilar,
   placeholder,
-  compact = false
+  compact = false,
+  onOpenShop
 }: GlobalProductSearchProps) {
   const [internalValue, setInternalValue] = useState('');
   const [focused, setFocused] = useState(false);
@@ -52,6 +67,28 @@ export default function GlobalProductSearch({
       return [];
     }
   });
+  // المحلات بتتحمل مرة واحدة عند أول استخدام للبحث، ومش بتعطّل البحث لو فشلت.
+  const [shops, setShops] = useState<SearchableShop[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const { data } = await supabase.rpc('list_public_shops', {
+          p_limit: 400,
+          p_category: null
+        });
+        if (!alive || !Array.isArray(data)) return;
+        setShops(data as SearchableShop[]);
+      } catch {
+        // البحث شغال بالمنتجات حتى لو المحلات ماوصلتش.
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const [language, setLanguage] = useState<'ar' | 'en'>(() =>
     document.documentElement.lang === 'en' ? 'en' : 'ar'
   );
@@ -123,6 +160,29 @@ export default function GlobalProductSearch({
 
     return out.slice(0, 6);
   }, [products, searchValue, isArabic]);
+
+  // المحلات المطابقة: الاسم العربي أو الاسم المسجل، والمثبّت أولًا (featured_rank).
+  const matchedShops = useMemo(() => {
+    const query = normalizeSearch(searchValue);
+    if (query.length < 2) return [] as SearchableShop[];
+    return shops
+      .filter(shop => {
+        const ar = normalizeSearch(shop.name_ar || '');
+        const en = normalizeSearch(shop.name || '');
+        return ar.includes(query) || en.includes(query);
+      })
+      .sort((a, b) => (b.featured_rank || 0) - (a.featured_rank || 0))
+      .slice(0, 4);
+  }, [shops, searchValue]);
+
+  const openShop = (shop: SearchableShop) => {
+    rememberSearch(shop.name_ar || shop.name);
+    if (onOpenShop) {
+      onOpenShop(shop.id);
+      return;
+    }
+    window.location.href = `/shop/${encodeURIComponent(shop.id)}`;
+  };
 
   const rememberSearch = (term: string) => {
     const trimmed = term.trim();
@@ -260,6 +320,67 @@ export default function GlobalProductSearch({
             boxSizing: 'border-box'
           }}
         >
+          {matchedShops.length > 0 && (
+            <div style={{ padding: '2px 2px 8px', borderBottom: '1px solid #f1f3f1', marginBottom: 7 }}>
+              <div style={{ fontSize: 11, color: '#777', fontWeight: 800, margin: '2px 4px 6px' }}>
+                {isArabic ? 'محلات' : 'Shops'}
+              </div>
+              {matchedShops.map(shop => (
+                <button
+                  key={shop.id}
+                  type="button"
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={() => openShop(shop)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 9,
+                    width: '100%',
+                    padding: '7px 6px',
+                    border: 'none',
+                    background: 'transparent',
+                    borderRadius: 10,
+                    cursor: 'pointer',
+                    textAlign: 'right'
+                  }}
+                >
+                  {shop.logo_url ? (
+                    <img
+                      src={shop.logo_url}
+                      alt=""
+                      style={{ width: 34, height: 34, borderRadius: 9, objectFit: 'cover', border: '1px solid #f1e5dc' }}
+                    />
+                  ) : (
+                    <span
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: 9,
+                        background: '#dcfce7',
+                        color: '#14532d',
+                        display: 'grid',
+                        placeItems: 'center',
+                        fontSize: 12,
+                        fontWeight: 900
+                      }}
+                    >
+                      {(shop.name_ar || shop.name || '').trim().slice(0, 2)}
+                    </span>
+                  )}
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: 'block', fontSize: 13, fontWeight: 800, color: '#14532d', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {shop.name_ar || shop.name}
+                    </span>
+                    <span style={{ display: 'block', fontSize: 11, color: '#777', fontWeight: 700 }}>
+                      {[shop.category, shop.area].filter(Boolean).join(' · ') || (isArabic ? 'محل' : 'Shop')}
+                    </span>
+                  </span>
+                  <Store size={15} color="#ea580c" />
+                </button>
+              ))}
+            </div>
+          )}
+
           {suggestions.length > 0 && (
             <div
               style={{

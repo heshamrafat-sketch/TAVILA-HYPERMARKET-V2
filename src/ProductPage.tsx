@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Check, Minus, Plus, ShoppingCart, Store } from 'lucide-react';
 import { Language, formatMoney } from './translations';
+import { STORE_WHATSAPP_E164, STORE_WHATSAPP_DISPLAY } from './lib/storeContact';
 
 
 /** لينك المنتج المباشر: /p/<id> — الـid ثابت ومش بيتغير مع تغيير الاسم. */
@@ -548,6 +549,29 @@ export default function ProductPage({
         >
           {shareNote || (isAr ? 'شارك' : 'Share')}
         </button>
+        <a
+          href={`https://wa.me/${STORE_WHATSAPP_E164.replace('+', '')}?text=${encodeURIComponent(
+            `استفسار عن ${product.name}${product.size ? ` (${product.size})` : ''} من تافيلا`
+          )}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={STORE_WHATSAPP_DISPLAY}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '8px 12px',
+            borderRadius: 999,
+            border: '1px solid #bbf7d0',
+            background: '#dcfce7',
+            color: GREEN,
+            fontSize: 12.5,
+            fontWeight: 800,
+            textDecoration: 'none'
+          }}
+        >
+          {isAr ? 'واتساب' : 'WhatsApp'}
+        </a>
         <button
           type="button"
           onClick={onOpenCart}

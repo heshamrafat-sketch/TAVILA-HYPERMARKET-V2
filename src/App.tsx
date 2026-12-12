@@ -60,6 +60,7 @@ import type CallCenterDashboardType from './CallCenterDashboard';
 // تسجيل الشريك، الكاميرا، والموقع. كده أول شاشة بتوصل قبل باقي المتجر.
 const LazyCheckout = React.lazy(() => import('./Checkout'));
 const LazyProductPage = React.lazy(() => import('./ProductPage'));
+const LazyShopPage = React.lazy(() => import('./shops/ShopPage'));
 const LazyPartnerLogin = React.lazy(() => import('./PartnerLogin'));
 
 // شاشات الشركاء (الاشتراك والدخول) بتتحمّل عند الحاجة بس، فالمتجر مايدفعش
@@ -9612,6 +9613,21 @@ const availableSubcategories = useMemo(() => {
     // مرة واحدة عند فتح مسار المدير
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isManagerRoute]);
+
+  // صفحة المحل: /shop/<id> — بيانات المحل ومنتجاته (أو «المنتجات قادمة»).
+  const shopPageMatch = currentPath.match(/^\/shop\/(.+)$/);
+  if (shopPageMatch) {
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        <React.Suspense fallback={null}>
+          <LazyShopPage
+            shopId={decodeURIComponent(shopPageMatch[1])}
+            onBack={() => navigateToPath('/')}
+          />
+        </React.Suspense>
+      </div>
+    );
+  }
 
   // لينك المنتج المباشر /p/<id> بيفتح نفس صفحة المنتج من غير تنقّل
   const productPageMatch = currentPath.match(/^\/(?:p|product)\/(.+)$/);

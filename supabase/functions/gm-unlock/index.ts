@@ -549,9 +549,15 @@ Deno.serve(async (req) => {
                       // - owner_check: هوية صاحب المتجر مكانت بتتأكد أصلاً
                       'verify_manager',
                       'owner_check',
+                      'site_info',
                     ].includes(String(payload.action))
                   ? (payload.action as string)
                   : 'unlock';
+  // الدومين الحالي اللي الموقع شغال عليه، من متغير البيئة الوحيد.
+  // معلومة عامة (مفيش فيها أي سر) وبتستخدمها شاشة «الدومين والـDNS».
+  if (action === 'site_info') {
+    return json({ ok: true, siteUrl: SITE_URL });
+  }
   const pin = (payload.pin || '').trim();
   const googleCode = (payload.googleCode || '').trim();
 

@@ -144,6 +144,7 @@ const ManagerCommission = React.lazy(() => import('./access/ManagerCommission'))
 const ManagerActivity = React.lazy(() => import('./access/ManagerActivity'));
 const ManagerEmailLogin = React.lazy(() => import('./access/ManagerEmailLogin'));
 const ManagerWhatsAppApi = React.lazy(() => import('./access/ManagerWhatsAppApi'));
+const ManagerDomainCheck = React.lazy(() => import('./access/ManagerDomainCheck'));
 const ManagerAds = React.lazy(() => import('./access/ManagerAds'));
 const ManagerLinks = React.lazy(() => import('./access/ManagerLinks'));
 const LinkRedeem = React.lazy(() => import('./access/LinkRedeem'));
@@ -9405,7 +9406,8 @@ const availableSubcategories = useMemo(() => {
     'ledger',
     'pnl',
     'activity',
-    'whatsapp_api'
+    'whatsapp_api',
+    'domain_check'
   ] as const;
 
   // قايمة الشاشات: الاسم اللي بيتعرض لكل شاشة، والترتيب اللي بيتفتح بيه
@@ -9429,7 +9431,8 @@ const availableSubcategories = useMemo(() => {
     { key: 'commission', ar: 'نسبة عمولة المنصة', en: 'Platform Commission' },
     { key: 'change_code', ar: 'تغيير كود المدير', en: 'Change GM Code' },
     { key: 'activity', ar: 'آخر الحركة والإشعارات', en: 'Activity & Notifications' },
-    { key: 'whatsapp_api', ar: 'ربط واتساب API', en: 'WhatsApp API' }
+    { key: 'whatsapp_api', ar: 'ربط واتساب API', en: 'WhatsApp API' },
+    { key: 'domain_check', ar: 'الدومين والـDNS', en: 'Domain & DNS' }
   ];
 
   // الشاشة اللي بتتعرض جاية من المسار نفسه مش من حالة داخلية، عشان مستحيل
@@ -9447,6 +9450,11 @@ const availableSubcategories = useMemo(() => {
       title: 'الإشعارات',
       titleEn: 'Notifications',
       keys: ['activity', 'whatsapp_api']
+    },
+    {
+      title: 'الموقع والنشر',
+      titleEn: 'Site & Publishing',
+      keys: ['domain_check']
     },
     {
       title: 'الطلبات والتوصيل',
@@ -11741,6 +11749,11 @@ liveGeoLocation.longitude !== null ? (
               {isManagerRoute && activeTab === 'whatsapp_api' && (
                 <React.Suspense fallback={null}>
                   <ManagerWhatsAppApi />
+                </React.Suspense>
+              )}
+              {isManagerRoute && activeTab === 'domain_check' && (
+                <React.Suspense fallback={null}>
+                  <ManagerDomainCheck />
                 </React.Suspense>
               )}
 

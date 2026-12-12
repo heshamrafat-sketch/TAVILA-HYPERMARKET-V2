@@ -100,6 +100,32 @@ def load_rows(path):
         return [{k: (row.get(k) or "") for k in FIELDS} for row in csv.DictReader(handle)]
 
 
+def upload_bytes(store_key, payload, ext, key):
+    dest = f"shops/{store_key}-logo.{ext}"
+    mime = mimetypes.guess_type("x." + ext)[0] or "image/jpeg"
+    req = urllib.request.Request(
+        f"{BASE}/storage/v1/object/product-images/{dest}",
+        data=payload,
+        method="POST",
+        headers={"apikey": key, "Authorization": "Bearer " + key,
+                 "Content-Type": mime, "x-upsert": "true"},
+    )
+    urllib.request.urlopen(req, timeout=180).read()
+    return f"{BASE}/storage/v1/object/public/product-images/{dest}"
+
+
+def download_image(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 TAVILA"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        ctype = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        payload = resp.read()
+    ext = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}.get(ctype, "")
+    if not ext:
+        guess = url.rsplit(".", 1)[-1].lower()
+        ext = guess if guess in ("jpg", "jpeg", "png", "webp") else "jpg"
+    return payload, ext
+
+
 def upload_logo(store_key, local_path, key):
     ext = local_path.rsplit(".", 1)[-1].lower()
     dest = f"shops/{store_key}-logo.{ext}"
@@ -133,12 +159,14 @@ def main():
         " address, website, maps_url, logo_url, source_name, source_url"
         " from public.merchant_stores;"
     )
+    # المفتاح = الاسم + المنطقة + العنوان. الفرع بيتسجل لوحده، ومحل واحد بنفس
+    # الاسم في نفس المنطقة ونفس العنوان هو اللي بيتحدّث.
+    def key_of(name, area, address):
+        return (slug(name), slug(area), slug(address))
+
     by_ref = {}
     for row in existing:
-        # المفتاح دايمًا بالشكل المنضف، سواء external_ref قديم مكتوب خام أو جديد.
-        for candidate in {slug(row["ref"]), slug(row["store_name"])}:
-            if candidate:
-                by_ref[candidate] = row
+        by_ref[key_of(row["store_name"], row["area"] or "", row["address"] or "")] = row
 
     key = service_key() if args.logos_dir and not args.dry_run else None
 
@@ -147,22 +175,38 @@ def main():
         name = (row["name"] or "").strip()
         if not name:
             continue
-        ref = slug(name)
         area = AREA.get((row["area"] or "").strip().lower(), (row["area"] or "").strip() or "غير محدد")
+        ref = slug(name)
+        match_key = key_of(name, area, row["address"] or "")
 
         logo_url = None
-        if args.logos_dir and row["logo_file"]:
-            local = os.path.join(args.logos_dir, os.path.basename(row["logo_file"]))
-            if os.path.exists(local):
-                if args.dry_run:
-                    logo_url = "dry-run"
-                else:
-                    logo_url = upload_logo(ref.split(" ")[0][:24] or "shop", local, key)
+        local = None
+        if row["logo_file"]:
+            candidate = os.path.join(args.logos_dir, os.path.basename(row["logo_file"])) \
+                if args.logos_dir else row["logo_file"]
+            if candidate and os.path.exists(candidate):
+                local = candidate
+        remote = (row["image_url"] or "").strip()
+        if local:
+            if args.dry_run:
+                logo_url = "dry-run"
             else:
-                problems.append(f"{name}: ملف اللوجو مش موجود ({row['logo_file']})")
+                logo_url = upload_logo(ref.split(" ")[0][:24] or "shop", local, key)
+        elif remote.startswith("http"):
+            # مفيش ملف محلي: بنحمّل الصورة من الرابط المصدري ونرفعها عندنا.
+            if args.dry_run:
+                logo_url = "dry-run"
+            else:
+                try:
+                    payload, ext = download_image(remote)
+                    logo_url = upload_bytes(ref.split(" ")[0][:24] or "shop", payload, ext, key)
+                except Exception as err:  # noqa: BLE001
+                    problems.append(f"{name}: تحميل الصورة فشل ({err})")
+        elif row["logo_file"]:
+            problems.append(f"{name}: ملف اللوجو مش موجود ({row['logo_file']})")
 
-        if ref in by_ref:
-            current = by_ref[ref]
+        if match_key in by_ref:
+            current = by_ref[match_key]
             patch = {}
             pairs = [
                 ("category", row["category"].strip()),
@@ -199,7 +243,7 @@ def main():
             % ",".join([
                 q(name), q(row["category"]), q(area), q(row["address"]), q(row["phone"]),
                 q(row["official_site"]), q(row["maps_url"]), q(row["verified_from"]),
-                q(row["image_source"]), q(logo_url), q(ref), "true", "true", "0",
+                q(row["image_source"]), q(logo_url), q(ref if match_key not in by_ref else ref), "true", "true", "0",
                 "true", "'coming'",
             ])
         )

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 import type { DoorSession } from "../access/session";
-import { enablePush, pushPermission, pushSupported } from "../lib/push";
+import { enablePush, pushState, type PushState } from "../lib/push";
 
 type Item = {
   id: string;
@@ -34,6 +34,25 @@ const KIND_LABEL: Record<Item["kind"], string> = {
   service: "طلب خدمة"
 };
 
+const PUSH_TITLE: Record<PushState, string> = {
+  granted: "الإشعارات مفعّلة",
+  default: "شغّل الإشعارات",
+  denied: "الإشعارات مرفوضة من المتصفح",
+  needs_install_ios: "على الآيفون: أضف تافيلا للشاشة الرئيسية الأول",
+  unsupported_browser: "المتصفح ده مش بيدعم الإشعارات",
+  no_key: "الإشعارات مش متظبطة من السيرفر"
+};
+
+const PUSH_REASON: Record<PushState, string> = {
+  granted: "أي أوردر جديد أو رسالة واتساب هتوصلك على شاشة التليفون حتى لو مقفول.",
+  default: "دوس «تشغيل الإشعارات» ووافق على الإذن، وهتوصلك الأوردرات والرسايل أول ما تدخل.",
+  denied: "الإذن مرفوض. افتح إعدادات المتصفح ← إعدادات الموقع ← الإشعارات، واسمح لتافيلا، وبعدها ارجع هنا.",
+  needs_install_ios:
+    "آيفون مش بيدعم الإشعارات من تاب Safari. اضغط زر المشاركة ← «إضافة إلى الشاشة الرئيسية»، وافتح تافيلا من الأيقونة، وبعدها شغّل الإشعارات من هنا (iOS 16.4 أو أحدث).",
+  unsupported_browser: "جرّب Chrome على أندرويد، أو Safari على آيفون بعد إضافة الموقع للشاشة الرئيسية.",
+  no_key: "مفتاح الإشعارات مش متحمّل في النسخة اللي فاتحة. حدّث الصفحة، ولو فضلت المشكلة قوللي."
+};
+
 const KIND_COLOR: Record<Item["kind"], { bg: string; fg: string }> = {
   whatsapp: { bg: "#dcfce7", fg: "#14532d" },
   order: { bg: "#fff0e5", fg: "#9a3412" },
@@ -44,13 +63,13 @@ export default function ActivityPage({
   session,
   onBack
 }: {
-  session: DoorSession;
-  onBack: () => void;
+  session?: Pick<DoorSession, "role"> | null;
+  onBack?: () => void;
 }) {
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
-  const [permission, setPermission] = useState<string>(() => pushPermission());
+  const [state, setState] = useState<PushState>(() => pushState());
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -112,7 +131,7 @@ export default function ActivityPage({
   const ask = async () => {
     setNote("");
     const result = await enablePush();
-    setPermission(pushPermission());
+    setState(pushState());
     if (result.ok) setNote("الإشعارات شغالة — هتوصلك على التليفون.");
     else if (result.reason === "denied") setNote("الإذن مرفوض من المتصفح — فعّله من إعدادات الموقع.");
     else if (result.reason === "unsupported") setNote("المتصفح ده مش بيدعم الإشعارات.");
@@ -137,16 +156,16 @@ export default function ActivityPage({
             {session?.role ? ` — ${session.role}` : ""}
           </p>
         </div>
-        <button type="button" onClick={onBack} className="tavila-view-all">
-          رجوع
-        </button>
+        {onBack && (
+          <button type="button" onClick={onBack} className="tavila-view-all">
+            رجوع
+          </button>
+        )}
       </header>
 
       <div
         style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
+          display: "grid",
           gap: 8,
           padding: "10px 12px",
           borderRadius: 12,
@@ -154,35 +173,33 @@ export default function ActivityPage({
           background: "#fffaf6"
         }}
       >
-        <div style={{ display: "grid", gap: 2 }}>
-          <strong style={{ fontSize: 12.5, color: "#14532d" }}>
-            {permission === "granted" ? "الإشعارات مفعّلة" : "شغّل الإشعارات"}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <strong style={{ fontSize: 12.5, color: state === "granted" ? "#14532d" : "#9a3412" }}>
+            {PUSH_TITLE[state]}
           </strong>
-          <span style={{ fontSize: 11, color: "#777777" }}>
-            {pushSupported()
-              ? "كل رسالة واتساب أو أوردر جديد يوصلك على شاشة التليفون."
-              : "المتصفح ده مش بيدعم الإشعارات."}
-          </span>
+          <button
+            type="button"
+            onClick={() => void ask()}
+            style={{
+              height: 34,
+              padding: "0 14px",
+              borderRadius: 10,
+              border: state === "granted" ? "1px solid #bbf7d0" : "none",
+              background: state === "granted" ? "#dcfce7" : "#ea580c",
+              color: state === "granted" ? "#14532d" : "#fff",
+              fontSize: 12.5,
+              fontWeight: 800,
+              fontFamily: "inherit",
+              cursor: "pointer",
+              whiteSpace: "nowrap"
+            }}
+          >
+            {state === "granted" ? "اختبار" : "تشغيل الإشعارات"}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => void ask()}
-          disabled={permission === "granted"}
-          style={{
-            height: 34,
-            padding: "0 14px",
-            borderRadius: 10,
-            border: "none",
-            background: permission === "granted" ? "#dcfce7" : "#ea580c",
-            color: permission === "granted" ? "#14532d" : "#fff",
-            fontSize: 12.5,
-            fontWeight: 800,
-            fontFamily: "inherit",
-            cursor: permission === "granted" ? "default" : "pointer"
-          }}
-        >
-          {permission === "granted" ? "مفعّلة" : "تشغيل"}
-        </button>
+        <span style={{ fontSize: 11.5, color: "#777777", lineHeight: 1.7 }}>
+          {PUSH_REASON[state]}
+        </span>
       </div>
 
       {note && <div style={{ fontSize: 12.5, color: "#14532d" }}>{note}</div>}

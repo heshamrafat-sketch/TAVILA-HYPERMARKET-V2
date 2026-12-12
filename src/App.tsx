@@ -126,6 +126,7 @@ const RolePortal = React.lazy(() => import('./access/RolePortal'));
 const GmSetup = React.lazy(() => import('./access/GmSetup'));
 const ManagerChangeCode = React.lazy(() => import('./access/ManagerChangeCode'));
 const ManagerCommission = React.lazy(() => import('./access/ManagerCommission'));
+const ManagerActivity = React.lazy(() => import('./access/ManagerActivity'));
 const ManagerAds = React.lazy(() => import('./access/ManagerAds'));
 const ManagerLinks = React.lazy(() => import('./access/ManagerLinks'));
 const LinkRedeem = React.lazy(() => import('./access/LinkRedeem'));
@@ -9367,7 +9368,8 @@ const availableSubcategories = useMemo(() => {
     'returned',
     'accounts',
     'ledger',
-    'pnl'
+    'pnl',
+    'activity'
   ] as const;
 
   // قايمة الشاشات: الاسم اللي بيتعرض لكل شاشة، والترتيب اللي بيتفتح بيه
@@ -9389,7 +9391,8 @@ const availableSubcategories = useMemo(() => {
     { key: 'links', ar: 'روابط الإسناد', en: 'Access Links' },
     { key: 'ads', ar: 'إعلانات الواجهة', en: 'Storefront Ads' },
     { key: 'commission', ar: 'نسبة عمولة المنصة', en: 'Platform Commission' },
-    { key: 'change_code', ar: 'تغيير كود المدير', en: 'Change GM Code' }
+    { key: 'change_code', ar: 'تغيير كود المدير', en: 'Change GM Code' },
+    { key: 'activity', ar: 'آخر الحركة والإشعارات', en: 'Activity & Notifications' }
   ];
 
   // الشاشة اللي بتتعرض جاية من المسار نفسه مش من حالة داخلية، عشان مستحيل
@@ -9403,6 +9406,11 @@ const availableSubcategories = useMemo(() => {
     titleEn: string;
     keys: (typeof MANAGER_SCREENS)[number][];
   }[] = [
+    {
+      title: 'الإشعارات',
+      titleEn: 'Notifications',
+      keys: ['activity']
+    },
     {
       title: 'الطلبات والتوصيل',
       titleEn: 'Orders & delivery',
@@ -11683,6 +11691,11 @@ liveGeoLocation.longitude !== null ? (
               )}
               {isManagerRoute && activeTab === 'change_code' && (
                 <ManagerChangeCode />
+              )}
+              {isManagerRoute && activeTab === 'activity' && (
+                <React.Suspense fallback={null}>
+                  <ManagerActivity />
+                </React.Suspense>
               )}
 
               {activeTab === 'call_center_admin' &&

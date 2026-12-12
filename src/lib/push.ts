@@ -16,8 +16,48 @@ export const pushSupported = (): boolean =>
   'PushManager' in window &&
   'Notification' in window;
 
-export const pushPermission = (): NotificationPermission | 'unsupported' =>
-  pushSupported() ? Notification.permission : 'unsupported';
+export const pushPermission = (): NotificationPermission | 'unsupported' => {
+  try {
+    return pushSupported() ? Notification.permission : 'unsupported';
+  } catch {
+    return 'unsupported';
+  }
+};
+
+// الحالة بالتفصيل: عشان الشاشة تقول السبب بالعربي بدل ما تخفي الزرار.
+export type PushState =
+  | 'granted'
+  | 'default'
+  | 'denied'
+  | 'needs_install_ios'
+  | 'unsupported_browser'
+  | 'no_key';
+
+export const isIos = (): boolean =>
+  typeof navigator !== 'undefined' &&
+  /iPad|iPhone|iPod/.test(navigator.userAgent) &&
+  !(window as any).MSStream;
+
+// على iOS مفيش Web Push غير في وضع التطبيق المثبت على الشاشة الرئيسية.
+export const isStandalone = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  const iosStandalone = (navigator as any).standalone === true;
+  const displayMode =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(display-mode: standalone)').matches;
+  return Boolean(iosStandalone || displayMode);
+};
+
+export const pushState = (): PushState => {
+  if (!pushSupported()) {
+    return isIos() && !isStandalone() ? 'needs_install_ios' : 'unsupported_browser';
+  }
+  if (!VAPID_PUBLIC_KEY) return 'no_key';
+  const permission = pushPermission();
+  if (permission === 'granted') return 'granted';
+  if (permission === 'denied') return 'denied';
+  return 'default';
+};
 
 export const enablePush = async (): Promise<{ ok: boolean; reason?: string }> => {
   if (!pushSupported()) return { ok: false, reason: 'unsupported' };

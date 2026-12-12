@@ -171,6 +171,7 @@ def main():
     key = service_key() if args.logos_dir and not args.dry_run else None
 
     inserted, updated, unchanged, problems = [], [], [], []
+    pending_values = []
     for row in rows:
         name = (row["name"] or "").strip()
         if not name:
@@ -235,19 +236,26 @@ def main():
         if args.dry_run:
             inserted.append(name)
             continue
-        sql(
-            "insert into public.merchant_stores (store_name, category, area, address, phone,"
-            " website, maps_url, source_name, source_url, logo_url, external_ref,"
-            " is_approved, is_open, commission_percent, is_listed, products_status)"
-            " values (%s) returning id;"
-            % ",".join([
-                q(name), q(row["category"]), q(area), q(row["address"]), q(row["phone"]),
-                q(row["official_site"]), q(row["maps_url"]), q(row["verified_from"]),
-                q(row["image_source"]), q(logo_url), q(ref if match_key not in by_ref else ref), "true", "true", "0",
-                "true", "'coming'",
-            ])
-        )
+        pending_values.append("(" + ",".join([
+            q(name), q(row["category"]), q(area), q(row["address"]), q(row["phone"]),
+            q(row["official_site"]), q(row["maps_url"]), q(row["verified_from"]),
+            q(row["image_source"]), q(logo_url), q(ref), "true", "true", "0",
+            "true", "'coming'",
+        ]) + ")")
         inserted.append(name)
+        if len(pending_values) >= 40:
+            sql("insert into public.merchant_stores (store_name, category, area, address, phone,"
+                " website, maps_url, source_name, source_url, logo_url, external_ref,"
+                " is_approved, is_open, commission_percent, is_listed, products_status) values "
+                + ",".join(pending_values) + ";")
+            pending_values.clear()
+
+    if pending_values and not args.dry_run:
+        sql("insert into public.merchant_stores (store_name, category, area, address, phone,"
+            " website, maps_url, source_name, source_url, logo_url, external_ref,"
+            " is_approved, is_open, commission_percent, is_listed, products_status) values "
+            + ",".join(pending_values) + ";")
+        pending_values.clear()
 
     total = sql("select count(*) as c from public.merchant_stores;")[0]["c"]
     print(json.dumps({

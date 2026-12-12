@@ -43,13 +43,19 @@ const MUTED = '#777';
 const BORDER = '#f1e5dc';
 const RED = '#b91c1c';
 
+// الخانة بتعرض القيمة الحقيقية من القاعدة إلا لو المستخدم كتب حاجة بنفسه.
+const draftValue = (draft: string | undefined, fallback: number): string =>
+  draft === undefined || draft === '' ? String(fallback) : draft;
+
 const money = (value: number | null | undefined) =>
   typeof value === 'number' && Number.isFinite(value)
     ? formatDigits(Math.round(value * 100) / 100, 'ar')
     : '—';
 
 export default function ManagerPricingCenter() {
-  const [tab, setTab] = useState<'categories' | 'products' | 'delivery' | 'log'>('categories');
+  const [tab, setTab] = useState<
+    'categories' | 'merchants' | 'companies' | 'couriers' | 'providers' | 'products' | 'delivery' | 'log'
+  >('categories');
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [fees, setFees] = useState<FeeRule[]>([]);
@@ -64,6 +70,10 @@ export default function ManagerPricingCenter() {
   const [preview, setPreview] = useState<Record<string, any>>({});
   const [editing, setEditing] = useState<Product | null>(null);
   const [newCat, setNewCat] = useState({ id: '', ar: '', en: '', percent: '10' });
+  const [merchants, setMerchants] = useState<{ id: string; store_name: string; commission_percent: number }[]>([]);
+  const [merchantDraft, setMerchantDraft] = useState<Record<string, string>>({});
+  const [couriers, setCouriers] = useState<{ user_id: string; label: string; commission_percent: number }[]>([]);
+  const [providers, setProviders] = useState<{ id: string; label: string; commission_percent: number }[]>([]);
 
   const flash = (text: string, isError = false) => {
     if (isError) {
@@ -117,10 +127,49 @@ export default function ManagerPricingCenter() {
     setLog((data as AuditRow[]) || []);
   }, []);
 
+  const loadMerchants = useCallback(async () => {
+    const { data } = await supabase
+      .from('merchant_stores')
+      .select('id,store_name,commission_percent')
+      .order('store_name');
+    setMerchants(
+      ((data as any[]) || []).map((m) => ({ ...m, commission_percent: Number(m.commission_percent || 0) }))
+    );
+  }, []);
+
+  const loadCouriers = useCallback(async () => {
+    const { data } = await supabase
+      .from('courier_profiles')
+      .select('user_id,commission_percent,vehicle_type');
+    setCouriers(
+      ((data as any[]) || []).map((c) => ({
+        user_id: c.user_id,
+        label: c.vehicle_type ? `مندوب — ${c.vehicle_type}` : 'مندوب',
+        commission_percent: Number(c.commission_percent || 0)
+      }))
+    );
+  }, []);
+
+  const loadProviders = useCallback(async () => {
+    const { data } = await supabase
+      .from('service_providers')
+      .select('id,name,commission_percent');
+    setProviders(
+      ((data as any[]) || []).map((p) => ({
+        id: p.id,
+        label: p.name || 'شريك فني',
+        commission_percent: Number(p.commission_percent || 0)
+      }))
+    );
+  }, []);
+
   useEffect(() => {
     void loadCategories();
     void loadFees();
-  }, [loadCategories, loadFees]);
+    void loadMerchants();
+    void loadCouriers();
+    void loadProviders();
+  }, [loadCategories, loadFees, loadMerchants, loadCouriers, loadProviders]);
 
   useEffect(() => {
     if (tab === 'products') void loadProducts(search);
@@ -265,6 +314,51 @@ export default function ManagerPricingCenter() {
     }
   };
 
+  const saveMerchant = async (store: { id: string; store_name: string; commission_percent: number }) => {
+    const draft = merchantDraft[store.id];
+    const value = Number(draft ?? store.commission_percent);
+    if (!Number.isFinite(value) || value < 0 || value > 100) {
+      flash('النسبة لازم تكون بين 0 و100.', true);
+      return;
+    }
+    setBusy(store.id);
+    const result = await rpc('set_merchant_commission', {
+      p_store_id: store.id,
+      p_percent: value,
+      p_note: 'تعديل عمولة تاجر من شاشة العمولات والتسعير'
+    });
+    setBusy('');
+    if (result) {
+      flash(`عمولة «${store.store_name}» بقت ${value}%`);
+      setMerchantDraft((prev) => ({ ...prev, [store.id]: '' }));
+      await loadMerchants();
+    }
+  };
+
+  const saveParty = async (
+    kind: 'courier' | 'provider',
+    id: string,
+    label: string,
+    current: number,
+    draft?: string
+  ) => {
+    const value = Number(draft ?? current);
+    if (!Number.isFinite(value) || value < 0 || value > 100) {
+      flash('النسبة لازم تكون بين 0 و100.', true);
+      return;
+    }
+    setBusy(id);
+    const result =
+      kind === 'courier'
+        ? await rpc('set_courier_commission', { p_user_id: id, p_percent: value })
+        : await rpc('set_service_provider_commission', { p_provider_id: id, p_percent: value });
+    setBusy('');
+    if (result) {
+      flash(`عمولة «${label}» بقت ${value}%`);
+      await (kind === 'courier' ? loadCouriers() : loadProviders());
+    }
+  };
+
   const saveFee = async (rule: FeeRule) => {
     const draft = feeDraft[rule.id];
     const value = Number(draft ?? rule.flat_fee);
@@ -289,6 +383,10 @@ export default function ManagerPricingCenter() {
   const tabs = useMemo(
     () => [
       { key: 'categories' as const, label: 'الفئات' },
+      { key: 'merchants' as const, label: 'التجار' },
+      { key: 'companies' as const, label: 'شركات التوصيل' },
+      { key: 'couriers' as const, label: 'المندوبين' },
+      { key: 'providers' as const, label: 'شركاء الفنيين' },
       { key: 'products' as const, label: 'المنتجات' },
       { key: 'delivery' as const, label: 'التوصيل' },
       { key: 'log' as const, label: 'السجل' }
@@ -311,7 +409,9 @@ export default function ManagerPricingCenter() {
     fontSize: 12,
     fontFamily: 'inherit',
     width: '100%',
-    boxSizing: 'border-box'
+    boxSizing: 'border-box',
+    outline: 'none',
+    background: '#fff'
   };
   const btn = (bg: string, color: string): React.CSSProperties => ({
     background: bg,
@@ -353,6 +453,23 @@ export default function ManagerPricingCenter() {
 
       {tab === 'categories' && (
         <div style={{ display: 'grid', gap: 8 }}>
+          {categories.length > 0 && categories.every((c) => !c.is_active) && (
+            <p
+              style={{
+                margin: 0,
+                fontSize: 12,
+                lineHeight: 1.7,
+                background: ORANGE_SOFT,
+                color: ORANGE,
+                fontWeight: 800,
+                padding: 10,
+                borderRadius: 10
+              }}
+            >
+              كل الفئات موقوفة دلوقتي، ومفيش أي عمولة بتتخصم من التاجر. أول ما تحدد نسبة
+              وتفعّل الفئة، العمولة تبدأ تشتغل على الطلبات الجديدة بس.
+            </p>
+          )}
           {categories.map((category) => (
             <section key={category.id} style={card}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
@@ -367,14 +484,14 @@ export default function ManagerPricingCenter() {
                     color: category.is_active ? GREEN : ORANGE
                   }}
                 >
-                  {category.is_active ? 'مفعّلة' : 'موقوفة'}
+                  {category.is_active ? 'العمولة شغالة' : 'العمولة موقوفة'}
                 </span>
               </div>
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <input
                   style={{ ...input, width: 80 }}
                   inputMode="decimal"
-                  value={percentDraft[category.id] ?? String(category.percent)}
+                  value={draftValue(percentDraft[category.id], category.percent)}
                   onChange={(e) =>
                     setPercentDraft((prev) => ({ ...prev, [category.id]: e.target.value }))
                   }
@@ -419,6 +536,106 @@ export default function ManagerPricingCenter() {
         </div>
       )}
 
+      {tab === 'merchants' && (
+        <div style={{ display: 'grid', gap: 8 }}>
+          <p style={{ margin: 0, fontSize: 11, color: MUTED, lineHeight: 1.7 }}>
+            نسبة التاجر لو أكبر من صفر بتغلب نسبة الفئة. طول ما هي صفر، مفيش أي خصم على التاجر.
+          </p>
+          {merchants.map((store) => (
+            <section key={store.id} style={card}>
+              <strong style={{ fontSize: 12 }}>{store.store_name}</strong>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input
+                  style={{ ...input, width: 80 }}
+                  inputMode="decimal"
+                  value={draftValue(merchantDraft[store.id], store.commission_percent)}
+                  onChange={(e) => setMerchantDraft((prev) => ({ ...prev, [store.id]: e.target.value }))}
+                />
+                <span style={{ fontSize: 11, color: MUTED }}>%</span>
+                <button type="button" style={btn(GREEN, '#fff')} onClick={() => void saveMerchant(store)} disabled={busy === store.id}>
+                  حفظ
+                </button>
+              </div>
+            </section>
+          ))}
+          {!merchants.length && (
+            <p style={{ fontSize: 12, color: MUTED }}>مفيش تجار مسجّلين لسه.</p>
+          )}
+        </div>
+      )}
+
+      {tab === 'companies' && (
+        <div style={{ display: 'grid', gap: 8 }}>
+          <p style={{ margin: 0, fontSize: 11, color: MUTED, lineHeight: 1.7 }}>
+            مفيش جدول شركات توصيل في القاعدة دلوقتي — الحسابات الموجودة بتتعامل مع المندوبين
+            الأفراد بس. لما الشركات تبقى جدول، التاب دي هتشتغل عليها بنفس القواعد.
+          </p>
+        </div>
+      )}
+
+      {tab === 'couriers' && (
+        <div style={{ display: 'grid', gap: 8 }}>
+          <p style={{ margin: 0, fontSize: 11, color: MUTED, lineHeight: 1.7 }}>
+            نسبة المندوب بتتخصم من مستحقاته هو، وملهاش علاقة برسوم التوصيل اللي العميل بيدفعها.
+            الصفر يعني مفيش خصم.
+          </p>
+          {couriers.map((c) => (
+            <section key={c.user_id} style={card}>
+              <strong style={{ fontSize: 12 }}>{c.label}</strong>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input
+                  style={{ ...input, width: 80 }}
+                  inputMode="decimal"
+                  value={draftValue(merchantDraft[c.user_id], c.commission_percent)}
+                  onChange={(e) => setMerchantDraft((prev) => ({ ...prev, [c.user_id]: e.target.value }))}
+                />
+                <span style={{ fontSize: 11, color: MUTED }}>%</span>
+                <button
+                  type="button"
+                  style={btn(GREEN, '#fff')}
+                  onClick={() => void saveParty('courier', c.user_id, c.label, c.commission_percent, merchantDraft[c.user_id])}
+                  disabled={busy === c.user_id}
+                >
+                  حفظ
+                </button>
+              </div>
+            </section>
+          ))}
+          {!couriers.length && <p style={{ fontSize: 12, color: MUTED }}>مفيش مندوبين مسجّلين لسه.</p>}
+        </div>
+      )}
+
+      {tab === 'providers' && (
+        <div style={{ display: 'grid', gap: 8 }}>
+          <p style={{ margin: 0, fontSize: 11, color: MUTED, lineHeight: 1.7 }}>
+            نسبة الشريك الفني بتتخصم من مستحقاته هو مقابل الخدمة، وملهاش علاقة برسوم التوصيل.
+          </p>
+          {providers.map((p) => (
+            <section key={p.id} style={card}>
+              <strong style={{ fontSize: 12 }}>{p.label}</strong>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input
+                  style={{ ...input, width: 80 }}
+                  inputMode="decimal"
+                  value={draftValue(merchantDraft[p.id], p.commission_percent)}
+                  onChange={(e) => setMerchantDraft((prev) => ({ ...prev, [p.id]: e.target.value }))}
+                />
+                <span style={{ fontSize: 11, color: MUTED }}>%</span>
+                <button
+                  type="button"
+                  style={btn(GREEN, '#fff')}
+                  onClick={() => void saveParty('provider', p.id, p.label, p.commission_percent, merchantDraft[p.id])}
+                  disabled={busy === p.id}
+                >
+                  حفظ
+                </button>
+              </div>
+            </section>
+          ))}
+          {!providers.length && <p style={{ fontSize: 12, color: MUTED }}>مفيش شركاء فنيين مسجّلين لسه.</p>}
+        </div>
+      )}
+
       {tab === 'products' && (
         <div style={{ display: 'grid', gap: 8 }}>
           <input
@@ -444,7 +661,7 @@ export default function ManagerPricingCenter() {
                 <input
                   style={{ ...input, width: 90 }}
                   inputMode="decimal"
-                  value={priceDraft[product.id] ?? String(product.price)}
+                  value={draftValue(priceDraft[product.id], product.price)}
                   onChange={(e) => setPriceDraft((prev) => ({ ...prev, [product.id]: e.target.value }))}
                 />
                 <span style={{ fontSize: 11, color: MUTED }}>ج.م</span>
@@ -455,12 +672,20 @@ export default function ManagerPricingCenter() {
                   التفاصيل
                 </button>
               </div>
-              <label style={{ fontSize: 11, color: MUTED }}>
-                تغيير الصورة
+              <label
+                style={{
+                  ...btn('#fff', GREEN),
+                  border: `1px solid ${GREEN}`,
+                  textAlign: 'center',
+                  display: 'block',
+                  padding: '8px 10px'
+                }}
+              >
+                {busy === product.id ? 'بيتحفظ…' : 'تغيير الصورة'}
                 <input
                   type="file"
                   accept="image/*"
-                  style={{ display: 'block', marginTop: 4, fontSize: 11 }}
+                  style={{ display: 'none' }}
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) void uploadImage(product, file);
@@ -513,7 +738,7 @@ export default function ManagerPricingCenter() {
                 <input
                   style={{ ...input, width: 90 }}
                   inputMode="decimal"
-                  value={feeDraft[rule.id] ?? String(rule.flat_fee)}
+                  value={draftValue(feeDraft[rule.id], rule.flat_fee)}
                   onChange={(e) => setFeeDraft((prev) => ({ ...prev, [rule.id]: e.target.value }))}
                 />
                 <span style={{ fontSize: 11, color: MUTED }}>ج.م</span>

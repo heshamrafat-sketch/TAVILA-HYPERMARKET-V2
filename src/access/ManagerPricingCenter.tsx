@@ -89,12 +89,49 @@ export default function ManagerPricingCenter() {
     | 'shop_prices'
     | 'products'
     | 'delivery'
+    | 'money'
     | 'log'
   >('categories');
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [fees, setFees] = useState<FeeRule[]>([]);
   const [log, setLog] = useState<AuditRow[]>([]);
+  const [summary, setSummary] = useState<
+    {
+      party_type: string;
+      party_id: string;
+      accrued: number;
+      reversed: number;
+      collected: number;
+      balance: number;
+      last_movement_at: string | null;
+    }[]
+  >([]);
+  const [movements, setMovements] = useState<
+    {
+      id: number;
+      party_type: string;
+      party_id: string;
+      entry_type: string;
+      amount: number;
+      balance_after: number | null;
+      order_id: string | null;
+      note: string | null;
+      created_at: string;
+      payment_method: string | null;
+    }[]
+  >([]);
+  const [moneyParty, setMoneyParty] = useState<'all' | 'merchant' | 'courier' | 'company' | 'provider'>('all');
+  const [moneyEntry, setMoneyEntry] = useState<'all' | 'charge' | 'reversal' | 'collection'>('all');
+  const [moneyFrom, setMoneyFrom] = useState('');
+  const [moneyTo, setMoneyTo] = useState('');
+  const [collectForm, setCollectForm] = useState({
+    party_type: 'merchant',
+    party_id: '',
+    amount: '',
+    payment_method: 'cash',
+    note: ''
+  });
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
@@ -185,6 +222,113 @@ export default function ManagerPricingCenter() {
       .order('flat_fee');
     setFees(((data as FeeRule[]) || []).map((f) => ({ ...f, flat_fee: Number(f.flat_fee) })));
   }, []);
+
+  const loadSummary = useCallback(async () => {
+    const { data } = await supabase
+      .from('party_commission_summary')
+      .select('party_type,party_id,accrued,reversed,collected,balance,last_movement_at')
+      .order('balance', { ascending: false })
+      .limit(200);
+    setSummary(
+      ((data as any[]) || []).map((row) => ({
+        ...row,
+        accrued: Number(row.accrued || 0),
+        reversed: Number(row.reversed || 0),
+        collected: Number(row.collected || 0),
+        balance: Number(row.balance || 0)
+      }))
+    );
+  }, []);
+
+  const loadMovements = useCallback(async () => {
+    let query = supabase
+      .from('commission_ledger')
+      .select('id,party_type,party_id,entry_type,amount,balance_after,order_id,note,created_at,payment_method')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (moneyParty !== 'all') query = query.eq('party_type', moneyParty);
+    if (moneyEntry !== 'all') query = query.eq('entry_type', moneyEntry);
+    if (moneyFrom) query = query.gte('created_at', `${moneyFrom}T00:00:00`);
+    if (moneyTo) query = query.lte('created_at', `${moneyTo}T23:59:59`);
+    const { data, error } = await query;
+    if (error) {
+      flash('مش قادر أقرأ الحركات المالية: ' + error.message, true);
+      return;
+    }
+    setMovements(
+      ((data as any[]) || []).map((row) => ({
+        ...row,
+        amount: Number(row.amount || 0),
+        balance_after: row.balance_after === null ? null : Number(row.balance_after)
+      }))
+    );
+  }, [moneyParty, moneyEntry, moneyFrom, moneyTo]);
+
+  const partyLabel = useCallback(
+    (type: string, id: string): string => {
+      if (type === 'merchant') {
+        const found = merchants.find((m) => m.id === id);
+        return found ? found.store_name : id.slice(0, 8);
+      }
+      if (type === 'courier') {
+        const found = couriers.find((c) => c.user_id === id);
+        return found ? found.label : id.slice(0, 8);
+      }
+      if (type === 'company') {
+        const found = companies.find((c) => c.id === id);
+        return found ? found.name : id.slice(0, 8);
+      }
+      if (type === 'provider') {
+        const found = providers.find((c) => c.id === id);
+        return found ? found.label : id.slice(0, 8);
+      }
+      return id.slice(0, 8);
+    },
+    [merchants, couriers, companies, providers]
+  );
+
+  const partyTypeLabel = (type: string): string =>
+    type === 'merchant'
+      ? 'تاجر'
+      : type === 'courier'
+        ? 'مندوب'
+        : type === 'company'
+          ? 'شركة توصيل'
+          : type === 'provider'
+            ? 'شريك فني'
+            : type;
+
+  const entryTypeLabel = (type: string): string =>
+    type === 'charge' ? 'استحقاق' : type === 'reversal' ? 'عكس' : type === 'collection' ? 'تحصيل' : type;
+
+  const exportCsv = () => {
+    const header = ['النوع', 'الطرف', 'المعرّف', 'الحركة', 'المبلغ', 'الرصيد بعدها', 'طريقة التحصيل', 'الطلب', 'ملاحظة', 'التاريخ'];
+    const lines = [header.join(',')];
+    movements.forEach((row) => {
+      const cells = [
+        partyTypeLabel(row.party_type),
+        partyLabel(row.party_type, row.party_id),
+        row.party_id,
+        entryTypeLabel(row.entry_type),
+        row.amount.toFixed(2),
+        row.balance_after === null ? '' : row.balance_after.toFixed(2),
+        row.payment_method || '',
+        row.order_id || '',
+        (row.note || '').replace(/[\r\n]+/g, ' '),
+        row.created_at
+      ];
+      lines.push(cells.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','));
+    });
+    const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `tavila-commission-movements-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   const loadLog = useCallback(async () => {
     const { data } = await supabase
@@ -285,6 +429,8 @@ export default function ManagerPricingCenter() {
     void loadGovNames();
     void loadShopOffers();
     void loadStoreNames();
+    void loadSummary();
+    void loadMovements();
   }, [
     loadCategories,
     loadFees,
@@ -294,13 +440,19 @@ export default function ManagerPricingCenter() {
     loadCompanies,
     loadGovNames,
     loadShopOffers,
-    loadStoreNames
+    loadStoreNames,
+    loadSummary,
+    loadMovements
   ]);
 
   useEffect(() => {
     if (tab === 'products') void loadProducts(search);
     if (tab === 'log') void loadLog();
-  }, [tab, search, loadProducts, loadLog]);
+    if (tab === 'money') {
+      void loadSummary();
+      void loadMovements();
+    }
+  }, [tab, search, loadProducts, loadLog, loadSummary, loadMovements]);
 
   const rpc = async (fn: string, args: Record<string, unknown>) => {
     const { data, error: rpcError } = await supabase.rpc(fn, args);
@@ -514,6 +666,7 @@ export default function ManagerPricingCenter() {
       { key: 'couriers' as const, label: 'المندوبين' },
       { key: 'providers' as const, label: 'شركاء الفنيين' },
       { key: 'shop_prices' as const, label: 'أسعار المحلات' },
+      { key: 'money' as const, label: 'الحركات المالية' },
       { key: 'products' as const, label: 'المنتجات' },
       { key: 'delivery' as const, label: 'التوصيل' },
       { key: 'log' as const, label: 'السجل' }
@@ -1112,6 +1265,224 @@ export default function ManagerPricingCenter() {
               </div>
             </section>
           ))}
+        </div>
+      )}
+
+      {tab === 'money' && (
+        <div style={{ display: 'grid', gap: 10 }}>
+          <p style={{ margin: 0, fontSize: 11, color: MUTED, lineHeight: 1.7 }}>
+            كل حركة عمولة بتتسجل هنا: استحقاق وقت الطلب، عكس لو الطلب اتلغى، وتحصيل لما الفلوس
+            تدخل. الرصيد = المستحق − المعكوس − المتحصّل.
+          </p>
+
+          <section style={card}>
+            <strong style={{ fontSize: 12, color: GREEN }}>الأرصدة حسب الطرف</strong>
+            {summary.length === 0 && (
+              <span style={{ fontSize: 11, color: MUTED }}>مفيش أرصدة عمولات لسه.</span>
+            )}
+            {summary.map((row) => (
+              <div
+                key={`${row.party_type}-${row.party_id}`}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  borderTop: `1px solid ${BORDER}`,
+                  paddingTop: 6
+                }}
+              >
+                <div style={{ display: 'grid', gap: 2 }}>
+                  <strong style={{ fontSize: 11.5 }}>{partyLabel(row.party_type, row.party_id)}</strong>
+                  <span style={{ fontSize: 10, color: MUTED }}>
+                    {partyTypeLabel(row.party_type)} · استحق {money(row.accrued)} · عكس{' '}
+                    {money(row.reversed)} · تحصّل {money(row.collected)}
+                  </span>
+                </div>
+                <div style={{ display: 'grid', gap: 2, justifyItems: 'end' }}>
+                  <strong style={{ fontSize: 12, color: row.balance > 0 ? ORANGE : GREEN }}>
+                    {money(row.balance)} ج.م
+                  </strong>
+                  <button
+                    type="button"
+                    style={btn('#fff', GREEN)}
+                    onClick={() =>
+                      setCollectForm((prev) => ({
+                        ...prev,
+                        party_type: row.party_type,
+                        party_id: row.party_id,
+                        amount: row.balance > 0 ? String(row.balance) : ''
+                      }))
+                    }
+                  >
+                    تحصيل
+                  </button>
+                </div>
+              </div>
+            ))}
+          </section>
+
+          <section style={card}>
+            <strong style={{ fontSize: 12, color: GREEN }}>تسجيل تحصيل</strong>
+            <div style={{ display: 'grid', gap: 6 }}>
+              <select
+                value={collectForm.party_type}
+                onChange={(event) =>
+                  setCollectForm((prev) => ({ ...prev, party_type: event.target.value }))
+                }
+                style={input}
+              >
+                <option value="merchant">تاجر</option>
+                <option value="courier">مندوب</option>
+                <option value="company">شركة توصيل</option>
+                <option value="provider">شريك فني</option>
+              </select>
+              <input
+                value={collectForm.party_id}
+                onChange={(event) =>
+                  setCollectForm((prev) => ({ ...prev, party_id: event.target.value }))
+                }
+                placeholder="معرّف الطرف"
+                dir="ltr"
+                style={{ ...input, textAlign: 'left' }}
+              />
+              <input
+                value={collectForm.amount}
+                onChange={(event) =>
+                  setCollectForm((prev) => ({ ...prev, amount: event.target.value }))
+                }
+                placeholder="المبلغ المحصّل"
+                inputMode="decimal"
+                dir="ltr"
+                style={{ ...input, textAlign: 'left' }}
+              />
+              <select
+                value={collectForm.payment_method}
+                onChange={(event) =>
+                  setCollectForm((prev) => ({ ...prev, payment_method: event.target.value }))
+                }
+                style={input}
+              >
+                <option value="cash">كاش</option>
+                <option value="bank_transfer">تحويل بنكي</option>
+                <option value="settlement_deduction">خصم من التسوية</option>
+                <option value="other">تاني</option>
+              </select>
+              <input
+                value={collectForm.note}
+                onChange={(event) =>
+                  setCollectForm((prev) => ({ ...prev, note: event.target.value }))
+                }
+                placeholder="ملاحظة (اختياري)"
+                style={input}
+              />
+              <button
+                type="button"
+                style={btn(GREEN, '#fff')}
+                disabled={busy === 'collect'}
+                onClick={async () => {
+                  const amount = Number(collectForm.amount);
+                  if (!collectForm.party_id.trim() || !Number.isFinite(amount) || amount <= 0) {
+                    flash('لازم معرّف الطرف ومبلغ أكبر من صفر.', true);
+                    return;
+                  }
+                  setBusy('collect');
+                  const result = await rpc('post_commission_collection', {
+                    p_party_type: collectForm.party_type,
+                    p_party_id: collectForm.party_id.trim(),
+                    p_amount: amount,
+                    p_payment_method: collectForm.payment_method,
+                    p_note: collectForm.note.trim() || null
+                  });
+                  setBusy('');
+                  if (result) {
+                    flash('التحصيل اتسجل في الحركات.');
+                    setCollectForm((prev) => ({ ...prev, amount: '', note: '' }));
+                    await loadSummary();
+                    await loadMovements();
+                  }
+                }}
+              >
+                سجّل التحصيل
+              </button>
+            </div>
+          </section>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {[
+              { key: 'all' as const, label: 'الكل' },
+              { key: 'merchant' as const, label: 'تجار' },
+              { key: 'courier' as const, label: 'مناديب' },
+              { key: 'company' as const, label: 'شركات' },
+              { key: 'provider' as const, label: 'شركاء' }
+            ].map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setMoneyParty(item.key)}
+                style={btn(moneyParty === item.key ? GREEN : '#fff', moneyParty === item.key ? '#fff' : GREEN)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {[
+              { key: 'all' as const, label: 'كل الحركات' },
+              { key: 'charge' as const, label: 'استحقاق' },
+              { key: 'reversal' as const, label: 'عكس' },
+              { key: 'collection' as const, label: 'تحصيل' }
+            ].map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setMoneyEntry(item.key)}
+                style={btn(moneyEntry === item.key ? ORANGE : '#fff', moneyEntry === item.key ? '#fff' : ORANGE)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <input
+              type="date"
+              value={moneyFrom}
+              onChange={(event) => setMoneyFrom(event.target.value)}
+              style={{ ...input, flex: 1, minWidth: 0 }}
+            />
+            <input
+              type="date"
+              value={moneyTo}
+              onChange={(event) => setMoneyTo(event.target.value)}
+              style={{ ...input, flex: 1, minWidth: 0 }}
+            />
+          </div>
+          <button type="button" style={btn('#fff', GREEN)} onClick={exportCsv}>
+            تنزيل CSV للحركات المعروضة
+          </button>
+
+          {movements.map((row) => (
+            <section key={row.id} style={{ ...card, gap: 3 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                <strong style={{ fontSize: 11.5, color: row.entry_type === 'collection' ? GREEN : ORANGE }}>
+                  {entryTypeLabel(row.entry_type)} · {partyLabel(row.party_type, row.party_id)}
+                </strong>
+                <strong style={{ fontSize: 11.5 }}>{money(row.amount)} ج.م</strong>
+              </div>
+              <span style={{ fontSize: 10, color: MUTED }}>
+                {partyTypeLabel(row.party_type)}
+                {row.balance_after !== null ? ` · الرصيد بعدها ${money(row.balance_after)}` : ''}
+                {row.payment_method ? ` · ${row.payment_method}` : ''}
+                {row.order_id ? ` · طلب ${row.order_id.slice(0, 8)}` : ''}
+              </span>
+              <span style={{ fontSize: 10, color: MUTED }}>
+                {new Date(row.created_at).toLocaleString('ar-EG')}
+                {row.note ? ` · ${row.note}` : ''}
+              </span>
+            </section>
+          ))}
+          {!movements.length && (
+            <p style={{ fontSize: 12, color: MUTED }}>مفيش حركات مالية بالفلتر ده.</p>
+          )}
         </div>
       )}
 

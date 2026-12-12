@@ -12,6 +12,7 @@ export type StaffOrderRow = {
   delivery_address: string | null;
   governorate_id: string | null;
   products_total: number | string | null;
+  service_fee: number | string | null;
   delivery_fee: number | string | null;
   platform_commission: number | string | null;
   payment_method: string | null;
@@ -86,8 +87,12 @@ export const paymentLabel = (raw?: string | null): string => {
   return PAYMENT_LABELS[raw] || raw;
 };
 
+// الإجمالي اللي العميل بيدفعه فعلاً: البضاعة + رسوم الخدمة + التوصيل.
+// عمولة تافيلا مش جزء من إجمالي العميل، فمش داخلة هنا.
 export const orderTotal = (row: StaffOrderRow): number =>
-  Number(row.products_total || 0) + Number(row.delivery_fee || 0);
+  Number(row.products_total || 0) +
+  Number(row.service_fee || 0) +
+  Number(row.delivery_fee || 0);
 
 // رقم مختصر من الـ uuid عشان الموظف يقدر ينطقه في التليفون.
 // مش رقم مخترع: هو أول ٨ حروف من نفس المعرّف اللي العميل بيشوفه.

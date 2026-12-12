@@ -25,6 +25,7 @@ import {
   type DeliveryAreaRule
 } from './lib/deliveryFeeRules';
 import { formatDigits } from './lib/digits';
+import { hasConfiguredSupabase, supabase } from './lib/supabase';
 import type { DeliveryArea } from './lib/deliveryAreas';
 import { checkCoupon } from './lib/offers';
 import type { OfferRecord } from './lib/offers';
@@ -63,6 +64,7 @@ export type CheckoutSubmissionData = {
   items: CheckoutItem[];
   subtotal: number;
   commissionTotal: number;
+  serviceFee: number;
   deliveryFee: number;
   deliveryAreaId?: string;
   deliveryAreaName?: string | null;
@@ -258,6 +260,39 @@ export default function Checkout({
     );
   }, [items, subtotal]);
 
+  // رسوم الخدمة بتتحسب على السيرفر بنفس دالة الطلب (١٠ جنيه لكل وحدة سعرها
+  // أكتر من ١٠٠)، فالرقم اللي بيظهر هنا هو نفسه اللي بيتسجل في الطلب.
+  const [serviceFee, setServiceFee] = useState<number | null>(null);
+  const [serviceFeeUnits, setServiceFeeUnits] = useState(0);
+  const [serviceFeePerUnit, setServiceFeePerUnit] = useState(10);
+  useEffect(() => {
+    if (!hasConfiguredSupabase) {
+      setServiceFee(0);
+      return;
+    }
+    let alive = true;
+    const payload = items.map((item) => ({
+      unit_price: typeof item.price === 'number' ? item.price : 0,
+      quantity: item.quantity
+    }));
+    void supabase
+      .rpc('service_fee_preview', { p_items: payload })
+      .then(({ data, error }) => {
+        if (!alive) return;
+        if (error || !data) {
+          setServiceFee(null);
+          return;
+        }
+        const row = data as { service_fee?: number; units?: number; per_unit?: number };
+        setServiceFee(Number(row.service_fee ?? 0));
+        setServiceFeeUnits(Number(row.units ?? 0));
+        setServiceFeePerUnit(Number(row.per_unit ?? 10));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [items]);
+
   const couponDiscount = appliedCoupon ? appliedCoupon.discount : 0;
 
   // الرسوم الرسمية من السيرفر: هي اللي بتتخصم، مش الرقم المكتوب في المتصفح.
@@ -331,8 +366,12 @@ export default function Checkout({
   const finalTotal =
     subtotal !== null &&
     commissionTotal !== null &&
+    serviceFee !== null &&
     hasValidDeliveryFee
-      ? Math.max(0, subtotal + commissionTotal + deliveryFee - couponDiscount)
+      ? Math.max(
+          0,
+          subtotal + commissionTotal + (serviceFee as number) + deliveryFee - couponDiscount
+        )
       : null;
     const canSubmitOrder =
     !isSubmitting &&
@@ -437,6 +476,7 @@ export default function Checkout({
         items,
         subtotal,
         commissionTotal: commissionTotal as number,
+        serviceFee: serviceFee as number,
         deliveryFee,
         deliveryAreaId: selectedArea ? selectedArea.id : '',
         deliveryAreaName: selectedArea ? selectedArea.name : null,
@@ -1077,6 +1117,16 @@ export default function Checkout({
             <strong>- {money(couponDiscount)}</strong>
           </div>
         )}
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 14, fontSize: 14 }}>
+          <span>رسوم الخدمة</span>
+          <strong>{serviceFee === null ? 'غير محدد' : money(serviceFee)}</strong>
+        </div>
+        <p style={{ margin: '4px 0 0', fontSize: 11, color: '#777', lineHeight: 1.7 }}>
+          {serviceFeeUnits > 0
+            ? `${formatDigits(serviceFeePerUnit.toFixed(0), 'ar')} جنيه عن كل وحدة سعرها أكتر من ١٠٠ جنيه (${formatDigits(serviceFeeUnits, 'ar')} وحدة في السلة).`
+            : `مفيش رسوم خدمة على السلة دي. بقت ${formatDigits(serviceFeePerUnit.toFixed(0), 'ar')} جنيه عن كل وحدة سعرها أكتر من ١٠٠ جنيه.`}
+        </p>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 14, fontSize: 14 }}>
           <span><Truck size={16} style={{ verticalAlign: 'middle' }} /> رسوم التوصيل</span>

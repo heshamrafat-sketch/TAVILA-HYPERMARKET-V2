@@ -229,7 +229,8 @@ export default function OrdersCard({
                       <td className="p-3 font-bold whitespace-nowrap">
                         {egp(orderTotal(row))}
                         <span className="block text-[11px] font-normal text-tavila-muted">
-                          بضاعة {egp(Number(row.products_total || 0))} + توصيل{" "}
+                          بضاعة {egp(Number(row.products_total || 0))} + خدمة{" "}
+                          {egp(Number(row.service_fee || 0))} + توصيل{" "}
                           {egp(Number(row.delivery_fee || 0))}
                         </span>
                       </td>

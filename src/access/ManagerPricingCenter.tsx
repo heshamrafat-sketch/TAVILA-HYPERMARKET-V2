@@ -74,6 +74,9 @@ export default function ManagerPricingCenter() {
   const [merchantDraft, setMerchantDraft] = useState<Record<string, string>>({});
   const [couriers, setCouriers] = useState<{ user_id: string; label: string; commission_percent: number }[]>([]);
   const [providers, setProviders] = useState<{ id: string; label: string; commission_percent: number }[]>([]);
+  const [companies, setCompanies] = useState<
+    { id: string; name: string; governorate_id: string | null; city: string | null; is_active: boolean; commission_percent: number }[]
+  >([]);
 
   const flash = (text: string, isError = false) => {
     if (isError) {
@@ -163,13 +166,24 @@ export default function ManagerPricingCenter() {
     );
   }, []);
 
+  const loadCompanies = useCallback(async () => {
+    const { data } = await supabase
+      .from('delivery_companies')
+      .select('id,name,governorate_id,city,is_active,commission_percent')
+      .order('name');
+    setCompanies(
+      ((data as any[]) || []).map((c) => ({ ...c, commission_percent: Number(c.commission_percent || 0) }))
+    );
+  }, []);
+
   useEffect(() => {
     void loadCategories();
     void loadFees();
     void loadMerchants();
     void loadCouriers();
     void loadProviders();
-  }, [loadCategories, loadFees, loadMerchants, loadCouriers, loadProviders]);
+    void loadCompanies();
+  }, [loadCategories, loadFees, loadMerchants, loadCouriers, loadProviders, loadCompanies]);
 
   useEffect(() => {
     if (tab === 'products') void loadProducts(search);
@@ -568,9 +582,70 @@ export default function ManagerPricingCenter() {
       {tab === 'companies' && (
         <div style={{ display: 'grid', gap: 8 }}>
           <p style={{ margin: 0, fontSize: 11, color: MUTED, lineHeight: 1.7 }}>
-            مفيش جدول شركات توصيل في القاعدة دلوقتي — الحسابات الموجودة بتتعامل مع المندوبين
-            الأفراد بس. لما الشركات تبقى جدول، التاب دي هتشتغل عليها بنفس القواعد.
+            شركات التوصيل كيان منفصل عن المندوبين الأفراد. عمولة البيع بتتخصم من مستحقات الشركة،
+            وملهاش علاقة برسوم التوصيل اللي العميل بيدفعها. الصفر يعني مفيش خصم.
           </p>
+          {companies.map((company) => (
+            <section key={company.id} style={card}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                <strong style={{ fontSize: 12 }}>{company.name}</strong>
+                <span
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 800,
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                    background: company.is_active ? GREEN_SOFT : ORANGE_SOFT,
+                    color: company.is_active ? GREEN : ORANGE
+                  }}
+                >
+                  {company.is_active ? 'شغالة' : 'موقوفة'}
+                </span>
+              </div>
+              <span style={{ fontSize: 10, color: MUTED }}>
+                {[company.governorate_id, company.city].filter(Boolean).join(' · ') || 'من غير محافظة مسجّلة'}
+              </span>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input
+                  style={{ ...input, width: 80 }}
+                  inputMode="decimal"
+                  value={draftValue(merchantDraft[company.id], company.commission_percent)}
+                  onChange={(e) => setMerchantDraft((prev) => ({ ...prev, [company.id]: e.target.value }))}
+                />
+                <span style={{ fontSize: 11, color: MUTED }}>%</span>
+                <button
+                  type="button"
+                  style={btn(GREEN, '#fff')}
+                  onClick={async () => {
+                    const value = Number(merchantDraft[company.id] ?? company.commission_percent);
+                    if (!Number.isFinite(value) || value < 0 || value > 100) {
+                      flash('النسبة لازم تكون بين 0 و100.', true);
+                      return;
+                    }
+                    setBusy(company.id);
+                    const result = await rpc('set_delivery_company_commission', {
+                      p_company_id: company.id,
+                      p_percent: value
+                    });
+                    setBusy('');
+                    if (result) {
+                      flash(`عمولة بيع «${company.name}» بقت ${value}%`);
+                      setMerchantDraft((prev) => ({ ...prev, [company.id]: '' }));
+                      await loadCompanies();
+                    }
+                  }}
+                  disabled={busy === company.id}
+                >
+                  حفظ
+                </button>
+              </div>
+            </section>
+          ))}
+          {!companies.length && (
+            <p style={{ fontSize: 12, color: MUTED }}>
+              مفيش شركات توصيل مسجّلة لسه. الجدول جاهز، والبيانات بتيجي من وكيل البيانات.
+            </p>
+          )}
         </div>
       )}
 

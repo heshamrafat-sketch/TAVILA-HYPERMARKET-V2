@@ -79,11 +79,39 @@ const trimMoney = (value: number): string =>
  * «الكيلو بـ 48.99 ج» أو «اللتر بـ 12.5 ج»، أو null لو العبوة مش واضحة.
  * السعر لازم يكون سعر البيع الفعلي اللي هيتحسب، مش سعر الرف.
  */
+/**
+ * هل المنتج ده بيتباع بالوزن أصلاً؟
+ * سعر الكيلو معناه حاجة واحدة بس: المنتج بيتوزن. المنتج بالقطعة أو العلبة أو
+ * الطقم (بيرونة رضاعة ٢٥٠ مل، طقم أكواب، طقم طاسات) ملوش سعر كيلو، وحسابه
+ * بيطلع رقم غلط على الشاشة.
+ */
+// القسم الفرعي هو اللي بيقول إن الصنف بيتوزن (خضار/فاكهة/لحوم/دواجن/سمك)،
+// لأن القسم الكبير بيجمع معاهم المعلبات والعبوات.
+const WEIGHT_SUBDIVISION =
+  /(خضروات|فاكهة|لحوم|دواجن|أسماك|سمك|مكسرات|بقوليات)/;
+
+/** كلمات بتقول إن البيع بالقطعة/العلبة/الطقم مهما كان الحجم مكتوب. */
+const PIECE_WORDS = /(قطعة|قطع|طقم|عبوة|علبة|كرتونة|باكت|عدد|×|x\s*\d)/;
+
+export const soldByWeight = (
+  subdivision: string | null | undefined,
+  name: string | null | undefined,
+  packSize: string | null | undefined
+): boolean => {
+  const clean = String(subdivision || '').trim();
+  if (!WEIGHT_SUBDIVISION.test(clean)) return false;
+  const haystack = `${name || ''} ${packSize || ''}`;
+  if (PIECE_WORDS.test(haystack)) return false;
+  return true;
+};
+
 export const unitPriceLabel = (
   price: number | null | undefined,
-  packSize: string | null | undefined
+  packSize: string | null | undefined,
+  context?: { subdivision?: string | null; name?: string | null }
 ): string | null => {
   if (typeof price !== 'number' || !(price > 0)) return null;
+  if (!soldByWeight(context?.subdivision, context?.name, packSize)) return null;
   const pack = parsePackSize(packSize);
   if (!pack) return null;
   const perUnit = (price / pack.baseAmount) * 1000;

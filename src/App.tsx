@@ -2829,7 +2829,8 @@ function ProductCardDetails({
                 {(() => {
                   const unitLabel = unitPriceLabel(
                     deal ? deal.finalPrice : item.price,
-                    item.packSize
+                    item.packSize,
+                    { subdivision: item.subcategory, name: item.name }
                   );
                   const badge = savingsBadge({
                     price: deal ? deal.finalPrice : item.price,

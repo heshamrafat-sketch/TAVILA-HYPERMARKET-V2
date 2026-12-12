@@ -205,26 +205,10 @@ export default function ShopPage({
             <span style={{ fontSize: 13, color: '#252525', lineHeight: 1.7 }}>{shop.address}</span>
           </div>
         ) : null}
-        {shop.phone ? (
-          <div style={{ display: 'grid', gap: 4 }}>
-            <span style={{ fontSize: 11, color: MUTED }}>التليفون</span>
-            <a
-              href={`tel:${shop.phone}`}
-              dir="ltr"
-              style={{
-                fontSize: 14,
-                fontWeight: 800,
-                color: GREEN,
-                textDecoration: 'none',
-                textAlign: 'right'
-              }}
-            >
-              {shop.phone}
-            </a>
-          </div>
-        ) : (
-          <span style={{ fontSize: 12, color: MUTED }}>التليفون لسه مش متحقق.</span>
-        )}
+        {/* رقم المحل مش بيظهر للزبون: لو ظهر، الزبون بيكلم المحل والطلب مايوصلش لتافيلا. */}
+        <span style={{ fontSize: 12, color: MUTED }}>
+          الطلب بيتم من تافيلا، والتواصل مع الفرع بيتم من خلالنا.
+        </span>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {shop.maps_url ? (
             <a

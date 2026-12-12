@@ -66,7 +66,7 @@ export default function ShopsStrip({
   if (loading || shops.length === 0) return null;
 
   return (
-    <section style={{ margin: '18px 0 8px', maxWidth: '100%', minWidth: 0 }}>
+    <section style={{ margin: '18px 0 8px', maxWidth: '100%', minWidth: 0, paddingInline: 14, boxSizing: 'border-box' }}>
       <div
         style={{
           display: 'flex',
@@ -106,6 +106,7 @@ export default function ShopsStrip({
           width: '100%',
           minWidth: 0,
           overflowX: 'auto',
+          scrollSnapType: 'x mandatory',
           paddingBottom: 6,
           WebkitOverflowScrolling: 'touch'
         }}
@@ -116,7 +117,7 @@ export default function ShopsStrip({
             type="button"
             onClick={() => onOpenShop(shop.id)}
             style={{
-              flex: '0 0 96px',
+              flex: '0 0 104px',
               display: 'grid',
               gap: 6,
               justifyItems: 'center',
@@ -136,14 +137,17 @@ export default function ShopsStrip({
                   overflow: 'hidden',
                   border: `1px solid ${BORDER}`,
                   background: '#fff',
-                  display: 'block'
+                  display: 'grid',
+                  placeItems: 'center',
+                  padding: 5,
+                  boxSizing: 'border-box'
                 }}
               >
                 <img
                   src={shop.logo_url}
                   alt={shop.name_ar || shop.name}
                   loading="lazy"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
                 />
               </span>
             ) : (
@@ -171,7 +175,12 @@ export default function ShopsStrip({
                 color: '#252525',
                 textAlign: 'center',
                 lineHeight: 1.35,
-                maxWidth: 88
+                maxWidth: '100%',
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+                minHeight: 30
               }}
             >
               {shop.name_ar || shop.name}

@@ -69,23 +69,10 @@ export default function StoreOffers({
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-              <button
-                type="button"
-                onClick={() => onOpenShop(offer.store_id)}
-                style={{
-                  background: 'none',
-                  border: 0,
-                  padding: 0,
-                  textAlign: 'right',
-                  cursor: 'pointer',
-                  color: GREEN,
-                  fontSize: 12.5,
-                  fontWeight: 800
-                }}
-              >
-                {offer.store_name_ar || offer.store_name}
-                {offer.branch ? ` — ${offer.branch}` : ''}
-              </button>
+              {/* الزبون بيشوف الفرع والسعر والتوفر، مش اسم المحل — الطلب لازم يوصل لتافيلا */}
+              <span style={{ color: GREEN, fontSize: 12.5, fontWeight: 800, textAlign: 'right' }}>
+                {offer.branch ? `فرع ${offer.branch}` : 'عرض متاح'}
+              </span>
               <strong style={{ fontSize: 13, color: ORANGE, whiteSpace: 'nowrap' }}>
                 {formatMoneyDigits(offer.display_price)} ج.م
               </strong>
@@ -108,14 +95,7 @@ export default function StoreOffers({
                   العرض لحد {new Date(offer.offer_expires).toLocaleDateString('ar-EG')}
                 </span>
               ) : null}
-              <a
-                href={offer.source_url}
-                target="_blank"
-                rel="noreferrer"
-                style={{ fontSize: 10.5, color: GREEN, fontWeight: 800 }}
-              >
-                المصدر
-              </a>
+              <span style={{ fontSize: 10.5, color: MUTED }}>سعر منشور</span>
             </div>
           </div>
         ))}

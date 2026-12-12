@@ -106,20 +106,30 @@ export const recordToDbRow = (record: CatalogRecord) => {
 export const fetchCatalogFromDb = async (): Promise<CatalogRecord[] | null> => {
   if (!hasConfiguredSupabase) return null;
   try {
-    const { data, error } = await supabase
-      .from('catalog_products')
-      .select(
-        'id,name,section,subdivision,brand,size,price,price_source_url,price_confidence,price_note,image,image_source_url,stock,status,"referencePrice","referenceSourceUrl","referenceDate",image_note,image_neutral,position,updated_at'
-      )
-      .eq('status', 'active')
-      .order('position', { ascending: true })
-      .limit(2000);
-    if (error) {
-      console.warn('catalog: read failed', error.message);
-      return null;
+    // الكتالوج بقى آلاف الصفوف، فبنقراه على صفحات لحد ما يخلص.
+    // الحد القديم ٢٠٠٠ كان بيقطع الكتالوج في نصه ويسيب منتجات مش ظاهرة.
+    const PAGE = 1000;
+    const rows: CatalogDbRow[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await supabase
+        .from('catalog_products')
+        .select(
+          'id,name,section,subdivision,brand,size,price,price_source_url,price_confidence,price_note,image,image_source_url,stock,status,"referencePrice","referenceSourceUrl","referenceDate",image_note,image_neutral,position,updated_at'
+        )
+        .eq('status', 'active')
+        .order('position', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, from + PAGE - 1);
+      if (error) {
+        console.warn('catalog: read failed', error.message);
+        return rows.length ? rows.map(dbRowToRecord) : null;
+      }
+      const page = (data || []) as unknown as CatalogDbRow[];
+      rows.push(...page);
+      if (page.length < PAGE) break;
     }
-    if (!Array.isArray(data) || data.length === 0) return null;
-    return (data as unknown as CatalogDbRow[]).map(dbRowToRecord);
+    if (rows.length === 0) return null;
+    return rows.map(dbRowToRecord);
   } catch (error) {
     console.warn('catalog: read failed', error);
     return null;

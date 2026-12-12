@@ -63,6 +63,7 @@ const LazyProductPage = React.lazy(() => import('./ProductPage'));
 const LazyShopPage = React.lazy(() => import('./shops/ShopPage'));
 const LazyShopsStrip = React.lazy(() => import('./shops/ShopsStrip'));
 const LazyShopsPage = React.lazy(() => import('./shops/ShopsPage'));
+const LazyDbProductPage = React.lazy(() => import('./product/DbProductPage'));
 const LazyPartnerLogin = React.lazy(() => import('./PartnerLogin'));
 
 // شاشات الشركاء (الاشتراك والدخول) بتتحمّل عند الحاجة بس، فالمتجر مايدفعش
@@ -9645,6 +9646,20 @@ const availableSubcategories = useMemo(() => {
 
   // لينك المنتج المباشر /p/<id> بيفتح نفس صفحة المنتج من غير تنقّل
   const productPageMatch = currentPath.match(/^\/(?:p|product)\/(.+)$/);
+  if (productPageMatch) {
+    // منتج من الداتابيز (مش في الكتالوج الثابت): بيتقرأ من catalog_products + store_offers
+    const dbCandidateId = decodeURIComponent(productPageMatch[1]);
+    const inStatic = products.some((item) => item.id === dbCandidateId);
+    if (!inStatic) {
+      return (
+        <div className="app tavila-app" dir={direction} lang={language}>
+          <React.Suspense fallback={null}>
+            <LazyDbProductPage productId={dbCandidateId} onBack={() => navigateToPath('/')} />
+          </React.Suspense>
+        </div>
+      );
+    }
+  }
   if (productPageMatch) {
     // إعلان التسويق اللي بيتحط مكان قسم فاضي في صفحة المنتج
     const pagePromoAd =

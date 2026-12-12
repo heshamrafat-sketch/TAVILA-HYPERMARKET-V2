@@ -91,6 +91,7 @@ export default function ManagerPricingCenter() {
     | 'products'
     | 'delivery'
     | 'money'
+    | 'channels'
     | 'log'
   >('categories');
   const [categories, setCategories] = useState<Category[]>([]);
@@ -127,7 +128,18 @@ export default function ManagerPricingCenter() {
   const [moneyFrom, setMoneyFrom] = useState('');
   const [moneyTo, setMoneyTo] = useState('');
   const [channels, setChannels] = useState<
-    { id: string; code: string; name_ar: string; account_label: string | null; is_active: boolean; sort_order: number }[]
+    {
+      id: string;
+      code: string;
+      name_ar: string;
+      account_label: string | null;
+      is_active: boolean;
+      sort_order: number;
+      channel_type: string | null;
+      bank_name: string | null;
+      payment_link: string | null;
+      updated_at: string | null;
+    }[]
   >([]);
   const [transfers, setTransfers] = useState<
     {
@@ -150,7 +162,27 @@ export default function ManagerPricingCenter() {
   const [transferStatus, setTransferStatus] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
   const [transferChannel, setTransferChannel] = useState<string>('all');
   const [rejectDraft, setRejectDraft] = useState<Record<string, string>>({});
-  const [channelForm, setChannelForm] = useState({ code: '', name_ar: '', account_label: '' });
+  const [channelForm, setChannelForm] = useState({
+    name_ar: '',
+    channel_type: 'instapay',
+    account_label: '',
+    bank_name: '',
+    payment_link: '',
+    sort_order: '100'
+  });
+  const [channelDraft, setChannelDraft] = useState<
+    Record<
+      string,
+      {
+        name_ar: string;
+        channel_type: string;
+        account_label: string;
+        bank_name: string;
+        payment_link: string;
+        sort_order: string;
+      }
+    >
+  >({});
   const [collectForm, setCollectForm] = useState({
     party_type: 'merchant',
     party_id: '',
@@ -281,7 +313,7 @@ export default function ManagerPricingCenter() {
   const loadChannels = useCallback(async () => {
     const { data } = await supabase
       .from('payment_channels')
-      .select('id,code,name_ar,account_label,is_active,sort_order')
+      .select('id,code,name_ar,account_label,is_active,sort_order,channel_type,bank_name,payment_link,updated_at')
       .order('sort_order');
     setChannels((data as any[]) || []);
   }, []);
@@ -768,6 +800,7 @@ export default function ManagerPricingCenter() {
       { key: 'providers' as const, label: 'شركاء الفنيين' },
       { key: 'shop_prices' as const, label: 'أسعار المحلات' },
       { key: 'money' as const, label: 'الحركات المالية' },
+      { key: 'channels' as const, label: 'وسائل الدفع' },
       { key: 'products' as const, label: 'المنتجات' },
       { key: 'delivery' as const, label: 'التوصيل' },
       { key: 'log' as const, label: 'السجل' }
@@ -1506,108 +1539,234 @@ export default function ManagerPricingCenter() {
         </div>
       )}
 
+      {tab === 'channels' && (
+        <div style={{ display: 'grid', gap: 10 }}>
+          <p style={{ margin: 0, fontSize: 11, color: MUTED, lineHeight: 1.7 }}>
+            دي الوسائل اللي الطرف بيشوفها في صفحته وقت ما يرفع إثبات تحويل. المخفية مش بتظهرله
+            خالص، لكن بتفضل في السجل والتحويلات القديمة اللي اتدفعت بيها زي ما هي.
+          </p>
+
+          {channels.map((channel) => {
+            const draft =
+              channelDraft[channel.id] || {
+                name_ar: channel.name_ar,
+                channel_type: channel.channel_type || 'other',
+                account_label: channel.account_label || '',
+                bank_name: channel.bank_name || '',
+                payment_link: channel.payment_link || '',
+                sort_order: String(channel.sort_order)
+              };
+            const setDraft = (patch: Partial<typeof draft>) =>
+              setChannelDraft((prev) => ({ ...prev, [channel.id]: { ...draft, ...patch } }));
+            return (
+              <section key={channel.id} style={card}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                  <strong style={{ fontSize: 12 }}>{channel.name_ar}</strong>
+                  <span style={{ fontSize: 10, fontWeight: 800, color: channel.is_active ? GREEN : MUTED }}>
+                    {channel.is_active ? 'ظاهر للطرف' : 'مخفي'}
+                    {channel.payment_link ? ' · بيفتح لينك' : ' · بينسخ الرقم'}
+                  </span>
+                </div>
+                <input
+                  value={draft.name_ar}
+                  onChange={(event) => setDraft({ name_ar: event.target.value })}
+                  placeholder="الاسم الظاهر للناس"
+                  style={input}
+                />
+                <select
+                  value={draft.channel_type}
+                  onChange={(event) => setDraft({ channel_type: event.target.value })}
+                  style={input}
+                >
+                  <option value="instapay">إنستاباي</option>
+                  <option value="wallet">محفظة إلكترونية</option>
+                  <option value="cash">كاش</option>
+                  <option value="bank">بنك</option>
+                  <option value="other">تاني</option>
+                </select>
+                <input
+                  value={draft.account_label}
+                  onChange={(event) => setDraft({ account_label: event.target.value })}
+                  placeholder="الرقم أو المعرّف"
+                  dir="ltr"
+                  style={{ ...input, textAlign: 'left' }}
+                />
+                <input
+                  value={draft.bank_name}
+                  onChange={(event) => setDraft({ bank_name: event.target.value })}
+                  placeholder="اسم البنك (لو فيه)"
+                  style={input}
+                />
+                <input
+                  value={draft.payment_link}
+                  onChange={(event) => setDraft({ payment_link: event.target.value })}
+                  placeholder="رابط الدفع (اختياري، https://…)"
+                  dir="ltr"
+                  style={{ ...input, textAlign: 'left' }}
+                />
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input
+                    value={draft.sort_order}
+                    onChange={(event) => setDraft({ sort_order: event.target.value })}
+                    placeholder="ترتيب العرض"
+                    inputMode="numeric"
+                    dir="ltr"
+                    style={{ ...input, flex: 1, minWidth: 0, textAlign: 'left' }}
+                  />
+                  <button
+                    type="button"
+                    style={btn('#fff', GREEN)}
+                    disabled={busy === channel.id}
+                    onClick={async () => {
+                      setBusy(channel.id);
+                      const result = await rpc('set_payment_channel', {
+                        p_id: channel.id,
+                        p_code: channel.code,
+                        p_name_ar: draft.name_ar,
+                        p_account_label: draft.account_label.trim() || null,
+                        p_account_name: null,
+                        p_is_active: channel.is_active,
+                        p_sort_order: Number(draft.sort_order) || channel.sort_order,
+                        p_channel_type: draft.channel_type,
+                        p_bank_name: draft.bank_name.trim() || null,
+                        p_payment_link: draft.payment_link.trim() || null
+                      });
+                      setBusy('');
+                      if (result) {
+                        flash('الوسيلة اتحدثت.');
+                        await loadChannels();
+                      }
+                    }}
+                  >
+                    حفظ
+                  </button>
+                </div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    style={btn(channel.is_active ? '#fff' : GREEN_SOFT, channel.is_active ? ORANGE : GREEN)}
+                    disabled={busy === channel.id}
+                    onClick={async () => {
+                      setBusy(channel.id);
+                      const result = await rpc('set_payment_channel', {
+                        p_id: channel.id,
+                        p_code: channel.code,
+                        p_name_ar: draft.name_ar,
+                        p_account_label: draft.account_label.trim() || null,
+                        p_account_name: null,
+                        p_is_active: !channel.is_active,
+                        p_sort_order: Number(draft.sort_order) || channel.sort_order,
+                        p_channel_type: draft.channel_type,
+                        p_bank_name: draft.bank_name.trim() || null,
+                        p_payment_link: draft.payment_link.trim() || null
+                      });
+                      setBusy('');
+                      if (result) {
+                        flash(channel.is_active ? 'الوسيلة اتخفت.' : 'الوسيلة بقت ظاهرة للطرف.');
+                        await loadChannels();
+                      }
+                    }}
+                  >
+                    {channel.is_active ? 'اخفيها' : 'اظهرها'}
+                  </button>
+                  <span style={{ fontSize: 10, color: MUTED, alignSelf: 'center' }}>
+                    {channel.updated_at
+                      ? `آخر تعديل ${new Date(channel.updated_at).toLocaleString('ar-EG')}`
+                      : 'لسه ماتعدلتش'}
+                  </span>
+                </div>
+              </section>
+            );
+          })}
+
+          <section style={card}>
+            <strong style={{ fontSize: 12, color: GREEN }}>ضيف وسيلة</strong>
+            <input
+              value={channelForm.name_ar}
+              onChange={(event) => setChannelForm((prev) => ({ ...prev, name_ar: event.target.value }))}
+              placeholder="الاسم الظاهر للناس"
+              style={input}
+            />
+            <select
+              value={channelForm.channel_type}
+              onChange={(event) => setChannelForm((prev) => ({ ...prev, channel_type: event.target.value }))}
+              style={input}
+            >
+              <option value="instapay">إنستاباي</option>
+              <option value="wallet">محفظة إلكترونية</option>
+              <option value="cash">كاش</option>
+              <option value="bank">بنك</option>
+              <option value="other">تاني</option>
+            </select>
+            <input
+              value={channelForm.account_label}
+              onChange={(event) => setChannelForm((prev) => ({ ...prev, account_label: event.target.value }))}
+              placeholder="الرقم أو المعرّف"
+              dir="ltr"
+              style={{ ...input, textAlign: 'left' }}
+            />
+            <input
+              value={channelForm.bank_name}
+              onChange={(event) => setChannelForm((prev) => ({ ...prev, bank_name: event.target.value }))}
+              placeholder="اسم البنك (لو فيه)"
+              style={input}
+            />
+            <input
+              value={channelForm.payment_link}
+              onChange={(event) => setChannelForm((prev) => ({ ...prev, payment_link: event.target.value }))}
+              placeholder="رابط الدفع (اختياري، https://…)"
+              dir="ltr"
+              style={{ ...input, textAlign: 'left' }}
+            />
+            <button
+              type="button"
+              style={btn(GREEN, '#fff')}
+              disabled={busy === 'channel'}
+              onClick={async () => {
+                if (!channelForm.name_ar.trim()) {
+                  flash('اكتب اسم الوسيلة.', true);
+                  return;
+                }
+                setBusy('channel');
+                const result = await rpc('set_payment_channel', {
+                  p_id: null,
+                  p_code: channelForm.name_ar.trim().toLowerCase().replace(/\s+/g, '_'),
+                  p_name_ar: channelForm.name_ar.trim(),
+                  p_account_label: channelForm.account_label.trim() || null,
+                  p_account_name: null,
+                  p_is_active: true,
+                  p_sort_order: Number(channelForm.sort_order) || 100,
+                  p_channel_type: channelForm.channel_type,
+                  p_bank_name: channelForm.bank_name.trim() || null,
+                  p_payment_link: channelForm.payment_link.trim() || null
+                });
+                setBusy('');
+                if (result) {
+                  flash('الوسيلة اتضافت.');
+                  setChannelForm({
+                    name_ar: '',
+                    channel_type: 'instapay',
+                    account_label: '',
+                    bank_name: '',
+                    payment_link: '',
+                    sort_order: '100'
+                  });
+                  await loadChannels();
+                }
+              }}
+            >
+              ضيف وسيلة
+            </button>
+          </section>
+        </div>
+      )}
+
       {tab === 'money' && (
         <div style={{ display: 'grid', gap: 10 }}>
           <p style={{ margin: 0, fontSize: 11, color: MUTED, lineHeight: 1.7 }}>
             كل حركة عمولة بتتسجل هنا: استحقاق وقت الطلب، عكس لو الطلب اتلغى، وتحصيل لما الفلوس
             تدخل. الرصيد = المستحق − المعكوس − المتحصّل.
           </p>
-
-          <section style={card}>
-            <strong style={{ fontSize: 12, color: GREEN }}>وسائل التحصيل</strong>
-            <span style={{ fontSize: 10, color: MUTED, lineHeight: 1.6 }}>
-              دي اللي الطرف بيشوفها في صفحته وقت ما يرفع إثبات تحويل. اللي تتوقف بتتشال من العرض
-              ومش بتتمسح، عشان التحويلات القديمة تفضل مربوطة بيها.
-            </span>
-            {channels.map((channel) => (
-              <div
-                key={channel.id}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 8,
-                  borderTop: `1px solid ${BORDER}`,
-                  paddingTop: 6
-                }}
-              >
-                <div style={{ display: 'grid', gap: 2 }}>
-                  <strong style={{ fontSize: 11.5 }}>{channel.name_ar}</strong>
-                  <span style={{ fontSize: 10, color: MUTED, direction: 'ltr', textAlign: 'left' }}>
-                    {channel.account_label || 'مفيش رقم/معرّف'}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  style={btn(channel.is_active ? GREEN_SOFT : '#fff', channel.is_active ? GREEN : MUTED)}
-                  onClick={async () => {
-                    setBusy(channel.id);
-                    const result = await rpc('set_payment_channel', {
-                      p_id: channel.id,
-                      p_code: channel.code,
-                      p_name_ar: channel.name_ar,
-                      p_account_label: channel.account_label,
-                      p_account_name: null,
-                      p_is_active: !channel.is_active,
-                      p_sort_order: channel.sort_order
-                    });
-                    setBusy('');
-                    if (result) {
-                      flash(channel.is_active ? 'الوسيلة اتوقفت.' : 'الوسيلة رجعت للعرض.');
-                      await loadChannels();
-                    }
-                  }}
-                  disabled={busy === channel.id}
-                >
-                  {channel.is_active ? 'مفعّلة' : 'موقوفة'}
-                </button>
-              </div>
-            ))}
-            <div style={{ display: 'grid', gap: 6, borderTop: `1px solid ${BORDER}`, paddingTop: 8 }}>
-              <input
-                value={channelForm.name_ar}
-                onChange={(event) => setChannelForm((prev) => ({ ...prev, name_ar: event.target.value }))}
-                placeholder="اسم الوسيلة"
-                style={input}
-              />
-              <input
-                value={channelForm.account_label}
-                onChange={(event) => setChannelForm((prev) => ({ ...prev, account_label: event.target.value }))}
-                placeholder="الرقم أو المعرّف"
-                dir="ltr"
-                style={{ ...input, textAlign: 'left' }}
-              />
-              <button
-                type="button"
-                style={btn('#fff', GREEN)}
-                onClick={async () => {
-                  if (!channelForm.name_ar.trim()) {
-                    flash('اكتب اسم الوسيلة.', true);
-                    return;
-                  }
-                  setBusy('channel');
-                  const result = await rpc('set_payment_channel', {
-                    p_id: null,
-                    p_code: channelForm.name_ar.trim().toLowerCase().replace(/\s+/g, '_'),
-                    p_name_ar: channelForm.name_ar.trim(),
-                    p_account_label: channelForm.account_label.trim() || null,
-                    p_account_name: null,
-                    p_is_active: true,
-                    p_sort_order: 100
-                  });
-                  setBusy('');
-                  if (result) {
-                    flash('الوسيلة اتضافت.');
-                    setChannelForm({ code: '', name_ar: '', account_label: '' });
-                    await loadChannels();
-                  }
-                }}
-                disabled={busy === 'channel'}
-              >
-                ضيف وسيلة
-              </button>
-            </div>
-          </section>
 
           <section style={card}>
             <strong style={{ fontSize: 12, color: GREEN }}>تحويلات بانتظار المراجعة</strong>

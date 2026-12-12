@@ -1,6 +1,16 @@
 import { useMemo, useState } from "react";
 import "./accounting.css";
 import {
+  DEMO_COMMISSION_LEDGER,
+  DEMO_PARTY_COMMISSION_SUMMARY,
+  entryTypeLabels,
+  paymentMethodLabels,
+  selectLedger,
+  summaryFor,
+  type CommissionEntryType,
+  type CommissionPartyType,
+} from "./commissionLedger";
+import {
   DEMO_BANNER,
   DEMO_EXPENSES,
   DEMO_FROM,
@@ -349,7 +359,145 @@ function CourierDailyScreen({ viewer }: { viewer: AccountingViewer }) {
           </p>
         </div>
       )}
+
+      <CommissionSection
+        partyType="courier"
+        partyId={courier}
+        partyName={courier}
+        from={date}
+        to={date}
+        passThrough={{
+          label: "رسوم التوصيل اللي العميل دفعها",
+          value: day.earning,
+          hint: "بتعدي للمندوب كاملة",
+        }}
+      />
     </>
+  );
+}
+
+
+/* ------------------------------------------------------------------ */
+/* قسم الحركات المالية — يقرا من commission_ledger والـview             */
+/* ------------------------------------------------------------------ */
+
+function CommissionSection({
+  partyType,
+  partyId,
+  partyName,
+  from,
+  to,
+  passThrough,
+}: {
+  partyType: CommissionPartyType;
+  partyId: string;
+  partyName: string;
+  from: string;
+  to: string;
+  passThrough?: { label: string; value: number; hint: string };
+}) {
+  const [entryType, setEntryType] = useState<CommissionEntryType | "all">("all");
+  const rows = useMemo(
+    () =>
+      selectLedger(DEMO_COMMISSION_LEDGER, {
+        partyType,
+        partyId,
+        entryType,
+        from,
+        to,
+      }),
+    [partyType, partyId, entryType, from, to]
+  );
+  const summary = summaryFor(DEMO_PARTY_COMMISSION_SUMMARY, partyType, partyId);
+
+  return (
+    <div className="acc-card">
+      <div className="acc-card-head">
+        <span>الحركات المالية</span>
+        <span className="acc-card-sub">{partyName}</span>
+      </div>
+
+      <div className="acc-lines">
+        <div>
+          <span>عمولة مستحقة عليه</span>
+          <strong>{egp(summary ? summary.accrued : 0)}</strong>
+        </div>
+        <div>
+          <span>اتحصّل منها</span>
+          <strong>{egp(summary ? Math.abs(summary.collected) : 0)}</strong>
+        </div>
+        <div>
+          <span>عكوس (مرتجع وإلغاء)</span>
+          <strong className="acc-warn">{egp(summary ? summary.reversed : 0)}</strong>
+        </div>
+        <div className="acc-lines-total">
+          <span>الباقي عليه</span>
+          <strong>{egp(summary ? summary.balance : 0)}</strong>
+        </div>
+      </div>
+
+      {passThrough ? (
+        <div className="acc-net acc-net-owed" style={{ marginTop: 10 }}>
+          <strong>
+            {passThrough.label}: {egp(passThrough.value)}
+          </strong>
+          <span>{passThrough.hint} — ده مش عمولة، وبيتحسب لوحده ومش بيتجمع مع الباقي اللي فوق.</span>
+        </div>
+      ) : null}
+
+      <div className="acc-toolbar" style={{ marginTop: 12 }}>
+        <label className="acc-field">
+          <span>نوع الحركة</span>
+          <select
+            className="acc-select"
+            value={entryType}
+            onChange={(event) => setEntryType(event.target.value as CommissionEntryType | "all")}
+          >
+            <option value="all">الكل</option>
+            <option value="charge">{entryTypeLabels.charge}</option>
+            <option value="reversal">{entryTypeLabels.reversal}</option>
+            <option value="collection">{entryTypeLabels.collection}</option>
+          </select>
+        </label>
+      </div>
+
+      {rows.length === 0 ? (
+        <p className="acc-empty-line">
+          مفيش حركات عمولة على {partyName} في الفترة دي. النسب صفر دلوقتي، وأول ما تتشغّل الفئات
+          بتظهر القيود هنا زي ما هي من السجل.
+        </p>
+      ) : (
+        <div className="table-scroll">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>التاريخ</th>
+                <th>الطلب</th>
+                <th>النوع</th>
+                <th>المبلغ</th>
+                <th>الرصيد بعدها</th>
+                <th>ملاحظة</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, index) => (
+                <tr key={`${row.partyId}-${row.createdAt}-${index}`}>
+                  <td>{shortDayLabel(row.createdAt.slice(0, 10))}</td>
+                  <td>{row.orderId ? row.orderId.slice(0, 8) : "—"}</td>
+                  <td>
+                    {entryTypeLabels[row.entryType]}
+                    {row.paymentMethod ? ` (${paymentMethodLabels[row.paymentMethod]})` : ""}
+                  </td>
+                  <td className="acc-num">{egp(row.amount)}</td>
+                  <td className="acc-num">{egp(row.balanceAfter)}</td>
+                  <td>{row.note || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -471,6 +619,14 @@ function MerchantScreen({ viewer }: { viewer: AccountingViewer }) {
           ناقص ما تم دفعه {egp(period.paid)}.
         </span>
       </div>
+
+      <CommissionSection
+        partyType="merchant"
+        partyId={merchant}
+        partyName={merchant}
+        from={from}
+        to={to}
+      />
 
       <div className="acc-card">
         <div className="acc-card-head">
@@ -771,6 +927,19 @@ function CompaniesScreen() {
           <div className="kpi-hint">مستحق على تافيلا</div>
         </div>
       </div>
+
+      <CommissionSection
+        partyType="company"
+        partyId={company}
+        partyName={company}
+        from={from}
+        to={to}
+        passThrough={{
+          label: "أجر الرحلات اللي تافيلا قبضتها",
+          value: account.total,
+          hint: "رسوم التوصيل على الرحلات المدفوعة أونلاين",
+        }}
+      />
 
       <div className="acc-card">
         <div className="acc-card-head">

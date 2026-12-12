@@ -138,6 +138,7 @@ export default function ManagerPricingCenter() {
       channel_type: string | null;
       bank_name: string | null;
       payment_link: string | null;
+      ussd_code: string | null;
       updated_at: string | null;
     }[]
   >([]);
@@ -168,6 +169,7 @@ export default function ManagerPricingCenter() {
     account_label: '',
     bank_name: '',
     payment_link: '',
+    ussd_code: '',
     sort_order: '100'
   });
   const [channelDraft, setChannelDraft] = useState<
@@ -179,6 +181,7 @@ export default function ManagerPricingCenter() {
         account_label: string;
         bank_name: string;
         payment_link: string;
+        ussd_code: string;
         sort_order: string;
       }
     >
@@ -313,7 +316,7 @@ export default function ManagerPricingCenter() {
   const loadChannels = useCallback(async () => {
     const { data } = await supabase
       .from('payment_channels')
-      .select('id,code,name_ar,account_label,is_active,sort_order,channel_type,bank_name,payment_link,updated_at')
+      .select('id,code,name_ar,account_label,is_active,sort_order,channel_type,bank_name,payment_link,ussd_code,updated_at')
       .order('sort_order');
     setChannels((data as any[]) || []);
   }, []);
@@ -1554,6 +1557,7 @@ export default function ManagerPricingCenter() {
                 account_label: channel.account_label || '',
                 bank_name: channel.bank_name || '',
                 payment_link: channel.payment_link || '',
+                ussd_code: channel.ussd_code || '',
                 sort_order: String(channel.sort_order)
               };
             const setDraft = (patch: Partial<typeof draft>) =>
@@ -1561,7 +1565,18 @@ export default function ManagerPricingCenter() {
             return (
               <section key={channel.id} style={card}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-                  <strong style={{ fontSize: 12 }}>{channel.name_ar}</strong>
+                  <strong style={{ fontSize: 12 }}>
+                    {channel.channel_type === 'instapay'
+                      ? 'إنستاباي'
+                      : channel.channel_type === 'wallet'
+                        ? 'محفظة إلكترونية'
+                        : channel.channel_type === 'cash'
+                          ? 'كاش'
+                          : channel.channel_type === 'bank'
+                            ? 'تحويل بنكي'
+                            : 'وسيلة دفع'}
+                    {channel.bank_name ? ` · ${channel.bank_name}` : ''}
+                  </strong>
                   <span style={{ fontSize: 10, fontWeight: 800, color: channel.is_active ? GREEN : MUTED }}>
                     {channel.is_active ? 'ظاهر للطرف' : 'مخفي'}
                     {channel.payment_link ? ' · بيفتح لينك' : ' · بينسخ الرقم'}
@@ -1604,6 +1619,13 @@ export default function ManagerPricingCenter() {
                   dir="ltr"
                   style={{ ...input, textAlign: 'left' }}
                 />
+                <input
+                  value={draft.ussd_code}
+                  onChange={(event) => setDraft({ ussd_code: event.target.value })}
+                  placeholder="كود المحفظة (مثال: *9*7*{number}*{amount}#)"
+                  dir="ltr"
+                  style={{ ...input, textAlign: 'left' }}
+                />
                 <div style={{ display: 'flex', gap: 6 }}>
                   <input
                     value={draft.sort_order}
@@ -1629,7 +1651,8 @@ export default function ManagerPricingCenter() {
                         p_sort_order: Number(draft.sort_order) || channel.sort_order,
                         p_channel_type: draft.channel_type,
                         p_bank_name: draft.bank_name.trim() || null,
-                        p_payment_link: draft.payment_link.trim() || null
+                        p_payment_link: draft.payment_link.trim() || null,
+                        p_ussd_code: draft.ussd_code.trim() || null
                       });
                       setBusy('');
                       if (result) {
@@ -1658,7 +1681,8 @@ export default function ManagerPricingCenter() {
                         p_sort_order: Number(draft.sort_order) || channel.sort_order,
                         p_channel_type: draft.channel_type,
                         p_bank_name: draft.bank_name.trim() || null,
-                        p_payment_link: draft.payment_link.trim() || null
+                        p_payment_link: draft.payment_link.trim() || null,
+                        p_ussd_code: draft.ussd_code.trim() || null
                       });
                       setBusy('');
                       if (result) {
@@ -1718,6 +1742,13 @@ export default function ManagerPricingCenter() {
               dir="ltr"
               style={{ ...input, textAlign: 'left' }}
             />
+            <input
+              value={channelForm.ussd_code}
+              onChange={(event) => setChannelForm((prev) => ({ ...prev, ussd_code: event.target.value }))}
+              placeholder="كود المحفظة (مثال: *9*7*{number}*{amount}#)"
+              dir="ltr"
+              style={{ ...input, textAlign: 'left' }}
+            />
             <button
               type="button"
               style={btn(GREEN, '#fff')}
@@ -1738,7 +1769,8 @@ export default function ManagerPricingCenter() {
                   p_sort_order: Number(channelForm.sort_order) || 100,
                   p_channel_type: channelForm.channel_type,
                   p_bank_name: channelForm.bank_name.trim() || null,
-                  p_payment_link: channelForm.payment_link.trim() || null
+                  p_payment_link: channelForm.payment_link.trim() || null,
+                  p_ussd_code: channelForm.ussd_code.trim() || null
                 });
                 setBusy('');
                 if (result) {
@@ -1749,6 +1781,7 @@ export default function ManagerPricingCenter() {
                     account_label: '',
                     bank_name: '',
                     payment_link: '',
+                    ussd_code: '',
                     sort_order: '100'
                   });
                   await loadChannels();

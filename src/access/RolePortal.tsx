@@ -5,6 +5,7 @@ import "./access.css";
 import "../staff.css";
 import { DOORS, doorByRole, doorBySlug, type DoorDef, type DoorRole } from "./roles";
 import ManagerPricingCenter from "./ManagerPricingCenter";
+import PartnerCommissionPayments from "./PartnerCommissionPayments";
 import {
   clearSession,
   createSessionFromProfile,
@@ -481,6 +482,29 @@ export function PortalHome({
           </div>
           <React.Suspense fallback={null}>
             <ManagerPricingCenter />
+          </React.Suspense>
+        </div>
+      </div>
+    );
+  }
+
+  if (openPage && openPage.surface === "commission_payments") {
+    return (
+      <div dir="rtl" lang="ar" className="portal-shell">
+        <div className="portal-wrap">
+          <div className="back-bar">
+            <span className="back-bar-title">{openPage.title}</span>
+            <span style={{ display: "flex", gap: 6 }}>
+              <button type="button" className="back-bar-btn" onClick={goHome}>
+                رجوع للبوابة
+              </button>
+              <button type="button" className="back-bar-btn" onClick={onLogout}>
+                خروج
+              </button>
+            </span>
+          </div>
+          <React.Suspense fallback={null}>
+            <PartnerCommissionPayments />
           </React.Suspense>
         </div>
       </div>

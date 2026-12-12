@@ -7,7 +7,13 @@ import type { AccountingScreen } from "../accounting/types";
 import { DEMO_TODAY } from "../accounting/demoData";
 import { buildCourierDay, buildMerchantPeriod, count, egp } from "../accounting/settlement";
 
-export type PageSurface = "storefront" | "panel" | "portal" | "pricing" | "commissions";
+export type PageSurface =
+  | "storefront"
+  | "panel"
+  | "portal"
+  | "pricing"
+  | "commissions"
+  | "commission_payments";
 export type PanelTab =
   | "operations"
   | "catalog"
@@ -48,6 +54,17 @@ export const PAGES: PageDef[] = [
       "نسبة عمولة كل فئة، وسعر كل منتج وتفاصيله وصورته، ورسوم التوصيل — للمدير العام والإدارة فقط، وكل تعديل بيتسجل باسم صاحبه.",
     roles: ["GM", "ADMIN"],
     surface: "commissions",
+    state: "ready",
+  },
+
+  // ===== الطرف: سداد العمولة =====
+  {
+    id: "partner-commission-payments",
+    title: "سداد العمولة",
+    description:
+      "رصيد عمولتك، ووسائل الدفع المتاحة، ورفع إثبات التحويل أو الإيصال للمراجعة.",
+    roles: ["MERCHANT", "COURIER"],
+    surface: "commission_payments",
     state: "ready",
   },
 

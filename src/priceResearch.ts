@@ -1,6 +1,6 @@
 // أسعار بحث سوق مصر — 2026-12-10
 // تم توليد الملف من tavila-prices-2026-12-10.csv (بحث أسعار من مواقع مصرية).
-// marketPrice هو سعر السوق في مصر؛ التطبيق يضيف عليه pricingSettings.cairoToPortSaidIncrease (5 جنيه) مرة واحدة.
+// marketPrice هو سعر السوق في مصر، وبيبقى سعر البيع زي ما هو (مفيش زيادة ثابتة).
 // confidence: sourced = سعر من صفحة منتج حقيقية، scaled = تقدير بعد تحويل الحجم، category_estimate = تقدير من فئة القسم.
 
 export type PriceConfidence = 'sourced' | 'scaled' | 'category_estimate';

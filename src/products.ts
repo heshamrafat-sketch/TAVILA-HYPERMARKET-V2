@@ -30,7 +30,9 @@ export type TavilaProduct = {
 };
 
 export const pricingSettings = {
-  cairoToPortSaidIncrease: 5,
+  // قرار ١٢ ديسمبر ٩:٤٦: شيلنا الـ٥ جنيه الثابتة اللي كانت بتتضاف على سعر القاهرة.
+  // سعر البيع = سعر الكيلو × معامل القسم، ومفيش زيادة ثابتة.
+  cairoToPortSaidIncrease: 0,
   currency: 'EGP' as const,
   automaticUpdateEnabled: false,
   allowManualPriceEdit: true,
@@ -72,9 +74,7 @@ const p = (
     retailPrice:
       resolvedCairoPrice === null
         ? null
-        : Number(
-            (resolvedCairoPrice + pricingSettings.cairoToPortSaidIncrease).toFixed(2)
-          ),
+        : Number(resolvedCairoPrice.toFixed(2)),
     wholesalePrice: null,
     currency: 'EGP',
     priceUpdatedAt: research ? '2026-12-10' : null,

@@ -66,7 +66,7 @@ export default function ShopsStrip({
   if (loading || shops.length === 0) return null;
 
   return (
-    <section style={{ margin: '18px 0 8px' }}>
+    <section style={{ margin: '18px 0 8px', maxWidth: '100%', minWidth: 0 }}>
       <div
         style={{
           display: 'flex',
@@ -103,6 +103,8 @@ export default function ShopsStrip({
         style={{
           display: 'flex',
           gap: 10,
+          width: '100%',
+          minWidth: 0,
           overflowX: 'auto',
           paddingBottom: 6,
           WebkitOverflowScrolling: 'touch'

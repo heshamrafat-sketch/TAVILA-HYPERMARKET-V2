@@ -70,6 +70,7 @@ export default function ActivityPage({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [state, setState] = useState<PushState>(() => pushState());
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -126,6 +127,7 @@ export default function ActivityPage({
 
   useEffect(() => {
     void load();
+    void supabase.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)));
   }, [load]);
 
   const ask = async () => {
@@ -236,7 +238,11 @@ export default function ActivityPage({
       <div style={{ display: "grid", gap: 8 }}>
         {items.length === 0 && (
           <div style={{ padding: 16, borderRadius: 12, border: "1px solid #f1e5dc", background: "#fff", fontSize: 12.5, color: "#777777", textAlign: "center" }}>
-            {busy ? "بيحمّل…" : "مفيش حركة لسه. أول رسالة أو أوردر هيظهر هنا."}
+            {busy
+              ? "بيحمّل…"
+              : signedIn === false
+                ? "عشان تشوف الحركة هنا، سجّل دخول بحساب الموظف من بوابة الدخول (/enter/admin أو /enter/manager). الإشعارات شغالة من غير تسجيل."
+                : "مفيش حركة لسه. أول رسالة أو أوردر هيظهر هنا."}
           </div>
         )}
         {items.map((item) => (

@@ -19,8 +19,10 @@ export interface AccountingOrder {
   goodsValue: number;
   /** رسم التوصيل الذي يدفعه العميل — وهو أجر المندوب نفسه */
   deliveryFee: number;
-  /** رسم خدمة تافيلا على الطلب */
+  /** رسم خدمة تافيلا المحفوظ على الطلب = ١٠ ج × عدد الأصناف اللي سعرها فوق ١٠٠ ج */
   serviceFee: number;
+  /** عدد الأصناف اللي عليها رسوم خدمة — محفوظ على الطلب */
+  serviceFeeItems: number;
   /** فئة المنتج وقت الطلب — العمولة بتتحدد بيها */
   category: string;
   /** نسبة العمولة المحفوظة على الطلب وقت إنشائه (كسر من ١) — تُقرأ ولا تُحسب هنا */
@@ -127,6 +129,8 @@ export interface CourierDay {
   returnedCount: number;
   goodsCash: number;
   serviceFees: number;
+  /** عدد الأصناف اللي عليها رسوم خدمة في اليوم */
+  serviceFeeItems: number;
   cashHanded: number;
   feeKept: number;
   feeOwed: number;

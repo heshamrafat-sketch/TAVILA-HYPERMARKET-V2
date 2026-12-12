@@ -119,6 +119,11 @@ export const buildCourierDay = (
     returnedCount: dayOrders.filter((order) => order.state === "returned").length,
     goodsCash,
     serviceFees,
+    serviceFeeItems: sum(
+      lines
+        .filter((line) => line.order.payment === "cash_on_delivery")
+        .map((line) => line.order.serviceFeeItems)
+    ),
     cashHanded,
     feeKept,
     feeOwed,

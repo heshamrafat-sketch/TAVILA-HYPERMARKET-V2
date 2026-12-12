@@ -80,18 +80,37 @@ const BASKETS = [95, 120, 145, 168, 210, 235, 260, 310, 340, 380, 420, 465, 520,
 // وقت إنشائه (نفس أعمدة orders: category / commission_rate / platform_commission /
 // merchant_net)، وشاشات التسويات بتقراها ولا بتحسبها. في قاعدة البيانات المصدر
 // الوحيد للنسب هو الجدول المركزي، ومكانها هنا بيانات تجريبية فقط.
+// كل النسب صفر دلوقتي: مفيش عمولة على التاجر لحد ما تتشغّل الفئات من الجدول
+// المركزي. الحقل نفسه محفوظ على الطلب، فأول ما النسبة تتحرك الشاشات بتعرض
+// العمولة لوحدها من غير أي تعديل في الكود.
 const CATEGORY_RATES: { category: string; rate: number }[] = [
-  { category: "أغذية وبقالة", rate: 0.05 },
-  { category: "أجهزة وإلكترونيات", rate: 0.05 },
-  { category: "ملابس وأحذية", rate: 0.12 },
-  { category: "إكسسوارات وهدايا", rate: 0.12 },
-  { category: "منزل ومطبخ", rate: 0.1 },
-  { category: "عناية شخصية", rate: 0.1 },
-  { category: "منتجات أطفال", rate: 0.1 },
-  { category: "مستلزمات حيوانات", rate: 0.1 },
-  { category: "مكتبات وألعاب", rate: 0.1 },
-  { category: "زهور ومنتجات أخرى", rate: 0.1 },
+  { category: "أغذية وبقالة", rate: 0 },
+  { category: "أجهزة وإلكترونيات", rate: 0 },
+  { category: "ملابس وأحذية", rate: 0 },
+  { category: "إكسسوارات وهدايا", rate: 0 },
+  { category: "منزل ومطبخ", rate: 0 },
+  { category: "عناية شخصية", rate: 0 },
+  { category: "منتجات أطفال", rate: 0 },
+  { category: "مستلزمات حيوانات", rate: 0 },
+  { category: "مكتبات وألعاب", rate: 0 },
+  { category: "زهور ومنتجات أخرى", rate: 0 },
 ];
+
+// تفصيل الطلب: بنقسّم البسكوت على أصناف بأسعار، ورسوم الخدمة بتتحسب
+// ١٠ ج على كل صنف سعره فوق ١٠٠ ج (١٠٠ بالظبط مفيش عليها رسوم)، وتتحفظ على الطلب.
+const splitBasket = (total: number, itemCount: number): number[] => {
+  const weights = Array.from({ length: itemCount }, (_, index) => 1 + ((index * 3) % 4) * 0.5);
+  const sumWeights = weights.reduce((sum, weight) => sum + weight, 0);
+  // آخر صنف بياخد الباقي بالظبط، فمجموع الأصناف بيساوي قيمة الطلب دايمًا
+  const prices = weights.slice(0, itemCount - 1).map((weight) =>
+    Math.max(5, Math.round((total * weight) / sumWeights / 5) * 5)
+  );
+  prices.push(Math.max(1, total - prices.reduce((sum, price) => sum + price, 0)));
+  return prices;
+};
+
+const SERVICE_FEE_PER_ITEM = 10;
+const SERVICE_FEE_ITEM_THRESHOLD = 100;
 
 const storedCommission = (
   goodsValue: number,
@@ -187,6 +206,12 @@ const buildOrders = (): AccountingOrder[] => {
 
       const pricing = pick(random, CATEGORY_RATES);
       const stored = storedCommission(basket, pricing.rate);
+      const itemCount = Math.max(1, Math.min(6, Math.round(basket / 120)));
+      const prices = splitBasket(basket, itemCount);
+      const serviceFeeItems = prices.filter(
+        (price) => price > SERVICE_FEE_ITEM_THRESHOLD
+      ).length;
+      const serviceFee = serviceFeeItems * SERVICE_FEE_PER_ITEM;
 
       orders.push({
         id: `ORD-${sequence}`,
@@ -199,7 +224,8 @@ const buildOrders = (): AccountingOrder[] => {
         deliveryCompanyName: companyOfCourier(courierName),
         goodsValue: basket,
         deliveryFee: zone.fee,
-        serviceFee: 10,
+        serviceFee,
+        serviceFeeItems,
         category: pricing.category,
         commissionRate: pricing.rate,
         platformCommission: stored.commission,

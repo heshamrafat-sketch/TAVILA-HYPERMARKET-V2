@@ -5108,6 +5108,8 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [showInstallCard, setShowInstallCard] = useState(false);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
+  // التطبيق متثبت خلاص؟ الصف بتاع التثبيت بيختفي بالكامل.
+  const [isStandaloneApp, setIsStandaloneApp] = useState(false);
   const [currentPath, setCurrentPath] = useState<string>(() =>
     normalizeRoutePath(window.location.pathname)
   );
@@ -5869,6 +5871,23 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   // بطاقة التثبيت: ٢٠ ثانية للمتصفح العادي، أو بعد التسجيل. لو قفلها الزائر
   // بترجع تاني بعد ٣٠ ثانية، وبحد أقصى ٣ مرات في الزيارة الواحدة.
   // المتصفح نفسه بيتمنع إنه يعرض شرطه (preventDefault في main.tsx).
+  useEffect(() => {
+    const query = window.matchMedia('(display-mode: standalone)');
+    const read = () =>
+      setIsStandaloneApp(
+        query.matches ||
+          (window.navigator as Navigator & { standalone?: boolean }).standalone === true
+      );
+    read();
+    const handler = () => read();
+    if (query.addEventListener) query.addEventListener('change', handler);
+    else query.addListener(handler);
+    return () => {
+      if (query.removeEventListener) query.removeEventListener('change', handler);
+      else query.removeListener(handler);
+    };
+  }, []);
+
   const installBlocked = () => {
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
@@ -15852,6 +15871,51 @@ liveGeoLocation.longitude !== null ? (
                     ? 'عندك كود دخول على بريدك؟ اكتبه هنا'
                     : 'Have a sign-in code in your inbox? Enter it'}
                 </button>
+
+                {!isStandaloneApp && (
+                  <div
+                    style={{
+                      marginTop: 10,
+                      padding: 12,
+                      border: '1px solid #f1e5dc',
+                      borderRadius: 14,
+                      background: '#fffdfb',
+                      display: 'grid',
+                      gap: 6
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => void handleTavilaInstall()}
+                      style={{
+                        width: '100%',
+                        padding: '11px 12px',
+                        border: 0,
+                        borderRadius: 10,
+                        background: '#14532d',
+                        color: '#ffffff',
+                        fontSize: 13,
+                        fontWeight: 800,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {isArabic ? 'ثبّت التطبيق' : 'Install app'}
+                    </button>
+                    <p
+                      style={{
+                        margin: 0,
+                        fontSize: 11.5,
+                        color: '#777',
+                        lineHeight: 1.7,
+                        textAlign: 'center'
+                      }}
+                    >
+                      {isArabic
+                        ? 'ثبّت تافيلا على شاشتك، تفتحها في ثانية من غير ما تدوّر على الرابط.'
+                        : 'Install TAVILA on your home screen and open it in a second.'}
+                    </p>
+                  </div>
+                )}
               </>
             )}
             

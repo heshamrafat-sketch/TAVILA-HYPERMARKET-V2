@@ -81,7 +81,15 @@ const money = (value: number | null | undefined) =>
 
 export default function ManagerPricingCenter() {
   const [tab, setTab] = useState<
-    'categories' | 'merchants' | 'companies' | 'couriers' | 'providers' | 'products' | 'delivery' | 'log'
+    | 'categories'
+    | 'merchants'
+    | 'companies'
+    | 'couriers'
+    | 'providers'
+    | 'shop_prices'
+    | 'products'
+    | 'delivery'
+    | 'log'
   >('categories');
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -104,6 +112,22 @@ export default function ManagerPricingCenter() {
   >([]);
   const [providers, setProviders] = useState<{ id: string; label: string; commission_percent: number }[]>([]);
   const [govNames, setGovNames] = useState<Record<string, string>>({});
+  const [shopOffers, setShopOffers] = useState<
+    {
+      id: string;
+      store_id: string;
+      name: string;
+      price: number;
+      source_type: string;
+      source_ref: string | null;
+      captured_at: string | null;
+      effective_status: string;
+      age_days: number | null;
+      usable_for_order: boolean;
+    }[]
+  >([]);
+  const [shopFilter, setShopFilter] = useState<'all' | 'missing' | 'stale'>('all');
+  const [storeNames, setStoreNames] = useState<Record<string, string>>({});
   const [companies, setCompanies] = useState<
     {
       id: string;
@@ -208,6 +232,26 @@ export default function ManagerPricingCenter() {
     );
   }, []);
 
+  const loadShopOffers = useCallback(async () => {
+    const { data } = await supabase
+      .from('merchant_price_offers_view')
+      .select('id,store_id,name,price,source_type,source_ref,captured_at,effective_status,age_days,usable_for_order')
+      .order('updated_at', { ascending: false })
+      .limit(100);
+    setShopOffers(
+      ((data as any[]) || []).map((o) => ({ ...o, price: Number(o.price || 0) }))
+    );
+  }, []);
+
+  const loadStoreNames = useCallback(async () => {
+    const { data } = await supabase.from('merchant_stores').select('id,store_name');
+    const map: Record<string, string> = {};
+    ((data as any[]) || []).forEach((s) => {
+      map[s.id] = s.store_name;
+    });
+    setStoreNames(map);
+  }, []);
+
   const loadGovNames = useCallback(async () => {
     const { data } = await supabase.from('governorates').select('id,name');
     const map: Record<string, string> = {};
@@ -239,7 +283,19 @@ export default function ManagerPricingCenter() {
     void loadProviders();
     void loadCompanies();
     void loadGovNames();
-  }, [loadCategories, loadFees, loadMerchants, loadCouriers, loadProviders, loadCompanies, loadGovNames]);
+    void loadShopOffers();
+    void loadStoreNames();
+  }, [
+    loadCategories,
+    loadFees,
+    loadMerchants,
+    loadCouriers,
+    loadProviders,
+    loadCompanies,
+    loadGovNames,
+    loadShopOffers,
+    loadStoreNames
+  ]);
 
   useEffect(() => {
     if (tab === 'products') void loadProducts(search);
@@ -457,6 +513,7 @@ export default function ManagerPricingCenter() {
       { key: 'companies' as const, label: 'شركات التوصيل' },
       { key: 'couriers' as const, label: 'المندوبين' },
       { key: 'providers' as const, label: 'شركاء الفنيين' },
+      { key: 'shop_prices' as const, label: 'أسعار المحلات' },
       { key: 'products' as const, label: 'المنتجات' },
       { key: 'delivery' as const, label: 'التوصيل' },
       { key: 'log' as const, label: 'السجل' }
@@ -856,6 +913,90 @@ export default function ManagerPricingCenter() {
             </section>
           ))}
           {!providers.length && <p style={{ fontSize: 12, color: MUTED }}>مفيش شركاء فنيين مسجّلين لسه.</p>}
+        </div>
+      )}
+
+      {tab === 'shop_prices' && (
+        <div style={{ display: 'grid', gap: 8 }}>
+          <p style={{ margin: 0, fontSize: 11, color: MUTED, lineHeight: 1.7 }}>
+            أسعار المحلات نظام منفصل عن أسعار كتالوج تافيلا. كل سعر لازم يكون له مصدر وتاريخ،
+            والسعر اللي من غير مصدر أو أقدم من ٣٠ يوم ميتحسبش في طلب جديد.
+          </p>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {[
+              { key: 'all' as const, label: 'الكل' },
+              { key: 'missing' as const, label: 'من غير مصدر' },
+              { key: 'stale' as const, label: 'قديم' }
+            ].map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setShopFilter(item.key)}
+                style={btn(shopFilter === item.key ? GREEN : '#fff', shopFilter === item.key ? '#fff' : GREEN)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          {shopOffers
+            .filter((offer) =>
+              shopFilter === 'all'
+                ? true
+                : shopFilter === 'missing'
+                  ? offer.effective_status === 'unverified'
+                  : offer.effective_status === 'stale'
+            )
+            .map((offer) => {
+              const statusLabel =
+                offer.effective_status === 'verified'
+                  ? 'متحقق'
+                  : offer.effective_status === 'stale'
+                    ? 'قديم'
+                    : 'من غير مصدر';
+              const statusColor =
+                offer.effective_status === 'verified' ? GREEN : RED;
+              return (
+                <section key={offer.id} style={card}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                    <strong style={{ fontSize: 12 }}>{offer.name}</strong>
+                    <span style={{ fontSize: 10, fontWeight: 800, color: statusColor }}>
+                      {statusLabel}
+                      {offer.age_days !== null ? ` · ${formatDigits(offer.age_days, 'ar')} يوم` : ''}
+                    </span>
+                  </div>
+                  <span style={{ fontSize: 10, color: MUTED }}>
+                    {storeNames[offer.store_id] || 'محل غير معروف'} · {money(offer.price)} ج.م
+                  </span>
+                  <span style={{ fontSize: 10, color: MUTED, direction: 'ltr', textAlign: 'left', wordBreak: 'break-all' }}>
+                    {offer.source_ref || 'مفيش مرجع مصدر'}
+                  </span>
+                  {!offer.usable_for_order && (
+                    <span style={{ fontSize: 10.5, color: RED, fontWeight: 700 }}>
+                      السعر ده مش صالح لطلب جديد لحد ما يتحقق مصدره.
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    style={btn('#fff', GREEN)}
+                    onClick={async () => {
+                      setBusy(offer.id);
+                      const result = await rpc('verify_merchant_price_offer', { p_offer_id: offer.id });
+                      setBusy('');
+                      if (result) {
+                        flash('السعر اتأكد ومصدره متسجل.');
+                        await loadShopOffers();
+                      }
+                    }}
+                    disabled={busy === offer.id}
+                  >
+                    تأكيد المصدر
+                  </button>
+                </section>
+              );
+            })}
+          {!shopOffers.length && (
+            <p style={{ fontSize: 12, color: MUTED }}>مفيش أسعار محلات مسجّلة لسه.</p>
+          )}
         </div>
       )}
 

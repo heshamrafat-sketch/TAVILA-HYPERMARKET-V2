@@ -543,6 +543,12 @@ Deno.serve(async (req) => {
                       'email_login_status',
                       'request_login_code',
                       'set_email_login',
+                      // الاتنين دول كانوا متعرّفين جوه الدالة بس مش في القايمة،
+                      // فكانوا بيقعوا على 'unlock' ويرجعوا 401 invalid:
+                      // - verify_manager: جلسة المدير مكانت بترجع بعد الريفريش
+                      // - owner_check: هوية صاحب المتجر مكانت بتتأكد أصلاً
+                      'verify_manager',
+                      'owner_check',
                     ].includes(String(payload.action))
                   ? (payload.action as string)
                   : 'unlock';

@@ -1,0 +1,178 @@
+// صفحة كل محلات بورسعيد: بحث بالاسم، وفلتر بالمنطقة وفلتر بالفئة، بنفس كارت المحل.
+// البيانات من list_public_shops (المعلنة بس) — والترتيب نفسه اللي في الرئيسية.
+import { useEffect, useMemo, useState } from 'react';
+import { supabase } from '../lib/supabase';
+
+type Shop = {
+  id: string;
+  name: string;
+  name_ar: string | null;
+  category: string | null;
+  area: string | null;
+  logo_url: string | null;
+  phone: string | null;
+  offer_count: number;
+};
+
+const GREEN = '#14532d';
+const ORANGE = '#ea580c';
+const MUTED = '#777';
+const BORDER = '#f1e5dc';
+
+const initials = (name: string) => name.trim().slice(0, 2);
+
+export default function ShopsPage({ onOpenShop }: { onOpenShop: (id: string) => void }) {
+  const [shops, setShops] = useState<Shop[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState('');
+  const [area, setArea] = useState('');
+  const [category, setCategory] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    void supabase
+      .rpc('list_public_shops', { p_limit: 600, p_category: null })
+      .then(({ data }) => {
+        if (!alive) return;
+        setShops((data as Shop[]) || []);
+        setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const areas = useMemo(
+    () => [...new Set(shops.map((s) => (s.area || '').trim()).filter(Boolean))].sort(),
+    [shops]
+  );
+  const categories = useMemo(
+    () => [...new Set(shops.map((s) => (s.category || '').trim()).filter(Boolean))].sort(),
+    [shops]
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return shops.filter((shop) => {
+      if (area && (shop.area || '').trim() !== area) return false;
+      if (category && (shop.category || '').trim() !== category) return false;
+      if (!q) return true;
+      const hay = `${shop.name_ar || ''} ${shop.name || ''} ${shop.area || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [shops, query, area, category]);
+
+  return (
+    <div dir="rtl" style={{ padding: '14px 14px 40px', background: '#fffaf6', minHeight: '100vh' }}>
+      <h1 style={{ margin: '0 0 4px', fontSize: 18, fontWeight: 900, color: GREEN }}>
+        كل محلات بورسعيد
+      </h1>
+      <p style={{ margin: '0 0 12px', fontSize: 12, color: MUTED }}>
+        {loading ? 'بنحمّل المحلات…' : `${filtered.length} محل من ${shops.length}`}
+      </p>
+
+      <input
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="ابحث باسم المحل أو المنطقة"
+        aria-label="بحث في المحلات"
+        style={{
+          width: '100%',
+          boxSizing: 'border-box',
+          padding: '10px 12px',
+          borderRadius: 12,
+          border: `1px solid ${BORDER}`,
+          fontSize: 13,
+          marginBottom: 10
+        }}
+      />
+
+      <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 8 }}>
+        <select
+          value={area}
+          onChange={(event) => setArea(event.target.value)}
+          aria-label="فلتر المنطقة"
+          style={{ padding: '8px 10px', borderRadius: 10, border: `1px solid ${BORDER}`, fontSize: 12, background: '#fff' }}
+        >
+          <option value="">كل المناطق</option>
+          {areas.map((item) => (
+            <option key={item} value={item}>{item}</option>
+          ))}
+        </select>
+        <select
+          value={category}
+          onChange={(event) => setCategory(event.target.value)}
+          aria-label="فلتر الفئة"
+          style={{ padding: '8px 10px', borderRadius: 10, border: `1px solid ${BORDER}`, fontSize: 12, background: '#fff' }}
+        >
+          <option value="">كل الفئات</option>
+          {categories.map((item) => (
+            <option key={item} value={item}>{item}</option>
+          ))}
+        </select>
+      </div>
+
+      <div style={{ display: 'grid', gap: 8 }}>
+        {filtered.map((shop) => (
+          <button
+            key={shop.id}
+            type="button"
+            onClick={() => onOpenShop(shop.id)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              width: '100%',
+              padding: '10px 12px',
+              background: '#fff',
+              border: `1px solid ${BORDER}`,
+              borderRadius: 14,
+              textAlign: 'right',
+              cursor: 'pointer'
+            }}
+          >
+            {shop.logo_url ? (
+              <img
+                src={shop.logo_url}
+                alt=""
+                style={{ width: 40, height: 40, borderRadius: 10, objectFit: 'cover', border: `1px solid ${BORDER}` }}
+              />
+            ) : (
+              <span
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 10,
+                  background: '#dcfce7',
+                  color: GREEN,
+                  display: 'grid',
+                  placeItems: 'center',
+                  fontSize: 13,
+                  fontWeight: 900
+                }}
+              >
+                {initials(shop.name_ar || shop.name)}
+              </span>
+            )}
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 13.5, fontWeight: 800, color: GREEN }}>
+                {shop.name_ar || shop.name}
+              </span>
+              <span style={{ display: 'block', fontSize: 11.5, color: MUTED, fontWeight: 700 }}>
+                {[shop.category, shop.area].filter(Boolean).join(' · ')}
+              </span>
+            </span>
+            <span style={{ fontSize: 11, fontWeight: 800, color: shop.offer_count > 0 ? ORANGE : MUTED }}>
+              {shop.offer_count > 0 ? `${shop.offer_count} سعر` : 'الأسعار عند التواصل'}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {!loading && filtered.length === 0 && (
+        <p style={{ marginTop: 18, fontSize: 12.5, color: MUTED }}>مفيش محل مطابق للفلتر ده.</p>
+      )}
+    </div>
+  );
+}

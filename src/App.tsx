@@ -62,6 +62,7 @@ const LazyCheckout = React.lazy(() => import('./Checkout'));
 const LazyProductPage = React.lazy(() => import('./ProductPage'));
 const LazyShopPage = React.lazy(() => import('./shops/ShopPage'));
 const LazyShopsStrip = React.lazy(() => import('./shops/ShopsStrip'));
+const LazyShopsPage = React.lazy(() => import('./shops/ShopsPage'));
 const LazyPartnerLogin = React.lazy(() => import('./PartnerLogin'));
 
 // شاشات الشركاء (الاشتراك والدخول) بتتحمّل عند الحاجة بس، فالمتجر مايدفعش
@@ -9616,6 +9617,17 @@ const availableSubcategories = useMemo(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isManagerRoute]);
 
+  // صفحة كل المحلات: /shops — بحث وفلتر بالمنطقة والفئة.
+  if (currentPath === '/shops') {
+    return (
+      <div className="app tavila-app" dir={direction} lang={language}>
+        <React.Suspense fallback={null}>
+          <LazyShopsPage onOpenShop={(id) => navigateToPath(`/shop/${encodeURIComponent(id)}`)} />
+        </React.Suspense>
+      </div>
+    );
+  }
+
   // صفحة المحل: /shop/<id> — بيانات المحل ومنتجاته (أو «المنتجات قادمة»).
   const shopPageMatch = currentPath.match(/^\/shop\/(.+)$/);
   if (shopPageMatch) {
@@ -10998,7 +11010,10 @@ liveGeoLocation.longitude !== null ? (
           {showNearbyStoresSection && <CustomerLocation compact />}
 
           <React.Suspense fallback={null}>
-            <LazyShopsStrip onOpenShop={(id) => navigateToPath(`/shop/${encodeURIComponent(id)}`)} />
+            <LazyShopsStrip
+              onOpenShop={(id) => navigateToPath(`/shop/${encodeURIComponent(id)}`)}
+              onOpenAll={() => navigateToPath('/shops')}
+            />
           </React.Suspense>
 
           {showLocationPicker ? (

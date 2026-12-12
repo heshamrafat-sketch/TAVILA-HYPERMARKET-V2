@@ -17,6 +17,7 @@ type Shop = {
 const GREEN = '#14532d';
 const MUTED = '#777';
 const BORDER = '#f1e5dc';
+const ORANGE_FALLBACK = '#ea580c';
 
 const initials = (name: string): string =>
   name
@@ -28,9 +29,11 @@ const initials = (name: string): string =>
 
 export default function ShopsStrip({
   onOpenShop,
-  limit = 12
+  onOpenAll,
+  limit = 9
 }: {
   onOpenShop: (id: string) => void;
+  onOpenAll?: () => void;
   limit?: number;
 }) {
   const [shops, setShops] = useState<Shop[]>([]);
@@ -66,7 +69,25 @@ export default function ShopsStrip({
         <h2 style={{ margin: 0, fontSize: 15, fontWeight: 900, color: GREEN }}>
           محلات بورسعيد
         </h2>
-        <span style={{ fontSize: 11, color: MUTED }}>دوس على المحل تشوف بياناته</span>
+        {onOpenAll ? (
+          <button
+            type="button"
+            onClick={onOpenAll}
+            style={{
+              border: 'none',
+              background: 'transparent',
+              color: ORANGE_FALLBACK,
+              fontSize: 12,
+              fontWeight: 900,
+              cursor: 'pointer',
+              padding: 0
+            }}
+          >
+            عرض المزيد ←
+          </button>
+        ) : (
+          <span style={{ fontSize: 11, color: MUTED }}>دوس على المحل تشوف بياناته</span>
+        )}
       </div>
       <div
         style={{

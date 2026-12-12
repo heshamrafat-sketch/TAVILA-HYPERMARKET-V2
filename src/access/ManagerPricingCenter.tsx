@@ -1480,7 +1480,7 @@ export default function ManagerPricingCenter() {
                         ...prev,
                         party_type: row.party_type,
                         party_id: row.party_id,
-                        amount: row.balance > 0 ? String(row.balance) : ''
+                        amount: row.balance > 0 ? row.balance.toFixed(2) : ''
                       }))
                     }
                   >

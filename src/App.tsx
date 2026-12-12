@@ -9545,7 +9545,13 @@ const availableSubcategories = useMemo(() => {
         try {
           const client = await getSupabaseClient();
           const { data } = await client.functions.invoke('gm-unlock', {
-            body: { action: 'verify_manager', token }
+            body: { action: 'verify_manager', token },
+            // الدالة بترفض أي نداء من غير توكن في الهيدر، والعميل هنا ممكن
+            // يبقى من غير جلسة، فبنبعت مفتاح الـanon صريح.
+            headers: {
+              Authorization: `Bearer ${supabaseAnonKey}`,
+              apikey: supabaseAnonKey
+            }
           });
           if (data && data.ok) {
             setSuperAdminUnlocked(true);

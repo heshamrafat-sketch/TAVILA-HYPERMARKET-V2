@@ -13696,9 +13696,8 @@ liveGeoLocation.longitude !== null ? (
 
       {showStorefrontHomeBlocks && (
         <>
-          <div className="tavila-home-ad-slot">
-            {renderInlineAdCard('home-ad', true)}
-          </div>
+          {/* فتحة البانر في الرئيسية اتشالت بقرار هشام: الإعلان يبقى كارت صغير وسط
+              المنتجات جوه صفحة القسم، مش بلوك كبير فوق الصفحة. */}
           {activeCampaigns.length > 0 && (
             <section
               id="tavila-offers"

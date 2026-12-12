@@ -382,7 +382,7 @@ export default function ManagerPricingCenter() {
 
   const tabs = useMemo(
     () => [
-      { key: 'categories' as const, label: 'الفئات' },
+      { key: 'categories' as const, label: 'عمولة البيع — الفئات' },
       { key: 'merchants' as const, label: 'التجار' },
       { key: 'companies' as const, label: 'شركات التوصيل' },
       { key: 'couriers' as const, label: 'المندوبين' },
@@ -466,8 +466,9 @@ export default function ManagerPricingCenter() {
                 borderRadius: 10
               }}
             >
-              كل الفئات موقوفة دلوقتي، ومفيش أي عمولة بتتخصم من التاجر. أول ما تحدد نسبة
-              وتفعّل الفئة، العمولة تبدأ تشتغل على الطلبات الجديدة بس.
+              كل الفئات موقوفة دلوقتي، ومفيش أي عمولة بيع بتتخصم من أي تاجر. أول ما تحدد نسبة
+              وتفعّل الفئة، عمولة البيع تبدأ تشتغل على الطلبات الجديدة بس. رسوم الخدمة
+              (١٠ جنيه على كل منتج فوق ١٠٠) حاجة تانية خالص، وهي على العميل.
             </p>
           )}
           {categories.map((category) => (
@@ -484,7 +485,7 @@ export default function ManagerPricingCenter() {
                     color: category.is_active ? GREEN : ORANGE
                   }}
                 >
-                  {category.is_active ? 'العمولة شغالة' : 'العمولة موقوفة'}
+                  {category.is_active ? 'عمولة البيع شغالة' : 'عمولة البيع موقوفة'}
                 </span>
               </div>
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -539,7 +540,7 @@ export default function ManagerPricingCenter() {
       {tab === 'merchants' && (
         <div style={{ display: 'grid', gap: 8 }}>
           <p style={{ margin: 0, fontSize: 11, color: MUTED, lineHeight: 1.7 }}>
-            نسبة التاجر لو أكبر من صفر بتغلب نسبة الفئة. طول ما هي صفر، مفيش أي خصم على التاجر.
+            عمولة البيع للتاجر لو أكبر من صفر بتغلب نسبة الفئة. طول ما هي صفر، مفيش أي خصم على التاجر.
           </p>
           {merchants.map((store) => (
             <section key={store.id} style={card}>
@@ -576,7 +577,7 @@ export default function ManagerPricingCenter() {
       {tab === 'couriers' && (
         <div style={{ display: 'grid', gap: 8 }}>
           <p style={{ margin: 0, fontSize: 11, color: MUTED, lineHeight: 1.7 }}>
-            نسبة المندوب بتتخصم من مستحقاته هو، وملهاش علاقة برسوم التوصيل اللي العميل بيدفعها.
+            عمولة البيع للمندوب بتتخصم من مستحقاته هو، وملهاش علاقة برسوم التوصيل اللي العميل بيدفعها.
             الصفر يعني مفيش خصم.
           </p>
           {couriers.map((c) => (
@@ -608,7 +609,7 @@ export default function ManagerPricingCenter() {
       {tab === 'providers' && (
         <div style={{ display: 'grid', gap: 8 }}>
           <p style={{ margin: 0, fontSize: 11, color: MUTED, lineHeight: 1.7 }}>
-            نسبة الشريك الفني بتتخصم من مستحقاته هو مقابل الخدمة، وملهاش علاقة برسوم التوصيل.
+            عمولة البيع للشريك الفني بتتخصم من مستحقاته هو مقابل الخدمة، وملهاش علاقة برسوم التوصيل.
           </p>
           {providers.map((p) => (
             <section key={p.id} style={card}>

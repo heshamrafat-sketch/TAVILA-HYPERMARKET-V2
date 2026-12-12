@@ -978,6 +978,7 @@ Deno.serve(async (req) => {
 
   // مسار التعيين الأول: توكن لمرة واحدة وبينتهي، بيشتغل من غير جلسة،
   // وبس بيعيّن الكود ومش بيفتح أي حاجة تانية.
+  let ownerEmail = '';
   let ownerId = '';
   if (action === 'set_with_token') {
     const token = (payload.token || '').trim();
@@ -1025,6 +1026,7 @@ Deno.serve(async (req) => {
       );
       if (!owner) return json({ error: 'forbidden' }, 403);
       ownerId = owner.id;
+      ownerEmail = (owner.email || '').toLowerCase();
     } else {
       return json({ error: 'unauthorized' }, 401);
     }
@@ -1157,5 +1159,40 @@ Deno.serve(async (req) => {
     serviceKey,
     record.token_version || 0
   );
-  return json({ ok: true, token, expiresAt });
+
+  // جلسة حقيقية: بعد ما الكود يتأكد على السيرفر، بنولّد رابط داخلي لحساب
+  // المالك وبنستبدله بجلسة Supabase كاملة. المتصفح بياخد الجلسة بس —
+  // مفيش مفتاح خدمة ولا كود بيوصل للمتصفح.
+  let session: { access_token: string; refresh_token: string } | null = null;
+  try {
+    const email = ownerEmail || OWNER_EMAILS[0];
+    const linkRes = await fetch(`${url}/auth/v1/admin/generate_link`, {
+      method: 'POST',
+      headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'magiclink', email })
+    });
+    const linkData = linkRes.ok ? await linkRes.json() : null;
+    const hashedToken = linkData?.hashed_token;
+    if (hashedToken) {
+      const verifyRes = await fetch(`${url}/auth/v1/verify`, {
+        method: 'POST',
+        headers: { apikey: serviceKey, 'content-type': 'application/json' },
+        body: JSON.stringify({ type: 'magiclink', token_hash: hashedToken })
+      });
+      if (verifyRes.ok) {
+        const sessionData = await verifyRes.json();
+        if (sessionData?.access_token && sessionData?.refresh_token) {
+          session = {
+            access_token: sessionData.access_token,
+            refresh_token: sessionData.refresh_token
+          };
+        }
+      }
+    }
+  } catch {
+    // الجلسة فشلت — الكود لسه صح، وبنرجع توكن المدير عادي.
+    session = null;
+  }
+
+  return json({ ok: true, token, expiresAt, session });
 });

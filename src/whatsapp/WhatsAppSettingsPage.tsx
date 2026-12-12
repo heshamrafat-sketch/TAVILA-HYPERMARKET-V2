@@ -239,7 +239,7 @@ export default function WhatsAppSettingsPage({
               style={field}
               value={form.display_number}
               onChange={(event) => setForm({ ...form, display_number: event.target.value })}
-              placeholder="01096549960"
+              placeholder="01275763040"
               inputMode="tel"
             />
           </label>

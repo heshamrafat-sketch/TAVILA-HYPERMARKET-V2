@@ -153,6 +153,7 @@ import {
   type CustomerArea
 } from './location/customerArea';
 import { resolveOrderGovernorateId, submitOrder } from './services/orders';
+import { STORE_WHATSAPP_DISPLAY } from './lib/storeContact';
 
 import {
   CODE_CHECK_MESSAGES,
@@ -1375,7 +1376,7 @@ const sanitizeInput = (val: string): string =>
 
 const normalizeDigits = (val: string): string => val.replace(/\D/g, '').trim();
 
-// أرقام المالك بتتكتب بصيغ مختلفة: 01272007394 أو +201272007394 أو 0020...
+// أرقام المالك بتتكتب بصيغ مختلفة: 01xxxxxxxxx أو +201xxxxxxxxx أو 0020...
 // فالمقارنة بتتم على آخر 10 أرقام بعد شيل كود الدولة والأصفار.
 const canonicalPhone = (val: string): string => {
   const digits = normalizeDigits(val);
@@ -3739,11 +3740,13 @@ function App() {
     safeStorageGet('tavila-language') === 'en' ? 'en' : 'ar'
   );
 
+  // أرقام التواصل العامة: رقم المتجر الرسمي افتراضيًا، وأي قيمة محفوظة من
+  // لوحة التحكم بتغلب عليه.
   const [customerServicePhone, setCustomerServicePhone] = useState<string>(
-    () => safeStorageGet('tavila-cs-phone') || ''
+    () => safeStorageGet('tavila-cs-phone') || STORE_WHATSAPP_DISPLAY
   );
   const [whatsappSupportNumber, setWhatsappSupportNumber] = useState<string>(
-    () => safeStorageGet('tavila-wa-number') || ''
+    () => safeStorageGet('tavila-wa-number') || STORE_WHATSAPP_DISPLAY
   );
   const [whatsappWelcomeMessage, setWhatsappWelcomeMessage] = useState<string>(
     () =>
@@ -8086,6 +8089,19 @@ const availableSubcategories = useMemo(() => {
           sessionStorage.setItem('tavila-manager-token', body.token);
         } catch {
           /* التخزين مش متاح */
+        }
+        // جلسة حقيقية من السيرفر: بعدها الشاشات اللي بتقرا من الداتابيز
+        // (زي آخر الحركة) بتشتغل بنفس صلاحيات صاحب المتجر.
+        if (body?.session?.access_token && body?.session?.refresh_token) {
+          try {
+            const client = await getSupabaseClient();
+            await client.auth.setSession({
+              access_token: body.session.access_token,
+              refresh_token: body.session.refresh_token
+            });
+          } catch {
+            /* الجلسة فشلت — الدخول بالكود لسه شغال */
+          }
         }
         setSuperAdminUnlocked(true);
         setAuthenticatedMemberRole('super_admin');

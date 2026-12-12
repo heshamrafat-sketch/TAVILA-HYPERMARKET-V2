@@ -157,6 +157,27 @@ Deno.serve(async (req) => {
     stored += 1;
   }
 
+  // إشعار فوري للطاقم على الموبايل — النداء مش بيوقف رد ميتا.
+  if (stored > 0) {
+    const last = received[received.length - 1];
+    const pushPromise = fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/push-send`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-push-key': Deno.env.get('PUSH_KEY') || '',
+        Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`
+      },
+      body: JSON.stringify({
+        title: last.name ? `رسالة من ${last.name}` : 'رسالة واتساب جديدة',
+        body: last.text.slice(0, 160),
+        url: '/enter/admin',
+        tag: `wa-${last.phone}`
+      })
+    }).catch(() => undefined);
+    // بنستنى النداء عشان الـworker ما يتقفلش قبل ما يبعت، بس بحد أقصى قصير.
+    await Promise.race([pushPromise, new Promise((resolve) => setTimeout(resolve, 2500))]);
+  }
+
   // ميتا لازم تاخد 200 بسرعة، وإلا بتعيد الإرسال.
   return json({ ok: true, stored });
 });

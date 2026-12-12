@@ -280,6 +280,14 @@ export const PAGES: PageDef[] = [
 
   // ===== الإدارة =====
   {
+    id: "activity",
+    title: "آخر الحركة",
+    description: "رسايل واتساب وأوردرات وطلبات خدمة في تخطيط واحد، مع تشغيل الإشعارات.",
+    roles: ["ADMIN", "GM", "CALL_CENTER"],
+    surface: "portal",
+    state: "ready",
+  },
+  {
     id: "whatsapp-settings",
     title: "إعدادات واتساب",
     description: "ربط رقم المتجر على Cloud API: بيانات الاتصال، اختبار الاتصال، والتمبليتس.",

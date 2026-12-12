@@ -10,6 +10,7 @@ type Shop = {
   name_ar: string | null;
   category: string | null;
   area: string | null;
+  area_key: string | null;
   logo_url: string | null;
   offer_count: number;
 };
@@ -168,9 +169,12 @@ export default function ShopsStrip({
             >
               {shop.name_ar || shop.name}
             </span>
-            {shop.area ? (
-              <span style={{ fontSize: 9.5, color: MUTED }}>{shop.area}</span>
+            {shop.area_key || shop.area ? (
+              <span style={{ fontSize: 9.5, color: MUTED }}>{shop.area_key || shop.area}</span>
             ) : null}
+            <span style={{ fontSize: 9.5, fontWeight: 800, color: '#ea580c' }}>
+              {priceCountLabel(shop.offer_count)}
+            </span>
           </button>
         ))}
       </div>

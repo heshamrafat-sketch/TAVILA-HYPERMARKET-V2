@@ -128,19 +128,24 @@ export default function ShopsStrip({
             }}
           >
             {shop.logo_url ? (
-              <img
-                src={shop.logo_url}
-                alt={shop.name_ar || shop.name}
-                loading="lazy"
+              <span
                 style={{
                   width: 64,
                   height: 64,
                   borderRadius: 16,
-                  objectFit: 'cover',
+                  overflow: 'hidden',
                   border: `1px solid ${BORDER}`,
-                  background: '#fff'
+                  background: '#fff',
+                  display: 'block'
                 }}
-              />
+              >
+                <img
+                  src={shop.logo_url}
+                  alt={shop.name_ar || shop.name}
+                  loading="lazy"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+              </span>
             ) : (
               <span
                 aria-hidden

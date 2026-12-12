@@ -149,11 +149,25 @@ export default function ShopsPage({ onOpenShop }: { onOpenShop: (id: string) => 
             }}
           >
             {shop.logo_url ? (
-              <img
-                src={shop.logo_url}
-                alt=""
-                style={{ width: 40, height: 40, borderRadius: 10, objectFit: 'cover', border: `1px solid ${BORDER}` }}
-              />
+              <span
+                style={{
+                  width: 40,
+                  height: 40,
+                  flex: '0 0 40px',
+                  borderRadius: 10,
+                  overflow: 'hidden',
+                  border: `1px solid ${BORDER}`,
+                  background: '#fff',
+                  display: 'block'
+                }}
+              >
+                <img
+                  src={shop.logo_url}
+                  alt=""
+                  loading="lazy"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+              </span>
             ) : (
               <span
                 style={{

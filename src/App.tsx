@@ -122,6 +122,21 @@ const readOwnerTabSession = (): OwnerTabSession | null => {
   }
 };
 
+// لما السيرفر يتأكد من كود المدير، الجلسة بتبقى هوية صاحب المتجر نفسه.
+// بنعلّم التاب بعلامة تحقق عشان بوابة الملكية ماتقفلش لوحة المدير بعد الدخول.
+const markOwnerTabSessionVerified = (workspace: string): void => {
+  try {
+    const raw = window.sessionStorage.getItem('tavila-owner-session');
+    const parsed = raw ? (JSON.parse(raw) as OwnerTabSession) : {};
+    window.sessionStorage.setItem(
+      'tavila-owner-session',
+      JSON.stringify({ ...parsed, workspace, ownerVerified: true })
+    );
+  } catch {
+    /* التخزين مقفول */
+  }
+};
+
 const RolePortal = React.lazy(() => import('./access/RolePortal'));
 const GmSetup = React.lazy(() => import('./access/GmSetup'));
 const ManagerChangeCode = React.lazy(() => import('./access/ManagerChangeCode'));
@@ -8106,6 +8121,8 @@ const availableSubcategories = useMemo(() => {
           }
         }
         setSuperAdminUnlocked(true);
+        setOwnerVerified(true);
+        markOwnerTabSessionVerified('super_admin');
         setAuthenticatedMemberRole('super_admin');
         setActiveRoleWorkspace('super_admin');
         setAdminPinInput('');
@@ -9524,6 +9541,8 @@ const availableSubcategories = useMemo(() => {
           });
           if (data && data.ok) {
             setSuperAdminUnlocked(true);
+            setOwnerVerified(true);
+            markOwnerTabSessionVerified('super_admin');
             if (data.fullName) setOwnerDisplayName(String(data.fullName));
           } else {
             try {
@@ -11392,7 +11411,9 @@ liveGeoLocation.longitude !== null ? (
             </div>
           )}
 
-          {!isAuthorizedOwner && (!isManagerRoute || ownerSessionPresent) ? (
+          {!isAuthorizedOwner &&
+          !superAdminUnlocked &&
+          (!isManagerRoute || ownerSessionPresent) ? (
             <p style={{ color: '#b91c1c', fontWeight: 700, fontSize: 12 }}>
               {isArabic
                 ? 'تم رفض الوصول: هذه الصفحة مخصصة لصاحب الإيميل والتليفون والاسم المعتمد فقط.'

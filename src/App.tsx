@@ -10727,14 +10727,7 @@ const availableSubcategories = useMemo(() => {
 
       <header className="tavila-header">
         <div className="tavila-brand">
-          <img
-            src={resolveSafeImage(LOGO_IMAGE, SAFE_FALLBACK_IMAGE)}
-            alt="TAVILA"
-            loading="lazy"
-            onError={(e) => {
-              e.currentTarget.src = SAFE_FALLBACK_IMAGE;
-            }}
-          />
+          {/* علامة واحدة في الهيدر: الكلمة. صورة اللوجو القديمة (اللي فيها HYPERMARKET) اتشالت. */}
           <div>
             <h1>
               TA<span>VILA</span>
@@ -11024,13 +11017,6 @@ liveGeoLocation.longitude !== null ? (
 
           {showNearbyStoresSection && <CustomerLocation compact />}
 
-          <React.Suspense fallback={null}>
-            <LazyShopsStrip
-              onOpenShop={(id) => navigateToPath(`/shop/${encodeURIComponent(id)}`)}
-              onOpenAll={() => navigateToPath('/shops')}
-            />
-          </React.Suspense>
-
           {showLocationPicker ? (
             <LocationPicker
               language={isArabic ? 'ar' : 'en'}
@@ -11084,6 +11070,16 @@ liveGeoLocation.longitude !== null ? (
           </button>
           ) : null}
         </div>
+      </div>
+
+      {/* شريط المحلات في مسار الصفحة العادي تحت شريط العنوان — مش جوه الشريط نفسه */}
+      <div className="tavila-home-shops-row" style={{ padding: '0 3%' }}>
+        <React.Suspense fallback={null}>
+          <LazyShopsStrip
+            onOpenShop={(id) => navigateToPath(`/shop/${encodeURIComponent(id)}`)}
+            onOpenAll={() => navigateToPath('/shops')}
+          />
+        </React.Suspense>
       </div>
 
       <div className="tavila-mini-cats-bar" aria-label="All Categories Bar">

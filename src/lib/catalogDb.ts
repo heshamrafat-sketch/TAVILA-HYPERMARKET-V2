@@ -45,7 +45,9 @@ export const dbRowToRecord = (row: CatalogDbRow): CatalogRecord => {
     price,
     category: row.section || '',
     subcategory: row.subdivision || 'عام',
-    image: productImageUrl(row.image),
+    // الصورة: ملفنا المحفوظ أولًا، وبعده رابط الصورة الأصلية من المتجر —
+    // من غير كده المنتجات اللي جاية من الكتالوج بتظهر من غير صورة في القوائم.
+    image: row.image ? productImageUrl(row.image) : row.image_source_url || '',
     brand: row.brand || 'تافيلا',
     variant: row.subdivision || '',
     packSize: row.size || 'متوفر',

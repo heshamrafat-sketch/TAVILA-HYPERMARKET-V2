@@ -7,7 +7,7 @@ import type { AccountingScreen } from "../accounting/types";
 import { DEMO_TODAY } from "../accounting/demoData";
 import { buildCourierDay, buildMerchantPeriod, count, egp } from "../accounting/settlement";
 
-export type PageSurface = "storefront" | "panel" | "portal" | "pricing";
+export type PageSurface = "storefront" | "panel" | "portal" | "pricing" | "commissions";
 export type PanelTab =
   | "operations"
   | "catalog"
@@ -40,6 +40,17 @@ export interface PageDef {
 const ALL_STAFF: DoorRole[] = ["GM", "ADMIN", "MERCHANT", "PARTNER", "COURIER", "SERVICE"];
 
 export const PAGES: PageDef[] = [
+  // ===== الإدارة: العمولات والتسعير =====
+  {
+    id: "admin-commissions",
+    title: "العمولات والتسعير",
+    description:
+      "نسبة عمولة كل فئة، وسعر كل منتج وتفاصيله وصورته، ورسوم التوصيل — للمدير العام والإدارة فقط، وكل تعديل بيتسجل باسم صاحبه.",
+    roles: ["GM", "ADMIN"],
+    surface: "commissions",
+    state: "ready",
+  },
+
   // ===== الإدارة: التسعير =====
   {
     id: "admin-pricing",

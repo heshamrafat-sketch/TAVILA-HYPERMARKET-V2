@@ -145,6 +145,7 @@ const ManagerActivity = React.lazy(() => import('./access/ManagerActivity'));
 const ManagerEmailLogin = React.lazy(() => import('./access/ManagerEmailLogin'));
 const ManagerWhatsAppApi = React.lazy(() => import('./access/ManagerWhatsAppApi'));
 const ManagerDomainCheck = React.lazy(() => import('./access/ManagerDomainCheck'));
+const ManagerPricingCenter = React.lazy(() => import('./access/ManagerPricingCenter'));
 const ManagerAds = React.lazy(() => import('./access/ManagerAds'));
 const ManagerLinks = React.lazy(() => import('./access/ManagerLinks'));
 const LinkRedeem = React.lazy(() => import('./access/LinkRedeem'));
@@ -9407,7 +9408,8 @@ const availableSubcategories = useMemo(() => {
     'pnl',
     'activity',
     'whatsapp_api',
-    'domain_check'
+    'domain_check',
+    'pricing_center'
   ] as const;
 
   // قايمة الشاشات: الاسم اللي بيتعرض لكل شاشة، والترتيب اللي بيتفتح بيه
@@ -9432,7 +9434,8 @@ const availableSubcategories = useMemo(() => {
     { key: 'change_code', ar: 'تغيير كود المدير', en: 'Change GM Code' },
     { key: 'activity', ar: 'آخر الحركة والإشعارات', en: 'Activity & Notifications' },
     { key: 'whatsapp_api', ar: 'ربط واتساب API', en: 'WhatsApp API' },
-    { key: 'domain_check', ar: 'الدومين والـDNS', en: 'Domain & DNS' }
+    { key: 'domain_check', ar: 'الدومين والـDNS', en: 'Domain & DNS' },
+    { key: 'pricing_center', ar: 'العمولات والتسعير', en: 'Commissions & Pricing' }
   ];
 
   // الشاشة اللي بتتعرض جاية من المسار نفسه مش من حالة داخلية، عشان مستحيل
@@ -9455,6 +9458,11 @@ const availableSubcategories = useMemo(() => {
       title: 'الموقع والنشر',
       titleEn: 'Site & Publishing',
       keys: ['domain_check']
+    },
+    {
+      title: 'العمولات والتسعير',
+      titleEn: 'Commissions & Pricing',
+      keys: ['pricing_center']
     },
     {
       title: 'الطلبات والتوصيل',
@@ -11760,6 +11768,11 @@ liveGeoLocation.longitude !== null ? (
               {isManagerRoute && activeTab === 'domain_check' && (
                 <React.Suspense fallback={null}>
                   <ManagerDomainCheck />
+                </React.Suspense>
+              )}
+              {isManagerRoute && activeTab === 'pricing_center' && (
+                <React.Suspense fallback={null}>
+                  <ManagerPricingCenter />
                 </React.Suspense>
               )}
 

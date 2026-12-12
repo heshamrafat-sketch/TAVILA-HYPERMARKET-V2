@@ -1,0 +1,566 @@
+// «العمولات والتسعير» جوه لوحة المدير والإدارة:
+// نسبة كل فئة، سعر كل منتج وتفاصيله وصورته، ورسوم التوصيل.
+// القراءة من الجداول بالصلاحيات، والكتابة كلها عبر دوال السيرفر اللي
+// بتتحقق من صلاحية المدير/الإدارة وبتسجّل كل تعديل في سجل.
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { supabase } from '../lib/supabase';
+import { formatDigits } from '../lib/digits';
+
+type Category = {
+  id: string;
+  name_ar: string;
+  name_en: string;
+  percent: number;
+  is_active: boolean;
+  effective_from: string;
+};
+type Product = {
+  id: string;
+  name: string;
+  section: string | null;
+  price: number;
+  image: string | null;
+  brand: string | null;
+  size: string | null;
+  description: string | null;
+};
+type FeeRule = { id: string; area_name: string; flat_fee: number; is_active: boolean };
+type AuditRow = {
+  id: number;
+  kind: string;
+  target: string;
+  old_value: number | null;
+  new_value: number | null;
+  note: string | null;
+  changed_at: string;
+};
+
+const GREEN = '#14532d';
+const GREEN_SOFT = '#dcfce7';
+const ORANGE = '#ea580c';
+const ORANGE_SOFT = '#fff0e5';
+const MUTED = '#777';
+const BORDER = '#f1e5dc';
+const RED = '#b91c1c';
+
+const money = (value: number | null | undefined) =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? formatDigits(Math.round(value * 100) / 100, 'ar')
+    : '—';
+
+export default function ManagerPricingCenter() {
+  const [tab, setTab] = useState<'categories' | 'products' | 'delivery' | 'log'>('categories');
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [fees, setFees] = useState<FeeRule[]>([]);
+  const [log, setLog] = useState<AuditRow[]>([]);
+  const [search, setSearch] = useState('');
+  const [busy, setBusy] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [percentDraft, setPercentDraft] = useState<Record<string, string>>({});
+  const [priceDraft, setPriceDraft] = useState<Record<string, string>>({});
+  const [feeDraft, setFeeDraft] = useState<Record<string, string>>({});
+  const [preview, setPreview] = useState<Record<string, any>>({});
+  const [editing, setEditing] = useState<Product | null>(null);
+  const [newCat, setNewCat] = useState({ id: '', ar: '', en: '', percent: '10' });
+
+  const flash = (text: string, isError = false) => {
+    if (isError) {
+      setError(text);
+      setMessage('');
+    } else {
+      setMessage(text);
+      setError('');
+    }
+    window.setTimeout(() => {
+      setMessage('');
+      setError('');
+    }, 4000);
+  };
+
+  const loadCategories = useCallback(async () => {
+    const { data } = await supabase
+      .from('commission_categories')
+      .select('id,name_ar,name_en,percent,is_active,effective_from')
+      .order('sort_order');
+    setCategories(((data as Category[]) || []).map((c) => ({ ...c, percent: Number(c.percent) })));
+  }, []);
+
+  const loadProducts = useCallback(async (term: string) => {
+    let query = supabase
+      .from('catalog_products')
+      .select('id,name,section,price,image,brand,size,description')
+      .eq('status', 'active')
+      .order('name')
+      .limit(25);
+    if (term.trim()) query = query.ilike('name', `%${term.trim()}%`);
+    const { data } = await query;
+    setProducts(((data as Product[]) || []).map((p) => ({ ...p, price: Number(p.price) })));
+  }, []);
+
+  const loadFees = useCallback(async () => {
+    const { data } = await supabase
+      .from('delivery_fee_rules')
+      .select('id,area_name,flat_fee,is_active')
+      .eq('is_active', true)
+      .order('flat_fee');
+    setFees(((data as FeeRule[]) || []).map((f) => ({ ...f, flat_fee: Number(f.flat_fee) })));
+  }, []);
+
+  const loadLog = useCallback(async () => {
+    const { data } = await supabase
+      .from('pricing_audit')
+      .select('id,kind,target,old_value,new_value,note,changed_at')
+      .order('changed_at', { ascending: false })
+      .limit(40);
+    setLog((data as AuditRow[]) || []);
+  }, []);
+
+  useEffect(() => {
+    void loadCategories();
+    void loadFees();
+  }, [loadCategories, loadFees]);
+
+  useEffect(() => {
+    if (tab === 'products') void loadProducts(search);
+    if (tab === 'log') void loadLog();
+  }, [tab, search, loadProducts, loadLog]);
+
+  const rpc = async (fn: string, args: Record<string, unknown>) => {
+    const { data, error: rpcError } = await supabase.rpc(fn, args);
+    if (rpcError) {
+      const text = rpcError.message || '';
+      if (text.includes('forbidden')) flash('مش من صلاحيتك. الشاشة دي للمدير العام والإدارة بس.', true);
+      else flash(text, true);
+      return null;
+    }
+    return data;
+  };
+
+  const savePercent = async (category: Category) => {
+    const draft = percentDraft[category.id];
+    const value = Number(draft ?? category.percent);
+    if (!Number.isFinite(value) || value < 0 || value > 100) {
+      flash('النسبة لازم تكون بين 0 و100.', true);
+      return;
+    }
+    setBusy(category.id);
+    const result = await rpc('set_commission_percent', {
+      p_category_id: category.id,
+      p_percent: value,
+      p_effective_from: new Date().toISOString(),
+      p_note: 'تعديل من شاشة العمولات والتسعير'
+    });
+    setBusy('');
+    if (result) {
+      flash(`اتحفظت: ${category.name_ar} بقت ${value}%`);
+      setPercentDraft((prev) => ({ ...prev, [category.id]: '' }));
+      await loadCategories();
+    }
+  };
+
+  const toggleCategory = async (category: Category) => {
+    setBusy(category.id);
+    const result = await rpc('set_commission_category_active', {
+      p_category_id: category.id,
+      p_active: !category.is_active
+    });
+    setBusy('');
+    if (result) {
+      flash(`${category.name_ar}: ${!category.is_active ? 'مفعّلة' : 'موقوفة'}`);
+      await loadCategories();
+    }
+  };
+
+  const runPreview = async (category: Category) => {
+    const draft = percentDraft[category.id];
+    const value = Number(draft ?? category.percent);
+    setBusy(category.id);
+    const result = await rpc('commission_impact_preview', {
+      p_category_id: category.id,
+      p_percent: Number.isFinite(value) ? value : category.percent
+    });
+    setBusy('');
+    if (result) setPreview((prev) => ({ ...prev, [category.id]: result }));
+  };
+
+  const addCategory = async () => {
+    if (!newCat.id.trim() || !newCat.ar.trim()) {
+      flash('اكتب معرف الفئة واسمها بالعربي.', true);
+      return;
+    }
+    const result = await rpc('add_commission_category', {
+      p_id: newCat.id.trim(),
+      p_name_ar: newCat.ar.trim(),
+      p_name_en: newCat.en.trim(),
+      p_percent: Number(newCat.percent)
+    });
+    if (result) {
+      flash('اتضافت الفئة. اربطها بتصنيف من تبويب المنتجات.');
+      setNewCat({ id: '', ar: '', en: '', percent: '10' });
+      await loadCategories();
+    }
+  };
+
+  const savePrice = async (product: Product) => {
+    const draft = priceDraft[product.id];
+    const value = Number(draft ?? product.price);
+    if (!Number.isFinite(value) || value <= 0) {
+      flash('السعر لازم يكون أكبر من صفر.', true);
+      return;
+    }
+    setBusy(product.id);
+    const result = await rpc('set_product_price', {
+      p_product_id: product.id,
+      p_price: value,
+      p_note: 'تعديل سعر من شاشة العمولات والتسعير'
+    });
+    setBusy('');
+    if (result) {
+      flash(`سعر «${product.name}» بقى ${money(value)} ج.م`);
+      setPriceDraft((prev) => ({ ...prev, [product.id]: '' }));
+      await loadProducts(search);
+    }
+  };
+
+  const uploadImage = async (product: Product, file: File) => {
+    setBusy(product.id);
+    try {
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+      const path = `products/${product.id}-${Date.now()}.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from('product-images')
+        .upload(path, file, { upsert: true, contentType: file.type || 'image/jpeg' });
+      if (uploadError) {
+        flash(uploadError.message, true);
+        return;
+      }
+      const { data: publicUrl } = supabase.storage.from('product-images').getPublicUrl(path);
+      const result = await rpc('set_product_image', {
+        p_product_id: product.id,
+        p_url: publicUrl.publicUrl
+      });
+      if (result) {
+        flash('الصورة اتغيّرت وظهرت على الموقع.');
+        await loadProducts(search);
+      }
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const saveDetails = async (product: Product, form: { name: string; description: string }) => {
+    setBusy(product.id);
+    const result = await rpc('set_product_details', {
+      p_product_id: product.id,
+      p_name: form.name,
+      p_description: form.description
+    });
+    setBusy('');
+    if (result) {
+      flash('التفاصيل اتحفظت.');
+      setEditing(null);
+      await loadProducts(search);
+    }
+  };
+
+  const saveFee = async (rule: FeeRule) => {
+    const draft = feeDraft[rule.id];
+    const value = Number(draft ?? rule.flat_fee);
+    if (!Number.isFinite(value) || value <= 0) {
+      flash('الرسوم لازم تكون أكبر من صفر.', true);
+      return;
+    }
+    setBusy(rule.id);
+    const result = await rpc('set_delivery_fee', {
+      p_rule_id: rule.id,
+      p_fee: value,
+      p_note: 'تعديل رسوم توصيل'
+    });
+    setBusy('');
+    if (result) {
+      flash(`رسوم ${rule.area_name} بقت ${money(value)} ج.م`);
+      setFeeDraft((prev) => ({ ...prev, [rule.id]: '' }));
+      await loadFees();
+    }
+  };
+
+  const tabs = useMemo(
+    () => [
+      { key: 'categories' as const, label: 'الفئات' },
+      { key: 'products' as const, label: 'المنتجات' },
+      { key: 'delivery' as const, label: 'التوصيل' },
+      { key: 'log' as const, label: 'السجل' }
+    ],
+    []
+  );
+
+  const card: React.CSSProperties = {
+    background: '#fff',
+    border: `1px solid ${BORDER}`,
+    borderRadius: 14,
+    padding: 10,
+    display: 'grid',
+    gap: 6
+  };
+  const input: React.CSSProperties = {
+    border: `1px solid ${BORDER}`,
+    borderRadius: 8,
+    padding: '7px 9px',
+    fontSize: 12,
+    fontFamily: 'inherit',
+    width: '100%',
+    boxSizing: 'border-box'
+  };
+  const btn = (bg: string, color: string): React.CSSProperties => ({
+    background: bg,
+    color,
+    border: 0,
+    borderRadius: 8,
+    padding: '7px 10px',
+    fontSize: 11,
+    fontWeight: 800,
+    cursor: 'pointer',
+    fontFamily: 'inherit'
+  });
+
+  return (
+    <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {tabs.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            onClick={() => setTab(item.key)}
+            style={btn(tab === item.key ? GREEN : '#fff', tab === item.key ? '#fff' : GREEN)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {message && (
+        <p style={{ margin: 0, fontSize: 12, color: GREEN, fontWeight: 800, background: GREEN_SOFT, padding: 8, borderRadius: 8 }}>
+          {message}
+        </p>
+      )}
+      {error && (
+        <p style={{ margin: 0, fontSize: 12, color: RED, fontWeight: 800, background: '#fee2e2', padding: 8, borderRadius: 8 }}>
+          {error}
+        </p>
+      )}
+
+      {tab === 'categories' && (
+        <div style={{ display: 'grid', gap: 8 }}>
+          {categories.map((category) => (
+            <section key={category.id} style={card}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                <strong style={{ fontSize: 12, color: GREEN }}>{category.name_ar}</strong>
+                <span
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 800,
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                    background: category.is_active ? GREEN_SOFT : ORANGE_SOFT,
+                    color: category.is_active ? GREEN : ORANGE
+                  }}
+                >
+                  {category.is_active ? 'مفعّلة' : 'موقوفة'}
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input
+                  style={{ ...input, width: 80 }}
+                  inputMode="decimal"
+                  value={percentDraft[category.id] ?? String(category.percent)}
+                  onChange={(e) =>
+                    setPercentDraft((prev) => ({ ...prev, [category.id]: e.target.value }))
+                  }
+                />
+                <span style={{ fontSize: 11, color: MUTED }}>%</span>
+                <button type="button" style={btn(GREEN, '#fff')} onClick={() => void savePercent(category)} disabled={busy === category.id}>
+                  حفظ
+                </button>
+                <button type="button" style={btn(ORANGE_SOFT, ORANGE)} onClick={() => void toggleCategory(category)} disabled={busy === category.id}>
+                  {category.is_active ? 'إيقاف' : 'تفعيل'}
+                </button>
+                <button type="button" style={btn('#fff', GREEN)} onClick={() => void runPreview(category)} disabled={busy === category.id}>
+                  معاينة
+                </button>
+              </div>
+              {preview[category.id] && (
+                <div style={{ background: '#f9fafb', borderRadius: 8, padding: 8, display: 'grid', gap: 3 }}>
+                  <span style={{ fontSize: 11, color: MUTED }}>
+                    معاينة على نسبة {preview[category.id].proposed_percent}% (الحالية {preview[category.id].current_percent}%):
+                  </span>
+                  {(preview[category.id].samples || []).slice(0, 3).map((sample: any) => (
+                    <span key={sample.id} style={{ fontSize: 11 }}>
+                      {sample.name}: {money(sample.price)} ج.م → عمولة {money(sample.commission_now)} بقت {money(sample.commission_after)}
+                    </span>
+                  ))}
+                  <span style={{ fontSize: 11, color: MUTED }}>
+                    آخر 30 يوم: قيمة منتجات {money(preview[category.id].last_30_days_products_value)} ج.م — العمولة {money(preview[category.id].commission_now)} بقت {money(preview[category.id].commission_after)}
+                  </span>
+                </div>
+              )}
+            </section>
+          ))}
+
+          <section style={card}>
+            <strong style={{ fontSize: 12, color: GREEN }}>إضافة فئة</strong>
+            <input style={input} placeholder="المعرف (إنجليزي بدون مسافات)" value={newCat.id} onChange={(e) => setNewCat({ ...newCat, id: e.target.value })} />
+            <input style={input} placeholder="الاسم بالعربي" value={newCat.ar} onChange={(e) => setNewCat({ ...newCat, ar: e.target.value })} />
+            <input style={input} placeholder="الاسم بالإنجليزي" value={newCat.en} onChange={(e) => setNewCat({ ...newCat, en: e.target.value })} />
+            <input style={input} inputMode="decimal" placeholder="النسبة %" value={newCat.percent} onChange={(e) => setNewCat({ ...newCat, percent: e.target.value })} />
+            <button type="button" style={btn(GREEN, '#fff')} onClick={() => void addCategory()}>إضافة</button>
+          </section>
+        </div>
+      )}
+
+      {tab === 'products' && (
+        <div style={{ display: 'grid', gap: 8 }}>
+          <input
+            style={input}
+            placeholder="ابحث باسم المنتج"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {products.map((product) => (
+            <section key={product.id} style={card}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                {product.image ? (
+                  <img src={product.image} alt="" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8, border: `1px solid ${BORDER}` }} />
+                ) : (
+                  <div style={{ width: 44, height: 44, borderRadius: 8, background: ORANGE_SOFT }} />
+                )}
+                <div style={{ display: 'grid', gap: 2, flex: 1 }}>
+                  <strong style={{ fontSize: 12 }}>{product.name}</strong>
+                  <span style={{ fontSize: 10, color: MUTED }}>{product.section || 'من غير تصنيف'}</span>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input
+                  style={{ ...input, width: 90 }}
+                  inputMode="decimal"
+                  value={priceDraft[product.id] ?? String(product.price)}
+                  onChange={(e) => setPriceDraft((prev) => ({ ...prev, [product.id]: e.target.value }))}
+                />
+                <span style={{ fontSize: 11, color: MUTED }}>ج.م</span>
+                <button type="button" style={btn(GREEN, '#fff')} onClick={() => void savePrice(product)} disabled={busy === product.id}>
+                  حفظ السعر
+                </button>
+                <button type="button" style={btn('#fff', GREEN)} onClick={() => setEditing(product)}>
+                  التفاصيل
+                </button>
+              </div>
+              <label style={{ fontSize: 11, color: MUTED }}>
+                تغيير الصورة
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: 'block', marginTop: 4, fontSize: 11 }}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void uploadImage(product, file);
+                  }}
+                />
+              </label>
+              {editing?.id === product.id && (
+                <div style={{ display: 'grid', gap: 6, background: '#f9fafb', borderRadius: 8, padding: 8 }}>
+                  <input
+                    style={input}
+                    defaultValue={product.name}
+                    onChange={(e) => setEditing({ ...product, name: e.target.value })}
+                  />
+                  <textarea
+                    style={{ ...input, minHeight: 60 }}
+                    defaultValue={product.description || ''}
+                    placeholder="الوصف"
+                    onChange={(e) => setEditing({ ...product, description: e.target.value })}
+                  />
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      type="button"
+                      style={btn(GREEN, '#fff')}
+                      onClick={() =>
+                        void saveDetails(product, {
+                          name: editing.name,
+                          description: editing.description || ''
+                        })
+                      }
+                    >
+                      حفظ التفاصيل
+                    </button>
+                    <button type="button" style={btn('#fff', MUTED)} onClick={() => setEditing(null)}>
+                      إلغاء
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          ))}
+        </div>
+      )}
+
+      {tab === 'delivery' && (
+        <div style={{ display: 'grid', gap: 8 }}>
+          {fees.map((rule) => (
+            <section key={rule.id} style={card}>
+              <strong style={{ fontSize: 12 }}>{rule.area_name}</strong>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input
+                  style={{ ...input, width: 90 }}
+                  inputMode="decimal"
+                  value={feeDraft[rule.id] ?? String(rule.flat_fee)}
+                  onChange={(e) => setFeeDraft((prev) => ({ ...prev, [rule.id]: e.target.value }))}
+                />
+                <span style={{ fontSize: 11, color: MUTED }}>ج.م</span>
+                <button type="button" style={btn(GREEN, '#fff')} onClick={() => void saveFee(rule)} disabled={busy === rule.id}>
+                  حفظ
+                </button>
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+
+      {tab === 'log' && (
+        <div style={{ display: 'grid', gap: 6 }}>
+          {log.map((row) => (
+            <section key={row.id} style={{ ...card, gap: 3 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <strong style={{ fontSize: 11, color: GREEN }}>
+                  {row.kind === 'commission'
+                    ? 'نسبة عمولة'
+                    : row.kind === 'commission_toggle'
+                      ? 'تفعيل/إيقاف فئة'
+                      : row.kind === 'commission_add'
+                        ? 'فئة جديدة'
+                        : row.kind === 'override'
+                          ? 'استثناء منتج'
+                          : row.kind === 'delivery_fee'
+                            ? 'رسوم توصيل'
+                            : row.kind === 'product_price'
+                              ? 'سعر/تفاصيل منتج'
+                              : 'عكس عمولة'}
+                </strong>
+                <span style={{ fontSize: 10, color: MUTED }}>
+                  {new Date(row.changed_at).toLocaleString('ar-EG')}
+                </span>
+              </div>
+              <span style={{ fontSize: 11, direction: 'ltr', textAlign: 'left' }}>{row.target}</span>
+              <span style={{ fontSize: 11, color: MUTED }}>
+                {row.old_value !== null ? `${money(Number(row.old_value))} → ` : ''}
+                {row.new_value !== null ? money(Number(row.new_value)) : ''}
+                {row.note ? ` · ${row.note}` : ''}
+              </span>
+            </section>
+          ))}
+          {!log.length && <p style={{ fontSize: 12, color: MUTED }}>مفيش تعديلات مسجّلة لسه.</p>}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -4,6 +4,7 @@ import "./access.css";
 // لوحة التحكم تستخدم أصناف Tailwind الموجودة في staff.css، فتُحمَّل مع البوابة.
 import "../staff.css";
 import { DOORS, doorByRole, doorBySlug, type DoorDef, type DoorRole } from "./roles";
+import ManagerPricingCenter from "./ManagerPricingCenter";
 import {
   clearSession,
   createSessionFromProfile,
@@ -458,6 +459,29 @@ export function PortalHome({
               </div>
             </div>
           )}
+        </div>
+      </div>
+    );
+  }
+
+  if (openPage && openPage.surface === "commissions") {
+    return (
+      <div dir="rtl" lang="ar" className="portal-shell">
+        <div className="portal-wrap">
+          <div className="back-bar">
+            <span className="back-bar-title">{openPage.title}</span>
+            <span style={{ display: "flex", gap: 6 }}>
+              <button type="button" className="back-bar-btn" onClick={goHome}>
+                رجوع للبوابة
+              </button>
+              <button type="button" className="back-bar-btn" onClick={onLogout}>
+                خروج
+              </button>
+            </span>
+          </div>
+          <React.Suspense fallback={null}>
+            <ManagerPricingCenter />
+          </React.Suspense>
         </div>
       </div>
     );

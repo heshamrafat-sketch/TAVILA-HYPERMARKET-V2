@@ -36,8 +36,11 @@ import {
   ArrowRight,
   Star,
   Store,
-  Wrench
+  Wrench,
+  Share,
+  PlusSquare
 } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import GlobalProductSearch from './GlobalProductSearch';
 import { searchProducts } from './lib/productSearch';
 import { logSearchMiss } from './lib/searchMissLog';
@@ -5110,6 +5113,8 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
   const [showInstallHelp, setShowInstallHelp] = useState(false);
   // التطبيق متثبت خلاص؟ الصف بتاع التثبيت بيختفي بالكامل.
   const [isStandaloneApp, setIsStandaloneApp] = useState(false);
+  // ورقة خطوات التثبيت اليدوية (سفاري/آيفون أو متصفح مش بيدعم النافذة).
+  const [installStepsOpen, setInstallStepsOpen] = useState(false);
   const [currentPath, setCurrentPath] = useState<string>(() =>
     normalizeRoutePath(window.location.pathname)
   );
@@ -5175,6 +5180,8 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
 
   const handleTavilaInstall = async () => {
     if (!installPromptEvent) {
+      // مفيش نافذة تثبيت من المتصفح: بنوري الخطوتين بالعربي.
+      setInstallStepsOpen(true);
       setShowInstallHelp(true);
       return;
     }
@@ -5194,6 +5201,7 @@ const [merchantLoginPassword, setMerchantLoginPassword] =
         setShowInstallCard(false);
       }
     } catch {
+      setInstallStepsOpen(true);
       setShowInstallHelp(true);
     }
   };
@@ -15914,6 +15922,67 @@ liveGeoLocation.longitude !== null ? (
                         ? 'ثبّت تافيلا على شاشتك، تفتحها في ثانية من غير ما تدوّر على الرابط.'
                         : 'Install TAVILA on your home screen and open it in a second.'}
                     </p>
+                {installStepsOpen && (
+                  <div
+                    style={{
+                      marginTop: 8,
+                      display: 'grid',
+                      gap: 8,
+                      background: '#ffffff',
+                      border: '1px solid #f1e5dc',
+                      borderRadius: 12,
+                      padding: 10
+                    }}
+                  >
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <span
+                        style={{
+                          width: 26,
+                          height: 26,
+                          borderRadius: 999,
+                          background: '#dcfce7',
+                          color: '#14532d',
+                          display: 'grid',
+                          placeItems: 'center',
+                          fontWeight: 800,
+                          fontSize: 12
+                        }}
+                      >
+                        1
+                      </span>
+                      <span style={{ fontSize: 12, fontWeight: 800 }}>
+                        {isArabic ? 'اضغط زرار المشاركة تحت في سفاري' : 'Tap the Share button in Safari'}
+                      </span>
+                      <Share size={18} color="#14532d" style={{ marginInlineStart: 'auto' }} />
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <span
+                        style={{
+                          width: 26,
+                          height: 26,
+                          borderRadius: 999,
+                          background: '#fff0e5',
+                          color: '#ea580c',
+                          display: 'grid',
+                          placeItems: 'center',
+                          fontWeight: 800,
+                          fontSize: 12
+                        }}
+                      >
+                        2
+                      </span>
+                      <span style={{ fontSize: 12, fontWeight: 800 }}>
+                        {isArabic ? 'اختار «إضافة إلى الشاشة الرئيسية»' : 'Choose “Add to Home Screen”'}
+                      </span>
+                      <PlusSquare size={18} color="#ea580c" style={{ marginInlineStart: 'auto' }} />
+                    </div>
+                    <span style={{ fontSize: 11, color: '#777', lineHeight: 1.7 }}>
+                      {isArabic
+                        ? 'وبعدها «إضافة» — تافيلا تظهر على شاشتك زي أي تطبيق. على أندرويد أو الكمبيوتر: من قائمة المتصفح اختار «تثبيت».'
+                        : 'Then tap Add. On Android or desktop: browser menu, then Install.'}
+                    </span>
+                  </div>
+                )}
                   </div>
                 )}
               </>

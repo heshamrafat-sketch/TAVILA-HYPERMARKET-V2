@@ -1,0 +1,149 @@
+// شريط «محلات بورسعيد» في الرئيسية: لوجو المحل واسمه، والضغط يفتح صفحته.
+// المحلات بتيجي من list_public_shops (المعلنة بس)، واللي مالوش لوجو بياخد
+// أول حرفين من اسمه في دايرة — مفيش صورة مخترعة.
+import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
+
+type Shop = {
+  id: string;
+  name: string;
+  name_ar: string | null;
+  category: string | null;
+  area: string | null;
+  logo_url: string | null;
+  offer_count: number;
+};
+
+const GREEN = '#14532d';
+const MUTED = '#777';
+const BORDER = '#f1e5dc';
+
+const initials = (name: string): string =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join('');
+
+export default function ShopsStrip({
+  onOpenShop,
+  limit = 12
+}: {
+  onOpenShop: (id: string) => void;
+  limit?: number;
+}) {
+  const [shops, setShops] = useState<Shop[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    void supabase
+      .rpc('list_public_shops', { p_limit: limit, p_category: null })
+      .then(({ data }) => {
+        if (!alive) return;
+        setShops((data as Shop[]) || []);
+        setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [limit]);
+
+  if (loading || shops.length === 0) return null;
+
+  return (
+    <section style={{ margin: '18px 0 8px' }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'baseline',
+          justifyContent: 'space-between',
+          gap: 8,
+          marginBottom: 8
+        }}
+      >
+        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 900, color: GREEN }}>
+          محلات بورسعيد
+        </h2>
+        <span style={{ fontSize: 11, color: MUTED }}>دوس على المحل تشوف بياناته</span>
+      </div>
+      <div
+        style={{
+          display: 'flex',
+          gap: 10,
+          overflowX: 'auto',
+          paddingBottom: 6,
+          WebkitOverflowScrolling: 'touch'
+        }}
+      >
+        {shops.map((shop) => (
+          <button
+            key={shop.id}
+            type="button"
+            onClick={() => onOpenShop(shop.id)}
+            style={{
+              flex: '0 0 96px',
+              display: 'grid',
+              gap: 6,
+              justifyItems: 'center',
+              padding: 8,
+              borderRadius: 14,
+              border: `1px solid ${BORDER}`,
+              background: '#fff',
+              cursor: 'pointer'
+            }}
+          >
+            {shop.logo_url ? (
+              <img
+                src={shop.logo_url}
+                alt={shop.name_ar || shop.name}
+                loading="lazy"
+                style={{
+                  width: 64,
+                  height: 64,
+                  borderRadius: 16,
+                  objectFit: 'cover',
+                  border: `1px solid ${BORDER}`,
+                  background: '#fff'
+                }}
+              />
+            ) : (
+              <span
+                aria-hidden
+                style={{
+                  width: 64,
+                  height: 64,
+                  borderRadius: 16,
+                  background: '#dcfce7',
+                  color: GREEN,
+                  display: 'grid',
+                  placeItems: 'center',
+                  fontSize: 20,
+                  fontWeight: 900
+                }}
+              >
+                {initials(shop.name)}
+              </span>
+            )}
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 800,
+                color: '#252525',
+                textAlign: 'center',
+                lineHeight: 1.35,
+                maxWidth: 88
+              }}
+            >
+              {shop.name_ar || shop.name}
+            </span>
+            {shop.area ? (
+              <span style={{ fontSize: 9.5, color: MUTED }}>{shop.area}</span>
+            ) : null}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}

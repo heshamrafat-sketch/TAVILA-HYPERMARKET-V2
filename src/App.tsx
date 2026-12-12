@@ -61,6 +61,7 @@ import type CallCenterDashboardType from './CallCenterDashboard';
 const LazyCheckout = React.lazy(() => import('./Checkout'));
 const LazyProductPage = React.lazy(() => import('./ProductPage'));
 const LazyShopPage = React.lazy(() => import('./shops/ShopPage'));
+const LazyShopsStrip = React.lazy(() => import('./shops/ShopsStrip'));
 const LazyPartnerLogin = React.lazy(() => import('./PartnerLogin'));
 
 // شاشات الشركاء (الاشتراك والدخول) بتتحمّل عند الحاجة بس، فالمتجر مايدفعش
@@ -10994,6 +10995,10 @@ liveGeoLocation.longitude !== null ? (
           </div>
 
           {showNearbyStoresSection && <CustomerLocation compact />}
+
+          <React.Suspense fallback={null}>
+            <LazyShopsStrip onOpenShop={(id) => navigateToPath(`/shop/${encodeURIComponent(id)}`)} />
+          </React.Suspense>
 
           {showLocationPicker ? (
             <LocationPicker

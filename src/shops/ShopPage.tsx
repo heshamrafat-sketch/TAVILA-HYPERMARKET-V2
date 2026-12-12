@@ -5,11 +5,28 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { formatMoneyDigits } from '../lib/digits';
 
-type Offer = { name: string; price: number; unit: string | null };
+type Offer = {
+  product_id: string | null;
+  product_name_raw: string;
+  brand: string | null;
+  size: string | null;
+  display_price: number;
+  price_offer: number | null;
+  price_previous: number | null;
+  offer_expires: string | null;
+  offer_live: boolean;
+  image_url: string | null;
+  product_url: string | null;
+  source_url: string;
+  captured_at: string;
+  freshness: string;
+  age_days: number;
+};
 
 type Shop = {
   id: string;
   name: string;
+  name_ar: string | null;
   category: string | null;
   area: string | null;
   address: string | null;
@@ -57,9 +74,24 @@ export default function ShopPage({
           setMissing(true);
         } else {
           const row = data as Shop;
-          setShop({ ...row, offers: (row.offers || []).map((o) => ({ ...o, price: Number(o.price) })) });
+          setShop({ ...row, offers: [] });
         }
         setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [shopId]);
+
+  // عروض المتجر: كل سعر بمصدره وتاريخه. اللي مالوش مصدر مش بيوصل هنا أصلاً.
+  const [offers, setOffers] = useState<Offer[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void supabase
+      .rpc('store_offers_for', { p_store_id: shopId, p_limit: 100 })
+      .then(({ data }) => {
+        if (!alive) return;
+        setOffers(((data as Offer[]) || []).map((o) => ({ ...o, display_price: Number(o.display_price) })));
       });
     return () => {
       alive = false;
@@ -155,7 +187,12 @@ export default function ShopPage({
             {initials(shop.name)}
           </div>
         )}
-        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: '#252525' }}>{shop.name}</h1>
+        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: '#252525' }}>
+          {shop.name_ar || shop.name}
+        </h1>
+        {shop.name_ar && shop.name_ar !== shop.name ? (
+          <span style={{ fontSize: 11.5, color: MUTED, direction: 'ltr' }}>{shop.name}</span>
+        ) : null}
         <span style={{ fontSize: 12, color: MUTED }}>
           {[shop.category, shop.area].filter(Boolean).join(' · ')}
         </span>
@@ -231,25 +268,54 @@ export default function ShopPage({
 
       <section style={card}>
         <strong style={{ fontSize: 13, color: GREEN }}>منتجات المحل</strong>
-        {shop.offers.length > 0 ? (
-          shop.offers.map((offer) => (
+        {offers.length > 0 ? (
+          offers.map((offer) => (
             <div
-              key={offer.name}
+              key={`${offer.product_name_raw}-${offer.source_url}`}
               style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                gap: 8,
+                display: 'grid',
+                gap: 3,
                 borderTop: `1px solid ${BORDER}`,
-                paddingTop: 7
+                paddingTop: 8
               }}
             >
-              <span style={{ fontSize: 13 }}>
-                {offer.name}
-                {offer.unit ? ` · ${offer.unit}` : ''}
-              </span>
-              <strong style={{ fontSize: 13, color: ORANGE }}>
-                {formatMoneyDigits(offer.price)} ج.م
-              </strong>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                <span style={{ fontSize: 13, fontWeight: 700 }}>
+                  {offer.product_name_raw}
+                  {offer.size ? ` · ${offer.size}` : ''}
+                </span>
+                <strong style={{ fontSize: 13, color: ORANGE }}>
+                  {formatMoneyDigits(offer.display_price)} ج.م
+                </strong>
+              </div>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                {offer.price_offer !== null && offer.price_previous !== null ? (
+                  <span style={{ fontSize: 11, color: MUTED, textDecoration: 'line-through' }}>
+                    {formatMoneyDigits(offer.price_previous)}
+                  </span>
+                ) : null}
+                <span style={{ fontSize: 10.5, color: MUTED }}>
+                  السعر محدّث بتاريخ {new Date(offer.captured_at).toLocaleDateString('ar-EG')}
+                </span>
+                {offer.freshness === 'needs_update' ? (
+                  <span style={{ fontSize: 10, fontWeight: 800, color: '#b45309' }}>
+                    محتاج تحديث
+                  </span>
+                ) : null}
+                {offer.offer_live && offer.offer_expires ? (
+                  <span style={{ fontSize: 10.5, color: GREEN }}>
+                    العرض لحد {new Date(offer.offer_expires).toLocaleDateString('ar-EG')}
+                  </span>
+                ) : null}
+                <a
+                  href={offer.source_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ fontSize: 10.5, color: GREEN, fontWeight: 800 }}
+                >
+                  المصدر
+                </a>
+              </div>
             </div>
           ))
         ) : (

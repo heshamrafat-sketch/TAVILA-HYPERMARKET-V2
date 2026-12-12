@@ -161,12 +161,14 @@ def main():
     )
     # المفتاح = الاسم + المنطقة + العنوان. الفرع بيتسجل لوحده، ومحل واحد بنفس
     # الاسم في نفس المنطقة ونفس العنوان هو اللي بيتحدّث.
-    def key_of(name, area, address):
-        return (slug(name), slug(area), slug(address))
+    # المفتاح: الاسم + المنطقة. العنوان بيتغيّر بعد التنضيف، فلو دخل في المفتاح
+    # بيعمل نسخة جديدة لنفس المحل. الفرع بيفرق بالمنطقة.
+    def key_of(name, area, address=None):
+        return (slug(name), slug(area))
 
     by_ref = {}
     for row in existing:
-        by_ref[key_of(row["store_name"], row["area"] or "", row["address"] or "")] = row
+        by_ref[key_of(row["store_name"], row["area"] or "")] = row
 
     key = service_key() if args.logos_dir and not args.dry_run else None
 
@@ -178,7 +180,7 @@ def main():
             continue
         area = AREA.get((row["area"] or "").strip().lower(), (row["area"] or "").strip() or "غير محدد")
         ref = slug(name)
-        match_key = key_of(name, area, row["address"] or "")
+        match_key = key_of(name, area)
 
         logo_url = None
         local = None

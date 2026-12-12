@@ -34,6 +34,8 @@ const shareProductLink = async (
   return 'failed';
 };
 
+import StoreOffers from './shops/StoreOffers';
+
 export type ProductPageItem = {
   id: string;
   name: string;
@@ -883,6 +885,13 @@ export default function ProductPage({
               : 'Currently unavailable'}
         </div>
       )}
+
+      <StoreOffers
+        productId={product.id}
+        onOpenShop={(storeId) => {
+          window.location.href = `/shop/${encodeURIComponent(storeId)}`;
+        }}
+      />
 
       {description ? (
       <section style={{ marginTop: 18 }}>

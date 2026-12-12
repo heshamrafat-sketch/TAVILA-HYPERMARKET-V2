@@ -126,6 +126,31 @@ export default function ManagerPricingCenter() {
   const [moneyEntry, setMoneyEntry] = useState<'all' | 'charge' | 'reversal' | 'collection'>('all');
   const [moneyFrom, setMoneyFrom] = useState('');
   const [moneyTo, setMoneyTo] = useState('');
+  const [channels, setChannels] = useState<
+    { id: string; code: string; name_ar: string; account_label: string | null; is_active: boolean; sort_order: number }[]
+  >([]);
+  const [transfers, setTransfers] = useState<
+    {
+      id: string;
+      party_type: string;
+      party_id: string;
+      amount: number;
+      channel_code: string | null;
+      channel_name: string | null;
+      reference: string | null;
+      proof_path: string;
+      note: string | null;
+      status: string;
+      submitted_at: string;
+      receiver_kind: string | null;
+      receiver_name: string | null;
+      reject_reason: string | null;
+    }[]
+  >([]);
+  const [transferStatus, setTransferStatus] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
+  const [transferChannel, setTransferChannel] = useState<string>('all');
+  const [rejectDraft, setRejectDraft] = useState<Record<string, string>>({});
+  const [channelForm, setChannelForm] = useState({ code: '', name_ar: '', account_label: '' });
   const [collectForm, setCollectForm] = useState({
     party_type: 'merchant',
     party_id: '',
@@ -251,6 +276,43 @@ export default function ManagerPricingCenter() {
         balance: Number(row.balance || 0)
       }))
     );
+  }, []);
+
+  const loadChannels = useCallback(async () => {
+    const { data } = await supabase
+      .from('payment_channels')
+      .select('id,code,name_ar,account_label,is_active,sort_order')
+      .order('sort_order');
+    setChannels((data as any[]) || []);
+  }, []);
+
+  const loadTransfers = useCallback(async () => {
+    let query = supabase
+      .from('commission_transfer_proofs_view')
+      .select(
+        'id,party_type,party_id,amount,channel_code,channel_name,reference,proof_path,note,status,submitted_at,receiver_kind,receiver_name,reject_reason'
+      )
+      .order('submitted_at', { ascending: false })
+      .limit(100);
+    if (transferStatus !== 'all') query = query.eq('status', transferStatus);
+    if (transferChannel !== 'all') query = query.eq('channel_code', transferChannel);
+    const { data, error } = await query;
+    if (error) {
+      flash('مش قادر أقرأ التحويلات: ' + error.message, true);
+      return;
+    }
+    setTransfers(((data as any[]) || []).map((row) => ({ ...row, amount: Number(row.amount || 0) })));
+  }, [transferStatus, transferChannel]);
+
+  const openProof = useCallback(async (path: string) => {
+    const { data, error } = await supabase.storage
+      .from('commission-proofs')
+      .createSignedUrl(path, 600);
+    if (error || !data?.signedUrl) {
+      flash('صورة التحويل مش موجودة على التخزين.', true);
+      return;
+    }
+    window.open(data.signedUrl, '_blank', 'noopener');
   }, []);
 
   const loadMovements = useCallback(async () => {
@@ -464,6 +526,8 @@ export default function ManagerPricingCenter() {
     void loadStoreNames();
     void loadSummary();
     void loadMovements();
+    void loadChannels();
+    void loadTransfers();
   }, [
     loadCategories,
     loadFees,
@@ -475,7 +539,9 @@ export default function ManagerPricingCenter() {
     loadShopOffers,
     loadStoreNames,
     loadSummary,
-    loadMovements
+    loadMovements,
+    loadChannels,
+    loadTransfers
   ]);
 
   useEffect(() => {
@@ -484,8 +550,10 @@ export default function ManagerPricingCenter() {
     if (tab === 'money') {
       void loadSummary();
       void loadMovements();
+      void loadChannels();
+      void loadTransfers();
     }
-  }, [tab, search, loadProducts, loadLog, loadSummary, loadMovements]);
+  }, [tab, search, loadProducts, loadLog, loadSummary, loadMovements, loadChannels, loadTransfers]);
 
   const rpc = async (fn: string, args: Record<string, unknown>) => {
     const { data, error: rpcError } = await supabase.rpc(fn, args);
@@ -1444,6 +1512,236 @@ export default function ManagerPricingCenter() {
             كل حركة عمولة بتتسجل هنا: استحقاق وقت الطلب، عكس لو الطلب اتلغى، وتحصيل لما الفلوس
             تدخل. الرصيد = المستحق − المعكوس − المتحصّل.
           </p>
+
+          <section style={card}>
+            <strong style={{ fontSize: 12, color: GREEN }}>وسائل التحصيل</strong>
+            <span style={{ fontSize: 10, color: MUTED, lineHeight: 1.6 }}>
+              دي اللي الطرف بيشوفها في صفحته وقت ما يرفع إثبات تحويل. اللي تتوقف بتتشال من العرض
+              ومش بتتمسح، عشان التحويلات القديمة تفضل مربوطة بيها.
+            </span>
+            {channels.map((channel) => (
+              <div
+                key={channel.id}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 8,
+                  borderTop: `1px solid ${BORDER}`,
+                  paddingTop: 6
+                }}
+              >
+                <div style={{ display: 'grid', gap: 2 }}>
+                  <strong style={{ fontSize: 11.5 }}>{channel.name_ar}</strong>
+                  <span style={{ fontSize: 10, color: MUTED, direction: 'ltr', textAlign: 'left' }}>
+                    {channel.account_label || 'مفيش رقم/معرّف'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  style={btn(channel.is_active ? GREEN_SOFT : '#fff', channel.is_active ? GREEN : MUTED)}
+                  onClick={async () => {
+                    setBusy(channel.id);
+                    const result = await rpc('set_payment_channel', {
+                      p_id: channel.id,
+                      p_code: channel.code,
+                      p_name_ar: channel.name_ar,
+                      p_account_label: channel.account_label,
+                      p_account_name: null,
+                      p_is_active: !channel.is_active,
+                      p_sort_order: channel.sort_order
+                    });
+                    setBusy('');
+                    if (result) {
+                      flash(channel.is_active ? 'الوسيلة اتوقفت.' : 'الوسيلة رجعت للعرض.');
+                      await loadChannels();
+                    }
+                  }}
+                  disabled={busy === channel.id}
+                >
+                  {channel.is_active ? 'مفعّلة' : 'موقوفة'}
+                </button>
+              </div>
+            ))}
+            <div style={{ display: 'grid', gap: 6, borderTop: `1px solid ${BORDER}`, paddingTop: 8 }}>
+              <input
+                value={channelForm.name_ar}
+                onChange={(event) => setChannelForm((prev) => ({ ...prev, name_ar: event.target.value }))}
+                placeholder="اسم الوسيلة"
+                style={input}
+              />
+              <input
+                value={channelForm.account_label}
+                onChange={(event) => setChannelForm((prev) => ({ ...prev, account_label: event.target.value }))}
+                placeholder="الرقم أو المعرّف"
+                dir="ltr"
+                style={{ ...input, textAlign: 'left' }}
+              />
+              <button
+                type="button"
+                style={btn('#fff', GREEN)}
+                onClick={async () => {
+                  if (!channelForm.name_ar.trim()) {
+                    flash('اكتب اسم الوسيلة.', true);
+                    return;
+                  }
+                  setBusy('channel');
+                  const result = await rpc('set_payment_channel', {
+                    p_id: null,
+                    p_code: channelForm.name_ar.trim().toLowerCase().replace(/\s+/g, '_'),
+                    p_name_ar: channelForm.name_ar.trim(),
+                    p_account_label: channelForm.account_label.trim() || null,
+                    p_account_name: null,
+                    p_is_active: true,
+                    p_sort_order: 100
+                  });
+                  setBusy('');
+                  if (result) {
+                    flash('الوسيلة اتضافت.');
+                    setChannelForm({ code: '', name_ar: '', account_label: '' });
+                    await loadChannels();
+                  }
+                }}
+                disabled={busy === 'channel'}
+              >
+                ضيف وسيلة
+              </button>
+            </div>
+          </section>
+
+          <section style={card}>
+            <strong style={{ fontSize: 12, color: GREEN }}>تحويلات بانتظار المراجعة</strong>
+            <span style={{ fontSize: 10, color: MUTED, lineHeight: 1.6 }}>
+              الطرف بيرفع الإثبات من صفحته، والاعتماد من هنا. الاعتماد بيسجل التحصيل في الدفتر
+              وبيربطه بصورة التحويل، والرفض بيسجل السبب ومش بيلمس الرصيد.
+            </span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {[
+                { key: 'pending' as const, label: 'بانتظار المراجعة' },
+                { key: 'approved' as const, label: 'معتمدة' },
+                { key: 'rejected' as const, label: 'مرفوضة' },
+                { key: 'all' as const, label: 'الكل' }
+              ].map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setTransferStatus(item.key)}
+                  style={btn(transferStatus === item.key ? GREEN : '#fff', transferStatus === item.key ? '#fff' : GREEN)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <select
+              value={transferChannel}
+              onChange={(event) => setTransferChannel(event.target.value)}
+              style={input}
+            >
+              <option value="all">كل الوسائل</option>
+              {channels.map((channel) => (
+                <option key={channel.id} value={channel.code}>
+                  {channel.name_ar}
+                </option>
+              ))}
+            </select>
+            {transfers.map((row) => (
+              <div
+                key={row.id}
+                style={{ display: 'grid', gap: 4, borderTop: `1px solid ${BORDER}`, paddingTop: 7 }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                  <strong style={{ fontSize: 11.5 }}>
+                    {partyLabel(row.party_type, row.party_id)} · {money(row.amount)} ج.م
+                  </strong>
+                  <span
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 800,
+                      color: row.status === 'approved' ? GREEN : row.status === 'rejected' ? RED : ORANGE
+                    }}
+                  >
+                    {row.status === 'approved' ? 'معتمدة' : row.status === 'rejected' ? 'مرفوضة' : 'بانتظار المراجعة'}
+                  </span>
+                </div>
+                <span style={{ fontSize: 10, color: MUTED }}>
+                  {row.channel_name || 'وسيلة مش معروفة'}
+                  {row.reference ? ` · ${row.reference}` : ''}
+                  {row.receiver_name ? ` · استلمها ${row.receiver_name}` : ''}
+                  {' · '}
+                  {new Date(row.submitted_at).toLocaleString('ar-EG')}
+                </span>
+                {row.note ? <span style={{ fontSize: 10, color: MUTED }}>{row.note}</span> : null}
+                {row.reject_reason ? (
+                  <span style={{ fontSize: 10, color: RED }}>سبب الرفض: {row.reject_reason}</span>
+                ) : null}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  <button type="button" style={btn('#fff', GREEN)} onClick={() => void openProof(row.proof_path)}>
+                    شوف صورة التحويل
+                  </button>
+                  {row.status === 'pending' && (
+                    <>
+                      <button
+                        type="button"
+                        style={btn(GREEN, '#fff')}
+                        disabled={busy === row.id}
+                        onClick={async () => {
+                          setBusy(row.id);
+                          const result = await rpc('review_commission_transfer', {
+                            p_id: row.id,
+                            p_approve: true,
+                            p_note: null
+                          });
+                          setBusy('');
+                          if (result) {
+                            flash('التحويل اتاعتمد واتسجل في الدفتر.');
+                            await Promise.all([loadTransfers(), loadSummary(), loadMovements()]);
+                          }
+                        }}
+                      >
+                        اعتماد
+                      </button>
+                      <input
+                        value={rejectDraft[row.id] || ''}
+                        onChange={(event) =>
+                          setRejectDraft((prev) => ({ ...prev, [row.id]: event.target.value }))
+                        }
+                        placeholder="سبب الرفض"
+                        style={{ ...input, flex: 1, minWidth: 0 }}
+                      />
+                      <button
+                        type="button"
+                        style={btn('#fff', RED)}
+                        disabled={busy === row.id}
+                        onClick={async () => {
+                          const reason = (rejectDraft[row.id] || '').trim();
+                          if (!reason) {
+                            flash('اكتب سبب الرفض الأول.', true);
+                            return;
+                          }
+                          setBusy(row.id);
+                          const result = await rpc('review_commission_transfer', {
+                            p_id: row.id,
+                            p_approve: false,
+                            p_note: reason
+                          });
+                          setBusy('');
+                          if (result) {
+                            flash('التحويل اترفض والسبب اتسجل.');
+                            await loadTransfers();
+                          }
+                        }}
+                      >
+                        رفض
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+            {!transfers.length && (
+              <p style={{ fontSize: 12, color: MUTED }}>مفيش تحويلات بالفلتر ده.</p>
+            )}
+          </section>
 
           <section style={card}>
             <strong style={{ fontSize: 12, color: GREEN }}>الأرصدة حسب الطرف</strong>

@@ -54,17 +54,24 @@ def clean(text):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--file", required=True)
+    parser.add_argument("--file")
+    parser.add_argument("--all", action="store_true", help="كل المحلات اللي عنوانها فيه إنجليزي أو plus code")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+    if not args.file and not args.all:
+        raise SystemExit("حدد --file أو --all")
 
-    with open(args.file, encoding="utf-8-sig") as handle:
-        names = [(row.get("name") or "").strip() for row in csv.DictReader(handle)]
-    names = [n for n in names if n]
+    names = []
+    if args.file:
+        with open(args.file, encoding="utf-8-sig") as handle:
+            names = [(row.get("name") or "").strip() for row in csv.DictReader(handle)]
+        names = [n for n in names if n]
 
     rows = sql("select id, store_name, area, coalesce(address,'') as address from public.merchant_stores;")
     by_name = {row["store_name"]: row for row in rows}
-    changes, missing = [], []
+    if args.all:
+        names = [row["store_name"] for row in rows if clean(row["address"]) != row["address"]]
+    changes, missing, updates = [], [], []
     for name in names:
         row = by_name.get(name)
         if not row:
@@ -75,8 +82,14 @@ def main():
             new = (row["area"] or "").strip()
         if new and new != row["address"]:
             changes.append((name, row["address"], new))
-            if not args.dry_run:
-                sql(f"update public.merchant_stores set address = {q(new)} where id = {q(row['id'])};")
+            updates.append(f"({q(row['id'])}, {q(new)})")
+
+    if updates and not args.dry_run:
+        # إدخال مجمّع: كل العناوين في جملة واحدة بدل صف صف.
+        sql("update public.merchant_stores m set address = v.address"
+            " from (values " + ",".join(updates) + ") as v(id, address)"
+            " where m.id = v.id::uuid;")
+        updates.clear()
 
     print(json.dumps({
         "rows_in_file": len(names),
